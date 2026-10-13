@@ -9,7 +9,7 @@
 import type { StatusTone } from '../design-system/components';
 import type { RecordingListItem } from '../more/recordingProjection';
 import { readString, type CameraHealth, type NameMaps } from '../state/records';
-import { readCameraHealth } from './records';
+import { readCameraHealth, type CameraStreamingHealth } from './records';
 
 export type CameraAlertTone = 'Urgent' | 'High priority' | 'Attention' | 'Needs review';
 
@@ -28,6 +28,7 @@ export type CameraDetailModel = {
   site: string | null;
   zone: string | null;
   health: CameraHealth | null;
+  streamHealth: CameraStreamingHealth | null;
   lastFrameAt: string | null;
   alerts: CameraDetailAlert[];
   alertsCapped: boolean;
@@ -98,13 +99,11 @@ export function projectCameraDetail(input: {
   recordings: RecordingListItem[];
   recordingsCapped: boolean;
   unavailable: string[];
-  // The Live tree already resolved this camera's health from a different
-  // endpoint (getLiveGroups) before the owner ever opened this screen. When
-  // getCameraDetail's own row has no status, falling back to that already-seen
-  // value stops the detail screen from contradicting the tree it was opened
-  // from - see the ux-audit finding for this file: two screens describing the
-  // same camera differently, one of them saying nothing.
+  // The current scoped live response answers both source and stream status.
+  // Explicit null means the current answer was unknown or absent; it must not
+  // fall back to an older registry value.
   liveHealth?: CameraHealth | null;
+  streamHealth?: CameraStreamingHealth | null;
 }): CameraDetailModel {
   const {
     cameraId,
@@ -116,6 +115,7 @@ export function projectCameraDetail(input: {
     recordingsCapped,
     unavailable,
     liveHealth,
+    streamHealth,
   } = input;
   const siteId = readString(camera, 'siteId');
   const zoneId = readString(camera, 'zoneId');
@@ -129,6 +129,7 @@ export function projectCameraDetail(input: {
     // Live is the current source-health answer. Registry status may be the
     // placeholder "unknown" (or an older reading) for this same camera.
     health: liveHealth === undefined ? readCameraHealth(camera) : liveHealth,
+    streamHealth: streamHealth ?? null,
     // Registry updatedAt is a metadata/health update, not proof of a frame.
     // The current camera contract supplies no frame timestamp.
     lastFrameAt: null,
@@ -146,13 +147,25 @@ export function projectCameraDetail(input: {
 // never a fabricated fourth state. Wording matches DESIGN_SYSTEM.md's
 // language rules and the Home tab's camera-fault copy (attentionRanking.ts).
 export function cameraHealthLabel(health: CameraHealth | null): string {
-  if (health === 'online') return 'Live · healthy';
-  if (health === 'offline') return 'Camera unavailable';
-  if (health === 'degraded') return 'Camera not working properly';
-  // A bare "—" reads as a rendering glitch, not a fact. This is a fact: the
-  // detail endpoint sent no status for this camera. Say that plainly instead
-  // of a mark the owner has to guess the meaning of.
-  return 'Status not reported';
+  if (health === 'online') return 'Online';
+  if (health === 'offline') return 'Offline';
+  if (health === 'degraded') return 'Degraded';
+  // The current scoped live response gave no source status.
+  return 'Not reported';
+}
+
+export function cameraStreamPresentation(health: CameraStreamingHealth | null): {
+  tone: StatusTone;
+  icon: string;
+  label: string;
+} {
+  if (health === 'streaming') return { tone: 'healthy', icon: 'videocam', label: 'Streaming' };
+  if (health === 'idle') return { tone: 'neutral', icon: 'videocam', label: 'Idle' };
+  if (health === 'starting') return { tone: 'neutral', icon: 'videocam', label: 'Starting' };
+  if (health === 'stream_fault') return { tone: 'danger', icon: 'videocam-off', label: 'Stream fault' };
+  if (health === 'offline') return { tone: 'danger', icon: 'videocam-off', label: 'Offline' };
+  if (health === 'status_unavailable') return { tone: 'neutral', icon: 'help-outline', label: 'Unavailable' };
+  return { tone: 'neutral', icon: 'help-outline', label: 'Not reported' };
 }
 
 export function cameraHealthPresentation(health: CameraHealth | null): {

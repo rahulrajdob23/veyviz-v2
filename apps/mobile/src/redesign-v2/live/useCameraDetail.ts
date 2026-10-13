@@ -14,18 +14,9 @@ import {
   type CameraDetailModel,
 } from './cameraDetailProjection';
 import { projectLiveCameras } from './liveProjection';
-import { buildNameMaps, readString, type CameraHealth } from '../state/records';
+import { buildNameMaps, readString } from '../state/records';
 
-export function useCameraDetail(
-  cameraId: string,
-  // What the Live tree already showed for this camera, from the other endpoint.
-  // The detail row often carries no status of its own, and without this the
-  // screen answered "Status not reported" about a camera the owner had just
-  // watched being called online one tap earlier. A primitive, so a re-render
-  // with the same health does not refetch; a deep link that meets its live row
-  // late does.
-  liveHealth?: CameraHealth | null,
-) {
+export function useCameraDetail(cameraId: string) {
   const services = useServices();
 
   const loader = useCallback(async (): Promise<LoaderResult<CameraDetailModel>> => {
@@ -85,7 +76,8 @@ export function useCameraDetail(
       // A completed lookup with no matching row/health is an explicit unknown.
       // A failed lookup is also unknown and marked unavailable above. Neither
       // may reuse a prior Live-tab observation as though it were current.
-      liveHealth: liveResult ? (liveResult.ok ? liveRow?.health ?? null : null) : liveHealth,
+      liveHealth: liveResult?.ok ? liveRow?.health ?? null : null,
+      streamHealth: liveResult?.ok ? liveRow?.healthState ?? null : null,
     });
 
     return {
@@ -99,7 +91,7 @@ export function useCameraDetail(
             }
           : undefined,
     };
-  }, [services, cameraId, liveHealth]);
+  }, [services, cameraId]);
 
   return useResource<CameraDetailModel>(loader);
 }

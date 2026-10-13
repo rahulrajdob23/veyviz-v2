@@ -23,6 +23,7 @@ import { formatFreshness } from '../state/freshness';
 import { useRefreshControl } from '../state/useRefreshControl';
 import {
   cameraHealthPresentation,
+  cameraStreamPresentation,
   cameraSectionMessage,
   type CameraDetailModel,
 } from './cameraDetailProjection';
@@ -48,11 +49,8 @@ export function CameraDetailScreen({
   onReauthenticate?: () => void;
 }) {
   const theme = useTheme();
-  // The health the Live tree already showed travels in with the camera. The
-  // detail endpoint's own row frequently carries no status at all, and a screen
-  // that answers "Status not reported" about a camera the tab behind it calls
-  // online reads as two different answers about one camera.
-  const state = useCameraDetail(cameraId, liveCamera?.health);
+  // Both status fields come from this detail screen's fresh, scoped live read.
+  const state = useCameraDetail(cameraId);
   // Pulling down is the one gesture a person tries without being taught, and
   // this is the screen that answers "is this camera still working" - it must
   // not need a back-and-forth navigation just to ask again.
@@ -193,8 +191,11 @@ function CameraDetailBody({
     Boolean(part),
   );
   const health = model.unavailable.includes('camera status')
-    ? { tone: 'neutral' as const, icon: 'help-outline', label: 'Status could not be loaded' }
+    ? { tone: 'neutral' as const, icon: 'help-outline', label: 'Could not load' }
     : cameraHealthPresentation(model.health);
+  const stream = model.unavailable.includes('camera status')
+    ? { tone: 'neutral' as const, icon: 'help-outline', label: 'Could not load' }
+    : cameraStreamPresentation(model.streamHealth);
 
   return (
     <View style={{ gap: theme.spacing.md }}>
@@ -229,7 +230,7 @@ function CameraDetailBody({
               fontFamily: theme.fontFamily.semibold,
             }}
           >
-            Status
+            Source connection
           </Text>
           <StatusPill icon={health.icon} label={health.label} tone={health.tone} />
         </View>
@@ -251,23 +252,28 @@ function CameraDetailBody({
               fontFamily: theme.fontFamily.semibold,
             }}
           >
-            Last frame
+            Stream status
           </Text>
-          {/* FreshnessLabel itself is styled for the small print role it plays
-              everywhere else it appears (the alert rows below); here it is the
-              answer to "when did we last see a picture", so it is rendered
-              inline at the emphasis the answer needs instead of borrowing
-              that shared small-print style. */}
-          <Text
-            style={{
-              color: theme.color.text,
-              fontSize: theme.fontSize.section,
-              fontFamily: theme.fontFamily.bold,
-            }}
-          >
-            {model.lastFrameAt ? formatFreshness(model.lastFrameAt) : 'Not reported'}
-          </Text>
+          <StatusPill icon={stream.icon} label={stream.label} tone={stream.tone} />
         </View>
+      </View>
+
+      <View
+        style={{
+          gap: theme.spacing.xxs,
+          backgroundColor: theme.color.surface,
+          borderWidth: 1,
+          borderColor: theme.color.border,
+          borderRadius: theme.radius.lg,
+          padding: theme.spacing.md,
+        }}
+      >
+        <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.caption, fontFamily: theme.fontFamily.semibold }}>
+          Last frame
+        </Text>
+        <Text style={{ color: theme.color.text, fontSize: theme.fontSize.section, fontFamily: theme.fontFamily.bold }}>
+          {model.lastFrameAt ? formatFreshness(model.lastFrameAt) : 'Not reported'}
+        </Text>
       </View>
 
       <View style={{ gap: theme.spacing.xs }}>

@@ -6,11 +6,14 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
 const m = loadServiceModule('../redesign-v2/live/cameraDetailProjection.ts');
 
-// ux-audit finding: a bare "-" in the Status card reads as a rendering glitch,
-// not a fact. Owner must see a sentence, not a mark to decode.
-test('cameraHealthLabel prints an honest sentence, not a bare dash, when health is unknown', () => {
-  assert.equal(m.cameraHealthLabel(null), 'Status not reported');
-  assert.equal(m.cameraHealthLabel('online'), 'Live · healthy');
+test('source and stream labels stay independent', () => {
+  assert.equal(m.cameraHealthLabel(null), 'Not reported');
+  assert.equal(m.cameraHealthLabel('online'), 'Online');
+  assert.equal(m.cameraHealthLabel('offline'), 'Offline');
+  assert.equal(m.cameraHealthLabel('degraded'), 'Degraded');
+  assert.equal(m.cameraStreamPresentation('status_unavailable').label, 'Unavailable');
+  assert.equal(m.cameraStreamPresentation('streaming').label, 'Streaming');
+  assert.equal(m.cameraStreamPresentation(null).label, 'Not reported');
 });
 
 // The alert list under a camera called both Critical and High "Urgent" in the
@@ -101,6 +104,15 @@ test('a fresh unknown live answer does not resurrect registry online status', ()
     baseInput({ camera: { id: 'camera-1', status: 'online' }, liveHealth: null }),
   );
   assert.equal(model.health, null);
+});
+
+test('camera detail preserves stream health separately from source health', () => {
+  const model = m.projectCameraDetail(
+    baseInput({ liveHealth: 'online', streamHealth: 'status_unavailable' }),
+  );
+  assert.equal(model.health, 'online');
+  assert.equal(model.streamHealth, 'status_unavailable');
+  assert.equal(model.lastFrameAt, null);
 });
 
 // No live row was passed at all (liveHealth omitted) - health must stay null, never
