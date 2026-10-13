@@ -15,6 +15,10 @@ param(
   [string]$ReviewedRuntimeCustodyPath = '',
   [string]$ReviewedRuntimeCustodySha256 = '',
   [switch]$PreserveAdminRuntime,
+  # Ordinary hub upgrades may request 10m; existing callers retain 30m.
+  [ValidateSet('10m', '30m')]
+  [string]$RuntimeHelmTimeout = '30m',
+  [string]$RuntimeDeadlineUtc = '',
   [string]$EnvironmentName = '',
   [string]$GoogleCredentialsPath = '',
   [string]$ProjectBootstrapTfvarsPath = '',
@@ -565,6 +569,10 @@ if ($PSBoundParameters.ContainsKey('OperatorRealmBootstrapAdminEmail')) {
   # tests it as a boolean; the address is --set-string because an address is never a number.
   $rotationHelmOverrides += @('--set', 'operatorRealmBootstrap.enabled=true')
   $rotationHelmOverrides += @('--set-string', "operatorRealmBootstrap.adminEmail=$bootstrapEmail")
+}
+if (($PSBoundParameters.ContainsKey('RuntimeHelmTimeout') -or $PSBoundParameters.ContainsKey('RuntimeDeadlineUtc')) -and
+    (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -ne 'Runtime' -or $ReviewedRuntimeCustodyPath)) {
+  throw 'RuntimeHelmTimeout applies only to ordinary Runtime; typed budgets remain unchanged.'
 }
 if ($rotationHelmOverrides.Count -gt 0 -and
     (@($selectedPhases).Count -ne 1 -or @($selectedPhases)[0] -ne 'Runtime')) {
@@ -1155,14 +1163,17 @@ function Invoke-RemoteManifestPreflight {
 }
 
 function Assert-CurrentCloudBuildPublishedSource {
-  param([string]$Commit)
+  param([string]$Commit, [string[]]$DeploymentPhases = @())
   if ([IO.Path]::DirectorySeparatorChar -ne '/' -or $project -cne 'veyviz-staging' -or
       $region -cne 'asia-south1' -or $env:PROJECT_ID -cne 'veyviz-staging' -or
       $env:BUILD_ID -cnotmatch '^[a-f0-9-]{36}$') { throw 'Exact staging Cloud Build source boundary required.' }
   $metadata = Get-NativeValue -Stage 'SourceProvenance' -FilePath $gcloudCommand -Arguments @(
     'builds', 'describe', $env:BUILD_ID, '--project=veyviz-staging', '--region=asia-south1', '--format=json') | ConvertFrom-Json -DateKind String
   $repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
-  $account = 'projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com'
+  $deploymentOnly = @($DeploymentPhases).Count -gt 0 -and
+    @($DeploymentPhases | Where-Object { $_ -notin @('Foundation', 'Runtime') }).Count -eq 0
+  $account = if ($deploymentOnly) { 'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com' }
+    else { 'projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com' }
   $buildName = "projects/687844045024/locations/asia-south1/builds/$($env:BUILD_ID)"
   if ($metadata.id -cne $env:BUILD_ID -or $metadata.name -cne $buildName -or
       $metadata.status -cne 'WORKING' -or $metadata.serviceAccount -cne $account -or
@@ -1205,7 +1216,7 @@ function Get-SourceProvenance {
       throw "Builds requires the current branch to track the declared remote $DeclaredSourceRemote."
     }
     if ([IO.Path]::DirectorySeparatorChar -eq '/' -and $env:BUILD_ID) {
-      Assert-CurrentCloudBuildPublishedSource -Commit $commit
+      Assert-CurrentCloudBuildPublishedSource -Commit $commit -DeploymentPhases $Phase
     } else {
       Invoke-NativeCommand -Stage 'SourceProvenance' -FilePath 'git' -Arguments @(
         '-C', $repoRoot, 'fetch', '--quiet', '--prune', $DeclaredSourceRemote
@@ -2447,7 +2458,15 @@ function Assert-RuntimeControllerResourceAdmission {
 }
 
 function Assert-HeldReportsRuntimeOperationBudget {
-  if(-not $ReviewedRuntimeCustodyPath){return '30m'}
+  param([ValidateSet('10m','30m')][string]$OrdinaryRuntimeHelmTimeout='30m', [string]$OrdinaryRuntimeDeadlineUtc='')
+  if(-not $ReviewedRuntimeCustodyPath){
+    if($OrdinaryRuntimeDeadlineUtc){
+      $deadline=[DateTimeOffset]::ParseExact($OrdinaryRuntimeDeadlineUtc,@('yyyy-MM-ddTHH:mm:ssZ','yyyy-MM-ddTHH:mm:ss.fffZ'),[Globalization.CultureInfo]::InvariantCulture,[Globalization.DateTimeStyles]::AssumeUniversal)
+      $remaining=($deadline-[DateTimeOffset]::UtcNow).TotalSeconds
+      if($deadline.Offset-ne[TimeSpan]::Zero-or$remaining-gt3600-or$remaining-lt1890-or$OrdinaryRuntimeHelmTimeout-cne'10m'-or$DisableAtomicRollback){throw 'Ordinary Runtime finite deadline or1890s reserve refused'}
+    }
+    return $OrdinaryRuntimeHelmTimeout
+  }
   $bytes=[IO.File]::ReadAllBytes($ReviewedRuntimeCustodyPath)
   $hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
   if($hash-cne$ReviewedRuntimeCustodySha256){throw 'Actual runtime custody changed before first effect'}
@@ -2455,9 +2474,10 @@ function Assert-HeldReportsRuntimeOperationBudget {
   $ordinaryBudget=$custody.selectedImages.PSObject.Properties['ordinaryComponentReuse']
   $hold=$custody.selectedImages.PSObject.Properties['reportsContainmentHold']
   $identityBudget=$custody.selectedImages.PSObject.Properties['identityComponentReuse']
-  if(@($ordinaryBudget,$identityBudget,$hold|Where-Object {$null-ne$_}).Count-gt1){throw 'Competing typed operation budgets refused'}
-  $budgetOwner=if($identityBudget){'identityComponentReuse'}elseif($ordinaryBudget){'ordinaryComponentReuse'}else{'reportsContainmentHold'}
-  if($identityBudget){$hold=$identityBudget}elseif($ordinaryBudget){$hold=$ordinaryBudget}
+  $homeBudget=$custody.selectedImages.PSObject.Properties['homeComponentReuse']
+  if(@($homeBudget,$ordinaryBudget,$identityBudget,$hold|Where-Object {$null-ne$_}).Count-gt1){throw 'Competing typed operation budgets refused'}
+  $budgetOwner=if($homeBudget){'homeComponentReuse'}elseif($identityBudget){'identityComponentReuse'}elseif($ordinaryBudget){'ordinaryComponentReuse'}else{'reportsContainmentHold'}
+  if($homeBudget){$hold=$homeBudget}elseif($identityBudget){$hold=$identityBudget}elseif($ordinaryBudget){$hold=$ordinaryBudget}
   if(-not $hold){return '30m'}
   $budget=$hold.Value.operationBudget
   $budgetKind=if($identityBudget){'identity-runtime-operation-budget-v1'}else{'held-reports-initial-runtime-operation-budget-v2'}
@@ -3135,6 +3155,21 @@ function Assert-SelectedRuntimeControlResume {
   $owners = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['topologyAnalyticsComponentReuse'] } else { $null }
   $reportsHold = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['reportsContainmentHold'] } else { $null }
   $ordinary = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['ordinaryComponentReuse'] } else { $null }
+  $homeComponent = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['homeComponentReuse'] } else { $null }
+  if ($homeComponent) {
+    if (-not $RuntimeIterationPath -or -not $SkipImageSigning -or $gateway -or $component -or $owners -or $reportsHold -or $ordinary -or
+        $Custody.selectedImages.PSObject.Properties['identityComponentReuse'] -or
+        $Custody.selectedImages.PSObject.Properties['operationsBootstrapAddition'] -or $Custody.selectedImages.PSObject.Properties['bootstrapRetirement'] -or
+        $Custody.selectedImages.PSObject.Properties['reportsSeccompProvisioning'] -or
+        $Custody.selectedImages.kind -cne 'home-alerts-mobile-gateway-image-only-runtime-follow-up' -or
+        $homeComponent.Value.kind -cne 'closed-home-three-image-reuse-v1' -or $homeComponent.Value.rootReviewed -ne $true -or
+        $homeComponent.Value.executorCommit -cne $CurrentSource.commit -or
+        (ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.selectedKeys) -cne '["alerts-service","mobile-experience-service","api-gateway"]' -or
+        (ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.homeComponentReuse) -cne (ConvertTo-SigningContinuationCanonicalJson $homeComponent.Value) -or
+        (ConvertTo-SigningContinuationCanonicalJson $homeComponent.Value.sourceControl) -cne (ConvertTo-SigningContinuationCanonicalJson $control) -or
+        $Custody.selectedImages.reviewedSourceIntegration.kind -cne 'audited-release-maintenance-source-v1') {throw 'Fixed Home unsigned three-image authority changed.'}
+    $allowed=@($control.allowedFiles)
+  }
   if ($ordinary) {
     if (-not $RuntimeIterationPath -or -not $SkipImageSigning -or $gateway -or $component -or $owners -or $reportsHold -or
         $Custody.selectedImages.PSObject.Properties['identityComponentReuse'] -or
@@ -4557,6 +4592,10 @@ foreach ($currentPhase in $selectedPhases) {
         # The same guard also catches the parts of Assert-HelmReleaseHealthy that throw
         # outside its own try - the `helm status` call, its JSON parse, and the
         # release/namespace mismatch refusal - none of which -DeferFailure could reach.
+        if ($RuntimeDeadlineUtc -and -not $PreserveAdminRuntime -and -not $script:runtimeImageSelectionAuthorityPin) {
+          if ($RuntimeDeadlineUtc) { $null = Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout $RuntimeHelmTimeout -OrdinaryRuntimeDeadlineUtc $RuntimeDeadlineUtc }
+        }
+        $tailRuntimeTimeout = if ($RuntimeHelmTimeout -ceq '10m') { '10m' } else { '20m' }
         try {
           if (-not $PreserveAdminRuntime -and -not $script:runtimeImageSelectionAuthorityPin) {
           Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
@@ -4565,7 +4604,7 @@ foreach ($currentPhase in $selectedPhases) {
               '--values', $tailscaleImageOverlayPath, '--values', $tailscaleRuntimeOverlayPath
             ) + $atomicArguments + @(
               '--wait', '--wait-for-jobs',
-              '--timeout', '20m', '--history-max', '20'
+              '--timeout', $tailRuntimeTimeout, '--history-max', '20'
             ))
           }
           if ($PreserveAdminRuntime -and $RuntimeIterationPath -and $reviewedRuntimeStageAdmission) {
@@ -4676,11 +4715,12 @@ foreach ($currentPhase in $selectedPhases) {
           # must run before unrelated application readiness. The closed policy
           # keeps unauthenticated Mongo reachable only by its Helm bootstrap jobs.
           Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
+          if ($RuntimeDeadlineUtc) { $null = Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout $RuntimeHelmTimeout -OrdinaryRuntimeDeadlineUtc $RuntimeDeadlineUtc }
           Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
               'upgrade', '--install', $release, $chartPath,
               '--namespace', $namespace, '--create-namespace'
             ) + $bootstrapHelmValueArguments + @(
-              '--timeout', '30m', '--history-max', '20'
+              '--timeout', $RuntimeHelmTimeout, '--history-max', '20'
             ))
         } elseif ($mongoState.Phase -ne 'enforced' -or
                   $mongoState.NetworkMode -notin @('closed', 'clients')) {
@@ -4713,10 +4753,11 @@ foreach ($currentPhase in $selectedPhases) {
                 'lint', $chartPath
               ) + $turnTcpTransitionArguments)
             Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
+            if ($RuntimeDeadlineUtc) { $null = Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout $RuntimeHelmTimeout -OrdinaryRuntimeDeadlineUtc $RuntimeDeadlineUtc }
             Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
                 'upgrade', $release, $chartPath, '--namespace', $namespace
               ) + $turnTcpTransitionArguments + $atomicArguments + @(
-                '--wait', '--wait-for-jobs', '--timeout', '30m', '--history-max', '20'
+                '--wait', '--wait-for-jobs', '--timeout', $RuntimeHelmTimeout, '--history-max', '20'
               ))
             Invoke-NativeCapture -Stage $currentPhase -FilePath 'helm' -Arguments @(
               'get', 'manifest', $release, '--namespace', $namespace
@@ -4761,7 +4802,7 @@ foreach ($currentPhase in $selectedPhases) {
         }
         Invoke-StrictRuntimeImageSelection -Mode before-helm -InvocationId pre-upgrade -RenderArgumentsPath $reviewedRenderArgumentsPath -RenderArgumentsSha256 $reviewedRenderArgumentsSha256
         Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
-        $hubRuntimeTimeout = Assert-HeldReportsRuntimeOperationBudget
+        $hubRuntimeTimeout = Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout $RuntimeHelmTimeout -OrdinaryRuntimeDeadlineUtc $RuntimeDeadlineUtc
         Assert-RuntimeControllerResourceAdmission
         Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
             'upgrade', $release, $chartPath, '--namespace', $namespace

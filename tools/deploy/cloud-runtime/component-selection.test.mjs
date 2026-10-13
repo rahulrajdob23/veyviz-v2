@@ -24,11 +24,16 @@ function fixture(lane='ordinary19',at=now){
   const selectedImages={schema:1,kind:definition.kind,rootReviewed:true,selectedKeys:structuredClone(definition.keys),expiresAt:hardDeadlineUtc,sourceControl,firstPartyBuild:ref,reviewedSourceIntegration:{rootReviewed:true},[definition.descriptor]:{rootReviewed:true,sourceControl,operationBudget:lease}};
   selectedImages[definition.descriptor].reviewedSourceIntegration=selectedImages.reviewedSourceIntegration;
   const input={executorCommit,hardDeadlineUtc,lease};
-  const template={kind:'root-reviewed-cloud-component-selection-v1',rootReviewed:true,lane,executorCommit,hardDeadlineUtc,lease,selectedImages,runtimeInputs,originSets:[{inputs:runtimeInputs,nativeBuilds:[ref]}]};
+  const template={kind:'root-reviewed-cloud-component-selection-v1',rootReviewed:true,lane,executorCommit,hardDeadlineUtc,lease,selectedImages,runtimeInputs,originSets:[{inputs:structuredClone(runtimeInputs),nativeBuilds:[ref]}]};
   return {input,template};
 }
-test('adapter accepts only the six maintained exact lane sets',()=>{
+test('adapter accepts only maintained exact lane sets, including fixed Home3',()=>{
   for(const lane of Object.keys(COMPONENT_LANES)){const {template,input}=fixture(lane);assert.deepEqual(assertComponentTemplate(template,input,{now}).keys,COMPONENT_LANES[lane].keys);}
+});
+test('Home3 rejects missing, extra, substituted, duplicated, reordered keys and mixed authority',()=>{
+  for(const mutate of [t=>t.selectedImages.selectedKeys.pop(),t=>t.selectedImages.selectedKeys.push('watchlist-service'),t=>t.selectedImages.selectedKeys[1]='web',t=>t.selectedImages.selectedKeys[2]='alerts-service',t=>t.selectedImages.selectedKeys.reverse(),t=>t.selectedImages.gatewayComponentReuse={rootReviewed:true},t=>t.selectedImages.kind=COMPONENT_LANES.initial3.kind]){
+    const {template,input}=fixture('home3');mutate(template);assert.throws(()=>assertComponentTemplate(template,input,{now}));
+  }
 });
 test('arbitrary, duplicated, reordered and combined selected keys are refused',()=>{
   for(const mutate of [t=>t.lane='full27',t=>t.selectedImages.selectedKeys.push('iam-service'),t=>t.selectedImages.selectedKeys[0]='arbitrary-service',t=>t.selectedImages.selectedKeys.reverse(),t=>t.selectedImages.selectedKeys.push(t.selectedImages.selectedKeys[0])]){
