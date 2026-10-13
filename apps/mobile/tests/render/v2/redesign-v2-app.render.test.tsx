@@ -62,14 +62,15 @@ describe('RedesignV2App', () => {
     fireEvent(view.getByTestId('navigation-viewport'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 720 } },
     });
-    expect(StyleSheet.flatten(tabsFrame().props.contentStyle).maxHeight).toBe(720);
+    expect(StyleSheet.flatten(view.getByTestId('tabs-content-frame').props.style).height).toBe(720);
+    expect(view.getByTestId('tabs-content-frame').props.collapsable).toBe(false);
     fireEvent.press(view.getByText('Live'));
     expect(await view.findByText('Search cameras or sites')).toBeTruthy();
 
     fireEvent(view.getByTestId('navigation-viewport'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 720, height: 360 } },
     });
-    expect(StyleSheet.flatten(tabsFrame().props.contentStyle).maxHeight).toBe(360);
+    expect(StyleSheet.flatten(view.getByTestId('tabs-content-frame').props.style).height).toBe(360);
     expect(tabsFrame().props.screenId).toBe(routeKey);
     expect(view.getByText('Search cameras or sites')).toBeTruthy();
     expect(environment.api.me).toHaveBeenCalledTimes(accountRequests);
