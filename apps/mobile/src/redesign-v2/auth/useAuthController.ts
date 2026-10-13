@@ -161,6 +161,9 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   // Refresh-token rotation is kept only in live memory until the next unlock gesture. Writing
   // authentication-required storage here would open a fingerprint sheet during background work.
   const pendingBiometricSession = useRef<AuthSession | null>(null);
+  // A successful gesture can wait for the network without asking for another gesture or
+  // a password. This refresh-only context never admits Tabs and is dropped at the next lock.
+  const unlockedRefreshContext = useRef<BiometricStoredSession | null>(null);
   // "Require unlock after" is a stored choice that arrives a beat after launch. Held in a ref
   // and read at the moment a decision is made, because as an effect dependency it would
   // re-run the whole launch bootstrap the instant the stored value landed.
@@ -217,6 +220,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       await Promise.allSettled([runtime.biometric.disable(), runtime.sessions.clearLocalState()]);
       biometricEnabledRef.current = false;
       pendingBiometricSession.current = null;
+      unlockedRefreshContext.current = null;
       protectedSessionStale.current = false;
       sealedTokenRefused.current = false;
       setBiometricRecoveryMessage(null);
@@ -302,19 +306,22 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
             return runtime.sessions.refreshStoredSession();
           })();
       if (!result.ok) {
-        if (result.error.retryable) return 'retry';
-        sealedTokenRefused.current = true;
-        return 'terminal';
+        if (!result.retainedSession) {
+          if (result.error.retryable) return 'retry';
+          sealedTokenRefused.current = true;
+          return 'terminal';
+        }
       }
+      const next = result.ok ? result.data : result.retainedSession!;
       // A renewal that lands after a sign-out, or after a switch to another business, must
       // not put the session it started from back on screen.
       if (sessionRef.current?.sessionId !== current.sessionId) return 'stale';
       // A renewal that hands back the very token that was already being refused has renewed
       // nothing. Saying so lets the caller ask for a password instead of waiting on a screen
       // whose reload is never coming, now that an unchanged session is not published.
-      const changed = !sameSession(current, result.data);
-      rememberRotatedBiometricSession(current, result.data);
-      setSession(result.data);
+      const changed = !sameSession(current, next);
+      rememberRotatedBiometricSession(current, next);
+      setSession(next);
       return changed ? 'renewed' : 'retry';
     } catch {
       return 'retry';
@@ -345,6 +352,10 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         if (biometricEnabledRef.current) {
           const result = await runtime.sessions.revalidateProtectedSession(candidate);
           if (!result.ok) {
+            if (result.retainedSession) {
+              rememberRotatedBiometricSession(candidate, result.retainedSession);
+              return { status: 'ok', session: result.retainedSession };
+            }
             if (result.error.retryable) return { status: 'offline' };
             // This call presented the refresh token. Refused, it is dead - and the copy
             // sealed behind the fingerprint is the same token or an older one.
@@ -356,10 +367,10 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         }
         await runtime.sessions.saveSession(candidate);
         const result = await runtime.sessions.bootstrapForForeground();
-        if (result.status === 'authenticated') return { status: 'ok', session: result.session };
-        // The runtime hands back the session it started with when the failure was retryable,
-        // and null when the server refused it outright.
-        return result.session ? { status: 'offline' } : { status: 'rejected' };
+        if (result.session) return { status: 'ok', session: result.session };
+        return result.status === 'error' && result.error.retryable
+          ? { status: 'offline' }
+          : { status: 'rejected' };
       } catch {
         return { status: 'offline' };
       }
@@ -381,6 +392,10 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         if (result.ok) {
           rememberRotatedBiometricSession(candidate, result.data);
           return { status: 'ok', session: result.data };
+        }
+        if (result.retainedSession) {
+          rememberRotatedBiometricSession(candidate, result.retainedSession);
+          return { status: 'ok', session: result.retainedSession };
         }
         if (result.error.retryable) return { status: 'offline' };
         sealedTokenRefused.current = true;
@@ -497,7 +512,9 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         gracePeriodMs: gracePeriodRef.current,
       });
       const nextDestination = resolveLaunchDestination({
-        bootstrapStatus: bootstrap.status,
+        // A valid held session can render the account-unavailable/permission-denied shell.
+        // AuthenticatedApp still obtains every capability from a successful /me response.
+        bootstrapStatus: bootstrap.session ? 'authenticated' : bootstrap.status,
         biometricEnabled: enabled,
         requiresUnlock,
         hasAccount: storedAccount !== null,
@@ -587,6 +604,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
           // memory. Held stale, turning it off in Settings left the gate still armed against a
           // key that was no longer there, and turning it on left no gate at all until relaunch.
           biometricEnabledRef.current = await runtime.biometric.isEnabled();
+          if (sessionRef.current !== current) return;
           if (
             biometricEnabledRef.current &&
             shouldRequireUnlock({
@@ -596,6 +614,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
               gracePeriodMs: gracePeriodRef.current,
             })
           ) {
+            unlockedRefreshContext.current = null;
             setSession(null);
             setUnlockState({ phase: 'prompting' });
             setDestination({ route: 'Unlock' });
@@ -606,6 +625,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
           // while the app was away. This is the check that was missing: the app walked
           // straight back in on a session it had not looked at since it was put down.
           const checked = await revalidateSession(current);
+          if (sessionRef.current !== current || accountRef.current?.tenantId !== current.tenantId) return;
           if (checked.status === 'ok') {
             setSession(checked.session);
             return;
@@ -720,6 +740,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
           return { ok: false, message: SIGN_IN_FAILURE };
         }
         pendingBiometricSession.current = null;
+        unlockedRefreshContext.current = null;
         // A password sign-in is what replaces a refresh token the server had refused, so the
         // sensor becomes a real way in again from here.
         sealedTokenRefused.current = false;
@@ -851,7 +872,9 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       return;
     }
 
-    const stored = await runtime.biometric.read();
+    const stored = unlockedRefreshContext.current
+      ? { status: 'ok' as const, session: unlockedRefreshContext.current }
+      : await runtime.biometric.read();
 
     // Could not read it this time, but the enrolment survives: say what happened and leave
     // the owner able to try the sensor again. This is the branch that used to un-enrol them.
@@ -898,8 +921,14 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     // The fingerprint proved who they are; it cannot prove the session behind it is still
     // alive. A session sealed away yesterday is expired today, and restoring it unchecked is
     // how an unlock landed the owner inside an app where nothing loaded.
+    unlockedRefreshContext.current = stored.session;
     const checked = await resumeProtectedSession(stored.session);
     if (checked.status !== 'ok') {
+      if (checked.status === 'offline') {
+        setSession(null);
+        setUnlockState({ phase: 'session-unavailable' });
+        return;
+      }
       // The enrolment survives: the sensor did its job. A rejected refresh is stale; an
       // offline refresh cannot produce the access token required to enter the app. In both
       // cases password sign-in may replace the session and must re-seal the protected copy.
@@ -910,13 +939,12 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       // A refused token means a second gesture hands over the same dead credential, and only
       // the password replaces it. A flat network means the sealed token is very likely still
       // good, so the sensor stays on offer and one more touch works once the phone is back on.
-      askForPassword(
-        checked.status === 'offline' ? 'offline' : 'session-expired',
-        checked.status === 'offline',
-      );
+      unlockedRefreshContext.current = null;
+      askForPassword('session-expired', false);
       return;
     }
 
+    unlockedRefreshContext.current = null;
     setUnlockState({ phase: 'unlocked' });
     setSession(checked.session);
     setDestination({ route: 'Tabs' });
@@ -951,6 +979,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     ]);
     biometricEnabledRef.current = false;
     pendingBiometricSession.current = null;
+    unlockedRefreshContext.current = null;
     protectedSessionStale.current = false;
     setBiometricRecoveryMessage(null);
     accountRef.current = null;

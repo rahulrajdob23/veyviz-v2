@@ -93,7 +93,6 @@ export function useResource<T>(
   const [attempt, setAttempt] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const isOffline = useConnectivity();
-  const result = held?.value ?? null;
   // The business these rows belong to is part of the question they answer.
   // Switching workspace leaves this whole screen tree mounted - RedesignV2App
   // rebuilds the services and keeps the navigator up - so a key built only from
@@ -104,6 +103,10 @@ export function useResource<T>(
   // provider, and no provider means there is no business to confuse.
   const tenantId = useOptionalServices()?.activeWorkspaceId ?? '';
   const key = options.key === undefined ? undefined : `${tenantId}|${options.key}`;
+  // Hide a different question's rows before its pending request settles.
+  const currentHeld =
+    held !== null && (key === undefined ? held.loader === loader : held.key === key) ? held : null;
+  const result = currentHeld?.value ?? null;
   // Read where the result settles rather than listed as a dependency below. The
   // same page is asked for with two different intents - pressed for as "Show
   // older", then refetched in place when the owner comes back from an alert -
@@ -120,10 +123,7 @@ export function useResource<T>(
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
-    // The previous result - and whatever data it carried - is left in place.
-    // Clearing it here would replace an on-screen list with a loading
-    // skeleton on every keystroke or filter change; `refreshing` is the
-    // signal a caller uses to show that a refetch is underway instead.
+    // The same question keeps its previous rows during a refresh or older-page request.
     setRefreshing(true);
 
     const settle = (next: LoaderResult<T>) => {
@@ -198,5 +198,5 @@ export function useResource<T>(
     [result, options.isEmpty, isOffline],
   );
 
-  return { ...state, reload, refreshing, moreFailed: held?.moreFailed ?? false };
+  return { ...state, reload, refreshing, moreFailed: currentHeld?.moreFailed ?? false };
 }

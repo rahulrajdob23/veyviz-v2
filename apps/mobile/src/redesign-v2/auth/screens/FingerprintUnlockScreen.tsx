@@ -168,6 +168,7 @@ export function FingerprintUnlockScreen({
   const needsPassword =
     state.phase === 'password-fallback' || state.phase === 'reauthenticate-required';
   const unlocked = state.phase === 'unlocked';
+  const sessionUnavailable = state.phase === 'session-unavailable';
 
   // The design opens the sensor dialog as the owner arrives - they came back to the app to
   // use it, so asking them to press a button to be asked for a fingerprint is a step that
@@ -296,7 +297,14 @@ export function FingerprintUnlockScreen({
             </Text>
           ) : null}
 
-          {needsPassword ? (
+          {sessionUnavailable ? (
+            <>
+              <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body, textAlign: 'center' }}>
+                Your fingerprint worked. Check your connection and try again to resume Veyviz.
+              </Text>
+              <PrimaryButton label="Try again" onPress={onRetry} />
+            </>
+          ) : needsPassword ? (
             <View style={{ width: '100%', gap: theme.spacing.md }}>
               <TextField
                 autoComplete="password"

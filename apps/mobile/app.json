@@ -34,6 +34,7 @@
     },
     "android": {
       "package": "ai.veyviz.mobile.v1",
+      "versionCode": 3,
       "icon": "./assets/branding/app-icon.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/adaptive-icon-light.png",
@@ -58,6 +59,11 @@
           "category": ["BROWSABLE", "DEFAULT"]
         }
       ]
+    },
+    "extra": {
+      "eas": {
+        "projectId": "00ee4c56-6223-45b2-aa3d-da23b9274aee"
+      }
     },
     "web": {
       "bundler": "metro"

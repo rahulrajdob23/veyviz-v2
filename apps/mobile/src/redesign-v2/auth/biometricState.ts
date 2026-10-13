@@ -26,6 +26,7 @@ export type PasswordFallbackReason = UnlockOutcome | 'session-expired' | 'offlin
 export type UnlockState =
   | { phase: 'prompting' }
   | { phase: 'unlocked' }
+  | { phase: 'session-unavailable' }
   | { phase: 'password-fallback'; reason: PasswordFallbackReason }
   | { phase: 'reauthenticate-required'; reason: ReauthenticationReason };
 

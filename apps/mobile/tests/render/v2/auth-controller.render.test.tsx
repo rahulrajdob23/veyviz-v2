@@ -61,6 +61,61 @@ beforeEach(() => {
 });
 
 describe('v2 auth controller bootstrap and unlock', () => {
+  it('a completed fingerprint waits for refresh availability and retries without another sensor or password', async () => {
+    const environment = await createEnvironment({
+      storedSession: true, biometricEnabled: true, backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    environment.api.refreshSession.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'mobile_api_unavailable', message: 'Unavailable.', retryable: false, status: 404 },
+      meta: {},
+    });
+    const reads = () => environment.secureStore.module.getItemAsync.mock.calls.filter(
+      ([key, options]) => key === BIOMETRIC_SESSION_KEY && options?.requireAuthentication,
+    ).length;
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    expect(await view.findByText('Your fingerprint worked. Check your connection and try again to resume Veyviz.')).toBeTruthy();
+    expect(view.queryByLabelText('Password')).toBeNull();
+    const completedGestures = reads();
+    expect(completedGestures).toBe(1);
+    fireEvent.press(view.getByRole('button', { name: 'Try again' }));
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    expect(reads()).toBe(completedGestures);
+    expect(environment.api.signIn).not.toHaveBeenCalled();
+    expect(environment.api.refreshSession).toHaveBeenCalledTimes(2);
+  });
+
+  it('a fingerprint unlock with a valid refresh reaches an unavailable account shell without asking for a password', async () => {
+    const environment = await createEnvironment({
+      storedSession: true, biometricEnabled: true, backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    environment.api.me.mockResolvedValue({
+      ok: false,
+      error: { code: 'mobile_api_unavailable', message: 'Unavailable.', retryable: false, status: 404 },
+      meta: {},
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    expect(await view.findByText('Unable to load your account')).toBeTruthy();
+    expect(view.queryByLabelText('Password')).toBeNull();
+    expect(environment.api.signIn).not.toHaveBeenCalled();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+    expect(environment.api.refreshSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('a valid stored identity at cold start keeps the unavailable account shell gated without asking for password', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    environment.api.me.mockResolvedValue({
+      ok: false,
+      error: { code: 'mobile_api_unavailable', message: 'Unavailable.', retryable: false, status: 404 },
+      meta: {},
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    expect(await view.findByText('Unable to load your account')).toBeTruthy();
+    expect(view.queryByLabelText('Password')).toBeNull();
+    expect(environment.api.signIn).not.toHaveBeenCalled();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+  });
+
   it('a cold start with no stored session lands on account discovery', async () => {
     const environment = await createEnvironment({ selectedAccount: false });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
@@ -652,6 +707,27 @@ describe('v2 auth controller bootstrap and unlock', () => {
     // Picked up to a password prompt, rather than into an app where nothing loads. Coming
     // back used to be taken as proof the session was still alive.
     expect(await view.findByLabelText('Password')).toBeTruthy();
+  });
+
+  it('a late foreground response cannot republish a signed-out account', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    let controller!: AuthController;
+    let finish!: (value: Awaited<ReturnType<typeof environment.sessions.bootstrapForForeground>>) => void;
+    const checking = jest.spyOn(environment.sessions, 'bootstrapForForeground').mockImplementation(
+      () => new Promise((resolve) => { finish = resolve; }),
+    );
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Tabs'));
+    await act(async () => {
+      environment.appState.emit('background');
+      environment.appState.emit('active');
+    });
+    await waitFor(() => expect(checking).toHaveBeenCalledTimes(1));
+    await act(async () => { await controller.signOut(); });
+    await act(async () => { finish({ status: 'authenticated', session: SESSION, source: 'stored' }); });
+    expect(controller.session).toBeNull();
+    expect(controller.destination?.route).not.toBe('Tabs');
+    view.unmount();
   });
 
   it('a second in another app and back does not throw away the screen the owner was on', async () => {

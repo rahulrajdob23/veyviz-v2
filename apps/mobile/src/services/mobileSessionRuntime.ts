@@ -43,6 +43,11 @@ export type NativeSessionBootstrapResult =
   | { status: 'authenticated'; session: AuthSession; source: 'stored' | 'refreshed' }
   | { status: 'error'; session: AuthSession | null; error: MobileApiError };
 
+export type NativeSessionRefreshResult = MobileApiResult<AuthSession> & {
+  /** Authentication survived; account capabilities still require a successful /me response. */
+  retainedSession?: AuthSession;
+};
+
 const SESSION_KEY = 'veyviz.mobile.session.v1';
 const SESSION_REFRESH_WINDOW_MS = 60_000;
 const SECURE_STORE_CHUNK_SIZE = 1_800;
@@ -64,7 +69,7 @@ export class NativeMobileSessionRuntime {
   private readonly releaseServerScope: () => void;
   private readonly mediaHandoffs = new Map<string, unknown>();
   private authorityQueue: Promise<void> = Promise.resolve();
-  private refreshInFlight: Promise<MobileApiResult<AuthSession>> | null = null;
+  private refreshInFlight: Promise<NativeSessionRefreshResult> | null = null;
   private stateEpoch = 0;
 
   constructor(options: NativeSessionRuntimeOptions) {
@@ -133,7 +138,7 @@ export class NativeMobileSessionRuntime {
     }
   }
 
-  async refreshStoredSession(): Promise<MobileApiResult<AuthSession>> {
+  async refreshStoredSession(): Promise<NativeSessionRefreshResult> {
     if (this.refreshInFlight) return this.refreshInFlight;
     const refresh = this.performStoredSessionRefresh();
     this.refreshInFlight = refresh;
@@ -146,7 +151,7 @@ export class NativeMobileSessionRuntime {
 
   async refreshProtectedSession(
     session: AuthSessionRefreshContext | AuthSession,
-  ): Promise<MobileApiResult<AuthSession>> {
+  ): Promise<NativeSessionRefreshResult> {
     if (!isRefreshableSessionContext(session)) {
       return localSessionError(
         'MOBILE_SESSION_EXPIRED',
@@ -163,7 +168,7 @@ export class NativeMobileSessionRuntime {
     }
   }
 
-  async revalidateProtectedSession(session: AuthSession): Promise<MobileApiResult<AuthSession>> {
+  async revalidateProtectedSession(session: AuthSession): Promise<NativeSessionRefreshResult> {
     if (!isPersistableSession(session)) {
       return localSessionError(
         'MOBILE_SESSION_EXPIRED',
@@ -178,7 +183,11 @@ export class NativeMobileSessionRuntime {
     try {
       const access = await this.api.me(session);
       if (epoch !== this.stateEpoch) return contextChangedError();
-      if (!access.ok) return access;
+      if (!access.ok) {
+        return accountValidationRejectsSession(access.error)
+          ? access
+          : { ...access, retainedSession: session };
+      }
       if (!accessMatchesSession(session, access.data)) {
         return localSessionError(
           'MOBILE_AUTHORITY_MISMATCH',
@@ -187,15 +196,16 @@ export class NativeMobileSessionRuntime {
       }
       return localOk(session);
     } catch (error) {
-      return localSessionError(
+      if (epoch !== this.stateEpoch) return contextChangedError();
+      return { ...localSessionError(
         'MOBILE_UPSTREAM_UNAVAILABLE',
         error instanceof Error ? error.message : 'Session validation failed.',
         true,
-      );
+      ), retainedSession: session };
     }
   }
 
-  private async performStoredSessionRefresh(): Promise<MobileApiResult<AuthSession>> {
+  private async performStoredSessionRefresh(): Promise<NativeSessionRefreshResult> {
     const snapshot = await this.enqueueAuthorityMutation(async () => ({
       epoch: this.stateEpoch,
       session: await this.loadSessionLocked(),
@@ -216,7 +226,7 @@ export class NativeMobileSessionRuntime {
     session: AuthSessionRefreshContext,
     epoch: number,
     persistResult = true,
-  ): Promise<MobileApiResult<AuthSession>> {
+  ): Promise<NativeSessionRefreshResult> {
     const input: MobileRefreshInput = {
       tenantId: session.tenantId,
       refreshToken: session.refreshToken,
@@ -224,18 +234,20 @@ export class NativeMobileSessionRuntime {
       deviceId: session.deviceId,
       authMode: session.authMode,
     };
-    let replacementIssued = false;
+    let issuedSession: AuthSession | null = null;
     try {
       const result = await this.api.refreshSession(input);
       if (epoch !== this.stateEpoch) {
         return contextChangedError();
       }
       if (!result.ok) {
+        if (result.error.code.trim().toUpperCase() === 'MOBILE_API_UNAVAILABLE') {
+          return { ...result, error: { ...result.error, retryable: true } };
+        }
         if (refreshFailureRequiresSignOut(result.error)) await this.clearLocalStateIfEpoch(epoch);
         return result;
       }
 
-      replacementIssued = true;
       if (!refreshSessionMatchesAuthority(session, result.data)) {
         await this.clearLocalStateIfEpoch(epoch);
         return localSessionError(
@@ -243,11 +255,24 @@ export class NativeMobileSessionRuntime {
           'The refreshed session did not match current tenant, device, and principal authority.',
         );
       }
+      issuedSession = result.data;
+      // Rotation has already consumed the old token. Account API availability must not lose
+      // its replacement; this stores authentication only, never cached capabilities.
+      if (persistResult) {
+        await this.enqueueAuthorityMutation(async () => {
+          if (epoch !== this.stateEpoch) return;
+          await this.persistSessionLocked(result.data);
+        });
+        if (epoch !== this.stateEpoch) return contextChangedError();
+      }
       const access = await this.api.me(result.data);
       if (epoch !== this.stateEpoch) return contextChangedError();
       if (!access.ok) {
-        await this.clearLocalStateIfEpoch(epoch);
-        return access;
+        if (accountValidationRejectsSession(access.error)) {
+          await this.clearLocalStateIfEpoch(epoch);
+          return access;
+        }
+        return { ...access, retainedSession: result.data };
       }
       if (!accessMatchesSession(result.data, access.data)) {
         await this.clearLocalStateIfEpoch(epoch);
@@ -256,20 +281,14 @@ export class NativeMobileSessionRuntime {
           'The refreshed principal did not match current server authority.',
         );
       }
-      if (!persistResult) return result;
-      return this.enqueueAuthorityMutation(async () => {
-        if (epoch !== this.stateEpoch) return contextChangedError();
-        this.stateEpoch += 1;
-        await this.persistSessionLocked(result.data);
-        return result;
-      });
+      return result;
     } catch (error) {
-      if (replacementIssued) await this.clearLocalStateIfEpoch(epoch);
-      return localSessionError(
+      if (epoch !== this.stateEpoch) return contextChangedError();
+      return { ...localSessionError(
         'MOBILE_UPSTREAM_UNAVAILABLE',
         error instanceof Error ? error.message : 'Refresh request failed.',
         true,
-      );
+      ), ...(issuedSession ? { retainedSession: issuedSession } : {}) };
     }
   }
 
@@ -380,23 +399,28 @@ export class NativeMobileSessionRuntime {
   }
 
   private async bootstrapStoredSession(): Promise<NativeSessionBootstrapResult> {
+    let heldSession: AuthSession | null = null;
+    const epoch = this.stateEpoch;
     try {
       const session = await this.loadSession();
+      heldSession = session;
+      if (epoch !== this.stateEpoch) {
+        return { status: 'error', session: null, error: contextChangedError().error };
+      }
       if (!session) {
         return { status: 'signed-out', session: null };
       }
 
       if (!shouldRefreshSession(session, this.clock())) {
-        const epoch = this.stateEpoch;
         const access = await this.api.me(session);
         if (epoch !== this.stateEpoch) {
           return { status: 'error', session: null, error: contextChangedError().error };
         }
         if (!access.ok) {
-          if (refreshFailureRequiresSignOut(access.error)) await this.clearLocalStateIfEpoch(epoch);
+          if (accountValidationRejectsSession(access.error)) await this.clearLocalStateIfEpoch(epoch);
           return {
             status: 'error',
-            session: refreshFailureRequiresSignOut(access.error) ? null : session,
+            session: accountValidationRejectsSession(access.error) ? null : session,
             error: access.error,
           };
         }
@@ -418,15 +442,20 @@ export class NativeMobileSessionRuntime {
       if ('error' in refreshed) {
         return {
           status: 'error',
-          session: refreshed.error.retryable ? session : null,
+          session: epoch === this.stateEpoch
+            ? refreshed.retainedSession ?? (refreshed.error.retryable ? session : null)
+            : null,
           error: refreshed.error,
         };
+      }
+      if (epoch !== this.stateEpoch) {
+        return { status: 'error', session: null, error: contextChangedError().error };
       }
       return { status: 'authenticated', session: refreshed.data, source: 'refreshed' };
     } catch (error) {
       return {
         status: 'error',
-        session: null,
+        session: epoch === this.stateEpoch ? heldSession : null,
         error: localUnknownError(error).error,
       };
     }
@@ -660,6 +689,17 @@ function refreshFailureRequiresSignOut(error: MobileApiError) {
     code.includes('PERMISSION_DENIED') ||
     code.includes('SESSION_EXPIRED') ||
     code.includes('SESSION_REVOKED')
+  );
+}
+
+function accountValidationRejectsSession(error: MobileApiError) {
+  const code = error.code.trim().toUpperCase();
+  return (
+    error.status === 401 ||
+    code.includes('UNAUTHENTICATED') ||
+    code.includes('SESSION_EXPIRED') ||
+    code.includes('SESSION_REVOKED') ||
+    code.includes('AUTHORITY_MISMATCH')
   );
 }
 

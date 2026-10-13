@@ -190,6 +190,7 @@ function AlertDetailRoute({
 }) {
   return (
     <AlertDetailScreen
+      key={route.params.alertId}
       navigation={navigation}
       onOpenEvidence={(evidence) => navigation.navigate('EvidenceViewer', { evidence })}
       route={route}
@@ -207,6 +208,7 @@ function EvidenceViewerRoute({
   const services = useServices();
   return (
     <EvidenceViewerScreen
+      key={route.params.evidence.alertId}
       evidence={route.params.evidence}
       onClose={navigation.goBack}
       onReauthenticate={services.onRequestReauth}
