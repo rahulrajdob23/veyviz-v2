@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import type { NativeRecordingVideoSurface as NativeRecordingVideoSurfaceComponent } from '../../native/media/NativeRecordingVideoSurface';
@@ -41,6 +41,7 @@ export function RecordingPlayerScreen({
   route: { params: { recordingId: string } };
 }) {
   const theme = useTheme();
+  const { width, height } = useWindowDimensions();
   const services = useServices();
   const [source, setSource] = useState<PrivateRecordingVideoSource | undefined>(undefined);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -75,29 +76,40 @@ export function RecordingPlayerScreen({
 
   const goBack = () => navigation.goBack();
 
-  if (errorMessage) {
+  if (errorMessage || !source) {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.color.bg, justifyContent: 'center' }}>
-        <ErrorState
-          body={errorMessage}
-          onRetry={() => {
-            setErrorMessage(null);
-            void runtime.startPlayback({ session: services.session, recordingId });
+      <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
+        {width > height ? <Pressable
+          accessibilityLabel="Close recording"
+          accessibilityRole="button"
+          onPress={goBack}
+          style={{
+            alignSelf: 'flex-end',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minHeight: theme.touch.minimum,
+            minWidth: theme.touch.minimum,
+            margin: theme.spacing.sm,
           }}
-          title="Could not open recording"
-        />
-      </View>
-    );
-  }
-
-  if (!source) {
-    return (
-      <View style={{ flex: 1, backgroundColor: theme.color.bg, justifyContent: 'center' }}>
-        <LoadingSkeleton />
+        >
+          <Text style={{ color: theme.color.text, fontFamily: theme.fontFamily.bold }}>Close</Text>
+        </Pressable> : null}
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          {errorMessage ? (
+            <ErrorState
+              body={errorMessage}
+              onRetry={() => {
+                setErrorMessage(null);
+                void runtime.startPlayback({ session: services.session, recordingId });
+              }}
+              title="Could not open recording"
+            />
+          ) : <LoadingSkeleton />}
+        </View>
       </View>
     );
   }
 
   const Surface = loadNativeRecordingVideoSurface();
-  return <Surface onClose={goBack} onPlaybackError={setErrorMessage} source={source} />;
+  return <Surface embedded onClose={goBack} onPlaybackError={setErrorMessage} source={source} />;
 }

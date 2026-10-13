@@ -37,6 +37,9 @@ jest.mock('expo', () => ({
 
 import { fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
+import { Dimensions, StyleSheet } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { VideoView } from 'expo-video';
 
 import { NativeRecordingVideoSurface } from '../../../src/native/media/NativeRecordingVideoSurface';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
@@ -54,6 +57,59 @@ function wrap(node: React.ReactElement) {
 }
 
 describe('NativeRecordingVideoSurface', () => {
+  it('uses the same native video frame and a safe 44dp Close in embedded landscape', () => {
+    const dimensions = jest.spyOn(Dimensions, 'get').mockReturnValue({
+      width: 1600, height: 720, scale: 2, fontScale: 1,
+    } as ReturnType<typeof Dimensions.get>);
+    try {
+      const onClose = jest.fn();
+      const view = wrap(
+        <SafeAreaInsetsContext.Provider value={{ top: 0, bottom: 24, left: 0, right: 0 }}>
+          <NativeRecordingVideoSurface embedded onClose={onClose} onPlaybackError={jest.fn()} source={source} />
+        </SafeAreaInsetsContext.Provider>,
+      );
+      expect(StyleSheet.flatten(view.getByTestId('recording-surface-header').props.style).display).toBe('none');
+      expect(StyleSheet.flatten(view.getByTestId('recording-surface-note').props.style).display).toBe('none');
+      expect(StyleSheet.flatten(view.getByTestId('recording-video-frame').props.style).paddingBottom).toBe(24);
+      expect(view.UNSAFE_getAllByType(VideoView).length).toBe(1);
+      const close = view.getByTestId('recording-landscape-close');
+      expect(StyleSheet.flatten(close.props.style).minHeight).toBeGreaterThanOrEqual(44);
+      expect(StyleSheet.flatten(close.props.style).minWidth).toBeGreaterThanOrEqual(44);
+      fireEvent.press(close);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    } finally {
+      dimensions.mockRestore();
+    }
+  });
+
+  it('keeps the header, note and original Close when mounted bare in landscape', () => {
+    const dimensions = jest.spyOn(Dimensions, 'get').mockReturnValue({
+      width: 1600, height: 720, scale: 2, fontScale: 1,
+    } as ReturnType<typeof Dimensions.get>);
+    try {
+      const view = wrap(<NativeRecordingVideoSurface onClose={jest.fn()} onPlaybackError={jest.fn()} source={source} />);
+      expect(StyleSheet.flatten(view.getByTestId('recording-surface-header').props.style).display).toBeUndefined();
+      expect(StyleSheet.flatten(view.getByTestId('recording-surface-note').props.style).display).toBeUndefined();
+      expect(view.queryByTestId('recording-landscape-close')).toBeNull();
+      expect(view.getByText('This recording stops playing when you leave this screen.')).toBeTruthy();
+    } finally {
+      dimensions.mockRestore();
+    }
+  });
+
+  it('keeps the ordinary embedded layout when held upright', () => {
+    const dimensions = jest.spyOn(Dimensions, 'get').mockReturnValue({
+      width: 720, height: 1600, scale: 2, fontScale: 1,
+    } as ReturnType<typeof Dimensions.get>);
+    try {
+      const view = wrap(<NativeRecordingVideoSurface embedded onClose={jest.fn()} onPlaybackError={jest.fn()} source={source} />);
+      expect(StyleSheet.flatten(view.getByTestId('recording-surface-header').props.style).display).toBeUndefined();
+      expect(StyleSheet.flatten(view.getByTestId('recording-surface-note').props.style).display).toBeUndefined();
+      expect(view.queryByTestId('recording-landscape-close')).toBeNull();
+    } finally {
+      dimensions.mockRestore();
+    }
+  });
   it('never names the streaming transport - the old footer sentence is gone', () => {
     const view = wrap(
       <NativeRecordingVideoSurface

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useWindowDimensions } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { useTheme } from '../design-system/theme';
@@ -46,6 +47,7 @@ const Stack = createNativeStackNavigator<MoreStackParamList>();
 export default function MoreNavigator() {
   useServices();
   const theme = useTheme();
+  const { width, height } = useWindowDimensions();
   const hasRecordings = useCapability('recordings');
   const hasNotifications = useCapability('notifications');
   const hasReports = useCapability('reports');
@@ -81,7 +83,7 @@ export default function MoreNavigator() {
         <Stack.Screen
           component={RecordingPlayerScreen}
           name="RecordingPlayer"
-          options={{ title: 'Recording' }}
+          options={{ title: 'Recording', headerShown: width <= height }}
         />
       ) : null}
       {hasNotifications ? (
