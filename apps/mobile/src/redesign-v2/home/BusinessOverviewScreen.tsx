@@ -81,8 +81,10 @@ export function BusinessOverviewScreen({
     (workspace) => workspace.tenantId === activeWorkspaceId,
   )?.displayLabel;
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
   const stackMetrics = fontScale >= METRIC_STACK_FONT_SCALE;
+  const metricColumns = stackMetrics ? 1 : width >= 600 ? 4 : 2;
+  const metricWidth = (width - 2 * theme.spacing.md - (metricColumns - 1) * theme.spacing.xs) / metricColumns;
 
   return (
     <AppShell title="Business" onBack={onBack}>
@@ -114,6 +116,12 @@ export function BusinessOverviewScreen({
         >
           {(model) => {
             const tone = toneForBusiness(model.sites, model.unavailable);
+            const metrics = [
+              { label: 'Sites', value: model.siteCount },
+              { label: model.incidentsToday === undefined ? 'Urgent' : 'Incidents today', value: model.incidentsToday === undefined ? model.urgentCount : model.incidentsToday },
+              ...(model.incidentsToday === undefined ? [] : [{ label: 'Open incidents today', value: model.openIncidentsToday ?? null }]),
+              cameraOnlineMetric(model),
+            ];
             return (
               <View style={{ gap: theme.spacing.md }}>
                 <View style={{ alignItems: 'center' }}>
@@ -138,33 +146,23 @@ export function BusinessOverviewScreen({
                 ) : null}
 
                 <View
+                  testID="business-metrics"
                   style={{
                     // The whole point of the threshold above, which was computed
                     // here and then never used: at a large system font size the
                     // three tiles kept competing for one row's width and clipped
                     // "Cameras online" and its number, on the one screen whose
                     // sibling (Portfolio Home) already stacked them.
-                    flexDirection: stackMetrics ? 'column' : 'row',
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
                     gap: theme.spacing.xs,
                   }}
                 >
-                  {/* Every site the business has, not just the ones listed below.
-                      `model.sites` drops any site the app could not put a name to, so
-                      counting it told a six-site business it had four - and the caveat
-                      above ("Sites could not be loaded") says which of the two this is. */}
-                  <MetricCard label="Sites" value={model.siteCount} />
-                  {/* The label and the value have to describe the same alerts. This
-                      tile said "Open urgent" over the count of every unresolved alert
-                      at any severity: 78, of which the server's own breakdown puts 1 at
-                      medium. `urgentCount` is the figure that means urgent, and is the
-                      one the Home badge already shows - so the two screens now agree.
-                      It is null when the rollup cannot establish it, which renders as a
-                      dash rather than a reassuring zero. */}
-                  <MetricCard label={model.incidentsToday === undefined ? 'Urgent' : 'Incidents today'} value={model.incidentsToday === undefined ? model.urgentCount : model.incidentsToday} />
-                  {model.incidentsToday === undefined ? null : <MetricCard label="Open incidents today" value={model.openIncidentsToday ?? null} />}
-                  <MetricCard
-                    {...cameraOnlineMetric(model)}
-                  />
+                  {metrics.map((metric, index) => (
+                    <View key={metric.label} testID={`business-metric-${index}`} style={{ width: metricWidth }}>
+                      <MetricCard {...metric} />
+                    </View>
+                  ))}
                 </View>
 
                 {model.sites.length === 0 && model.unavailable.includes('sites') ? (

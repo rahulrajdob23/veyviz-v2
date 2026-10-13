@@ -128,6 +128,8 @@ export function SiteOverviewScreen({
   // same caution SiteCard and Business apply) keeps showing the last snapshot
   // rather than losing its name.
   const current = state.data?.sites.find((candidate) => candidate.id === site.id) ?? site;
+  const incidentCounts = incidentsState && ['ready', 'partial', 'stale'].includes(incidentsState.status)
+    ? incidentsState.data : null;
 
   return (
     <AppShell title={current.name} onBack={onBack}>
@@ -135,21 +137,22 @@ export function SiteOverviewScreen({
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
         refreshControl={refreshControl}
       >
-        <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
+        <View testID="site-metrics" style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
           {/* The denominator is not decoration: "26" alone says nothing, "26 of 27"
               says the site is fine and "26 of 84" says half of it is dark. */}
-          <MetricCard
-            {...cameraOnlineMetric(current)}
-          />
+          <View style={{ flex: 1, minWidth: 0 }}><MetricCard {...cameraOnlineMetric(current)} /></View>
           {incidentsState ? (
-            <ResourceBoundary state={incidentsState} emptyTitle="No incidents today" emptyBody="" onRetry={onRetry}>
-              {({ total, openTotal }) => <View style={{ gap: theme.spacing.xs }}>
-                <MetricCard label="Incidents today" value={total} />
-                <MetricCard label="Open incidents today" value={openTotal} />
-              </View>}
-            </ResourceBoundary>
+            <View style={{ flex: 1, minWidth: 0, gap: theme.spacing.xs }}>
+              <MetricCard label="Incidents today" value={incidentCounts?.total ?? null} />
+              <MetricCard label="Open incidents today" value={incidentCounts?.openTotal ?? null} />
+            </View>
           ) : <MetricCard label="Open alerts" value={current.openAlerts} />}
         </View>
+        {incidentsState ? (
+          <ResourceBoundary state={incidentsState} emptyTitle="No incidents today" emptyBody="" onRetry={onRetry}>
+            {() => null}
+          </ResourceBoundary>
+        ) : null}
 
         {/* Actions appear only when the capability really exists for this site. */}
         {liveEnabled ? (

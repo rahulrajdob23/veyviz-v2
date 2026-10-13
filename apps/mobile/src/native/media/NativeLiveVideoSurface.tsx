@@ -90,7 +90,7 @@ export type NativeLiveSessionState = 'connecting' | 'live' | 'recovering' | 'una
  * no back button, no control bar. A caller that draws its own chrome - the v2
  * Live tab does - would otherwise stack two sets of buttons over one feed.
  *
- * Keeps the route badge visible while connecting; the caller owns failure copy.
+ * Keeps route diagnostics by default; the grid owns its concise connection copy.
  */
 export function RawLiveVideoView({
   streamUrl,
@@ -99,6 +99,7 @@ export function RawLiveVideoView({
   connectionMode,
   connectionBadgeInset,
   startupSlow,
+  showConnectionBadge = true,
 }: {
   readonly streamUrl?: string;
   readonly objectFit?: 'contain' | 'cover';
@@ -106,6 +107,7 @@ export function RawLiveVideoView({
   readonly connectionMode?: ConnectionMode;
   readonly connectionBadgeInset?: { top: number; left: number };
   readonly startupSlow?: boolean;
+  readonly showConnectionBadge?: boolean;
 }) {
   return (
     <View style={style ?? styles.video}>
@@ -118,11 +120,13 @@ export function RawLiveVideoView({
           zOrder={0}
         />
       ) : null}
-      <ConnectionModeBadge
-        mode={connectionMode ?? (streamUrl ? 'Connection mode unknown' : 'Connecting')}
-        inset={connectionBadgeInset}
-      />
-      {startupSlow ? (
+      {showConnectionBadge ? (
+        <ConnectionModeBadge
+          mode={connectionMode ?? (streamUrl ? 'Connection mode unknown' : 'Connecting')}
+          inset={connectionBadgeInset}
+        />
+      ) : null}
+      {showConnectionBadge && startupSlow ? (
         <VeyvizText
           accessibilityLiveRegion="polite"
           style={{

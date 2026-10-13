@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Icon, StatusPill, type StatusTone } from '../../design-system/components';
 import { useTheme } from '../../design-system/theme';
 import { formatCountLabel } from '../../state/resourceState';
-import type { SiteSummary } from '../homeProjection';
+import { cameraOnlineMetric, type SiteSummary } from '../homeProjection';
 
 const TONE_PRESENTATION: Record<
   SiteSummary['tone'],
@@ -73,7 +73,10 @@ export function SiteCard({
     neutral: theme.color.surface2,
   }[presentation.tone];
   // An unknown count renders as a dash, so "we do not know" never reads as "none".
-  const cameras = `${formatCountLabel(site.camerasOnline)} of ${formatCountLabel(site.camerasTotal)} cameras online`;
+  const cameraMetric = cameraOnlineMetric(site);
+  const cameras = cameraMetric.label === 'Cameras online'
+    ? `${formatCountLabel(site.camerasOnline)} of ${formatCountLabel(site.camerasTotal)} cameras online`
+    : `${cameraMetric.value} ${cameraMetric.label.toLowerCase()} · ${cameraMetric.caption}`;
   const camPresentation =
     CAMERA_TONE_PRESENTATION[cameraTone(site.camerasOnline, site.camerasTotal)];
   // The pill and the screen-reader label have to agree on the same words - the pill
@@ -150,6 +153,7 @@ export function SiteCard({
             fontSize: theme.fontSize.label,
             fontWeight: theme.fontWeight.semibold,
             fontFamily: theme.fontFamily.semibold,
+            flexShrink: 1,
           }}
         >
           {cameras}

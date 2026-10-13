@@ -8,6 +8,7 @@ import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { LiveGridScreen } from '../../../src/redesign-v2/live/LiveGridScreen';
 import type { LiveCamera } from '../../../src/redesign-v2/live/liveProjection';
+import { RawLiveVideoView } from '../../../src/native/media/NativeLiveVideoSurface';
 
 // A camera actually streaming cannot be produced in a test environment, so the video
 // session is stood in for. What is under test here is what the screen does with a
@@ -102,6 +103,43 @@ function reportOnScreen(
 }
 
 describe('v2 LiveGridScreen', () => {
+  it('fits healthy video and names the actual site, floor and area below it', () => {
+    mockVideoSession.streamUrl = 'local-stream';
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{
+          status: 'ready',
+          data: [camera({ floor: 'Level 1', healthState: 'streaming' })],
+          error: null,
+          truncated: null,
+        }}
+      />,
+    );
+    const list = view.UNSAFE_getByType(FlatList);
+    reportOnScreen(list, tileRowsOf(list));
+    expect(view.getByText('Apex Warehouse · Level 1 · Loading bay')).toBeTruthy();
+    const media = view.UNSAFE_getByType(RawLiveVideoView);
+    expect(media.props.objectFit).toBe('contain');
+    expect(media.props.showConnectionBadge).toBe(false);
+    expect(view.queryByText('Streaming')).toBeNull();
+    expect(view.getAllByText('Live')).toHaveLength(1);
+  });
+
+  it('shows a connection placeholder rather than an empty native surface before a stream arrives', () => {
+    mockVideoSession.status = 'connecting';
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{ status: 'ready', data: [camera({})], error: null, truncated: null }}
+      />,
+    );
+    const list = view.UNSAFE_getByType(FlatList);
+    reportOnScreen(list, tileRowsOf(list));
+    expect(view.getByText('Connecting')).toBeTruthy();
+    expect(view.UNSAFE_queryAllByType(RawLiveVideoView)).toHaveLength(0);
+  });
+
   it('shows the header search field and the design copy exactly', () => {
     const view = wrap(
       <LiveGridScreen

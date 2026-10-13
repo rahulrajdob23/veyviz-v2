@@ -1,6 +1,6 @@
 // apps/mobile/tests/render/v2/camera-preview-card.render.test.tsx
 import React from 'react';
-import { View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 
 import { CameraPreviewCard } from '../../../src/redesign-v2/live/components/CameraPreviewCard';
@@ -132,7 +132,7 @@ describe('v2 CameraPreviewCard', () => {
     );
   });
 
-  it('draws the caption light over live video even while the app is in its light theme', () => {
+  it('keeps healthy video unobstructed with metadata in an ambient footer below it', () => {
     const view = render(
       <ThemeProvider scheme="light">
         <CameraPreviewCard
@@ -140,6 +140,7 @@ describe('v2 CameraPreviewCard', () => {
           location="Apex Warehouse · Loading bay"
           decision={streaming}
           feedStatus="live"
+          healthLabel="Streaming"
           onPress={jest.fn()}
         >
           <View testID="media-surface" />
@@ -148,11 +149,68 @@ describe('v2 CameraPreviewCard', () => {
     );
     expect(view.getByTestId('media-surface')).toBeTruthy();
     expect(view.getByText('Loading Dock C').props.style).toEqual(
-      expect.objectContaining({ color: palette.dark.text }),
+      expect.objectContaining({ color: palette.light.text }),
     );
     expect(view.getByText('Apex Warehouse · Loading bay').props.style).toEqual(
-      expect.objectContaining({ color: palette.dark.text2 }),
+      expect.objectContaining({ color: palette.light.text2 }),
     );
+    const frame = view.getByTestId('camera-preview-media-frame');
+    const footer = view.getByTestId('camera-preview-footer');
+    expect(StyleSheet.flatten(frame.props.style).aspectRatio).toBe(16 / 9);
+    expect(frame.findAll((node) => node.props.children === 'Loading Dock C')).toHaveLength(0);
+    expect(footer.findAll((node) => node.props.children === 'Loading Dock C').length).toBeGreaterThan(0);
+    expect(frame.parent).toBe(footer.parent);
+    expect(frame.parent?.children.indexOf(frame)).toBeLessThan(
+      footer.parent?.children.indexOf(footer) ?? -1,
+    );
+    expect(view.queryByText('Live')).toBeNull();
+    expect(view.queryByText('Streaming')).toBeNull();
+    expect(view.getByRole('button').props.accessibilityLabel).toContain('Live. Streaming.');
+  });
+
+  it('fits the whole still frame without cropping', () => {
+    const view = wrap(
+      <CameraPreviewCard
+        name="Gate"
+        location=""
+        decision={streaming}
+        feedStatus="live"
+        imageUri="https://example.test/frame.jpg"
+      />,
+    );
+    expect(view.UNSAFE_getByType(Image).props.resizeMode).toBe('contain');
+  });
+
+  it('keeps a recovering frame undimmed and puts its truthful state in the footer', () => {
+    const view = wrap(
+      <CameraPreviewCard name="Gate" location="" decision={streaming} feedStatus="stale">
+        <View testID="stale-media" />
+      </CameraPreviewCard>,
+    );
+    expect(view.getByTestId('stale-media')).toBeTruthy();
+    const footer = view.getByTestId('camera-preview-footer');
+    expect(footer.findAll((node) => node.props.children === 'Recovering').length).toBeGreaterThan(0);
+    expect(
+      view.getByTestId('camera-preview-media-frame').findAll(
+        (node) => node.props.children === 'Recovering',
+      ),
+    ).toHaveLength(0);
+    expect(
+      StyleSheet.flatten(view.getByTestId('stale-media').parent?.props.style).opacity,
+    ).toBeUndefined();
+  });
+
+  it('names slow startup once in the empty placeholder', () => {
+    const view = wrap(
+      <CameraPreviewCard
+        name="Gate"
+        location=""
+        decision={streaming}
+        feedStatus="connecting"
+        startupSlow
+      />,
+    );
+    expect(view.getAllByText('Connecting · taking longer than expected')).toHaveLength(1);
   });
 
   it('sets the place line smaller than the camera name so the two never read as one line', () => {
@@ -176,6 +234,6 @@ describe('v2 CameraPreviewCard', () => {
     );
     const name = view.getByText('Gate Entrance North');
     expect(name.props.adjustsFontSizeToFit).toBe(true);
-    expect(name.props.numberOfLines).toBe(1);
+    expect(name.props.numberOfLines).toBe(2);
   });
 });

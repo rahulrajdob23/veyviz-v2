@@ -1,6 +1,6 @@
 // apps/mobile/tests/render/v2/home-detail-screens.render.test.tsx
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
@@ -58,6 +58,28 @@ const wrap = (node: React.ReactElement, granted: string[] = ['live', 'recordings
   );
 
 describe('v2 home detail screens', () => {
+  it.each(['error', 'denied'] as const)('a %s incident-count response leaves readable metrics and cameras outside the error panel', (status) => {
+    const onOpenCamera = jest.fn();
+    const site = { id: 'aluva', name: 'Aluva', camerasOnline: null, camerasTotal: 14,
+      camerasKnownOnline: 9, camerasStatusNotReported: 5, openAlerts: null,
+      tone: 'unknown' as const, cameras: [{ id: 'camera-1', name: 'Dubbing Studio', health: 'online' as const }] };
+    const view = wrap(<SiteOverviewScreen site={site}
+      state={{ status: 'ready', data: { ...model, sites: [site] }, error: null, truncated: null }}
+      incidentsState={{ status, data: null, error: { code: status === 'denied' ? 'HTTP_403' : 'HTTP_502', message: 'Incident totals unavailable', retryable: status === 'error' }, truncated: null }}
+      onOpenAttention={jest.fn()} onBack={jest.fn()} onOpenCamera={onOpenCamera}
+      onOpenLive={jest.fn()} onOpenRecordings={jest.fn()} onRetry={jest.fn()} />);
+    const metrics = within(view.getByTestId('site-metrics'));
+    expect(metrics.getByLabelText('Known online. 9. of 14 · 5 statuses not reported')).toBeTruthy();
+    expect(metrics.getByLabelText('Incidents today. not available')).toBeTruthy();
+    expect(metrics.queryByRole('alert')).toBeNull();
+    expect(metrics.queryByLabelText('Incidents today. 0')).toBeNull();
+    expect(view.getByRole('alert')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Dubbing Studio. Online'));
+    expect(onOpenCamera).toHaveBeenCalledWith('camera-1');
+    if (status === 'error') expect(view.getByText('Try again')).toBeTruthy();
+    view.unmount();
+  });
+
   it('renders certified site incidents and open incidents independently of raw alert totals', () => {
     const site = { id: 'site-1', name: 'Warehouse', camerasOnline: 12, camerasTotal: 14,
       openAlerts: 54884, tone: 'danger' as const, cameras: [] };

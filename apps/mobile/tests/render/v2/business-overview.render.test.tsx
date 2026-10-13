@@ -1,5 +1,6 @@
 // apps/mobile/tests/render/v2/business-overview.render.test.tsx
 import React from 'react';
+import { Dimensions, StyleSheet } from 'react-native';
 import { render } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
@@ -65,6 +66,27 @@ const wrap = (node: React.ReactElement, servicesOverride = services) =>
   );
 
 describe('BusinessOverviewScreen', () => {
+  it.each([[393, 1, 2], [720, 1, 4], [720, 1.5, 1]])(
+    'readable metric cells use %sdp at font %s with %s columns',
+    (width, fontScale, columns) => {
+      const dimensions = jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height: 851, scale: 3, fontScale } as never);
+      try {
+        const view = wrap(<BusinessOverviewScreen {...props} state={{ status: 'ready', data: {
+          ...model, incidentsToday: 217, openIncidentsToday: 3,
+        }, error: null, truncated: null }} />);
+        const cellWidths = [0, 1, 2, 3].map((index) => StyleSheet.flatten(view.getByTestId(`business-metric-${index}`).props.style).width as number);
+        expect(new Set(cellWidths).size).toBe(1);
+        // Four 82dp columns on a compact phone caused the observed multi-line labels.
+        if (width === 393) expect(cellWidths[0]).toBeGreaterThan(150);
+        const themeGap = 8;
+        expect(cellWidths[0] * columns + themeGap * (columns - 1)).toBeCloseTo(width - 32);
+        expect(view.getByLabelText('Incidents today. 217')).toBeTruthy();
+        expect(view.getByLabelText('Open incidents today. 3')).toBeTruthy();
+        view.unmount();
+      } finally { dimensions.mockRestore(); }
+    },
+  );
+
   it('keeps unavailable open incident state distinct from the total and from raw urgency', () => {
     const view = wrap(<BusinessOverviewScreen {...props} state={{ status: 'ready', data: {
       ...model, incidentsToday: 217, openIncidentsToday: null, openAlerts: 54884, urgentCount: 3553,

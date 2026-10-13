@@ -293,16 +293,19 @@ const LiveTile = React.memo(function LiveTile({
       healthLabel={camera.healthState ? streamingHealthLabel(camera.healthState) : undefined}
       decision={decision}
       feedStatus={offline ? 'unavailable' : session.status}
-      location={camera.location}
+      location={[camera.site, camera.floor, camera.zone].filter(Boolean).join(' · ')}
+      startupSlow={session.startupSlow}
       name={camera.name}
       onPress={() => onOpenCamera(camera)}
     >
-      <RawLiveVideoView
-        streamUrl={session.streamUrl}
-        connectionMode={session.connectionMode}
-        startupSlow={session.startupSlow}
-        style={{ height: '100%', width: '100%' }}
-      />
+      {session.streamUrl ? (
+        <RawLiveVideoView
+          streamUrl={session.streamUrl}
+          objectFit="contain"
+          showConnectionBadge={false}
+          style={{ height: '100%', width: '100%' }}
+        />
+      ) : null}
     </CameraPreviewCard>
   );
 });
