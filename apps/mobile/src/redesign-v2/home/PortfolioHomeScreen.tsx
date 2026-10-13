@@ -248,11 +248,11 @@ export function PortfolioHomeScreen({
                       justifyContent: 'space-between',
                     }}
                   >
-                    <SectionHeader title="Needs your attention" />
+                    <SectionHeader title={model.incidentsToday === undefined ? 'Needs your attention' : 'Alerts and camera issues'} />
                     {/* Null means the count could not be established from the server's rollup.
                       The badge is then omitted rather than shown as 0 - "0 urgent" beside a
                       list of alerts reads as an all-clear over the opposite. */}
-                    {model.urgentCount !== null && model.urgentCount > 0 ? (
+                    {model.incidentsToday === undefined && model.urgentCount !== null && model.urgentCount > 0 ? (
                       <Text
                         style={{
                           color: theme.color.danger,
@@ -297,7 +297,7 @@ export function PortfolioHomeScreen({
                       {model.attention.length > ATTENTION_TEASER ? (
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel="See everything needing attention"
+                          accessibilityLabel={model.incidentsToday === undefined ? 'See everything needing attention' : 'View alerts and camera issues'}
                           onPress={onOpenAttentionCentre}
                           style={({ pressed }) => ({
                             minHeight: theme.touch.minimum,
@@ -313,7 +313,7 @@ export function PortfolioHomeScreen({
                               fontFamily: theme.fontFamily.semibold,
                             }}
                           >
-                            See everything needing attention
+                            {model.incidentsToday === undefined ? 'See everything needing attention' : 'View alerts and camera issues'}
                           </Text>
                         </Pressable>
                       ) : null}
@@ -350,7 +350,12 @@ export function PortfolioHomeScreen({
                         value={cameraMetric.value}
                       />
                     </MetricDoor>
-                    <MetricDoor
+                    {model.incidentsToday !== undefined ? (
+                      <View style={{ gap: theme.spacing.xs }}>
+                        <MetricCard label="Incidents today" value={model.incidentsToday} />
+                        <MetricCard label="Open incidents today" value={model.openIncidentsToday ?? null} />
+                      </View>
+                    ) : <MetricDoor
                       destination="Opens alerts"
                       label="Open alerts"
                       onPress={onOpenAlerts}
@@ -358,7 +363,7 @@ export function PortfolioHomeScreen({
                       value={model.openAlerts}
                     >
                       <MetricCard label="Open alerts" value={model.openAlerts} />
-                    </MetricDoor>
+                    </MetricDoor>}
                     {/* null renders as a dash: no site's health being known is not the same
                       as zero sites needing attention. The follow-up question is "what is
                       wrong at them", which is the attention list, not the alert list.

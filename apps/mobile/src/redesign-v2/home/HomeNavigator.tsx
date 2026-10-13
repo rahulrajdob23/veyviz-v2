@@ -135,6 +135,23 @@ const OPEN_ALERT_STATUSES = { status: 'new,ack' };
 // cannot stand behind is still withheld rather than guessed.
 const MAX_ALERT_PAGES = 4;
 
+export function todayIncidentWindow(now = new Date()) {
+  const midnight = new Date(now);
+  midnight.setHours(0, 0, 0, 0);
+  return { from: midnight.getTime(), to: Math.floor(now.getTime() / 60_000) * 60_000 };
+}
+
+function useIncidentDay() {
+  const [day, setDay] = useState(() => todayIncidentWindow().from);
+  useEffect(() => {
+    const next = new Date();
+    next.setHours(24, 0, 0, 0);
+    const timer = setTimeout(() => setDay(todayIncidentWindow().from), next.getTime() - Date.now() + 1);
+    return () => clearTimeout(timer);
+  }, [day]);
+  return day;
+}
+
 // Whether Home has anything at all to draw. One model feeds all four screens in this
 // stack and each wraps it in its own ResourceBoundary, so this single answer decides
 // whether four screens render their content or the "nothing here" copy instead - and an
@@ -164,12 +181,14 @@ function hasSomethingToShow(model: HomeModel): boolean {
     model.unavailable.length > 0 ||
     (model.siteCount ?? 0) > 0 ||
     (model.camerasTotal ?? 0) > 0 ||
-    (model.openAlerts ?? 0) > 0
+    (model.openAlerts ?? 0) > 0 ||
+    (model.incidentsToday ?? 0) > 0
   );
 }
 
 function useHomeModel() {
   const services = useServices();
+  const incidentDay = useIncidentDay();
 
   // Home answers for the whole business, always - it is the one screen a multi-site
   // owner can trust to add everything up. Live, Plates and Recordings read the site
@@ -180,19 +199,20 @@ function useHomeModel() {
   // ("Business", the tenant's own name, "Sites: 1") with nothing on screen saying it
   // had quietly answered a smaller question. Picking "Reception" on Live and coming
   // back to Home used to turn a six-site business into a one-site one everywhere Home
-  // speaks. Home therefore never asks any of the three calls below for a siteId.
+  // speaks. Home therefore never asks any of the calls below for a siteId.
   const askAbout = useCallback(
     () =>
       Promise.all([
         services.api.getCameras(services.session, undefined),
         services.api.getAlerts(services.session, undefined, 1, OPEN_ALERT_STATUSES),
         services.api.getAlertAggregate(services.session, undefined, OPEN_ALERT_STATUSES),
+        services.api.getAlertAggregate(services.session, undefined, { view: 'incidents', ...todayIncidentWindow() }),
       ]),
-    [services.api, services.session],
+    [services.api, services.session, services.activeWorkspaceId, incidentDay],
   );
 
   const loader = useCallback(async (): Promise<LoaderResult<HomeModel>> => {
-    const [sitesResult, zonesResult, [camerasResult, alertsResult, aggregateResult]] =
+    const [sitesResult, zonesResult, [camerasResult, alertsResult, aggregateResult, incidentsResult]] =
       await Promise.all([
         services.api.listSites(services.session),
         services.api.listZones(services.session),
@@ -202,8 +222,13 @@ function useHomeModel() {
     // Sites are the backbone of Home - without them there is nothing to
     // project, so a failed sites fetch is the whole screen's failure.
     if (!sitesResult.ok) return { ok: false, error: sitesResult.error };
+    if (!incidentsResult.ok && (incidentsResult.error.status === 401 || incidentsResult.error.status === 403)) {
+      return { ok: false, error: incidentsResult.error };
+    }
 
     const failed: string[] = [];
+    const incidentsToday = incidentsResult.ok && incidentsResult.data.completeness === 'complete'
+      ? incidentsResult.data.total : (failed.push('incident totals today'), null);
     const cameras = camerasResult.ok ? camerasResult.data : (failed.push('cameras'), []);
     // The registry can succeed while the live health lookup behind it failed - the
     // port still returns the camera list (a name is better than nothing) but flags
@@ -279,6 +304,8 @@ function useHomeModel() {
       alertAggregate,
       failed,
       capped,
+      incidentsToday,
+      openIncidentsToday: incidentsResult.ok && incidentsResult.data.completeness === 'complete' ? incidentsResult.data.openTotal ?? null : null,
     });
 
     return {
@@ -341,17 +368,18 @@ function SiteOverviewRoute({ navigation, route, model }: NativeStackScreenProps<
 }) {
   const services = useServices();
   const siteId = route.params.site.id;
-  const loader = useCallback(async (): Promise<LoaderResult<number>> => {
-    const result = await services.api.getAlertAggregate(services.session, siteId, OPEN_ALERT_STATUSES);
+  const incidentDay = useIncidentDay();
+  const loader = useCallback(async (): Promise<LoaderResult<{ total: number; openTotal: number | null }>> => {
+    const result = await services.api.getAlertAggregate(services.session, siteId, { view: 'incidents', ...todayIncidentWindow() });
     if (!result.ok) return result;
     if (!Number.isSafeInteger(result.data?.total) || result.data.total < 0 || result.data.completeness !== 'complete') {
-      return { ok: false, error: { code: 'MOBILE_INVALID_ALERT_AGGREGATE', message: 'Site alert totals could not be confirmed.', retryable: true } };
+      return { ok: false, error: { code: 'MOBILE_INVALID_ALERT_AGGREGATE', message: 'Site incident totals today could not be confirmed.', retryable: true } };
     }
-    return { ok: true, data: result.data.total };
-  }, [services.api, services.session, services.activeWorkspaceId, siteId]);
+    return { ok: true, data: { total: result.data.total, openTotal: result.data.openTotal ?? null } };
+  }, [services.api, services.session, services.activeWorkspaceId, siteId, incidentDay]);
   // Loader identity includes the current session and site; useResource drops older questions.
-  const openAlerts = useResource(loader);
-  const retry = () => { model.reload(); openAlerts.reload(); };
+  const incidents = useResource(loader);
+  const retry = () => { model.reload(); incidents.reload(); };
   return (
     <SiteOverviewScreen
       onBack={() => navigation.goBack()}
@@ -362,7 +390,7 @@ function SiteOverviewRoute({ navigation, route, model }: NativeStackScreenProps<
       onRetry={retry}
       site={route.params.site}
       state={model}
-      openAlertsState={openAlerts}
+      incidentsState={incidents}
     />
   );
 }

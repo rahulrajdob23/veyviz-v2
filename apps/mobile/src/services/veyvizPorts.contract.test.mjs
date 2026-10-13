@@ -873,6 +873,105 @@ test('alert aggregate defaults to all-time when the caller supplies no window, m
   assert.doesNotMatch(listCall?.url ?? '', /[?&]to=/);
   assert.match(aggregateCall?.url ?? '', /[?&]from=0(?:&|$)/);
   assert.doesNotMatch(aggregateCall?.url ?? '', /[?&]to=/);
+  assert.doesNotMatch(aggregateCall?.url ?? '', /[?&]view=/);
+});
+
+function groupedAggregate(overrides = {}) {
+  return {
+    total: 217,
+    metric: 'grouped_incidents',
+    timeBasis: 'detection_event_time',
+    from: 10,
+    to: 200,
+    generatedAt: '2026-10-13T12:00:00.000Z',
+    completeness: 'complete',
+    byStatus: [], bySeverity: [], byCategory: [],
+    ...overrides,
+  };
+}
+
+test('explicit incident aggregate certifies grouped units and the exact requested window', async () => {
+  const { api, calls } = createHarness({ handler: () => json({ data: groupedAggregate({ openTotal: 3, detectionTotal: 4158 }), meta: { requestId: 'grouped-request' } }) });
+  const result = await api.getAlertAggregate(session, 'site-1', { view: 'incidents', from: 10, to: 200 });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.total, 217);
+  assert.equal(result.data.metric, 'grouped_incidents');
+  assert.equal(result.data.timeBasis, 'detection_event_time');
+  assert.equal(result.data.openTotal, 3);
+  assert.equal(result.data.detectionTotal, 4158);
+  assert.equal(result.meta.requestId, 'grouped-request');
+  const query = new URL(calls[0].url).searchParams;
+  assert.equal(query.get('view'), 'incidents');
+  assert.equal(query.get('siteId'), 'site-1');
+  assert.equal(query.get('from'), '10');
+  assert.equal(query.get('to'), '200');
+  assert.equal(query.has('status'), false);
+  assert.equal(query.has('severity'), false);
+});
+
+test('incident aggregate rejects missing or wrong units, windows and unusable complete totals', async () => {
+  for (const override of [
+    { metric: undefined }, { metric: 'detections' },
+    { timeBasis: undefined }, { timeBasis: 'created_at' },
+    { from: 0 }, { to: 201 }, { from: undefined }, { to: undefined },
+    { total: -1 }, { total: '217' }, { total: 0.5 },
+    { openTotal: -1 }, { openTotal: 218 }, { openTotal: '3' }, { openTotal: 0.5 },
+    { detectionTotal: -1 }, { detectionTotal: '4158' }, { detectionTotal: 0.5 },
+    { openTotal: Number.MAX_SAFE_INTEGER + 1 }, { detectionTotal: Number.MAX_SAFE_INTEGER + 1 },
+    { generatedAt: 'invalid' }, { completeness: 'partial' },
+  ]) {
+    const { api } = createHarness({ handler: () => json({ data: groupedAggregate(override), meta: { requestId: 'unverified-request' } }) });
+    const result = await api.getAlertAggregate(session, 'site-1', { view: 'incidents', from: 10, to: 200 });
+    assert.equal(result.ok, false);
+    assert.equal(result.error.code, 'MOBILE_ALERT_AGGREGATE_CONTRACT_INVALID');
+    assert.equal(result.error.status, 502);
+    assert.equal(result.error.retryable, true);
+    assert.equal(result.data, undefined);
+    assert.equal(result.meta.requestId, 'unverified-request');
+  }
+  const { api } = createHarness({ handler: () => json({ data: groupedAggregate() }) });
+  const result = await api.getAlertAggregate(session, 'site-1', { view: 'incidents' });
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, 'MOBILE_ALERT_AGGREGATE_CONTRACT_INVALID');
+});
+
+test('grouped open total stays unknown when absent and preserves a certified zero', async () => {
+  for (const openTotal of [undefined, 0]) {
+    const { api } = createHarness({ handler: () => json({ data: groupedAggregate({ openTotal }) }) });
+    const result = await api.getAlertAggregate(session, 'site-1', { view: 'incidents', from: 10, to: 200 });
+    assert.equal(result.ok, true);
+    assert.equal(result.data.total, 217);
+    assert.equal(result.data.openTotal, openTotal);
+    assert.equal(result.data.detectionTotal, undefined);
+  }
+});
+
+test('unavailable incident aggregate and HTTP denial remain honest without raw fallback', async () => {
+  const { api } = createHarness({ handler: () => json({ data: groupedAggregate({ completeness: 'unavailable', metric: undefined, timeBasis: undefined }) }) });
+  const result = await api.getAlertAggregate(session, 'site-1', { view: 'incidents', from: 10, to: 200 });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.completeness, 'unavailable');
+  assert.equal(result.data.metric, undefined);
+  const denied = createHarness({ handler: () => json({ error: { code: 'FORBIDDEN' } }, 403) });
+  const denial = await denied.api.getAlertAggregate(session, 'site-1', { view: 'incidents', from: 10, to: 200 });
+  assert.equal(denial.ok, false);
+  assert.equal(denial.error.status, 403);
+  assert.equal(denial.error.code, 'FORBIDDEN');
+});
+
+test('explicit detections keeps raw aggregate compatibility and raw list identity', async () => {
+  const { api, calls } = createHarness();
+  const result = await api.getAlertAggregate(session, 'site-1', { view: 'detections', from: 10, to: 200, severity: 'critical,high' });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.total, 101);
+  assert.equal(result.data.metric, undefined);
+  const query = new URL(calls[0].url).searchParams;
+  assert.equal(query.get('view'), 'detections');
+  assert.equal(query.get('severity'), 'critical,high');
+  const list = await api.getAlerts(session, 'site-1');
+  assert.equal(list.ok, true);
+  assert.equal(list.data[0].id, 'alert-1');
+  assert.equal(new URL(calls[1].url).searchParams.has('view'), false);
 });
 
 test('uses durable preference owner routes while keeping pins device-local and tenant-isolated', async () => {

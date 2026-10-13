@@ -39,6 +39,20 @@ const empty = {
   capped: { sites: false, cameras: false, alerts: false },
 };
 
+test('grouped today headline never derives its unit, open state or urgency from raw all-time alerts', () => {
+  const model = projectHome({ ...empty, alerts: Array.from({ length: 50 }, (_, index) => ({ id: `raw-${index}`, title: 'Raw detection', status: 'new', siteId: 'site-1' })),
+    alertAggregate: { byStatus: [{ status: 'new', count: 54884 }], bySeverity: [{ severity: 'high', count: 3553 }] },
+    capped: { sites: false, cameras: false, alerts: true }, incidentsToday: 217, openIncidentsToday: 3 });
+  assert.equal(model.incidentsToday, 217);
+  assert.equal(model.openIncidentsToday, 3);
+  assert.equal(model.openAlerts, 54884);
+  assert.equal(model.urgentCount, null);
+  assert.equal(model.summary, '217 incidents today.');
+  const missing = projectHome({ ...empty, incidentsToday: 217 });
+  assert.equal(missing.openIncidentsToday, null);
+  assert.equal(projectHome({ ...empty, incidentsToday: 0, openIncidentsToday: 0 }).openIncidentsToday, 0);
+});
+
 test('complete mixed health preserves confirmed online and unreported counts including unnamed cameras', () => {
   const cameras = Array.from({ length: 14 }, (_, index) => ({
     id: `camera-${index}`, siteId: 'site-1', status: index < 5 ? 'online' : 'unknown',

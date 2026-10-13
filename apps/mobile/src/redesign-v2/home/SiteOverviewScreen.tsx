@@ -95,7 +95,7 @@ function CameraRow({
 export function SiteOverviewScreen({
   site,
   state,
-  openAlertsState,
+  incidentsState,
   onOpenAttention,
   onBack,
   onOpenCamera,
@@ -110,7 +110,7 @@ export function SiteOverviewScreen({
   // screen shows rather than being frozen at the moment of the tap.
   site: SiteSummary;
   state: ResourceState<HomeModel> & { refreshing?: boolean };
-  openAlertsState?: ResourceState<number>;
+  incidentsState?: ResourceState<{ total: number; openTotal: number | null }>;
   onOpenAttention: (item: AttentionItem) => void;
   onBack: () => void;
   onOpenCamera: (cameraId: string) => void;
@@ -141,9 +141,12 @@ export function SiteOverviewScreen({
           <MetricCard
             {...cameraOnlineMetric(current)}
           />
-          {openAlertsState ? (
-            <ResourceBoundary state={openAlertsState} emptyTitle="No open alerts" emptyBody="" onRetry={onRetry}>
-              {(total) => <MetricCard label="Open alerts" value={total} />}
+          {incidentsState ? (
+            <ResourceBoundary state={incidentsState} emptyTitle="No incidents today" emptyBody="" onRetry={onRetry}>
+              {({ total, openTotal }) => <View style={{ gap: theme.spacing.xs }}>
+                <MetricCard label="Incidents today" value={total} />
+                <MetricCard label="Open incidents today" value={openTotal} />
+              </View>}
             </ResourceBoundary>
           ) : <MetricCard label="Open alerts" value={current.openAlerts} />}
         </View>
@@ -197,10 +200,10 @@ export function SiteOverviewScreen({
             // an all-clear this screen cannot stand behind is the one thing worse
             // than saying nothing at all.
             // A scoped total does not make the bounded portfolio incident preview complete.
-            const alertsUnknown = current.openAlerts === null || (openAlertsState?.data ?? 0) > incidents.length;
+            const alertsUnknown = current.openAlerts === null;
             return (
               <View style={{ gap: theme.spacing.xs }}>
-                <SectionHeader title="Recent incidents" />
+                <SectionHeader title={incidentsState ? 'Recent alerts and camera issues' : 'Recent incidents'} />
                 {incidents.length === 0 && alertsUnknown ? (
                   <EmptyState
                     icon="help"

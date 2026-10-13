@@ -25,7 +25,7 @@ jest.mock('expo-secure-store', () => ({
 }));
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
-import HomeNavigator from '../../../src/redesign-v2/home/HomeNavigator';
+import HomeNavigator, { todayIncidentWindow } from '../../../src/redesign-v2/home/HomeNavigator';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
@@ -179,8 +179,9 @@ function servesAlertPages(...args: unknown[]) {
 // rollup cannot be read as a count of what is still urgent.
 function servesAlertRollup(...args: unknown[]) {
   const siteId = args[1] as string | undefined;
-  const filters = args[2] as { status?: string } | undefined;
-  const rows = askedFor(filters?.status, siteId);
+  const filters = args[2] as { status?: string; view?: string } | undefined;
+  // In this fixture unresolved events occurred today; handled rows are from last week.
+  const rows = askedFor(filters?.view === 'incidents' ? 'new,ack' : filters?.status, siteId);
   return apiResult({
     total: rows.length,
     byStatus: tally(rows.map((row) => row.status)).map(([status, count]) => ({ status, count })),
@@ -218,6 +219,69 @@ function servesSitesNobodyCanName() {
 }
 
 describe('HomeNavigator', () => {
+  it('uses local midnight and a rounded current minute for the explicit today window', () => {
+    const now = new Date(2026, 9, 13, 21, 17, 43, 789);
+    expect(todayIncidentWindow(now)).toEqual({
+      from: new Date(2026, 9, 13, 0, 0, 0, 0).getTime(),
+      to: new Date(2026, 9, 13, 21, 17, 0, 0).getTime(),
+    });
+    expect(todayIncidentWindow(new Date(2026, 9, 14, 0, 1)).from).not.toBe(todayIncidentWindow(now).from);
+  });
+
+  it('keeps grouped today incidents and certified open incidents separate from raw detections and all-time backlog', async () => {
+    api.getAlertAggregate.mockClear();
+    api.getAlerts.mockImplementation(() => apiResult(openPage));
+    api.getAlertAggregate.mockImplementation((...args: unknown[]) => {
+      const filters = args[2] as { view?: string; from?: number; to?: number };
+      return apiResult(filters.view === 'incidents'
+        ? { ...largeRollup(217), metric: 'grouped_incidents', timeBasis: 'detection_event_time',
+          from: filters.from!, to: filters.to!, generatedAt: new Date().toISOString(), detectionTotal: 4158, openTotal: 3 }
+        : largeRollup(54884));
+    });
+    const view = wrap(<HomeNavigator />);
+    expect(await view.findByText('217 incidents today.')).toBeTruthy();
+    expect(view.getByLabelText('Incidents today. 217')).toBeTruthy();
+    expect(view.getByLabelText('Open incidents today. 3')).toBeTruthy();
+    expect(view.queryByLabelText('Open alerts: 54884. Opens alerts')).toBeNull();
+    expect(view.queryByText('3553 urgent')).toBeNull();
+    expect(view.getByText('Alerts and camera issues')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(/^Warehouse\./));
+    expect(await view.findByLabelText('Incidents today. 217')).toBeTruthy();
+    expect(view.getByLabelText('Open incidents today. 3')).toBeTruthy();
+    const siteCall = api.getAlertAggregate.mock.calls.find((call) => call[1] === 'site-1') as unknown[] | undefined;
+    expect(siteCall).toBeDefined();
+    expect(siteCall![2]).toEqual({ view: 'incidents', ...todayIncidentWindow() });
+    expect((siteCall![2] as { status?: string }).status).toBeUndefined();
+    view.unmount();
+  });
+
+  it('refreshes the today query window and automatically drops the previous day question', async () => {
+    jest.useFakeTimers();
+    const firstNow = new Date(2026, 9, 13, 23, 59, 30);
+    jest.setSystemTime(firstNow);
+    api.getAlertAggregate.mockClear();
+    api.getAlertAggregate.mockImplementation((...args: unknown[]) => {
+      const filters = args[2] as { view?: string; from?: number; to?: number };
+      return apiResult({ ...largeRollup(filters.view === 'incidents' ? 217 : 54884), from: filters.from ?? 0, to: filters.to ?? 0 });
+    });
+    const view = wrap(<HomeNavigator />);
+    try {
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+      await waitFor(() => expect(view.getByText('217 incidents today.')).toBeTruthy());
+      await act(async () => { jest.advanceTimersByTime(30_001); });
+      await waitFor(() => expect(api.getAlertAggregate.mock.calls.some((call) => {
+        const filters = call[2] as { view?: string; from?: number };
+        return filters.view === 'incidents' && filters.from === new Date(2026, 9, 14).getTime();
+      })).toBe(true));
+      jest.setSystemTime(new Date(2026, 9, 14, 0, 5, 43));
+      await act(async () => { view.UNSAFE_getAllByType(ScrollView).slice(-1)[0].props.refreshControl.props.onRefresh(); });
+      await waitFor(() => expect(api.getAlertAggregate).toHaveBeenCalledWith(services.session, undefined, { view: 'incidents', ...todayIncidentWindow() }));
+    } finally {
+      view.unmount();
+      jest.useRealTimers();
+    }
+  });
+
   function largeRollup(total: number) {
     return { total, byStatus: [{ status: 'new', count: total }], bySeverity: [], byCategory: [], from: 0, to: 0, generatedAt: '', completeness: 'complete' as const };
   }
@@ -228,14 +292,14 @@ describe('HomeNavigator', () => {
     api.getAlerts.mockImplementation((...args: unknown[]) => apiResult(openPage.map((row, index) => ({ ...row, id: `page-${args[2]}-${index}` }))));
     api.getAlertAggregate.mockImplementation((...args: unknown[]) => apiResult(largeRollup(args[1] === 'site-1' ? 5123 : 71658)));
     const view = wrap(<HomeNavigator />);
-    await waitFor(() => expect(view.getByText('71658 things need your attention.')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
     expect(api.getAlertAggregate).not.toHaveBeenCalledWith(services.session, 'site-1', expect.anything());
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
-    await waitFor(() => expect(view.getByLabelText('Open alerts. 5123')).toBeTruthy());
-    expect(api.getAlertAggregate).toHaveBeenCalledWith(services.session, 'site-1', { status: 'new,ack' });
+    await waitFor(() => expect(view.getByLabelText('Incidents today. 5123')).toBeTruthy());
+    expect(api.getAlertAggregate).toHaveBeenCalledWith(services.session, 'site-1', expect.objectContaining({ view: 'incidents', from: expect.any(Number), to: expect.any(Number) }));
     expect(api.getAlerts).toHaveBeenCalledTimes(4);
     fireEvent.press(view.getByLabelText('Go back'));
-    expect(await view.findByText('71658 things need your attention.')).toBeTruthy();
+    expect(await view.findByText('71658 incidents today.')).toBeTruthy();
     view.unmount();
   });
 
@@ -245,14 +309,14 @@ describe('HomeNavigator', () => {
       : apiResult(largeRollup(71658)));
     api.getAlerts.mockImplementation(() => apiResult(openPage));
     const view = wrap(<HomeNavigator />);
-    await waitFor(() => expect(view.getByText('71658 things need your attention.')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
     expect(await view.findByText(status === 403 ? 'Not available to you' : 'Could not load')).toBeTruthy();
-    expect(view.queryByLabelText('Open alerts. 50')).toBeNull();
+    expect(view.queryByLabelText('Incidents today. 50')).toBeNull();
     if (status === 503) {
       api.getAlertAggregate.mockImplementation((...args: unknown[]) => apiResult(largeRollup(args[1] ? 0 : 71658)));
       fireEvent.press(view.getByText('Try again'));
-      expect(await view.findByLabelText('Open alerts. 0')).toBeTruthy();
+      expect(await view.findByLabelText('Incidents today. 0')).toBeTruthy();
     }
     view.unmount();
   });
@@ -266,15 +330,15 @@ describe('HomeNavigator', () => {
       : apiResult(largeRollup(args[1] === 'site-2' ? 9 : 71658)));
     api.getAlerts.mockImplementation(() => apiResult(openPage));
     const view = wrap(<HomeNavigator />);
-    await waitFor(() => expect(view.getByText('71658 things need your attention.')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
     await waitFor(() => expect(view.getByRole('header', { name: 'Warehouse' })).toBeTruthy());
     fireEvent.press(view.getByLabelText('Go back'));
     fireEvent.press(view.getByLabelText(/^Depot\./));
-    expect(await view.findByLabelText('Open alerts. 9')).toBeTruthy();
+    expect(await view.findByLabelText('Incidents today. 9')).toBeTruthy();
     await act(async () => { finishOld({ ok: true, data: largeRollup(5123), meta: {} }); });
-    expect(view.getByLabelText('Open alerts. 9')).toBeTruthy();
-    expect(view.queryByLabelText('Open alerts. 5123')).toBeNull();
+    expect(view.getByLabelText('Incidents today. 9')).toBeTruthy();
+    expect(view.queryByLabelText('Incidents today. 5123')).toBeNull();
     view.unmount();
   });
 
@@ -294,9 +358,9 @@ describe('HomeNavigator', () => {
     api.getAlerts.mockImplementation(() => apiResult(openPage));
     const view = wrap(<HomeNavigator />);
     try {
-      await waitFor(() => expect(view.getByText('71658 things need your attention.')).toBeTruthy());
+      await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
       fireEvent.press(view.getByLabelText(/^Warehouse\./));
-      expect(await view.findByLabelText('Open alerts. 5123')).toBeTruthy();
+      expect(await view.findByLabelText('Incidents today. 5123')).toBeTruthy();
       // Pull-to-refresh starts an old actor's request while retaining its same-question count.
       await act(async () => {
         view.UNSAFE_getAllByType(ScrollView).slice(-1)[0].props.refreshControl.props.onRefresh();
@@ -306,9 +370,9 @@ describe('HomeNavigator', () => {
       services.activeWorkspaceId = 'new-workspace';
       view.rerender(tree(<HomeNavigator />));
       expect(await view.findByText('Not available to you')).toBeTruthy();
-      expect(view.queryByLabelText('Open alerts. 5123')).toBeNull();
+      expect(view.queryByLabelText('Incidents today. 5123')).toBeNull();
       await act(async () => { finishOld({ ok: true, data: largeRollup(9999), meta: {} }); });
-      expect(view.queryByLabelText('Open alerts. 9999')).toBeNull();
+      expect(view.queryByLabelText('Incidents today. 9999')).toBeNull();
       expect(view.getByText('Not available to you')).toBeTruthy();
     } finally {
       services.session = previousSession;
@@ -321,10 +385,10 @@ describe('HomeNavigator', () => {
     api.getAlerts.mockImplementation(() => apiResult(openPage));
     api.getAlertAggregate.mockImplementation((...args: unknown[]) => apiResult(args[1] ? { ...largeRollup(5123), total } : largeRollup(71658)) as never);
     const view = wrap(<HomeNavigator />);
-    await waitFor(() => expect(view.getByText('71658 things need your attention.')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
     expect(await view.findByText('Could not load')).toBeTruthy();
-    expect(view.queryByLabelText('Open alerts. 0')).toBeNull();
+    expect(view.queryByLabelText('Incidents today. 0')).toBeNull();
     view.unmount();
   });
 
@@ -423,12 +487,12 @@ describe('HomeNavigator', () => {
     // ("Apex Warehouse · Loading Dock", prototype 247), so a Home with cards on it says
     // the site's name once per card and again on the site card at the bottom. The summary
     // sentence is the one line only the finished load can produce.
-    await waitFor(() => expect(view.getByText('78 things need your attention.')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('78 incidents today.')).toBeTruthy());
     expect(view.getAllByText('Warehouse').length).toBeGreaterThan(0);
     expect(view.queryByText('50 need attention')).toBeNull();
     expect(view.getAllByText('Needs attention').length).toBeGreaterThan(0);
     // The portfolio figure does have a rollup behind it, so it is still stated.
-    expect(view.getByText('78 things need your attention.')).toBeTruthy();
+    expect(view.getByText('78 incidents today.')).toBeTruthy();
   });
 
   // The design shows a short ranked teaser here, not the whole feed.
@@ -437,7 +501,7 @@ describe('HomeNavigator', () => {
 
     const view = wrap(<HomeNavigator />);
     await waitFor(() =>
-      expect(view.getByLabelText('See everything needing attention')).toBeTruthy(),
+      expect(view.getByLabelText('View alerts and camera issues')).toBeTruthy(),
     );
     expect(view.getAllByText('Crowd threshold exceeded').length).toBe(3);
   });
@@ -450,7 +514,7 @@ describe('HomeNavigator', () => {
     api.getAlertAggregate.mockImplementation(servesAlertRollup);
 
     const view = wrap(<HomeNavigator />);
-    await waitFor(() => expect(view.getByText('78 things need your attention.')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('78 incidents today.')).toBeTruthy());
     // The site card now says how many, because Home is holding all 78 and not the 50 that
     // one page carries.
     expect(view.getByText('78 need attention')).toBeTruthy();
@@ -461,12 +525,13 @@ describe('HomeNavigator', () => {
   // The red count beside "Needs your attention" is the number the owner uses to decide
   // whether to get out of bed. It used to disappear for good the moment a business closed
   // its first alert, because the rollup's severity tally counted handled alerts too.
-  it('keeps the urgent count after the business has closed alerts', async () => {
+  it('does not present raw unresolved urgency as high/critical detections today', async () => {
     api.getAlerts.mockImplementation(servesAlertPages);
     api.getAlertAggregate.mockImplementation(servesAlertRollup);
 
     const view = wrap(<HomeNavigator />);
-    await waitFor(() => expect(view.getByText('77 urgent')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('78 incidents today.')).toBeTruthy());
+    expect(view.queryByText('77 urgent')).toBeNull();
     // 489 is 77 still urgent plus the 412 already dealt with. Crying wolf with that
     // number would be worse than the dash it replaced.
     expect(view.queryByText('489 urgent')).toBeNull();
@@ -528,7 +593,7 @@ describe('HomeNavigator', () => {
     // Only an unscoped re-ask can produce this line: every alert this server holds
     // belongs to site-1, so a Home still asking about the site that is gone would have
     // been handed nothing and would have said all was quiet.
-    await waitFor(() => expect(view.getByText('78 things need your attention.')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('78 incidents today.')).toBeTruthy());
     expect(view.queryByText('Nothing to show yet')).toBeNull();
     expect(view.getAllByText('Warehouse').length).toBeGreaterThan(0);
   });
@@ -548,10 +613,10 @@ describe('HomeNavigator', () => {
     await waitFor(() => expect(view.getByText('Sites could not be loaded.')).toBeTruthy());
     expect(view.queryByText('Nothing to show yet')).toBeNull();
     // The red count the owner uses to decide whether to get out of bed.
-    expect(view.getByText('77 urgent')).toBeTruthy();
+    expect(view.queryByText('77 urgent')).toBeNull();
     // The design's three-card teaser, and the way through to the rest of the feed.
     expect(view.getAllByText('Crowd threshold exceeded').length).toBe(3);
-    expect(view.getByLabelText('See everything needing attention')).toBeTruthy();
+    expect(view.getByLabelText('View alerts and camera issues')).toBeTruthy();
     // All three doors, each with the number it is entitled to state. Sites needing
     // attention is genuinely unknowable here - no site's health could be established -
     // so it reads as a dash rather than a reassuring zero.
@@ -559,7 +624,7 @@ describe('HomeNavigator', () => {
     // sighted owner reading the tile but not to a screen reader, where a bare number could
     // be five of five or five of four hundred. The door speaks the caption too.
     expect(view.getByLabelText('Cameras online: 5 of 5. Opens live cameras')).toBeTruthy();
-    expect(view.getByLabelText('Open alerts: 78. Opens alerts')).toBeTruthy();
+    expect(view.getByLabelText('Incidents today. 78')).toBeTruthy();
     // A screen reader hears "not available", not the raw em dash sighted
     // owners see on the tile - the same word MetricCard already uses for an
     // unknown count, so this door does not invent a second way to say it.
@@ -600,7 +665,7 @@ describe('HomeNavigator', () => {
     const view = wrap(<HomeNavigator />);
     await waitFor(() => expect(view.getByText('Sites could not be loaded.')).toBeTruthy());
 
-    fireEvent.press(view.getByLabelText('See everything needing attention'));
+    fireEvent.press(view.getByLabelText('View alerts and camera issues'));
 
     await waitFor(() =>
       expect(view.getByRole('header', { name: 'Needs your attention' })).toBeTruthy(),

@@ -38,6 +38,8 @@ export type SiteSummary = {
 
 export type HomeModel = {
   summary: string;
+  incidentsToday?: number | null;
+  openIncidentsToday?: number | null;
   attention: AttentionItem[];
   // How many of the attention rows cannot wait until morning. The design puts this in
   // the section header so the list is triaged before it is read (prototype line 238).
@@ -143,6 +145,8 @@ export function projectHome(input: {
   failed: readonly string[];
   // Which lists came back at the server page cap, so their counts are floors.
   capped: { sites: boolean; cameras: boolean; alerts: boolean };
+  incidentsToday?: number | null;
+  openIncidentsToday?: number | null;
 }): HomeModel {
   const { names, sites, cameras, alerts, alertAggregate, failed, capped } = input;
 
@@ -292,9 +296,13 @@ export function projectHome(input: {
   const siteCount = !capped.sites && sites.length > 0 ? sites.length : null;
 
   return {
-    summary: summariseAttention(attention, siteCount, unavailable, attentionTotal),
+    summary: input.incidentsToday === undefined
+      ? summariseAttention(attention, siteCount, unavailable, attentionTotal)
+      : input.incidentsToday === null ? 'Incidents today could not be confirmed.' : `${input.incidentsToday} incidents today.`,
+    ...(input.incidentsToday === undefined ? {} : { incidentsToday: input.incidentsToday }),
+    ...(input.incidentsToday === undefined ? {} : { openIncidentsToday: input.openIncidentsToday ?? null }),
     attention,
-    urgentCount,
+    urgentCount: input.incidentsToday === undefined ? urgentCount : null,
     camerasOnline,
     camerasKnownOnline,
     camerasStatusNotReported,

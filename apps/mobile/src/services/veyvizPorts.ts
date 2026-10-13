@@ -225,6 +225,7 @@ export type MobileOperatorSiteFactSnapshot = {
   boundaries: MobileOperatorBoundaryFacts[];
 };
 export type MobileAlertFilters = {
+  view?: 'incidents' | 'detections';
   severity?: string;
   status?: string;
   type?: string;
@@ -789,15 +790,47 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
     // `from` to epoch (all time) whenever the caller has not chosen an
     // explicit window, so the rollup always describes the same alerts the
     // list can show - never a same-day slice of them.
-    getAlertAggregate: (session, siteId, filters = {}) =>
-      clientFor(session).request<CanonicalAlertAggregate>(
+    getAlertAggregate: async (session, siteId, filters = {}) => {
+      const result = await clientFor(session).request<CanonicalAlertAggregate>(
         withQuery('/api/mobile/v1/alerts/aggregate', {
           page: 1,
           limit: 1,
           siteId: clean(siteId),
           ...mobileAlertQuery({ ...filters, from: filters.from ?? ALL_TIME_FROM }),
         }),
-      ),
+      );
+      if (!result.ok || filters.view !== 'incidents') return result;
+      const aggregate = objectRecord(result.data);
+      const extraCountsValid = aggregate &&
+        (aggregate.openTotal === undefined ||
+          (Number.isSafeInteger(aggregate.openTotal) && Number(aggregate.openTotal) >= 0 &&
+            Number.isSafeInteger(aggregate.total) && Number(aggregate.openTotal) <= Number(aggregate.total))) &&
+        (aggregate.detectionTotal === undefined ||
+          (Number.isSafeInteger(aggregate.detectionTotal) && Number(aggregate.detectionTotal) >= 0));
+      if (aggregate?.completeness === 'unavailable' && extraCountsValid) return result;
+      if (
+        aggregate?.completeness !== 'complete' ||
+        aggregate.metric !== 'grouped_incidents' ||
+        aggregate.timeBasis !== 'detection_event_time' ||
+        !Number.isSafeInteger(aggregate.total) || Number(aggregate.total) < 0 ||
+        !extraCountsValid ||
+        !validIsoDate(aggregate.generatedAt) ||
+        filters.from === undefined || filters.to === undefined ||
+        aggregate.from !== filters.from || aggregate.to !== filters.to
+      ) {
+        return {
+          ok: false,
+          error: {
+            code: 'MOBILE_ALERT_AGGREGATE_CONTRACT_INVALID',
+            message: 'The incident count could not be verified for this time window. Try again.',
+            status: 502,
+            retryable: true,
+          },
+          meta: result.meta,
+        };
+      }
+      return result;
+    },
     getAlertDetail: (session, alertId) =>
       mapSingle(
         clientFor(session).request(
@@ -1874,6 +1907,7 @@ async function mapSingle<T extends CanonicalRecord>(
 
 function mobileAlertQuery(filters: MobileAlertFilters): MobileQuery {
   return {
+    view: filters.view,
     severity: clean(filters.severity),
     status: clean(filters.status),
     type: clean(filters.type),

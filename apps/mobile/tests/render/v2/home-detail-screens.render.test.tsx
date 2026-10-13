@@ -58,6 +58,20 @@ const wrap = (node: React.ReactElement, granted: string[] = ['live', 'recordings
   );
 
 describe('v2 home detail screens', () => {
+  it('renders certified site incidents and open incidents independently of raw alert totals', () => {
+    const site = { id: 'site-1', name: 'Warehouse', camerasOnline: 12, camerasTotal: 14,
+      openAlerts: 54884, tone: 'danger' as const, cameras: [] };
+    const view = wrap(<SiteOverviewScreen site={site}
+      state={{ status: 'ready', data: { ...model, sites: [site] }, error: null, truncated: null }}
+      incidentsState={{ status: 'ready', data: { total: 217, openTotal: 3 }, error: null, truncated: null }}
+      onOpenAttention={jest.fn()} onBack={jest.fn()} onOpenCamera={jest.fn()}
+      onOpenLive={jest.fn()} onOpenRecordings={jest.fn()} onRetry={jest.fn()} />);
+    expect(view.getByLabelText('Incidents today. 217')).toBeTruthy();
+    expect(view.getByLabelText('Open incidents today. 3')).toBeTruthy();
+    expect(view.getByText('Recent alerts and camera issues')).toBeTruthy();
+    expect(view.queryByLabelText('Open alerts. 54884')).toBeNull();
+  });
+
   it.each([9, 0])('a site with %s known online cameras distinguishes unreported health from exact zero', (known) => {
     const site = { id: 'site-1', name: 'Warehouse', camerasOnline: null, camerasTotal: 14,
       camerasKnownOnline: known, camerasStatusNotReported: 14 - known, openAlerts: 2,

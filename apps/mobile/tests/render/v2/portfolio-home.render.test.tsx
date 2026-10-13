@@ -92,6 +92,19 @@ const wrap = (node: React.ReactElement, granted: string[] = ['live']) =>
   );
 
 describe('PortfolioHomeScreen', () => {
+  it('labels grouped today counts and keeps raw detections and unsupported urgency separate', () => {
+    const view = wrap(<PortfolioHomeScreen {...props} state={{ status: 'ready', data: {
+      ...model, incidentsToday: 217, openIncidentsToday: 3, openAlerts: 54884, urgentCount: 3553,
+    }, error: null, truncated: null }} />);
+    expect(view.getByLabelText('Incidents today. 217')).toBeTruthy();
+    expect(view.getByLabelText('Open incidents today. 3')).toBeTruthy();
+    expect(view.getByText('Alerts and camera issues')).toBeTruthy();
+    expect(view.getByText('Perimeter breach')).toBeTruthy();
+    expect(view.queryByText('3553 urgent')).toBeNull();
+    expect(view.queryByLabelText('Open alerts: 54884. Opens alerts')).toBeNull();
+    expect(view.queryByLabelText(/Incidents today.*Opens alerts/)).toBeNull();
+  });
+
   it('shows known online cameras without claiming unreported statuses are offline', () => {
     const view = wrap(<PortfolioHomeScreen {...props} state={{ status: 'ready', data: {
       ...model, camerasOnline: null, camerasTotal: 14, camerasKnownOnline: 9, camerasStatusNotReported: 5,

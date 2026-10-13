@@ -65,6 +65,15 @@ const wrap = (node: React.ReactElement, servicesOverride = services) =>
   );
 
 describe('BusinessOverviewScreen', () => {
+  it('keeps unavailable open incident state distinct from the total and from raw urgency', () => {
+    const view = wrap(<BusinessOverviewScreen {...props} state={{ status: 'ready', data: {
+      ...model, incidentsToday: 217, openIncidentsToday: null, openAlerts: 54884, urgentCount: 3553,
+    }, error: null, truncated: null }} />);
+    expect(view.getByLabelText('Incidents today. 217')).toBeTruthy();
+    expect(view.getByLabelText('Open incidents today. not available')).toBeTruthy();
+    expect(view.queryByText('Urgent')).toBeNull();
+  });
+
   it('preserves the useful known online subset in the business summary', () => {
     const view = wrap(<BusinessOverviewScreen {...props} state={{ status: 'ready', data: {
       ...model, camerasOnline: null, camerasTotal: 14, camerasKnownOnline: 9, camerasStatusNotReported: 5,

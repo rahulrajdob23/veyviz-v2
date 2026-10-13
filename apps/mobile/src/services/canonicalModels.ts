@@ -44,6 +44,10 @@ export type CanonicalAlert = CanonicalRecord & {
 
 export type CanonicalAlertAggregate = {
   total: number;
+  metric?: string;
+  timeBasis?: string;
+  openTotal?: number;
+  detectionTotal?: number;
   byStatus: Array<{ status: string; count: number }>;
   bySeverity: Array<{ severity: string; count: number }>;
   byCategory: Array<{ category: string; count: number }>;

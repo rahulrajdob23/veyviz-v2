@@ -160,7 +160,8 @@ export function BusinessOverviewScreen({
                       one the Home badge already shows - so the two screens now agree.
                       It is null when the rollup cannot establish it, which renders as a
                       dash rather than a reassuring zero. */}
-                  <MetricCard label="Urgent" value={model.urgentCount} />
+                  <MetricCard label={model.incidentsToday === undefined ? 'Urgent' : 'Incidents today'} value={model.incidentsToday === undefined ? model.urgentCount : model.incidentsToday} />
+                  {model.incidentsToday === undefined ? null : <MetricCard label="Open incidents today" value={model.openIncidentsToday ?? null} />}
                   <MetricCard
                     {...cameraOnlineMetric(model)}
                   />
