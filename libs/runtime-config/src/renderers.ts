@@ -424,7 +424,8 @@ function validatedAiWakeAssociations(
     if (
       !row ||
       typeof row !== 'object' ||
-      Object.keys(row).some((key) => ![...ids, 'associationVersion', 'enabled'].includes(key)) ||
+      Object.keys(row).some((key) => ![...ids, 'associationVersion', 'enabled', 'family'].includes(key)) ||
+      (row.family !== undefined && row.family !== 'topology') ||
       ids.some(
         (key) =>
           typeof row[key] !== 'string' ||
@@ -436,7 +437,7 @@ function validatedAiWakeAssociations(
       row.associationVersion < 1
     )
       throw new Error('invalid AI runtime association');
-    const key = `${row.tenantId}:${row.serviceClientId}`;
+    const key = `${row.tenantId}:${row.serviceClientId}:${row.family ?? 'jobs'}`;
     if (seen.has(key)) throw new Error('duplicate AI runtime association');
     seen.add(key);
   }

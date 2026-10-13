@@ -260,8 +260,8 @@ export class TopologySyncOutboxService {
     if (!['1', 'true'].includes(process.env.TOPOLOGY_SYNC_MQTT_ENABLED ?? '')) return;
     try {
       if (!this.deviceIdentity) throw new Error('identity source unavailable');
-      const associations = await this.deviceIdentity.loadAiWakeAssociations(tenantId);
-      for (const association of associations)
+      const associations = await this.deviceIdentity.loadAiWakeAssociations(tenantId, 'topology');
+      for (const association of associations.filter((row) => row.family === 'topology'))
         await publishTopologySyncNotice(tenantId, association);
     } catch {
       // A notice is only a hint: committed journal entries remain available through HTTPS polling.

@@ -5,6 +5,22 @@ const require = createRequire(import.meta.url);
 const c = require('../dist/ai-wakeup-v1.js');
 const { resolveAiServiceDeploymentMode } = require('../dist/ai-service-deployment-mode.js');
 
+test('topology binding has no model admission and dual-purpose projection is unique per family', () => {
+  const selection = { action: 'enable', expectedAssociationVersion: 17,
+    connectorDeviceId: 'device', connectorAgentId: 'agent', cameraRefs: ['camera'] };
+  assert.equal(c.TopologySyncBindingChangeSchema.safeParse(selection).success, true);
+  for (const invalid of [{ ...selection, cameraRefs: [] }, { ...selection, cameraRefs: ['camera', 'camera'] },
+    { ...selection, expectedAssociationVersion: 0 }, { ...selection, grant: { enabled: true } },
+    { ...selection, connectorAgentId: '+' }])
+    assert.equal(c.TopologySyncBindingChangeSchema.safeParse(invalid).success, false);
+  const jobs = { tenantId: 'tenant', serviceClientId: 'client', connectorDeviceId: 'device',
+    connectorAgentId: 'agent', associationVersion: 2, enabled: true };
+  const topology = { ...jobs, family: 'topology', associationVersion: 17 };
+  assert.equal(c.AiWakeRuntimeSnapshotSchema.safeParse({ aiWakeAssociations: [jobs, topology] }).success, true);
+  for (const rows of [[jobs, jobs], [topology, topology], [{ ...topology, family: 'watchlist' }]])
+    assert.equal(c.AiWakeRuntimeSnapshotSchema.safeParse({ aiWakeAssociations: rows }).success, false);
+});
+
 test('AI deployment defaults to on-premise and requires an explicit cloud opt-in', () => {
   for (const raw of [undefined, '', '  ', 'on_premise'])
     assert.equal(resolveAiServiceDeploymentMode(raw), 'on_premise');

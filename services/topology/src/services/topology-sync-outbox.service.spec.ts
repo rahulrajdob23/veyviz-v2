@@ -81,7 +81,7 @@ describe('topology post-commit wake', () => {
     const source = {
       loadAiWakeAssociations: jest.fn(async () => {
         expect(committed).toBe(true);
-        return [{ tenantId: 'tenant-a' }];
+        return [{ tenantId: 'tenant-a', family: 'topology' }, { tenantId: 'tenant-a' }];
       }),
     };
     (publishTopologySyncNotice as jest.Mock).mockRejectedValueOnce(new Error('broker unavailable'));
@@ -101,7 +101,7 @@ describe('topology post-commit wake', () => {
         return 'committed';
       }),
     ).resolves.toBe('committed');
-    expect(source.loadAiWakeAssociations).toHaveBeenCalledWith('tenant-a');
+    expect(source.loadAiWakeAssociations).toHaveBeenCalledWith('tenant-a', 'topology');
     expect(publishTopologySyncNotice).toHaveBeenCalledTimes(1);
   });
   it('does not publish a rolled-back change', async () => {

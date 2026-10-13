@@ -16,6 +16,7 @@ export async function publishTopologySyncNotice(
   const association = AiWakeRuntimeSnapshotSchema.parse({ aiWakeAssociations: [rawAssociation] })
     .aiWakeAssociations[0];
   if (association.tenantId !== tenantId) throw new Error('topology notice tenant mismatch');
+  if (association.family !== 'topology') throw new Error('topology notice family mismatch');
   const { connectorAgentId, serviceClientId, associationVersion } = association;
   const now = Date.now();
   const notice = AiWakeNoticeSchema.parse({

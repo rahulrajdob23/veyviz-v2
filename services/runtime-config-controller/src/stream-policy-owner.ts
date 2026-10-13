@@ -93,7 +93,7 @@ export class RuntimeConfigStreamPolicyPublisher implements CameraStreamPolicyPub
     sourceEventId: string,
   ): Promise<void> {
     const association = AiWakeRuntimeAssociationSchema.parse(rawAssociation);
-    if (!association.enabled) return;
+    if (association.family !== 'topology') throw new Error('runtime_config_ai_sync_family_mismatch');
     const createdAt = new Date();
     const createdAtIso = createdAt.toISOString();
     const noticeId = `sync-${createHash('sha256')

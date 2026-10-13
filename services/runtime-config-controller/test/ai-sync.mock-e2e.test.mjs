@@ -20,6 +20,7 @@ assert.equal(
 );
 
 const association = {
+  family: 'topology',
   tenantId: 'tenant-a',
   connectorDeviceId: 'connector-1',
   connectorAgentId: 'agent-1',
@@ -27,6 +28,23 @@ const association = {
   associationVersion: 4,
   enabled: true,
 };
+
+test('topology snapshot publication excludes job rows and uses only the topology epoch', async () => {
+  const topology = { ...association, associationVersion: 17 };
+  const { family: _family, ...jobs } = association;
+  const published = [];
+  const controller = new RuntimeConfigController({}, {}, {}, undefined, {
+    publishSnapshot: async () => ({}),
+    loadSnapshot: async () => ({ aiWakeAssociations: [jobs, topology] }),
+  }, { publishAiSyncChanged: async (row) => { published.push(row); } });
+  await controller.publishTopologySnapshot({ tenantId: 'tenant-a', version: 1, sourceEventId: 'event-1', snapshot: {} });
+  assert.deepEqual(published, [topology]);
+  const publisher = new RuntimeConfigStreamPolicyPublisher({}, {
+    mqttBridgeBaseUrl: 'http://mqtt-bridge:4000', mqttBridgeToken: 'test-token',
+    fetch: async () => { throw new Error('must not publish job epoch'); },
+  });
+  await assert.rejects(publisher.publishAiSyncChanged(jobs, 'event-1'), /family_mismatch/);
+});
 
 function createQuery(read, single = false) {
   let sort = {};

@@ -5,6 +5,12 @@ import {
 } from './service-client.dto';
 
 describe('service-client registry schemas', () => {
+  it('preserves topology binding changes and refuses a raw assignment grant', () => {
+    const topologySyncBinding = { action: 'enable', expectedAssociationVersion: 12,
+      connectorDeviceId: 'device-a', connectorAgentId: 'agent-a', cameraRefs: ['camera-a'] };
+    expect(ServiceClientRegistryUpdateSchema.parse({ topologySyncBinding }).topologySyncBinding).toEqual(topologySyncBinding);
+    expect(ServiceClientRegistryUpdateSchema.safeParse({ topologySyncBinding: { ...topologySyncBinding, grant: {} } }).success).toBe(false);
+  });
   it('carries the tailnet address through to the owner instead of stripping it', () => {
     const created = ServiceClientRegistryCreateSchema.parse({
       clientId: 'vendor-face-ai-prod',

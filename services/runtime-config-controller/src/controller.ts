@@ -109,7 +109,7 @@ export class RuntimeConfigController {
     const result = await this.authority.publishSnapshot(input);
     const associations =
       (await this.authority.loadSnapshot()).aiWakeAssociations?.filter(
-        (association) => association.tenantId === input.tenantId,
+        (association) => association.tenantId === input.tenantId && association.family === 'topology',
       ) ?? [];
     if (associations.length) {
       if (!this.streamPolicyPublisher?.publishAiSyncChanged) {

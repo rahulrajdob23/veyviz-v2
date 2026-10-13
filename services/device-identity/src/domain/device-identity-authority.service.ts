@@ -8,6 +8,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
+import { TopologySyncBindingChangeSchema } from '@veyviz/contracts';
+import { topologySyncVersion, validateTopologySyncBinding } from './topology-sync-binding';
 import { CertificateAuthorityService } from './certificate-authority.service';
 import {
   DeviceIdentityStore,
@@ -390,6 +392,8 @@ export class DeviceIdentityAuthorityService {
   }
 
   async serviceClientCreate(tenantId: string, body: JsonRecord, actorId: string) {
+    if (Object.prototype.hasOwnProperty.call(body, 'topologySyncBinding'))
+      throw new BadRequestException('register and onboard the client before enabling topology sync binding');
     const clientId = this.required(body.clientId, 'clientId');
     const now = new Date().toISOString();
     const document = {
@@ -439,7 +443,22 @@ export class DeviceIdentityAuthorityService {
         : {}),
       updatedBy: actorId,
     };
-    if (Object.prototype.hasOwnProperty.call(body, 'aiWorkerAssignment')) {
+    if (Object.prototype.hasOwnProperty.call(body, 'topologySyncBinding')) {
+      if (Object.prototype.hasOwnProperty.call(body, 'aiWorkerAssignment'))
+        throw new BadRequestException('save topology sync binding and AI assignment separately');
+      const change = TopologySyncBindingChangeSchema.safeParse(body.topologySyncBinding);
+      if (!change.success) throw new BadRequestException('invalid topology sync binding change');
+      const current = await this.store.requireServiceClient(tenantId, clientId);
+      if (topologySyncVersion(current) !== change.data.expectedAssociationVersion)
+        throw new ConflictException('topology sync binding changed; reload before saving');
+      let binding: JsonRecord | null = null;
+      if (change.data.action === 'enable') {
+        const { action: _action, expectedAssociationVersion: _expected, ...selected } = change.data;
+        await validateTopologySyncBinding(tenantId, clientId, { ...current, ...patch }, selected, this.store, this.topology);
+        binding = selected;
+      }
+      await this.store.saveTopologySyncBinding(tenantId, clientId, patch, change.data.expectedAssociationVersion, binding);
+    } else if (Object.prototype.hasOwnProperty.call(body, 'aiWorkerAssignment')) {
       await this.saveAiAssignment(
         tenantId,
         clientId,
@@ -803,6 +822,17 @@ export class DeviceIdentityAuthorityService {
       Number(topologySyncAssociationVersion) > 0
         ? Number(topologySyncAssociationVersion)
         : 1;
+    let boundAssociation: { connectorAgentId: string; enabled: boolean } | undefined;
+    if (row.topologySyncBinding) {
+      try {
+        const current = await validateTopologySyncBinding(tenantId, clientId, row,
+          row.topologySyncBinding, this.store, this.topology);
+        boundAssociation = { connectorAgentId: current.association.connectorAgentId, enabled: true };
+      } catch (error) {
+        if (!(error instanceof ForbiddenException)) throw error;
+        boundAssociation = { connectorAgentId: String((row.topologySyncBinding as JsonRecord).connectorAgentId ?? ''), enabled: false };
+      }
+    }
     return {
       ...publicRow,
       requestedPurposes,
@@ -815,6 +845,7 @@ export class DeviceIdentityAuthorityService {
           row.adminStatus === 'active' &&
           (requestedPurposes.includes('topology_sync') ||
             requestedPurposes.includes('calibration_readiness')),
+        ...boundAssociation,
       },
       permissionModel: 'scoped_runtime_bundle_v2',
       permissionModelLabel: 'Scoped runtime bundle (v2)',

@@ -7,6 +7,89 @@ import {
   sanitizeRuntimeProjectionFailure,
 } from './device-identity.store';
 
+test('topology binding compare/save atomically advances the HTTPS epoch and schedules projection without touching job assignment', async () => {
+  const current = { tenantId: 'tenant-a', clientId: 'ai-1', topologySyncAssociationVersion: 12,
+    aiWorkerAssignment: { associationVersion: 2 }, adminStatus: 'active', requestedPurposes: ['topology_sync', 'ai_jobs'] };
+  const f = assignmentStoreFixture(current);
+  const binding = { connectorDeviceId: 'device-1', connectorAgentId: 'agent-1', cameraRefs: ['camera-1'] };
+  const saved = await f.store.saveTopologySyncBinding('tenant-a', 'ai-1', { updatedBy: 'admin-a' }, 12, binding);
+  assert.equal(saved.topologySyncAssociationVersion, 13);
+  const write = f.statements.find((statement) => statement.sql.startsWith('update device_identity_service_clients'));
+  assert.ok(write);
+  assert.deepEqual(JSON.parse(String(write.values[2])).aiWorkerAssignment, current.aiWorkerAssignment);
+  assert.ok(f.statements.some((s) => s.values.includes('device_identity.topology_sync_binding_changed.v1')));
+  const stale = assignmentStoreFixture(current);
+  await assert.rejects(stale.store.saveTopologySyncBinding('tenant-a', 'ai-1', {}, 11, binding), /changed/);
+  assert.equal(stale.committed(), false);
+  assert.equal(stale.statements.length, 1);
+});
+
+test('connector mapping and certificate revocation invalidate only tenant-scoped topology binding epochs in their transaction', async () => {
+  const statements: Array<{ sql: string; values: unknown[] }> = [];
+  const bound = { tenantId: 'tenant-a', clientId: 'sync-a', topologySyncAssociationVersion: 12,
+    topologySyncBinding: { connectorDeviceId: 'device-a', connectorAgentId: 'agent-a', cameraRefs: ['camera-a'] } };
+  const db: any = { transaction: async (work: any) => work({ query: async (sql: string, values: unknown[] = []) => {
+    statements.push({ sql, values });
+    if (sql.includes('select document from device_identity_service_clients')) return { rows: [{ document: bound }] };
+    if (sql.includes('select serial')) return { rows: [{ serial: 'cert-a', document: { deviceId: 'device-a' } }] };
+    if (sql.includes('select document from device_identity_devices')) return { rows: [{ document: { tenantId: 'tenant-a', deviceId: 'device-a', cameras: [] } }] };
+    return { rows: [], rowCount: 1 };
+  } }) };
+  const store = new DeviceIdentityStore(db);
+  await store.upsertDeviceAndScheduleRuntimeProjection('tenant-a', 'device-a', {
+    cameras: [{ cameraId: 'camera-a', agentId: 'agent-a' }],
+  }, 'mappings-changed');
+  await store.revokeActiveCertificate({ tenantId: 'tenant-a', kind: 'device', subjectId: 'device-a', actorId: 'admin-a', reason: 'revoked' });
+  const advances = statements.filter((s) => s.sql.startsWith('update device_identity_service_clients'));
+  assert.equal(advances.length, 2);
+  for (const advance of advances) {
+    assert.deepEqual(advance.values.slice(0, 2), ['tenant-a', 'sync-a']);
+    assert.equal(JSON.parse(String(advance.values[2])).topologySyncAssociationVersion, 13);
+  }
+  for (const read of statements.filter((s) => s.sql.includes("$2 = 'device'"))) {
+    assert.deepEqual(read.values, ['tenant-a', 'device', 'device-a']);
+    assert.match(read.sql, /tenant_id = \$1/);
+    assert.match(read.sql, /for update/);
+  }
+});
+
+test('device and certificate mutations acquire their resource locks before topology client locks', async () => {
+  const certificate = { tenantId: 'tenant-a', kind: 'device' as const, subjectId: 'device-a',
+    serial: 'cert-a', document: { deviceId: 'device-a' } };
+  const mutations: Array<[string, (store: DeviceIdentityStore) => Promise<unknown>]> = [
+    ['mapping', (store) => store.upsertDeviceAndScheduleRuntimeProjection('tenant-a', 'device-a',
+      { cameras: [{ cameraId: 'camera-a', agentId: 'agent-a' }] }, 'mappings-changed')],
+    ['issue', (store) => store.insertCertificate(certificate)],
+    ['rotate', (store) => store.revokeActiveAndInsertCertificate({ ...certificate, actorId: 'admin-a', reason: 'rotated' })],
+    ['revoke', (store) => store.revokeActiveCertificate({ tenantId: 'tenant-a', kind: 'device',
+      subjectId: 'device-a', actorId: 'admin-a', reason: 'revoked' })],
+    ['delete', (store) => store.deleteDevice('tenant-a', 'device-a')],
+  ];
+  for (const [name, mutate] of mutations) {
+    const sqlCalls: string[] = [];
+    const store = new DeviceIdentityStore({ transaction: async (work: any) => work({
+      query: async (sql: string) => {
+        sqlCalls.push(sql);
+        if (sql.includes('select document from device_identity_service_clients'))
+          return { rows: [{ document: { tenantId: 'tenant-a', clientId: 'sync-a', topologySyncAssociationVersion: 12 } }] };
+        if (sql.includes('select serial')) return { rows: [{ serial: 'cert-a', document: certificate.document }] };
+        if (sql.includes('select document from device_identity_devices'))
+          return { rows: [{ document: { tenantId: 'tenant-a', deviceId: 'device-a', cameras: [] } }] };
+        return { rows: [], rowCount: 1 };
+      },
+    }) } as never);
+    await mutate(store);
+    const clientLock = sqlCalls.findIndex((sql) => sql.includes('select document from device_identity_service_clients'));
+    assert.ok(clientLock > 0, `${name}: resource mutation must precede the client lock`);
+    const resourceCalls = sqlCalls.flatMap((sql, index) =>
+      /device_identity_(devices|device_certificates|bootstrap_tokens|revocations)\b/.test(sql) ? [index] : []);
+    assert.ok(resourceCalls.length > 0, `${name}: expected device/certificate resource operations`);
+    assert.ok(resourceCalls.every((index) => index < clientLock), `${name}: never acquire a resource lock after client locks`);
+    assert.ok(sqlCalls.findIndex((sql) => sql.includes('insert into device_identity_runtime_projection_outbox')) > clientLock,
+      `${name}: projection must follow binding invalidation in the transaction`);
+  }
+});
+
 test('saves a device mapping and tenant runtime projection request in one transaction', async () => {
   const statements: Array<{ sql: string; values: unknown[] }> = [];
   let transactions = 0;

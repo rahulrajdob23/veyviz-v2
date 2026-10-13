@@ -29,6 +29,20 @@ export const AiConnectorAssociationSchema = z
   })
   .strict();
 export type AiConnectorAssociation = z.infer<typeof AiConnectorAssociationSchema>;
+/** Topology wake routing is owner-maintained independently of AI job admission. */
+export const TopologySyncBindingSchema = z.object({
+  connectorDeviceId: AiRouteIdSchema,
+  connectorAgentId: AiRouteIdSchema,
+  cameraRefs: z.array(AiRouteIdSchema).min(1).max(10000)
+    .refine((refs) => new Set(refs).size === refs.length, 'duplicate topology camera'),
+}).strict();
+export const TopologySyncBindingChangeSchema = z.discriminatedUnion('action', [
+  TopologySyncBindingSchema.extend({
+    action: z.literal('enable'),
+    expectedAssociationVersion: revision,
+  }).strict(),
+  z.object({ action: z.literal('unlink'), expectedAssociationVersion: revision }).strict(),
+]);
 /** Current owner-validated ACL projection; never accept raw service-client assignments here. */
 export const AiWakeRuntimeAssociationSchema = z
   .object({
@@ -36,6 +50,7 @@ export const AiWakeRuntimeAssociationSchema = z
     connectorDeviceId: AiRouteIdSchema,
     associationVersion: revision,
     enabled: z.literal(true),
+    family: z.literal('topology').optional(), // Omitted preserves the AI-job projection.
   })
   .strict();
 export type AiWakeRuntimeAssociation = z.infer<typeof AiWakeRuntimeAssociationSchema>;
@@ -46,7 +61,7 @@ export const AiWakeRuntimeSnapshotSchema = z
   .strict()
   .refine(
     (value) =>
-      new Set(value.aiWakeAssociations.map((row) => `${row.tenantId}:${row.serviceClientId}`))
+      new Set(value.aiWakeAssociations.map((row) => `${row.tenantId}:${row.serviceClientId}:${row.family ?? 'jobs'}`))
         .size === value.aiWakeAssociations.length,
     'duplicate AI runtime association',
   );

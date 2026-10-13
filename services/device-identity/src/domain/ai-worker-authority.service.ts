@@ -14,11 +14,13 @@ import {
   AiRequestAssignmentResolveSchema,
   AiResolvedAssignmentRouteSchema,
   type AiCameraScopeCheck,
+  type AiWakeRuntimeAssociation,
   buildAiWakeTopic,
   validateAiWakeNotice,
 } from '@veyviz/contracts';
 import { DeviceIdentityStore, type JsonRecord } from '../persistence/device-identity.store';
 import { TopologyIdentityDependenciesClient } from './topology-identity-dependencies.client';
+import { validateTopologySyncBinding } from './topology-sync-binding';
 
 const AI_REQUEST_ASSIGNMENT_CANDIDATE_LIMIT = 64;
 
@@ -126,7 +128,9 @@ export class AiWorkerAuthorityService {
     if (!parsed.success) throw new BadRequestException('invalid AI wake notice');
     const { tenantId, notice } = parsed.data;
     try {
-      const { grant, connector } = await this.currentGrant(tenantId, notice.serviceClientId);
+      const { grant, connector } = notice.kind === 'ai.sync.changed' && notice.family === 'topology'
+        ? await this.currentTopologyGrant(tenantId, notice.serviceClientId)
+        : await this.currentGrant(tenantId, notice.serviceClientId);
       if (!(await this.mqttConnectorReady(tenantId, connector)))
         return { data: { authorized: false } };
       try {
@@ -150,32 +154,32 @@ export class AiWorkerAuthorityService {
   async runtimeSnapshot(input: unknown) {
     if (
       !record(input) ||
-      Object.keys(input).some((key) => key !== 'tenantId') ||
+      Object.keys(input).some((key) => !['tenantId', 'family'].includes(key)) ||
+      (input.family !== undefined && input.family !== 'topology') ||
       !AiRouteIdSchema.safeParse(input.tenantId).success
     )
       throw new BadRequestException('invalid AI association tenant');
     const tenantId = String(input.tenantId);
-    const candidates = await this.store.listAiAssignmentCandidates(tenantId);
+    const topologyFamily = input.family === 'topology';
+    const candidates = topologyFamily
+      ? await this.store.listTopologySyncCandidates(tenantId)
+      : await this.store.listAiAssignmentCandidates(tenantId);
     if (candidates.length > 10000)
       throw new ServiceUnavailableException('AI association snapshot exceeds complete read limit');
-    const aiWakeAssociations: Array<{
-      tenantId: string;
-      connectorDeviceId: string;
-      connectorAgentId: string;
-      serviceClientId: string;
-      associationVersion: number;
-      enabled: true;
-    }> = [];
+    const aiWakeAssociations: AiWakeRuntimeAssociation[] = [];
     for (const candidate of candidates) {
       if (candidate.tenantId !== tenantId || typeof candidate.clientId !== 'string')
         throw new ServiceUnavailableException('AI association snapshot owner mismatch');
       try {
-        const { grant, connector } = await this.currentGrant(tenantId, candidate.clientId);
+        const { grant, connector } = topologyFamily
+          ? await this.currentTopologyGrant(tenantId, candidate.clientId)
+          : await this.currentGrant(tenantId, candidate.clientId);
         if (!(await this.mqttConnectorReady(tenantId, connector))) continue;
         aiWakeAssociations.push({
           ...grant.association,
           enabled: true,
           connectorDeviceId: String(connector.deviceId),
+          ...(topologyFamily ? { family: 'topology' as const } : {}),
         });
       } catch (error) {
         if (error instanceof ForbiddenException) continue;
@@ -183,6 +187,15 @@ export class AiWorkerAuthorityService {
       }
     }
     return { data: { aiWakeAssociations } };
+  }
+
+  private async currentTopologyGrant(tenantId: string, clientId: string) {
+    const client = await this.store.getServiceClient(tenantId, clientId);
+    if (!client) this.deny();
+    const { association, connector } = await validateTopologySyncBinding(
+      tenantId, clientId, client, client.topologySyncBinding, this.store, this.topology,
+    );
+    return { grant: { association }, connector };
   }
 
   private async mqttConnectorReady(tenantId: string, connector: JsonRecord) {

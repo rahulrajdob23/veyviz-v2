@@ -151,6 +151,9 @@ export class DeviceIdentityStore {
          set document = excluded.document, updated_at = now()`,
         [tenantId, deviceId, JSON.stringify(document)],
       );
+      if (['status', 'mqttIdentityEnabled', 'agents', 'cameras'].some(
+        (key) => JSON.stringify(current?.[key]) !== JSON.stringify(document[key as keyof typeof document]),
+      )) await this.advanceTopologyBindings(client, tenantId, 'device', deviceId);
       await this.scheduleRuntimeProjection(client, tenantId, action);
       return document;
     });
@@ -176,6 +179,7 @@ export class DeviceIdentityStore {
          where tenant_id = $1 and subject_kind = 'device' and subject_id = $2`,
         [tenantId, deviceId],
       );
+      await this.advanceTopologyBindings(client, tenantId, 'device', deviceId);
       await this.scheduleRuntimeProjection(client, tenantId, 'device_identity.device_deleted.v1');
       return {
         deletedDevice: deletedDevice.rowCount === 1,
@@ -205,7 +209,8 @@ export class DeviceIdentityStore {
       : 200;
     const result = await this.db.query<{ tenant_id: string }>(
       `select distinct tenant_id from device_identity_service_clients
-       where document->'aiWorkerAssignment'->'grant'->'association'->>'enabled' = 'true'
+       where (document->'aiWorkerAssignment'->'grant'->'association'->>'enabled' = 'true'
+              or document->'topologySyncBinding'->>'connectorDeviceId' is not null)
          and ($1::text is null or tenant_id > $1)
        order by tenant_id asc limit $2`,
       [afterTenantId, boundedLimit + 1],
@@ -331,6 +336,38 @@ export class DeviceIdentityStore {
       [tenantId],
     );
     return rows.rows.map((row) => row.document);
+  }
+
+  async listTopologySyncCandidates(tenantId: string) {
+    const rows = await this.db.query<DocumentRow>(
+      `select document from device_identity_service_clients
+       where tenant_id = $1 and document->'topologySyncBinding'->>'connectorDeviceId' is not null
+       order by client_id limit 10001`, [tenantId],
+    );
+    return rows.rows.map((row) => row.document);
+  }
+
+  async saveTopologySyncBinding(tenantId: string, clientId: string, patch: JsonRecord,
+    expectedVersion: number, binding: JsonRecord | null) {
+    return this.db.transaction(async (client) => {
+      const found = await client.query<DocumentRow>(
+        'select document from device_identity_service_clients where tenant_id = $1 and client_id = $2 for update',
+        [tenantId, clientId],
+      );
+      const current = found.rows[0]?.document;
+      if (!current) throw new NotFoundException('service client not found');
+      const version = nextTopologySyncAssociationVersion(current, current);
+      if (version !== expectedVersion || version >= Number.MAX_SAFE_INTEGER)
+        throw new ConflictException('topology sync binding changed; reload before saving');
+      const document = { ...current, ...patch, tenantId, clientId, topologySyncBinding: binding,
+        topologySyncAssociationVersion: version + 1, updatedAt: new Date().toISOString() };
+      await client.query(
+        'update device_identity_service_clients set document = $3::jsonb, updated_at = now() where tenant_id = $1 and client_id = $2',
+        [tenantId, clientId, JSON.stringify(document)],
+      );
+      await this.scheduleRuntimeProjection(client, tenantId, 'device_identity.topology_sync_binding_changed.v1');
+      return document;
+    });
   }
 
   async listAiAssignmentCandidateIdsForRequest(request: AiRequestAssignmentResolve) {
@@ -580,6 +617,7 @@ export class DeviceIdentityStore {
   async insertCertificate(input: CertificateInsert) {
     await this.db.transaction(async (client) => {
       await this.insertCertificateWith(client, input);
+      await this.advanceTopologyBindings(client, input.tenantId, input.kind, input.subjectId);
       await this.scheduleRuntimeProjection(
         client,
         input.tenantId,
@@ -601,6 +639,7 @@ export class DeviceIdentityStore {
     await this.db.transaction(async (client) => {
       await this.revokeActiveWithin(client, input);
       await this.insertCertificateWith(client, input);
+      await this.advanceTopologyBindings(client, input.tenantId, input.kind, input.subjectId);
       await this.scheduleRuntimeProjection(
         client,
         input.tenantId,
@@ -645,6 +684,7 @@ export class DeviceIdentityStore {
     return this.db.transaction(async (client) => {
       const revoked = await this.revokeActiveWithin(client, input);
       if (!revoked) throw new NotFoundException('active certificate not found');
+      await this.advanceTopologyBindings(client, input.tenantId, input.kind, input.subjectId);
       await this.scheduleRuntimeProjection(
         client,
         input.tenantId,
@@ -665,6 +705,26 @@ export class DeviceIdentityStore {
        values ($1, $2, $3, $4::jsonb)`,
       [input.tenantId, input.subjectId, input.serial, JSON.stringify(input.document)],
     );
+  }
+
+  private async advanceTopologyBindings(client: PoolClient, tenantId: string,
+    kind: IdentitySubjectKind, subjectId: string) {
+    const found = await client.query<DocumentRow>(
+      `select document from device_identity_service_clients where tenant_id = $1
+       and (($2 = 'service_client' and client_id = $3)
+         or ($2 = 'device' and document->'topologySyncBinding'->>'connectorDeviceId' = $3))
+       order by client_id for update`, [tenantId, kind, subjectId],
+    );
+    for (const { document } of found.rows) {
+      const version = nextTopologySyncAssociationVersion(document, document);
+      if (version >= Number.MAX_SAFE_INTEGER)
+        throw new ConflictException('topology sync association version exhausted');
+      await client.query(
+        `update device_identity_service_clients set document = document || $3::jsonb, updated_at = now()
+         where tenant_id = $1 and client_id = $2`,
+        [tenantId, document.clientId, JSON.stringify({ topologySyncAssociationVersion: version + 1 })],
+      );
+    }
   }
 
   private async revokeActiveWithin(

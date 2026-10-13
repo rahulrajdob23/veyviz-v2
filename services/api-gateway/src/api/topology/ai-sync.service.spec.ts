@@ -86,6 +86,17 @@ describe('AI synchronization Gateway', () => {
           : { send: topologySend, close: jest.fn() },
     );
   });
+  it('binds HTTPS ACK to the maintained topology agent and rejects the independent job epoch', async () => {
+    identitySend.mockReturnValue(of({ data: { ...registration, topologySyncAssociation: {
+      ...currentAssociation, connectorAgentId: 'agent-a', associationVersion: 17,
+    } } }));
+    const service = new AiSyncService();
+    await expect(service.acknowledgeApplied('tenant-a', serviceClient, { ...applied, associationVersion: 17 })).resolves.toBeDefined();
+    topologySend.mockClear();
+    await expect(service.acknowledgeApplied('tenant-a', serviceClient, { ...applied, associationVersion: 17, connectorAgentId: 'wrong-agent' })).rejects.toThrow(ForbiddenException);
+    await expect(service.acknowledgeApplied('tenant-a', serviceClient, applied)).rejects.toThrow(ForbiddenException);
+    expect(topologySend).not.toHaveBeenCalled();
+  });
 
   afterEach(() => {
     if (oldIdentityToken === undefined)

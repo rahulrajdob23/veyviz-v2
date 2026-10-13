@@ -87,16 +87,16 @@ export class RuntimeConfigDeviceIdentitySource implements OnModuleDestroy {
       )) as { data?: RuntimeConfigDeviceRow[]; page?: { hasMore?: boolean } };
     });
     let aiWakeAssociations: AiWakeRuntimeAssociation[] = [];
-    if (
-      ['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? '') ||
-      ['1', 'true'].includes(process.env.TOPOLOGY_SYNC_MQTT_ENABLED ?? '')
-    ) {
+    if (['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? '')) {
       aiWakeAssociations = await this.loadAiWakeAssociations(tenantId);
+    }
+    if (['1', 'true'].includes(process.env.TOPOLOGY_SYNC_MQTT_ENABLED ?? '')) {
+      aiWakeAssociations.push(...await this.loadAiWakeAssociations(tenantId, 'topology'));
     }
     return { ...buildRuntimeConfigDeviceSnapshot(tenantId, rows), aiWakeAssociations };
   }
 
-  async loadAiWakeAssociations(tenantId: string): Promise<AiWakeRuntimeAssociation[]> {
+  async loadAiWakeAssociations(tenantId: string, family?: 'topology'): Promise<AiWakeRuntimeAssociation[]> {
     const tokenFile = process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE?.trim();
     const internalToken = tokenFile
       ? existsSync(tokenFile)
@@ -109,11 +109,14 @@ export class RuntimeConfigDeviceIdentitySource implements OnModuleDestroy {
       this.client
         .send(
           { cmd: DEVICE_IDENTITY_COMMANDS.aiAssociationsRuntimeSnapshot },
-          { tenantId, internalToken },
+          { tenantId, internalToken, ...(family ? { family } : {}) },
         )
         .pipe(timeout(10000)),
     )) as { data?: unknown };
-    return readAiWakeRuntimeAssociations(tenantId, response?.data);
+    const associations = readAiWakeRuntimeAssociations(tenantId, response?.data);
+    if (associations.some((row) => row.family !== family))
+      throw new Error('runtime_config_ai_snapshot_family_mismatch');
+    return associations;
   }
 
   async onModuleDestroy() {

@@ -1,6 +1,7 @@
 import { publishTopologySyncNotice } from './topology-sync-notice';
 
 const association = {
+  family: 'topology',
   tenantId: 'tenant-a',
   connectorAgentId: 'agent-a',
   connectorDeviceId: 'device-a',
@@ -49,6 +50,7 @@ describe('topology MQTT notice', () => {
     ).rejects.toThrow('acknowledgement mismatch');
   });
   it.each([
+    { ...association, family: undefined },
     { ...association, tenantId: 'other' },
     { ...association, connectorAgentId: '+' },
     { ...association, enabled: false },

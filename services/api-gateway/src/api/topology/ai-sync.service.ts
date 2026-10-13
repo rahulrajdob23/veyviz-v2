@@ -28,11 +28,12 @@ type AiReadinessReport = z.infer<typeof AiAssignmentReadinessSchema>;
 type AiSyncReportBinding = Pick<
   AiAppliedReport,
   'tenantId' | 'serviceClientId' | 'associationVersion'
-> & { enabled?: boolean };
+> & { enabled?: boolean; connectorAgentId?: string };
 const TopologySyncAssociationSchema = z
   .object({
     tenantId: AiRouteIdSchema,
     serviceClientId: AiRouteIdSchema,
+    connectorAgentId: AiRouteIdSchema.optional(),
     associationVersion: z
       .number()
       .int()
@@ -196,6 +197,7 @@ export class AiSyncService implements OnModuleDestroy {
       report.tenantId !== association.tenantId ||
       report.serviceClientId !== association.serviceClientId ||
       report.associationVersion !== association.associationVersion ||
+      (association.connectorAgentId !== undefined && report.connectorAgentId !== association.connectorAgentId) ||
       !association.enabled ||
       ('enabled' in report && report.enabled !== true)
     ) {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AiRouteIdSchema } from '@veyviz/contracts';
+import { AiRouteIdSchema, TopologySyncBindingChangeSchema } from '@veyviz/contracts';
 import { isPemCsr } from './pem-csr';
 
 export const ServiceClientBootstrapTokenIssueSchema = z.object({
@@ -124,6 +124,7 @@ export type ServiceClientRegistryCreateInput = z.infer<
 >;
 
 export const ServiceClientRegistryUpdateSchema = z.object({
+  topologySyncBinding: TopologySyncBindingChangeSchema.optional(),
   displayName: z.string().trim().min(1).optional(),
   description: z.string().trim().max(2000).optional(),
   vendor: z.string().trim().max(255).optional(),

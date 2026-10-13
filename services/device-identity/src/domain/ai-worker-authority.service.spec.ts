@@ -3,6 +3,71 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AiWorkerAuthorityService } from './ai-worker-authority.service';
 
+function topologyFixture() {
+  const f = fixture();
+  f.client.requestedPurposes = ['topology_sync'];
+  f.client.topologySyncAssociationVersion = 17;
+  f.client.topologySyncBinding = { connectorDeviceId: 'device-1', connectorAgentId: 'agent-1', cameraRefs: ['camera-1'] };
+  delete f.client.aiWorkerAssignment;
+  const notice = { ...f.notice, kind: 'ai.sync.changed', family: 'topology', associationVersion: 17 };
+  return { ...f, topologyNotice: notice };
+}
+
+test('topology-only binding emits the HTTPS epoch and authorizes no AI jobs', async () => {
+  const f = topologyFixture();
+  assert.deepEqual((await f.service.runtimeSnapshot({ tenantId: 'tenant-a', family: 'topology' })).data.aiWakeAssociations,
+    [{ tenantId: 'tenant-a', serviceClientId: 'ai-1', connectorAgentId: 'agent-1', connectorDeviceId: 'device-1',
+      associationVersion: 17, enabled: true, family: 'topology' }]);
+  assert.equal((await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: f.topologyNotice })).data.authorized, true);
+  assert.equal((await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: f.notice })).data.authorized, false);
+  await assert.rejects(f.service.resolve({ tenantId: 'tenant-a', identity: f.identity }), /unauthorized/);
+  await assert.rejects(f.service.authorizeRequest({ tenantId: 'tenant-a', request: f.request }), /unauthorized/);
+  assert.deepEqual((await f.service.runtimeSnapshot({ tenantId: 'tenant-a' })).data.aiWakeAssociations, []);
+});
+
+test('topology binding denies stale epoch, wrong routing, revoked certificates and withdrawn authority', async () => {
+  for (const mutate of [
+    (f: ReturnType<typeof topologyFixture>) => { f.topologyNotice.associationVersion = 16; },
+    (f: ReturnType<typeof topologyFixture>) => { f.topologyNotice.connectorAgentId = 'wrong-agent'; },
+    (f: ReturnType<typeof topologyFixture>) => { f.client.tenantId = 'other-tenant'; },
+    (f: ReturnType<typeof topologyFixture>) => { f.client.topologySyncBinding.connectorDeviceId = 'wrong-device'; },
+    (f: ReturnType<typeof topologyFixture>) => { f.client.topologySyncBinding.connectorAgentId = 'wrong-agent'; },
+    (f: ReturnType<typeof topologyFixture>) => { f.client.topologySyncBinding.cameraRefs = ['unknown-camera']; },
+    (f: ReturnType<typeof topologyFixture>) => { f.client.requestedPurposes = ['calibration_readiness']; },
+    (f: ReturnType<typeof topologyFixture>) => { f.client.adminStatus = 'bootstrap_blocked'; },
+    (f: ReturnType<typeof topologyFixture>) => { f.cert.revokedAt = new Date().toISOString(); },
+    (f: ReturnType<typeof topologyFixture>) => { f.deviceCert.revokedAt = new Date().toISOString(); },
+    (f: ReturnType<typeof topologyFixture>) => { f.deviceCert.validFrom = 'not-a-date'; },
+    (f: ReturnType<typeof topologyFixture>) => { f.connector.status = 'revoked'; },
+    (f: ReturnType<typeof topologyFixture>) => { f.connector.mqttIdentityEnabled = false; },
+    (f: ReturnType<typeof topologyFixture>) => { delete f.client.topologySyncBinding; },
+  ]) {
+    const f = topologyFixture();
+    mutate(f);
+    assert.equal((await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: f.topologyNotice })).data.authorized, false);
+  }
+  const f = topologyFixture();
+  await assert.rejects(f.service.authorizeNotice({ tenantId: 'other-tenant', notice: f.topologyNotice }), /invalid AI wake/);
+  const invalidOwner = new AiWorkerAuthorityService(f.store as never, { validateMappings: async () => ({ valid: false }) } as never);
+  assert.deepEqual((await invalidOwner.runtimeSnapshot({ tenantId: 'tenant-a', family: 'topology' })).data.aiWakeAssociations, []);
+});
+
+test('dual-purpose client retains separate topology and job epochs and notice authority', async () => {
+  const f = fixture();
+  f.client.requestedPurposes.push('topology_sync');
+  f.client.topologySyncAssociationVersion = 17;
+  f.client.topologySyncBinding = { connectorDeviceId: 'device-1', connectorAgentId: 'agent-1', cameraRefs: ['camera-1'] };
+  const jobs = (await f.service.runtimeSnapshot({ tenantId: 'tenant-a' })).data.aiWakeAssociations;
+  const topology = (await f.service.runtimeSnapshot({ tenantId: 'tenant-a', family: 'topology' })).data.aiWakeAssociations;
+  assert.equal(jobs[0].associationVersion, 2);
+  assert.equal(jobs[0].family, undefined);
+  assert.equal(topology[0].associationVersion, 17);
+  assert.equal(topology[0].family, 'topology');
+  assert.equal((await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: f.notice })).data.authorized, true);
+  assert.equal((await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: { ...f.notice, kind: 'ai.sync.changed', family: 'topology' } })).data.authorized, false);
+  await assert.rejects(f.service.runtimeSnapshot({ tenantId: 'tenant-a', family: 'watchlist' }), /invalid AI association/);
+});
+
 function fixture() {
   const grant = {
     association: {
@@ -49,6 +114,7 @@ function fixture() {
   const reads: unknown[][] = [];
   const store = {
     listAiAssignmentCandidates: async () => [client],
+    listTopologySyncCandidates: async () => [client],
     listAiAssignmentCandidateIdsForRequest: async () => ['ai-1'],
     getServiceClient: async (tenant: string, id: string) => {
       reads.push(['client', tenant, id]);
