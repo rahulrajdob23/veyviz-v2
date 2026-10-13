@@ -42,6 +42,19 @@ function wrap(api: Record<string, unknown>) {
 }
 
 describe('the Reports screen', () => {
+  it.each([false, true])('refreshes a no-report view through page one (other notifications: %s)', async (otherNotifications) => {
+    const listNotifications = jest.fn()
+      .mockResolvedValueOnce({ ok: true, data: otherNotifications ? [notification('n1', 'alert')] : [], meta: {} })
+      .mockResolvedValue({ ok: true, data: [notification('n2', 'report-delivery')], meta: {} });
+    const view = wrap({ listNotifications });
+    await waitFor(() => expect(view.getByLabelText('Refresh')).toBeTruthy());
+    expect(listNotifications).toHaveBeenCalledTimes(1);
+    fireEvent.press(view.getByLabelText('Refresh'));
+    await waitFor(() => expect(view.getByText('Report handoff status unknown')).toBeTruthy());
+    expect(listNotifications).toHaveBeenCalledTimes(2);
+    expect(listNotifications.mock.calls[1][1]?.cursor).toBeUndefined();
+  });
+
   it('never tells the owner to request a report, because the phone cannot', async () => {
     const view = wrap({
       listNotifications: jest.fn(async () => ({ ok: true, data: [], meta: {} })),

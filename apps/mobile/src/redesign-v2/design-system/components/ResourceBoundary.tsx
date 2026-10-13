@@ -58,6 +58,7 @@ export function ResourceBoundary<T>({
   // to a genuinely calm screen.
   emptyIcon = 'check',
   onRetry,
+  onRefresh,
   onReauthenticate,
   // Optional: without a bounded height, the ready-state box below is only
   // ever as tall as its content. A FlatList placed inside it then believes
@@ -84,6 +85,7 @@ export function ResourceBoundary<T>({
   emptyBody: string;
   emptyIcon?: string;
   onRetry?: () => void;
+  onRefresh?: () => void;
   // Optional: a screen with its own route back to sign-in passes it here and
   // that wins. Everything else falls back to the app-wide action below - it
   // must never fall back to denied's "not allowed" copy or to a bare skeleton.
@@ -138,12 +140,18 @@ export function ResourceBoundary<T>({
     // hearing from the server. The warning goes above the tick so "there is
     // nothing to show" can never be mistaken for "we could not ask".
     case 'empty':
-      return staleNotice === null ? (
-        <EmptyState icon={emptyIcon} title={emptyTitle} body={emptyBody} />
-      ) : (
+      return (
         <View style={{ gap: theme.spacing.xs }}>
           {staleNotice}
           <EmptyState icon={emptyIcon} title={emptyTitle} body={emptyBody} />
+          {onRefresh ? (
+            <SecondaryButton
+              label={retrying ? 'Refreshing' : 'Refresh'}
+              disabled={retrying}
+              disabledHint="Still refreshing"
+              onPress={onRefresh}
+            />
+          ) : null}
         </View>
       );
     case 'offline':

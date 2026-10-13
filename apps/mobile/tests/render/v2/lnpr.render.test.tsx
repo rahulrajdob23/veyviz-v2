@@ -144,26 +144,31 @@ describe('v2 LnprListScreen (F5)', () => {
     expect(view.queryByText('•••• •• ••34')).toBeNull();
   });
 
-  it('says a search found nothing without reprinting the full registration', () => {
-    const emptySearchState: ResourceState<ProjectedVehicleVisit[]> = {
-      status: 'ready',
-      data: [],
-      error: null,
-      truncated: null,
-    };
-    const view = wrap(
-      <LnprListScreen
-        onOpenVisit={jest.fn()}
-        onRetry={jest.fn()}
-        search="KA99 ZZ 0000"
-        state={emptySearchState}
-      />,
-    );
-    // The failure message would otherwise be the one unmasked plate on a
-    // screen that masks every other.
-    expect(view.getByText('No plates match that search.')).toBeTruthy();
-    expect(view.queryByText(/No plates match "/)).toBeNull();
-  });
+  it.each(['ready', 'empty'] as const)(
+    'says a %s search found nothing without reprinting the full registration',
+    (status) => {
+      const emptySearchState: ResourceState<ProjectedVehicleVisit[]> = {
+        status,
+        data: [],
+        error: null,
+        truncated: null,
+      };
+      const view = wrap(
+        <LnprListScreen
+          onOpenVisit={jest.fn()}
+          onRetry={jest.fn()}
+          search="KA99 ZZ 0000"
+          state={emptySearchState}
+        />,
+      );
+      // The failure message would otherwise be the one unmasked plate on a
+      // screen that masks every other.
+      expect(view.getByText('No plates match that search.')).toBeTruthy();
+      expect(view.queryByText('No plate activity yet')).toBeNull();
+      expect(view.queryByText('Once a vehicle is read at a gate camera, it appears here.')).toBeNull();
+      expect(view.queryByText(/No plates match "/)).toBeNull();
+    },
+  );
 
   it('lets a tap on a row land while the keyboard is up', () => {
     // jest cannot raise a soft keyboard, so the two settings that decide what
@@ -190,6 +195,13 @@ describe('v2 LnprListScreen (F5)', () => {
     const view = wrap(
       <LnprListScreen onOpenVisit={jest.fn()} onRetry={jest.fn()} state={emptyState} />,
     );
+    expect(view.getByText('No plate activity yet')).toBeTruthy();
+    expect(view.getByText('Once a vehicle is read at a gate camera, it appears here.')).toBeTruthy();
+    fireEvent.press(view.getByText('Unknown'));
+    expect(view.getByText('No matching plates')).toBeTruthy();
+    expect(view.getByText('No plates match this filter.')).toBeTruthy();
+    expect(view.queryByText('No plate activity yet')).toBeNull();
+    fireEvent.press(view.getByText('All'));
     expect(view.getByText('No plate activity yet')).toBeTruthy();
   });
 

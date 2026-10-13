@@ -5,6 +5,7 @@ import { EmptyState } from '../design-system/components/EmptyState';
 import { LoadingSkeleton } from '../design-system/components/LoadingSkeleton';
 import { LoadMoreFooter } from '../design-system/components/LoadMoreFooter';
 import { ResourceBoundary } from '../design-system/components/ResourceBoundary';
+import { SecondaryButton } from '../design-system/components/SecondaryButton';
 import { useTheme } from '../design-system/theme';
 import { ReportRow } from './components';
 import { useNotifications } from './useNotifications';
@@ -65,6 +66,7 @@ export function ReportsScreen() {
         // "Try again" re-asks for the page that failed, so a failure while
         // looking further back does not throw away the pages already walked.
         onRetry={state.retry}
+        onRefresh={state.reload}
         state={boundaryState}
         style={{ flex: 1 }}
       >
@@ -84,6 +86,12 @@ export function ReportsScreen() {
                   }
                   icon="reports"
                   title={state.hasMore ? 'No reports found yet' : 'No reports'}
+                />
+                <SecondaryButton
+                  label={state.refreshing ? 'Refreshing' : 'Refresh'}
+                  disabled={state.refreshing}
+                  disabledHint="Still refreshing"
+                  onPress={state.reload}
                 />
                 <LoadMoreFooter {...lookFurtherBack} />
               </View>

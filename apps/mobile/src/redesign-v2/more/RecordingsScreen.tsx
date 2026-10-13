@@ -97,6 +97,7 @@ export function RecordingsScreen({
         // page two that fails, retrying with `reload` would throw away every older page the
         // owner pulled in to get there.
         onRetry={state.retry}
+        onRefresh={state.reload}
         state={state}
         style={{ flex: 1 }}
       >

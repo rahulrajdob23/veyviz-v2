@@ -76,6 +76,7 @@ export function NotificationsScreen({
         // pull-to-refresh instead sent the owner back to page one and lost every
         // older page they had pressed "Show older" to reach.
         onRetry={state.retry}
+        onRefresh={state.reload}
         state={state}
         style={{ flex: 1 }}
       >

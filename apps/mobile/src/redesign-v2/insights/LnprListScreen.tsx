@@ -266,8 +266,14 @@ export function LnprListScreen({
         </View>
 
         <ResourceBoundary
-          emptyBody="Once a vehicle is read at a gate camera, it appears here."
-          emptyTitle="No plate activity yet"
+          emptyBody={
+            search.trim()
+              ? 'No plates match that search.'
+              : tab !== 'all'
+                ? 'No plates match this filter.'
+                : 'Once a vehicle is read at a gate camera, it appears here.'
+          }
+          emptyTitle={search.trim() || tab !== 'all' ? 'No matching plates' : 'No plate activity yet'}
           onReauthenticate={onReauthenticate}
           onRetry={onRetry}
           state={state}
