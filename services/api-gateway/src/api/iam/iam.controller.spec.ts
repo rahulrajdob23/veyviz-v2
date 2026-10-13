@@ -381,3 +381,71 @@ describe('IamController account session logout', () => {
     });
   });
 });
+
+
+describe('IamController exact SD ticket admission', () => {
+  const setup = () => {
+    const { resolver } = createPermissionGuard();
+    return { resolver, controller: new IamController({} as never, resolver as never) };
+  };
+  const req = (overrides: Partial<RequestUser> = {}) => ({
+    id: 'request-sd', headers: {}, ip: '203.0.113.10', user: requestUser(overrides),
+  } as never);
+  it('keeps global current-access response unchanged without a camera query', async () => {
+    const { controller, resolver } = setup();
+    const result = await controller.currentAccess('tenant-a', req());
+    expect(result.runtimeCapabilities).not.toHaveProperty('sdTicket');
+    expect(resolver.resolvePermissions).toHaveBeenCalledTimes(1);
+    expect(resolver.resolvePermissions).toHaveBeenCalledWith('tenant-a', 'user', 'user-1', undefined, 'request-sd');
+  });
+  it.each([
+    { permissions: ['ws.tickets.execute'], allowed: true },
+    { permissions: ['camera.streams.read'], allowed: false },
+  ])('projects global token permission and read-only Viewer admission: %j', async ({ permissions, allowed }) => {
+    const { controller } = setup();
+    const result = await controller.currentAccess('tenant-a', req({ roles: ['viewer'], permissions }), { cameraId: 'camera-a' });
+    expect(result.runtimeCapabilities.sdTicket).toEqual({ cameraId: 'camera-a', allowed });
+  });
+  it('admits camera-scoped A and denies B without promoting ticket permission to global or flat scope', async () => {
+    const { controller, resolver } = setup();
+    jest.mocked(resolver.resolvePermissions).mockImplementation(async (_tenant, _type, _principal, context) =>
+      context?.cameraId === 'camera-a' ? ['ws.tickets.execute'] : []);
+    const a = await controller.currentAccess('tenant-a', req(), { cameraId: 'camera-a' });
+    const b = await controller.currentAccess('tenant-a', req(), { cameraId: 'camera-b' });
+    expect(a.runtimeCapabilities.sdTicket).toEqual({ cameraId: 'camera-a', allowed: true });
+    expect(b.runtimeCapabilities.sdTicket).toEqual({ cameraId: 'camera-b', allowed: false });
+    expect(a.permissions).not.toContain('ws.tickets.execute'); expect(a.scopedPermissions).not.toContain('ws.tickets.execute');
+  });
+  it('resolves each authenticated principal with auth source IP and request ID', async () => {
+    const { controller, resolver } = setup();
+    jest.mocked(resolver.resolvePermissions).mockImplementation(async (_tenant, _type, principal, context) =>
+      principal === 'group-1' && context?.cameraId === 'camera-a' ? ['ws.tickets.execute'] : []);
+    const result = await controller.currentAccess('tenant-a', req({ principalIds: ['group-1', 'user-1', 'group-1'] }), { cameraId: 'camera-a' });
+    expect(result.runtimeCapabilities.sdTicket?.allowed).toBe(true);
+    for (const principal of ['user-1', 'group-1']) {
+      expect(resolver.resolvePermissions).toHaveBeenCalledWith('tenant-a', 'user', principal, { cameraId: 'camera-a', sourceIp: '203.0.113.10' }, 'request-sd');
+    }
+    expect(resolver.resolvePermissions).toHaveBeenCalledTimes(4);
+  });
+  it('does not trust spoofed forwarding over an untrusted auth source IP', async () => {
+    const { controller, resolver } = setup();
+    const request = { ...req() as object, headers: { 'x-forwarded-for': '198.51.100.2' }, ip: '203.0.113.10' } as never;
+    const previous = process.env.API_TRUSTED_PROXY_CIDRS;
+    delete process.env.API_TRUSTED_PROXY_CIDRS;
+    try {
+      await controller.currentAccess('tenant-a', request, { cameraId: 'camera-a' });
+      expect(resolver.resolvePermissions).toHaveBeenCalledWith('tenant-a', 'user', 'user-1', { cameraId: 'camera-a', sourceIp: '203.0.113.10' }, 'request-sd');
+    } finally {
+      if (previous === undefined) delete process.env.API_TRUSTED_PROXY_CIDRS;
+      else process.env.API_TRUSTED_PROXY_CIDRS = previous;
+    }
+  });
+  it('propagates an exact-camera resolver failure instead of returning false', async () => {
+    const { controller, resolver } = setup();
+    jest.mocked(resolver.resolvePermissions).mockImplementation(async (_tenant, _type, _principal, context) => {
+      if (context?.cameraId) throw new Error('camera IAM unavailable');
+      return [];
+    });
+    await expect(controller.currentAccess('tenant-a', req(), { cameraId: 'camera-a' })).rejects.toThrow('camera IAM unavailable');
+  });
+});

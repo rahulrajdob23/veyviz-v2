@@ -1917,8 +1917,8 @@ function AlertTypeEditor({
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
-          <Label>{t('label')}</Label>
-          <Input value={row.label} onChange={(e) => onChange({ label: e.target.value })} />
+          <Label htmlFor="alert-type-label">{t('label')}</Label>
+          <Input id="alert-type-label" value={row.label} onChange={(e) => onChange({ label: e.target.value })} />
         </div>
         <div className="space-y-2">
           <Label>{t('defaultSeverity')}</Label>
@@ -1941,8 +1941,9 @@ function AlertTypeEditor({
           </Select>
         </div>
         <div className="space-y-2">
-          <Label>{t('description')}</Label>
+          <Label htmlFor="alert-type-description">{t('description')}</Label>
           <Textarea
+            id="alert-type-description"
             rows={2}
             value={row.description ?? ''}
             onChange={(e) => onChange({ description: e.target.value })}

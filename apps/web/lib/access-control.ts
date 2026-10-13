@@ -6,6 +6,7 @@ export type EffectiveAccessSummary = {
   scopedPermissions?: string[];
   runtimeCapabilities?: {
     dashboardStatsSiteId?: string | null;
+    sdTicket?: { cameraId: string; allowed: boolean };
   };
 };
 

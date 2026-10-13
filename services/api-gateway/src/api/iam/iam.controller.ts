@@ -11,6 +11,7 @@
   UnauthorizedException,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
 import type { Request } from 'express';
 import { Roles } from '../../auth/roles.decorator';
 import { RequirePermission } from '../../auth/permissions.decorator';
@@ -19,7 +20,7 @@ import { expandPermissionAliases } from '../../auth/permission-aliases';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import { Tenant } from '../../auth/tenant.decorator';
 import type { RequestUser } from '../../auth/types';
-import { getRequestAuditMetadata } from '../../common/request-audit';
+import { getRequestAuditMetadata, resolveRequestSourceIp } from '../../common/request-audit';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import {
   BindingUpsertInput,
@@ -96,8 +97,10 @@ export class IamController {
   async currentAccess(
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(z.object({ cameraId: z.string().trim().min(1).max(128).optional() }))) query: { cameraId?: string } = {},
   ) {
     const user = req.user;
+    const cameraId = query.cameraId;
     if (!user) {
       // This used to return a 200 with empty roles/permissions. Every consumer
       // reads that as "this operator is allowed nothing" and hides every screen,
@@ -157,6 +160,21 @@ export class IamController {
       .filter((permission) => !permissions.includes(permission))
       .sort((left, right) => left.localeCompare(right));
 
+    const sdTicket = cameraId
+      ? {
+          cameraId,
+          allowed: expandPermissionAliases([
+            ...(user.permissions ?? []),
+            ...(await Promise.all(principalIds.map((principalId) =>
+              this.permissionsResolver.resolvePermissions(
+                tenantId, principalType, principalId,
+                { cameraId, sourceIp: resolveRequestSourceIp(req, 'auth') }, requestId,
+              ),
+            ))).flat(),
+          ]).has('ws.tickets.execute'),
+        }
+      : undefined;
+
     return {
       principalType,
       principalIds,
@@ -165,6 +183,7 @@ export class IamController {
       scopedPermissions,
       runtimeCapabilities: {
         dashboardStatsSiteId: resolveDashboardStatsTrialSite(tenantId),
+        ...(sdTicket ? { sdTicket } : {}),
       },
     };
   }
