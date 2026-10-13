@@ -95,6 +95,7 @@ function CameraRow({
 export function SiteOverviewScreen({
   site,
   state,
+  openAlertsState,
   onOpenAttention,
   onBack,
   onOpenCamera,
@@ -109,6 +110,7 @@ export function SiteOverviewScreen({
   // screen shows rather than being frozen at the moment of the tap.
   site: SiteSummary;
   state: ResourceState<HomeModel> & { refreshing?: boolean };
+  openAlertsState?: ResourceState<number>;
   onOpenAttention: (item: AttentionItem) => void;
   onBack: () => void;
   onOpenCamera: (cameraId: string) => void;
@@ -141,7 +143,11 @@ export function SiteOverviewScreen({
             label="Cameras online"
             value={current.camerasOnline}
           />
-          <MetricCard label="Open alerts" value={current.openAlerts} />
+          {openAlertsState ? (
+            <ResourceBoundary state={openAlertsState} emptyTitle="No open alerts" emptyBody="" onRetry={onRetry}>
+              {(total) => <MetricCard label="Open alerts" value={total} />}
+            </ResourceBoundary>
+          ) : <MetricCard label="Open alerts" value={current.openAlerts} />}
         </View>
 
         {/* Actions appear only when the capability really exists for this site. */}
@@ -192,7 +198,8 @@ export function SiteOverviewScreen({
             // list from either of those is "we did not look", not "all clear", and
             // an all-clear this screen cannot stand behind is the one thing worse
             // than saying nothing at all.
-            const alertsUnknown = current.openAlerts === null;
+            // A scoped total does not make the bounded portfolio incident preview complete.
+            const alertsUnknown = current.openAlerts === null || (openAlertsState?.data ?? 0) > incidents.length;
             return (
               <View style={{ gap: theme.spacing.xs }}>
                 <SectionHeader title="Recent incidents" />

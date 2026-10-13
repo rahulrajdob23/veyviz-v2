@@ -1,7 +1,8 @@
 // apps/mobile/tests/render/v2/home-navigator.render.test.tsx
 import React from 'react';
+import { ScrollView } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 // useConnectivity loads this lazily; the installed native module has no
 // native side under jest, so it is stubbed to report "online" rather than
@@ -77,8 +78,8 @@ const services = {
   onOpenAccount: jest.fn(),
 };
 
-function wrap(node: React.ReactElement) {
-  return render(
+function tree(node: React.ReactElement) {
+  return (
     <ThemeProvider scheme="dark">
       <ServicesProvider value={services as never}>
         <CapabilityProvider granted={['live', 'recordings']}>
@@ -89,6 +90,10 @@ function wrap(node: React.ReactElement) {
       </ServicesProvider>
     </ThemeProvider>,
   );
+}
+
+function wrap(node: React.ReactElement) {
+  return render(tree(node));
 }
 
 // One page of the alerts list is fifty rows. These two fixtures are what that page
@@ -213,6 +218,116 @@ function servesSitesNobodyCanName() {
 }
 
 describe('HomeNavigator', () => {
+  function largeRollup(total: number) {
+    return { total, byStatus: [{ status: 'new', count: total }], bySeverity: [], byCategory: [], from: 0, to: 0, generatedAt: '', completeness: 'complete' as const };
+  }
+
+  it('reads an exact selected-site total independently of a seventy-thousand-alert portfolio preview', async () => {
+    api.getAlerts.mockClear();
+    api.getAlertAggregate.mockClear();
+    api.getAlerts.mockImplementation((...args: unknown[]) => apiResult(openPage.map((row, index) => ({ ...row, id: `page-${args[2]}-${index}` }))));
+    api.getAlertAggregate.mockImplementation((...args: unknown[]) => apiResult(largeRollup(args[1] === 'site-1' ? 5123 : 71658)));
+    const view = wrap(<HomeNavigator />);
+    await waitFor(() => expect(view.getByText('71658 things need your attention.')).toBeTruthy());
+    expect(api.getAlertAggregate).not.toHaveBeenCalledWith(services.session, 'site-1', expect.anything());
+    fireEvent.press(view.getByLabelText(/^Warehouse\./));
+    await waitFor(() => expect(view.getByLabelText('Open alerts. 5123')).toBeTruthy());
+    expect(api.getAlertAggregate).toHaveBeenCalledWith(services.session, 'site-1', { status: 'new,ack' });
+    expect(api.getAlerts).toHaveBeenCalledTimes(4);
+    fireEvent.press(view.getByLabelText('Go back'));
+    expect(await view.findByText('71658 things need your attention.')).toBeTruthy();
+    view.unmount();
+  });
+
+  it.each([403, 503])('a scoped aggregate refusal %s does not reuse a sampled portfolio count and offers recovery when retryable', async (status) => {
+    api.getAlertAggregate.mockImplementation((...args: unknown[]) => args[1]
+      ? Promise.resolve({ ok: false, error: { code: `HTTP_${status}`, status, message: 'Scoped aggregate refused', retryable: status === 503 }, meta: {} }) as never
+      : apiResult(largeRollup(71658)));
+    api.getAlerts.mockImplementation(() => apiResult(openPage));
+    const view = wrap(<HomeNavigator />);
+    await waitFor(() => expect(view.getByText('71658 things need your attention.')).toBeTruthy());
+    fireEvent.press(view.getByLabelText(/^Warehouse\./));
+    expect(await view.findByText(status === 403 ? 'Not available to you' : 'Could not load')).toBeTruthy();
+    expect(view.queryByLabelText('Open alerts. 50')).toBeNull();
+    if (status === 503) {
+      api.getAlertAggregate.mockImplementation((...args: unknown[]) => apiResult(largeRollup(args[1] ? 0 : 71658)));
+      fireEvent.press(view.getByText('Try again'));
+      expect(await view.findByLabelText('Open alerts. 0')).toBeTruthy();
+    }
+    view.unmount();
+  });
+
+  it('a late aggregate for the previous selected site cannot overwrite the current site count', async () => {
+    api.listSites.mockImplementation(() => apiResult([{ id: 'site-1', name: 'Warehouse' }, { id: 'site-2', name: 'Depot' }]));
+    type Aggregate = Awaited<ReturnType<typeof api.getAlertAggregate>>;
+    let finishOld!: (result: Aggregate) => void;
+    api.getAlertAggregate.mockImplementation((...args: unknown[]) => args[1] === 'site-1'
+      ? new Promise<Aggregate>((resolve) => { finishOld = resolve; })
+      : apiResult(largeRollup(args[1] === 'site-2' ? 9 : 71658)));
+    api.getAlerts.mockImplementation(() => apiResult(openPage));
+    const view = wrap(<HomeNavigator />);
+    await waitFor(() => expect(view.getByText('71658 things need your attention.')).toBeTruthy());
+    fireEvent.press(view.getByLabelText(/^Warehouse\./));
+    await waitFor(() => expect(view.getByRole('header', { name: 'Warehouse' })).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Go back'));
+    fireEvent.press(view.getByLabelText(/^Depot\./));
+    expect(await view.findByLabelText('Open alerts. 9')).toBeTruthy();
+    await act(async () => { finishOld({ ok: true, data: largeRollup(5123), meta: {} }); });
+    expect(view.getByLabelText('Open alerts. 9')).toBeTruthy();
+    expect(view.queryByLabelText('Open alerts. 5123')).toBeNull();
+    view.unmount();
+  });
+
+  it('a replacement actor/workspace hides the prior site count and ignores its late answer', async () => {
+    const previousSession = services.session;
+    const previousWorkspace = services.activeWorkspaceId;
+    type Aggregate = Awaited<ReturnType<typeof api.getAlertAggregate>>;
+    let finishOld!: (result: Aggregate) => void;
+    let siteRequest = 0;
+    api.getAlertAggregate.mockImplementation((...args: unknown[]) => {
+      if (!args[1]) return apiResult(largeRollup(71658));
+      siteRequest += 1;
+      if (siteRequest === 1) return apiResult(largeRollup(5123));
+      if (siteRequest === 2) return new Promise<Aggregate>((resolve) => { finishOld = resolve; });
+      return Promise.resolve({ ok: false, error: { code: 'HTTP_403', status: 403, message: 'New actor denied', retryable: false }, meta: {} }) as never;
+    });
+    api.getAlerts.mockImplementation(() => apiResult(openPage));
+    const view = wrap(<HomeNavigator />);
+    try {
+      await waitFor(() => expect(view.getByText('71658 things need your attention.')).toBeTruthy());
+      fireEvent.press(view.getByLabelText(/^Warehouse\./));
+      expect(await view.findByLabelText('Open alerts. 5123')).toBeTruthy();
+      // Pull-to-refresh starts an old actor's request while retaining its same-question count.
+      await act(async () => {
+        view.UNSAFE_getAllByType(ScrollView).slice(-1)[0].props.refreshControl.props.onRefresh();
+      });
+      await waitFor(() => expect(siteRequest).toBe(2));
+      services.session = { tenantId: 'new-workspace', principalId: 'new-actor' };
+      services.activeWorkspaceId = 'new-workspace';
+      view.rerender(tree(<HomeNavigator />));
+      expect(await view.findByText('Not available to you')).toBeTruthy();
+      expect(view.queryByLabelText('Open alerts. 5123')).toBeNull();
+      await act(async () => { finishOld({ ok: true, data: largeRollup(9999), meta: {} }); });
+      expect(view.queryByLabelText('Open alerts. 9999')).toBeNull();
+      expect(view.getByText('Not available to you')).toBeTruthy();
+    } finally {
+      services.session = previousSession;
+      services.activeWorkspaceId = previousWorkspace;
+      view.unmount();
+    }
+  });
+
+  it.each([undefined, '5123', -1, Number.NaN])('a malformed scoped aggregate total %s never becomes zero', async (total) => {
+    api.getAlerts.mockImplementation(() => apiResult(openPage));
+    api.getAlertAggregate.mockImplementation((...args: unknown[]) => apiResult(args[1] ? { ...largeRollup(5123), total } : largeRollup(71658)) as never);
+    const view = wrap(<HomeNavigator />);
+    await waitFor(() => expect(view.getByText('71658 things need your attention.')).toBeTruthy());
+    fireEvent.press(view.getByLabelText(/^Warehouse\./));
+    expect(await view.findByText('Could not load')).toBeTruthy();
+    expect(view.queryByLabelText('Open alerts. 0')).toBeNull();
+    view.unmount();
+  });
+
   afterEach(() => {
     mockStoredScope = null;
     // ScopeContext now only restores a stored site if it is on this same list

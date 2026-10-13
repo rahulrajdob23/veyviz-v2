@@ -61,6 +61,43 @@ const alertPage = (count, siteId) =>
     siteId,
   }));
 
+test('a bounded alert preview cannot turn one affected site into an exact portfolio count', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }, { id: 'site-2', name: 'Showroom' }],
+    alerts: alertPage(200, 'site-1'),
+    capped: { sites: false, cameras: false, alerts: true },
+  });
+  assert.equal(model.sites[0].tone, 'danger');
+  assert.equal(model.sites[1].tone, 'unknown');
+  assert.equal(model.sitesNeedingAttention, null);
+});
+
+test('a capped or omitted site inventory cannot establish how many sites need attention', () => {
+  for (const omitted of [false, true]) {
+    const model = projectHome({
+      ...empty,
+      sites: omitted
+        ? [{ id: 'site-1', name: 'Warehouse' }, { id: 'site-2' }]
+        : [{ id: 'site-1', name: 'Warehouse' }],
+      alerts: alertPage(1, 'site-1'),
+      capped: { sites: !omitted, cameras: false, alerts: false },
+    });
+    assert.equal(model.sites[0].tone, 'danger');
+    assert.equal(model.sitesNeedingAttention, null);
+  }
+});
+
+test('a complete site inventory with every site visibly affected has an exact count despite bounded alerts', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }, { id: 'site-2', name: 'Showroom' }],
+    alerts: [...alertPage(1, 'site-1'), ...alertPage(1, 'site-2')],
+    capped: { sites: false, cameras: false, alerts: true },
+  });
+  assert.equal(model.sitesNeedingAttention, 2);
+});
+
 test('an empty portfolio reports unknown counts, never zeros', () => {
   const model = projectHome(empty);
   assert.equal(model.camerasTotal, null);

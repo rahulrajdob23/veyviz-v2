@@ -336,6 +336,37 @@ function openAttentionTarget(navigation: NavigatesAcrossTabs, target: AttentionT
   }
 }
 
+function SiteOverviewRoute({ navigation, route, model }: NativeStackScreenProps<HomeStackParamList, 'SiteOverview'> & {
+  model: ReturnType<typeof useHomeModel>;
+}) {
+  const services = useServices();
+  const siteId = route.params.site.id;
+  const loader = useCallback(async (): Promise<LoaderResult<number>> => {
+    const result = await services.api.getAlertAggregate(services.session, siteId, OPEN_ALERT_STATUSES);
+    if (!result.ok) return result;
+    if (!Number.isSafeInteger(result.data?.total) || result.data.total < 0 || result.data.completeness !== 'complete') {
+      return { ok: false, error: { code: 'MOBILE_INVALID_ALERT_AGGREGATE', message: 'Site alert totals could not be confirmed.', retryable: true } };
+    }
+    return { ok: true, data: result.data.total };
+  }, [services.api, services.session, services.activeWorkspaceId, siteId]);
+  // Loader identity includes the current session and site; useResource drops older questions.
+  const openAlerts = useResource(loader);
+  const retry = () => { model.reload(); openAlerts.reload(); };
+  return (
+    <SiteOverviewScreen
+      onBack={() => navigation.goBack()}
+      onOpenAttention={(item) => openAttentionTarget(navigation, item.target)}
+      onOpenCamera={(cameraId) => openCrossTab(navigation, 'Live', 'CameraDetail', { cameraId })}
+      onOpenLive={(site) => openCrossTab(navigation, 'Live', 'LiveGrid', { siteId: site.id })}
+      onOpenRecordings={() => openCrossTab(navigation, 'More', 'Recordings', {})}
+      onRetry={retry}
+      site={route.params.site}
+      state={model}
+      openAlertsState={openAlerts}
+    />
+  );
+}
+
 export default function HomeNavigator() {
   const model = useHomeModel();
   const greeting = greetingForNow(useOwnerFirstName());
@@ -378,20 +409,7 @@ export default function HomeNavigator() {
       </Stack.Screen>
       <Stack.Screen name="SiteOverview">
         {({ navigation, route }: NativeStackScreenProps<HomeStackParamList, 'SiteOverview'>) => (
-          <SiteOverviewScreen
-            onBack={() => navigation.goBack()}
-            onOpenAttention={(item: AttentionItem) => openAttentionTarget(navigation, item.target)}
-            onOpenCamera={(cameraId: string) =>
-              openCrossTab(navigation, 'Live', 'CameraDetail', { cameraId })
-            }
-            onOpenLive={(site: SiteSummary) =>
-              openCrossTab(navigation, 'Live', 'LiveGrid', { siteId: site.id })
-            }
-            onOpenRecordings={() => openCrossTab(navigation, 'More', 'Recordings', {})}
-            onRetry={model.reload}
-            site={route.params.site}
-            state={model}
-          />
+          <SiteOverviewRoute navigation={navigation} route={route} model={model} />
         )}
       </Stack.Screen>
       <Stack.Screen name="AttentionCentre">

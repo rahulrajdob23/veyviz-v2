@@ -224,13 +224,13 @@ export function projectHome(input: {
     new Set(sites.length > siteSummaries.length ? [...failed, 'sites'] : failed),
   );
 
-  // A site whose health is unknown is not a site with nothing wrong. When no site's
-  // health could be established the answer is "we do not know", which is null, and the
-  // screen renders that as a dash. Returning 0 put a confident "0 sites need attention"
-  // on top of a Home that had read nothing at all.
+  // An exact portfolio count needs every site and a determinate answer for each.
+  // A witnessed fault keeps its danger badge, but does not establish that other
+  // sites with incomplete alert or camera data are clear.
   const knownSites = siteSummaries.filter((site) => site.tone !== 'unknown');
+  const siteInventoryComplete = !capped.sites && !unavailable.includes('sites');
   const needingAttention =
-    knownSites.length > 0
+    siteInventoryComplete && knownSites.length > 0 && knownSites.length === siteSummaries.length
       ? knownSites.filter((site) => site.tone === 'danger' || site.tone === 'warning').length
       : null;
 
