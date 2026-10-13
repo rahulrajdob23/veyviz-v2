@@ -58,9 +58,12 @@ export function statusForError(error: MobileApiError): ResourceStatus {
   if (error.status === 428 || /LEGAL_ACCEPTANCE_REQUIRED|HTTP_428/.test(code)) {
     return 'terms';
   }
+  if (error.status === 404 || error.status === 501) return 'unavailable';
+  // These are transport failures from mobileApiClient, not absent or unsupported
+  // resources. In particular NETWORK_UNAVAILABLE must not match the broader
+  // UNAVAILABLE fallback below and strand a recovered connection without Retry.
+  if (code === 'NETWORK_UNAVAILABLE' || code === 'REQUEST_TIMEOUT') return 'error';
   if (
-    error.status === 404 ||
-    error.status === 501 ||
     /NOT_FOUND|UNSUPPORTED|UNAVAILABLE|HTTP_404|HTTP_501/.test(code)
   ) {
     return 'unavailable';

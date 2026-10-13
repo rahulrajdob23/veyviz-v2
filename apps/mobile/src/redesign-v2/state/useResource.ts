@@ -103,6 +103,17 @@ export function useResource<T>(
   // provider, and no provider means there is no business to confuse.
   const tenantId = useOptionalServices()?.activeWorkspaceId ?? '';
   const key = options.key === undefined ? undefined : `${tenantId}|${options.key}`;
+  const previousConnection = useRef({ isOffline, key, loader });
+  useEffect(() => {
+    const previous = previousConnection.current;
+    previousConnection.current = { isOffline, key, loader };
+    // A restored connection should answer the same question again. If the
+    // question or loader changed at the same time, its normal effect already
+    // starts that request; a second attempt would duplicate it.
+    if (previous.isOffline && !isOffline && previous.key === key && previous.loader === loader) {
+      setAttempt((value) => value + 1);
+    }
+  }, [isOffline, key, loader]);
   // Hide a different question's rows before its pending request settles.
   const currentHeld =
     held !== null && (key === undefined ? held.loader === loader : held.key === key) ? held : null;

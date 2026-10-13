@@ -1,7 +1,7 @@
 // apps/mobile/tests/render/v2/live-navigator.render.test.tsx
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
 
 // useConnectivity loads this lazily; the installed native module has no native
 // side under jest, so it is stubbed to report "online" rather than throwing
@@ -20,9 +20,11 @@ const mockVideoSession = {
   status: 'connecting' as string,
   streamUrl: undefined as string | undefined,
 };
+const mockUseLiveVideoSession = jest.fn(({ active }: { active: boolean }) =>
+  active ? mockVideoSession : { status: 'idle' },
+);
 jest.mock('../../../src/redesign-v2/live/useLiveVideoSession', () => ({
-  useLiveVideoSession: ({ active }: { active: boolean }) =>
-    active ? mockVideoSession : { status: 'idle' },
+  useLiveVideoSession: (input: { active: boolean }) => mockUseLiveVideoSession(input),
 }));
 
 // The video view itself is a native component with no JS side under jest. What is
@@ -32,6 +34,7 @@ jest.mock('../../../src/redesign-v2/live/useLiveVideoSession', () => ({
 jest.mock('react-native-webrtc', () => ({ RTCView: 'RTCView' }));
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { RawLiveVideoView } from '../../../src/native/media/NativeLiveVideoSurface';
 import LiveNavigator from '../../../src/redesign-v2/live/LiveNavigator';
 import LiveTab from '../../../src/redesign-v2/navigation/tabs/LiveTab';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
@@ -115,6 +118,7 @@ function wrap(initialState?: object) {
 beforeEach(() => {
   mockVideoSession.status = 'connecting';
   mockVideoSession.streamUrl = undefined;
+  mockUseLiveVideoSession.mockClear();
   api.getLiveGroups.mockClear();
   api.getLiveGroups.mockImplementation(() => apiResult(LIVE_ROWS));
   api.getCameraDetail.mockImplementation(() => apiResult(LIVE_ROWS[0]));
@@ -130,6 +134,15 @@ beforeEach(() => {
 // and a role query on the site name alone finds several buttons.
 async function showCameras(view: ReturnType<typeof wrap>) {
   await waitFor(() => expect(view.getByRole('button', { name: /Loading Dock C/ })).toBeTruthy());
+}
+
+function fullscreenSurfaces(view: ReturnType<typeof wrap>) {
+  return view.UNSAFE_queryAllByType(RawLiveVideoView).filter((surface) => surface.props.objectFit === 'contain');
+}
+
+function fullscreenConnecting(view: ReturnType<typeof wrap>) {
+  const videoArea = view.getByTestId('fullscreen-top-row').parent;
+  return videoArea ? within(videoArea).queryByText('Connecting') : null;
 }
 
 describe('LiveNavigator', () => {
@@ -189,6 +202,7 @@ describe('LiveNavigator', () => {
     fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
 
     await waitFor(() => expect(view.getAllByText('Connecting').length).toBeGreaterThan(0));
+    expect(fullscreenSurfaces(view)).toHaveLength(1);
     expect(view.queryByText('LIVE')).toBeNull();
   });
 
@@ -208,6 +222,9 @@ describe('LiveNavigator', () => {
     );
     expect(view.queryByText('Camera unavailable')).toBeNull();
     expect(view.queryByLabelText('Try again')).toBeNull();
+    expect(fullscreenSurfaces(view)).toHaveLength(0);
+    expect(fullscreenConnecting(view)).toBeNull();
+    expect(mockUseLiveVideoSession).toHaveBeenLastCalledWith(expect.objectContaining({ active: false }));
   });
 
   it('offers Try again only when a real session failed', async () => {
@@ -218,6 +235,8 @@ describe('LiveNavigator', () => {
     fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
 
     await waitFor(() => expect(view.getByLabelText('Try again')).toBeTruthy());
+    expect(fullscreenSurfaces(view)).toHaveLength(0);
+    expect(fullscreenConnecting(view)).toBeNull();
     fireEvent.press(view.getByLabelText('Try again'));
     // A retry rebuilds the session rather than re-rendering a dead one, so the
     // overlay is still there afterwards.
@@ -251,6 +270,7 @@ describe('LiveNavigator', () => {
     fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
 
     await waitFor(() => expect(view.getByText('LIVE')).toBeTruthy());
+    expect(fullscreenSurfaces(view)).toHaveLength(1);
     expect(view.queryByText('Connecting')).toBeNull();
     expect(view.queryByText('Camera unavailable')).toBeNull();
   });

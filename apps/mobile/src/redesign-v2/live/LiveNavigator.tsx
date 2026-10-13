@@ -187,17 +187,20 @@ function FullscreenLiveOverlay({
       onOpenDetails={onOpenDetails}
       onOpenRecordings={onOpenRecordings}
       onRetry={() => setAttempt((previous) => previous + 1)}
-      // Only a stream that actually arrived is drawn. With none, the screen falls
-      // through to its own status pill rather than a blank black card.
+      // The raw surface defaults to "Connecting" without a URL. Mount it only
+      // for a real connection attempt or a stream; otherwise the screen's own
+      // failure and policy copy remains the only status shown.
       videoSurface={
-        <RawLiveVideoView
-          objectFit="contain"
-          streamUrl={session.streamUrl}
-          connectionMode={session.connectionMode}
-          startupSlow={session.startupSlow}
-          connectionBadgeInset={{ top: 76 + (insets?.top ?? 0), left: 14 + (insets?.left ?? 0) }}
-          style={StyleSheet.absoluteFill}
-        />
+        decision.active && !offline && (session.status === 'connecting' || Boolean(session.streamUrl)) ? (
+          <RawLiveVideoView
+            objectFit="contain"
+            streamUrl={session.streamUrl}
+            connectionMode={session.connectionMode}
+            startupSlow={session.startupSlow}
+            connectionBadgeInset={{ top: 76 + (insets?.top ?? 0), left: 14 + (insets?.left ?? 0) }}
+            style={StyleSheet.absoluteFill}
+          />
+        ) : undefined
       }
     />
   );
