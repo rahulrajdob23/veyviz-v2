@@ -651,7 +651,9 @@ describe('HomeNavigator', () => {
     await waitFor(() => expect(view.getByRole('header', { name: 'Business' })).toBeTruthy());
     expect(view.queryByText('No sites yet')).toBeNull();
     expect(view.getByLabelText('Sites. 2')).toBeTruthy();
-    expect(view.getByLabelText('Urgent. 77')).toBeTruthy();
+    expect(view.queryByLabelText('Urgent. 77')).toBeNull();
+    expect(view.getByLabelText('Incidents today. 78')).toBeTruthy();
+    expect(view.getByLabelText('Open incidents today. not available')).toBeTruthy();
     expect(view.getByLabelText('Cameras online. 5. of 5')).toBeTruthy();
     expect(view.getByText('Sites could not be named.')).toBeTruthy();
     expect(view.getAllByText('Sites').length).toBe(1);

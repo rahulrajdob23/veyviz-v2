@@ -116,18 +116,25 @@ async function launch() {
 }
 
 describe('cross-tab navigation', () => {
-  // The greeting is on screen before Home has read anything: the owner's name comes
-  // from the session the app already restored, while the portfolio numbers wait on
-  // five calls of their own. So the tiles have to be waited for, not grabbed the
-  // instant the heading appears - that is what these two were doing.
-  it('opens the Alerts list from the Open alerts tile on Home', async () => {
+  // The grouped incident counts on Home are informational. The Alerts tab is
+  // the separate route to the raw alert queue, including its own site scope
+  // and filters.
+  it('opens the raw Alerts list from Home through the Alerts tab', async () => {
     const view = await launch();
 
-    fireEvent.press(await view.findByLabelText(/Opens alerts/));
+    fireEvent.press(view.getByText('Alerts'));
 
     expect(await view.findByRole('header', { name: 'Alerts' })).toBeTruthy();
+    expect(await view.findByRole('button', { name: /Critical alert\. Perimeter breach/ })).toBeTruthy();
+    expect(view.getByLabelText(/^Change scope\. Currently All sites/)).toBeTruthy();
+    expect(view.getByLabelText('Search alerts')).toBeTruthy();
+    expect(view.queryByText('Showing alerts from one camera only.')).toBeNull();
   });
 
+  // The greeting is on screen before Home has read anything: the owner's name comes
+  // from the session the app already restored, while the portfolio numbers wait on
+  // five calls of their own. So the camera tile has to be waited for, not grabbed the
+  // instant the heading appears.
   it('opens the Live tab from the Cameras online tile on Home', async () => {
     const view = await launch();
 
