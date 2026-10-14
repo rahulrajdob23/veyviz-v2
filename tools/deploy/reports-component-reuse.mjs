@@ -19,6 +19,14 @@ export const componentControlFiles = [
   'tools/deploy/render-helm-runtime-bundle.mjs',
   'tools/deploy/helm-runtime-bundle-parity.test.mjs',
 ];
+export const componentControlFilesFor = (selection) =>
+  selection.runtimeStageAdmission
+    ? [
+        ...componentControlFiles,
+        'tools/deploy/assert-release-workloads-live.mjs',
+        'tools/deploy/assert-release-workloads-live.test.mjs',
+      ]
+    : componentControlFiles;
 const reportPath = 'services/reports/Dockerfile';
 const globalInputs = [
   '.dockerignore',
@@ -284,8 +292,13 @@ export function resolveReportsComponentBuild(
     selection.sourceControl.allowedFiles,
     selection.reviewedSourceIntegration
       ? assertReviewedReleaseSource(selection, git)
-      : withReportsProfileControls(selection, componentControlFiles),
+      : withReportsProfileControls(selection, componentControlFilesFor(selection)),
     'component-executor-allowlist-changed',
+  );
+  equal(
+    component.runtimeStageAdmission,
+    selection.runtimeStageAdmission,
+    'component-stage-authority-changed',
   );
   let expected = bindReportsReplacement({
     originalNative: JSON.parse(readPin(component.originalNative)),
