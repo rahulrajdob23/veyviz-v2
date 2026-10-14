@@ -290,7 +290,25 @@ export class IamIdentityProvisioner implements TenancyIdentityProvisioner, OnMod
     acceptForeignRoles = false,
   ): Promise<{ evidenceRefs?: string[]; smtpConfigured?: boolean }> {
     const result = await this.send(command, request.slug, body);
-    const rejection = convergeRejection(result, request.slug, acceptForeignRoles);
+    let rejection = convergeRejection(result, request.slug, acceptForeignRoles);
+    if (
+      !rejection &&
+      command === IAM_PROVISIONER_COMMANDS.ensureClients &&
+      body.nativeCredentialLoginEnabled === true
+    ) {
+      const completed = new Set(
+        ((result as ConvergeResult).results as ConvergeResourceResult[])
+          .filter((entry) => ['created', 'converged', 'unchanged'].includes(String(entry.outcome)))
+          .map((entry) => entry.resource),
+      );
+      const native = 'client:hub-mobile-native-direct';
+      if (
+        [native, `${native}/protocol-mappers`, `${native}/default-client-scopes`, `${native}/optional-client-scopes`]
+          .some((resource) => !completed.has(resource))
+      ) {
+        rejection = TENANCY_DETAIL_CODES.iamConvergeIncomplete;
+      }
+    }
     if (rejection) {
       const detail = isRecord(result)
         ? ((result as ConvergeResult).failedResource ?? (result as ConvergeResult).reason)
