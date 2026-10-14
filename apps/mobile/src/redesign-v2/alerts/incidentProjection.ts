@@ -1,4 +1,4 @@
-import { readString, readNumber, asRecord, resolveLocation, type NameMaps } from '../state/records';
+import { readString, readNumber, readRecord, resolveLocation, type NameMaps } from '../state/records';
 import { formatOccurredAt, humanizeAlertTitle, resolveDisplayCameraName, type ProjectedAlert } from './alertProjection';
 
 export const INCIDENT_EVIDENCE_HINT = 'Open an event to view available evidence';
@@ -20,7 +20,7 @@ export function projectIncident(row: unknown, names: NameMaps): { alert: Project
     .find(value => value && value !== 'snapshot' && !value.startsWith('{') && !value.startsWith('['));
   const firstSeenAt = ownerTimestamp(row, 'firstSeenAt');
   const lastSeenAt = ownerTimestamp(row, 'lastSeenAt', 'ts');
-  const latestImage = asRecord(asRecord(row)?.latestImage);
+  const latestImage = readRecord(row, 'latestImage');
   const hasPreview = Boolean(readString(row, 'snapshotUrl') || readString(latestImage, 'url'));
   const hasClip = Boolean(readString(row, 'alertRecordingUrl'));
   return {

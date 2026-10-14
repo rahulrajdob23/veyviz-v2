@@ -374,7 +374,7 @@ describe('v2 LiveGridScreen', () => {
     );
     // Two cameras is what the site has. One matched the search; that does not change
     // the answer to "how many cameras are at Apex Warehouse".
-    expect(view.getByText('2 cameras · all online')).toBeTruthy();
+    expect(view.getByText('Site total: 2 cameras · all online')).toBeTruthy();
     expect(view.getByText('ENTRANCE')).toBeTruthy();
     expect(view.queryByText('LOADING BAY')).toBeNull();
   });
@@ -622,7 +622,7 @@ describe('v2 LiveGridScreen', () => {
     fireEvent.press(view.getByRole('button', { name: 'Entrance' }));
     fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
 
-    expect(view.getByText('2 cameras · all online')).toBeTruthy();
+    expect(view.getByText('Site total: 2 cameras · all online')).toBeTruthy();
     expect(view.getByText('ENTRANCE')).toBeTruthy();
     expect(view.queryByText('LOADING BAY')).toBeNull();
   });
