@@ -303,12 +303,13 @@ const LiveTile = React.memo(function LiveTile({
     <CameraPreviewCard
       // Only the camera's own reported outage blames the camera. A session of ours
       // that failed says so about itself instead.
-      favourite={<FavouriteCameraButton name={camera.name} selected={favouriteSelected} loading={favouriteLoading} pending={favouritePending} disabled={favouriteDisabled} onPress={() => onFavourite(camera.resourceId)} />}
+      favourite={<FavouriteCameraButton compact name={camera.name} selected={favouriteSelected} loading={favouriteLoading} pending={favouritePending} disabled={favouriteDisabled} onPress={() => onFavourite(camera.resourceId)} />}
       cameraKnownOffline={offline}
       healthLabel={camera.healthState ? streamingHealthLabel(camera.healthState) : undefined}
       decision={decision}
       feedStatus={offline ? 'unavailable' : session.status}
       location={[camera.site, camera.floor, camera.zone].filter(Boolean).join(' · ')}
+      captionLocation={[camera.floor, camera.zone, camera.site].filter(Boolean).join(' · ')}
       startupSlow={session.startupSlow}
       name={camera.name}
       onPress={() => onOpenCamera(camera)}

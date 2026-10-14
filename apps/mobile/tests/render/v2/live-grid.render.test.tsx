@@ -145,7 +145,8 @@ describe('v2 LiveGridScreen', () => {
     );
     const list = view.UNSAFE_getByType(FlatList);
     reportOnScreen(list, tileRowsOf(list));
-    expect(view.getByText('Apex Warehouse · Level 1 · Loading bay')).toBeTruthy();
+    expect(view.getByText('Level 1 · Loading bay · Apex Warehouse')).toBeTruthy();
+    expect(view.getByRole('button', { name: /Loading Dock C.*Apex Warehouse.*Level 1.*Loading bay/ })).toBeTruthy();
     const media = view.UNSAFE_getByType(RawLiveVideoView);
     expect(media.props.objectFit).toBe('contain');
     expect(media.props.showConnectionBadge).toBe(false);
@@ -153,6 +154,21 @@ describe('v2 LiveGridScreen', () => {
     expect(view.getAllByText('Live')).toHaveLength(1);
   });
 
+  it('keeps distinct floor and zone context when search narrows a grouped camera', () => {
+    const view = wrap(<LiveGridScreen {...baseProps} search="North camera"
+      state={{ status: 'ready', data: [camera({ name: 'North camera 01', floor: 'Level 2', zone: 'North bay' })], error: null, truncated: null }} />);
+    expect(view.getByText('Level 2 · North bay · Apex Warehouse')).toBeTruthy();
+    const target = view.getByRole('button', { name: /North camera 01.*Apex Warehouse.*Level 2.*North bay/ });
+    fireEvent.press(target);
+    expect(baseProps.onOpenCamera).toHaveBeenCalledWith(expect.objectContaining({ name: 'North camera 01', floor: 'Level 2', zone: 'North bay' }));
+  });
+
+  it('keeps known place context for a camera without a named site group', () => {
+    const view = wrap(<LiveGridScreen {...baseProps}
+      state={{ status: 'ready', data: [camera({ site: null, floor: 'Level 3', zone: 'East bay' })], error: null, truncated: null }} />);
+    expect(view.getByText('Level 3 · East bay')).toBeTruthy();
+    expect(view.getByRole('button', { name: /Loading Dock C.*Level 3.*East bay/ })).toBeTruthy();
+  });
   it('shows a connection placeholder rather than an empty native surface before a stream arrives', () => {
     mockVideoSession.status = 'connecting';
     const view = wrap(

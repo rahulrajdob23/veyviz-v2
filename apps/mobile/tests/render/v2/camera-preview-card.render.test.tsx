@@ -3,6 +3,7 @@ import React from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { fireEvent, render, within } from '@testing-library/react-native';
 
+import { FavouriteCameraButton } from '../../../src/redesign-v2/live/components/FavouriteCameraButton';
 import { CameraPreviewCard } from '../../../src/redesign-v2/live/components/CameraPreviewCard';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { palette } from '../../../src/redesign-v2/design-system/tokens';
@@ -227,7 +228,7 @@ describe('v2 CameraPreviewCard', () => {
     expect(place.fontSize).toBeLessThan(name.fontSize);
   });
 
-  it('shrinks a long camera name rather than cutting off the word that identifies it', () => {
+  it('preserves the camera suffix with middle ellipsis at the selected text size', () => {
     // "Gate Entrance North" and "Gate Entrance South" are told apart by exactly
     // the word a truncation eats first.
     const view = wrap(
@@ -240,7 +241,59 @@ describe('v2 CameraPreviewCard', () => {
       />,
     );
     const name = view.getByText('Gate Entrance North');
-    expect(name.props.adjustsFontSizeToFit).toBe(true);
-    expect(name.props.numberOfLines).toBe(2);
+    expect(name.props.adjustsFontSizeToFit).toBeUndefined();
+    expect(name.props.maxFontSizeMultiplier).toBeUndefined();
+    expect(name.props.numberOfLines).toBe(1);
+    expect(name.props.ellipsizeMode).toBe("middle");
+    expect(view.getByRole('button').props.accessibilityLabel).toContain('Gate Entrance North. Apex Warehouse · Gate.');
+  });
+});
+
+describe('compact camera caption actions', () => {
+  it('keeps an independent favourite beside identity and below unobstructed footage', () => {
+    const open = jest.fn();
+    const favourite = jest.fn();
+    const view = wrap(<CameraPreviewCard name="Gate North" location="Warehouse · Level 2 · Entrance"
+      decision={streaming} feedStatus="live" onPress={open}
+      favourite={<FavouriteCameraButton compact name="Gate North" selected={false} pending={false} onPress={favourite} />}>
+      <View testID="healthy-footage" />
+    </CameraPreviewCard>);
+    const caption = view.getByTestId('camera-preview-footer');
+    const media = view.getByTestId('camera-preview-media-frame');
+    expect(within(caption).getByText('Gate North')).toBeTruthy();
+    expect(within(caption).getByText('Warehouse · Level 2 · Entrance')).toBeTruthy();
+    const star = within(caption).getByRole('checkbox', { name: 'Gate North. Add to favourites' });
+    expect(StyleSheet.flatten(star.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(StyleSheet.flatten(star.props.style).minWidth).toBeGreaterThanOrEqual(44);
+    expect(within(media).queryByRole('checkbox')).toBeNull();
+    expect(within(media).queryByText('Gate North')).toBeNull();
+    expect(view.queryByTestId('camera-favourite-footer')).toBeNull();
+    expect(view.queryByText('☆ Add favourite')).toBeNull();
+    fireEvent.press(star);
+    expect(favourite).toHaveBeenCalledTimes(1);
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.press(view.getByText('Gate North'));
+    expect(open).toHaveBeenCalledTimes(1);
+    fireEvent.press(view.getByRole('button'));
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(favourite).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { selected: null, pending: false, loading: true, label: 'Loading favourites' },
+    { selected: null, pending: false, loading: false, label: 'Favourites unavailable' },
+    { selected: false, pending: true, loading: false, label: 'Saving favourite' },
+  ])('retains truthful disabled compact favourite state: %p', ({ label, ...state }) => {
+    const save = jest.fn();
+    const view = wrap(<FavouriteCameraButton compact name="Gate North" {...state} onPress={save} />);
+    const control = view.getByRole('checkbox', { name: 'Gate North. ' + label });
+    expect(control.props.accessibilityState.disabled).toBe(true);
+    expect(view.queryByText('?')).toBeNull();
+    if (state.selected === null && !state.loading) {
+      expect(view.getByText('☆')).toBeTruthy();
+      expect(control.props.accessibilityState.checked).toBeUndefined();
+    }
+    fireEvent.press(control);
+    expect(save).not.toHaveBeenCalled();
   });
 });

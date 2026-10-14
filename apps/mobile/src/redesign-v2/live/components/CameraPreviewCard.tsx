@@ -6,7 +6,7 @@ import { useTheme } from '../../design-system/theme';
 import { previewStatusLabel, type PreviewDecision, type PreviewFeedStatus } from '../previewPolicy';
 
 const LABEL_OVERRIDE: Record<string, string> = { Reconnecting: 'Recovering' };
-// Keep captions readable at large text sizes; the spoken label keeps the full name.
+// Limit only placeholder status text; camera identity follows the selected text size.
 const TILE_MAX_FONT_SCALE = 1.5;
 
 export interface CameraPreviewCardProps {
@@ -16,6 +16,7 @@ export interface CameraPreviewCardProps {
   startupSlow?: boolean;
   /** Joined human site/floor/area names; omit unresolved names rather than showing ids. */
   location: string;
+  captionLocation?: string;
   decision: PreviewDecision;
   feedStatus: PreviewFeedStatus;
   /** Only an outage reported by the camera, never a failure of this phone's connection. */
@@ -31,6 +32,7 @@ export function CameraPreviewCard({
   healthLabel,
   startupSlow = false,
   location,
+  captionLocation = location,
   decision,
   feedStatus,
   cameraKnownOffline = false,
@@ -50,65 +52,67 @@ export function CameraPreviewCard({
 
   return (
     <View style={[styles.card, { borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.color.border, backgroundColor: theme.color.surface2 }]}>
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${name}. ${location ? location + '. ' : ''}${label}.${healthLabel ? ' ' + healthLabel + '.' : ''}`}
-      onPress={onPress}
-      style={({ pressed }) => [
-        {
-          transform: [{ scale: pressed ? 0.98 : 1 }],
-        },
-      ]}
-    >
-      <View testID="camera-preview-media-frame" style={styles.mediaFrame}>
-        {showsMedia ? (
-          <View style={styles.media}>
-            {children ?? (
-              <Image
-                accessibilityIgnoresInvertColors
-                resizeMode="contain"
-                source={{ uri: imageUri as string }}
-                style={styles.media}
-              />
-            )}
-          </View>
-        ) : (
-          <View style={styles.placeholder}>
-            <Icon name={status.icon} size={32} color={theme.color.text2} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${name}. ${location ? location + '. ' : ''}${label}.${healthLabel ? ' ' + healthLabel + '.' : ''}`}
+        onPress={onPress}
+        style={({ pressed }) => [
+          {
+            transform: [{ scale: pressed ? 0.98 : 1 }],
+          },
+        ]}
+      >
+        <View testID="camera-preview-media-frame" style={styles.mediaFrame}>
+          {showsMedia ? (
+            <View style={styles.media}>
+              {children ?? (
+                <Image
+                  accessibilityIgnoresInvertColors
+                  resizeMode="contain"
+                  source={{ uri: imageUri as string }}
+                  style={styles.media}
+                />
+              )}
+            </View>
+          ) : (
+            <View style={styles.placeholder}>
+              <Icon name={status.icon} size={32} color={theme.color.text2} />
+              <Text
+                maxFontSizeMultiplier={TILE_MAX_FONT_SCALE}
+                numberOfLines={3}
+                style={{
+                  color: theme.color.text2,
+                  fontSize: theme.fontSize.label,
+                  fontFamily: theme.fontFamily.medium,
+                  textAlign: 'center',
+                }}
+              >
+                {label}
+              </Text>
+            </View>
+          )}
+        </View>
+      </Pressable>
+      <View testID="camera-preview-footer" style={styles.caption}>
+        <Pressable accessible={false} onPress={onPress} style={styles.captionText}>
+          <TileCaption name={name} location={captionLocation} />
+          {showsMedia && status.tone !== 'healthy' ? (
             <Text
+              accessibilityLiveRegion="polite"
               maxFontSizeMultiplier={TILE_MAX_FONT_SCALE}
-              numberOfLines={3}
+              numberOfLines={2}
               style={{
-                color: theme.color.text2,
-                fontSize: theme.fontSize.label,
+                color: status.tone === 'warning' ? theme.color.warning : theme.color.text2,
+                fontSize: theme.fontSize.caption,
                 fontFamily: theme.fontFamily.medium,
-                textAlign: 'center',
               }}
             >
               {label}
             </Text>
-          </View>
-        )}
+          ) : null}
+        </Pressable>
+        {favourite ? <View testID="camera-favourite-caption">{favourite}</View> : null}
       </View>
-      <View testID="camera-preview-footer" style={styles.caption}>
-        <TileCaption name={name} location={location} />
-        {showsMedia && status.tone !== 'healthy' ? (
-          <Text
-            accessibilityLiveRegion="polite"
-            maxFontSizeMultiplier={TILE_MAX_FONT_SCALE}
-            numberOfLines={2}
-            style={{
-              color: status.tone === 'warning' ? theme.color.warning : theme.color.text2,
-              fontSize: theme.fontSize.caption,
-              fontFamily: theme.fontFamily.medium,
-            }}
-          >
-            {label}
-          </Text>
-        ) : null}
-      </View>
-    </Pressable>
-    {favourite ? <View testID="camera-favourite-footer" style={{ paddingHorizontal: 2 }}>{favourite}</View> : null}
     </View>
   );
 }
@@ -118,26 +122,25 @@ function TileCaption({ name, location }: { name: string; location: string }) {
   return (
     <>
       <Text
-        adjustsFontSizeToFit
-        maxFontSizeMultiplier={TILE_MAX_FONT_SCALE}
-        minimumFontScale={0.85}
-        numberOfLines={2}
+        numberOfLines={1}
+        ellipsizeMode="middle"
         style={{
           color: theme.color.text,
           fontSize: theme.fontSize.label,
           fontFamily: theme.fontFamily.bold,
+          lineHeight: theme.lineHeight.label,
         }}
       >
         {name}
       </Text>
       {location ? (
         <Text
-          maxFontSizeMultiplier={TILE_MAX_FONT_SCALE}
-          numberOfLines={2}
+          numberOfLines={1}
           style={{
             color: theme.color.text2,
             fontSize: theme.fontSize.caption,
             fontFamily: theme.fontFamily.regular,
+            lineHeight: theme.lineHeight.caption,
           }}
         >
           {location}
@@ -158,5 +161,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 8,
   },
-  caption: { gap: 2, paddingHorizontal: 10, paddingVertical: 8 },
+  caption: { alignItems: 'flex-start', flexDirection: 'row', minHeight: 44 },
+  captionText: { flex: 1, minHeight: 44, minWidth: 0, gap: 2, paddingLeft: 8, paddingVertical: 4 },
 });

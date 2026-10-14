@@ -130,12 +130,28 @@ describe('camera favourites', () => {
     const selected = await view.findByRole('checkbox', { name: 'Dock A. Remove from favourites' });
     expect(selected.props.accessibilityState.checked).toBe(true);
     expect(within(view.getAllByTestId('camera-preview-media-frame')[0]).queryByRole('checkbox')).toBeNull();
-    expect(within(view.getAllByTestId('camera-favourite-footer')[0]).getByRole('checkbox')).toBeTruthy();
+    expect(within(view.getAllByTestId('camera-favourite-caption')[0]).getByRole('checkbox')).toBeTruthy();
     fireEvent.press(view.getByRole('checkbox', { name: 'Favourite cameras only' }));
     const rows = view.UNSAFE_getByType(FlatList).props.data;
     const cameras = rows.filter((row: { kind: string }) => row.kind === 'tiles').flatMap((row: { cameras: LiveCamera[] }) => row.cameras);
     expect(cameras.map((row: LiveCamera) => row.resourceId)).toEqual(['registry-A']);
     expect(onOpenCamera).not.toHaveBeenCalled();
+  });
+  it('saves a compact grid favourite independently and preserves location while favourites narrow the scope', async () => {
+    const f = fixture();
+    const open = jest.fn();
+    const dock = { ...camera('registry-A', 'Dock A'), site: 'Warehouse', floor: 'Level 2', zone: 'North bay' };
+    const view = render(tree(<LiveGridScreen state={{ status: 'ready', data: [dock], error: null, truncated: null }}
+      search="" onSearchChange={jest.fn()} onOpenCamera={open} onRetry={jest.fn()} />, f.api));
+    fireEvent.press(await view.findByRole('checkbox', { name: 'Dock A. Add to favourites' }));
+    await waitFor(() => expect(f.api.upsertPin).toHaveBeenCalledWith(actor(), { targetType: 'camera', targetId: 'registry-A' }));
+    await view.findByRole('checkbox', { name: 'Dock A. Remove from favourites' });
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.press(view.getByRole('checkbox', { name: 'Favourite cameras only' }));
+    expect(view.getByText('Level 2 · North bay · Warehouse')).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: /Dock A.*Warehouse.*Level 2.*North bay/ }));
+    expect(open).toHaveBeenCalledWith(dock);
+    expect(f.api.upsertPin).toHaveBeenCalledTimes(1);
   });
   it('binds detail favourite writes to its freshly resolved registry ID, not the Live source alias', async () => {
     const f = fixture();
