@@ -1,13 +1,14 @@
 import React from 'react';
-import { Text } from 'react-native';
-import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
+import { Alert, Text } from 'react-native';
+import { createNavigationContainerRef } from '@react-navigation/native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 
-import { AuthNavigator } from '../../../src/redesign-v2/auth/AuthNavigator';
+import { RootNavigator } from '../../../src/redesign-v2/navigation/RootNavigator';
 import { useAuthController, type AuthController } from '../../../src/redesign-v2/auth/useAuthController';
-import type { AuthStackParamList } from '../../../src/redesign-v2/navigation/routes';
+import type { RootStackParamList } from '../../../src/redesign-v2/navigation/routes';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { createEnvironment, SESSION } from './authControllerHarness';
 
 jest.mock('expo-local-authentication', () => ({
@@ -26,16 +27,16 @@ beforeEach(() => {
 async function mountUnlock() {
   const environment = await createEnvironment({ biometricEnabled: true });
   environment.secureStore.failNextProtectedRead.message = 'Could not Authenticate the user: User canceled the authentication';
-  const navigation = createNavigationContainerRef<AuthStackParamList>();
+  const navigation = createNavigationContainerRef<RootStackParamList>();
   let controller!: AuthController;
   function MountedAuth() {
     controller = useAuthController(environment.dependencies);
     return (
       <ThemeProvider scheme="dark">
         <Text testID="auth-destination">{controller.destination?.route ?? 'Splash'}</Text>
-        <NavigationContainer ref={navigation}>
-          <AuthNavigator key={controller.destination?.route} controller={controller} />
-        </NavigationContainer>
+        <ScopeProvider>
+          <RootNavigator controller={controller} navigationRef={navigation} />
+        </ScopeProvider>
       </ThemeProvider>
     );
   }
@@ -74,14 +75,47 @@ describe('Unlock password completion keeps the current authentication flow', () 
           if (change === 'password-fallback') mounted.controller().usePassword();
           else if (change === 'workspace-change') {
             await mounted.controller().switchWorkspace({ tenantId: 'tenant-b', displayLabel: 'Second business' });
-          } else await mounted.controller().signOut();
+          }
         });
+        if (change === 'sign-out') {
+          const dialog = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+          try {
+            fireEvent.press(view.getByRole('button', { name: 'Switch account' }));
+            await waitFor(() => expect(dialog).toHaveBeenCalledTimes(1));
+            const buttons = dialog.mock.calls[0][2];
+            const confirm = buttons?.find(button => button.text === 'Sign out');
+            expect(confirm).toBeTruthy();
+            await act(async () => { confirm?.onPress?.(); });
+            await waitFor(() => expect(mounted.controller().destination?.route).toBe('Discovery'));
+          } finally { dialog.mockRestore(); }
+        }
+        const assertCurrentFlow = (checkpoint: string) => {
+          const controller = mounted.controller();
+          expect({
+            checkpoint,
+            controllerDestination: controller.destination?.route,
+            renderedDestination: view.getByTestId('auth-destination').props.children,
+            actualLeafRoute: navigation.getCurrentRoute()?.name,
+            accountTenant: controller.account?.tenantId ?? null,
+            sessionAbsent: controller.session === null,
+            discoveryVisible: view.queryByRole('button', { name: 'Continue' }) !== null,
+            passwordVisible: view.queryByLabelText('Password') !== null,
+            enrollmentVisible: view.queryByRole('button', { name: 'Not now' }) !== null,
+          }).toEqual({
+            checkpoint,
+            controllerDestination: change === 'sign-out' ? 'Discovery' : 'Unlock',
+            renderedDestination: change === 'sign-out' ? 'Discovery' : 'Unlock',
+            actualLeafRoute: change === 'sign-out' ? 'Discovery' : 'Unlock',
+            accountTenant: change === 'sign-out' ? null : change === 'workspace-change' ? 'tenant-b' : 'tenant-a',
+            sessionAbsent: phase === 'login-response' || change !== 'password-fallback',
+            discoveryVisible: change === 'sign-out',
+            passwordVisible: change !== 'sign-out',
+            enrollmentVisible: false,
+          });
+        };
+        assertCurrentFlow('before late result');
         await act(async () => { finish(); });
-
-        expect(navigation.getCurrentRoute()?.name).toBe(change === 'sign-out' ? 'Discovery' : 'Unlock');
-        expect(view.queryByRole('button', { name: 'Not now' })).toBeNull();
-        expect(view.getByTestId('auth-destination').props.children).not.toBe('Tabs');
-        if (change !== 'password-fallback') expect(mounted.controller().session).toBeNull();
+        assertCurrentFlow('after late result');
         await act(async () => { view.unmount(); });
     },
   );

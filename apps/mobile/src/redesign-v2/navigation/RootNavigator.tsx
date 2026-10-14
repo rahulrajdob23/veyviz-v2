@@ -171,7 +171,7 @@ export function RootNavigator({
           ) : destination.route === 'Tabs' ? (
             <RootStack.Screen name={'Tabs'}>{tabsScreen}</RootStack.Screen>
           ) : (
-            <RootStack.Screen name={'Auth'}>{authScreen}</RootStack.Screen>
+            <RootStack.Screen name={'Auth'} navigationKey={destination.route}>{authScreen}</RootStack.Screen>
           )}
         </RootStack.Navigator>
       </NavigationContainer>
