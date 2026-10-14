@@ -43,8 +43,11 @@ test('analytics raw drilldown replaces conflicting filters, includes closed even
   await act(async () => { navigation.goBack(); });
   await view.findByText('Old active event');
   await waitFor(() => expect(getAlerts).toHaveBeenLastCalledWith(session, 'site-1', 1, expect.objectContaining({ cameraId: 'camera-old', category: 'motion', status: 'new,ack' }), expect.any(AbortSignal)));
-  const intent = analyticsAlertIntent({ scope: { tenantId: 'tenant-1', siteId: 'site-2', window: '24h', from: new Date(from).toISOString(), to: new Date(to).toISOString() } } as never)!;
-  const openIntent = async () => { await act(async () => { navigation.navigate('AlertsList', intent as never); }); };
+  const openIntent = async () => {
+    // InsightsOverlay produces a fresh intent on every press, even for the same answered window.
+    const intent = analyticsAlertIntent({ scope: { tenantId: 'tenant-1', siteId: 'site-2', window: '24h', from: new Date(from).toISOString(), to: new Date(to).toISOString() } } as never)!;
+    await act(async () => { navigation.navigate('AlertsList', intent as never); });
+  };
   const expected = { from, to, status: undefined, category: undefined, severity: undefined, zoneId: undefined, cameraId: undefined };
   await openIntent();
   await view.findByText('Closed gate event');
