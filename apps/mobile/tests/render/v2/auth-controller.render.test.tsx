@@ -1,6 +1,9 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert, Linking, Text } from 'react-native';
+import { BaseNavigationContainer } from '@react-navigation/native';
+import * as authControllerModule from '../../../src/redesign-v2/auth/useAuthController';
+import { AuthNavigator } from '../../../src/redesign-v2/auth/AuthNavigator';
 import * as LocalAuthentication from 'expo-local-authentication';
 
 import { ACCOUNT_CONTEXT_KEY } from '../../../src/redesign-v2/auth/authAccount';
@@ -384,16 +387,35 @@ describe('v2 auth controller bootstrap and unlock', () => {
     const reads = () => environment.secureStore.module.getItemAsync.mock.calls.filter(
       ([key, options]) => key === BIOMETRIC_SESSION_KEY && options?.requireAuthentication,
     ).length;
+    // This auth journey has no initial OS deep link; initialize that native seam explicitly.
+    const initialURL = jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(null);
+    const realUseAuthController = authControllerModule.useAuthController;
+    let observed: AuthController | undefined;
+    const controllerSpy = jest.spyOn(authControllerModule, 'useAuthController').mockImplementation((dependencies) => {
+      const controller = realUseAuthController(dependencies);
+      observed = controller;
+      return controller;
+    });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
-    expect(await view.findByText('Your fingerprint worked. Check your connection and try again to resume Veyviz.')).toBeTruthy();
-    expect(view.queryByLabelText('Password')).toBeNull();
-    const completedGestures = reads();
-    expect(completedGestures).toBe(1);
-    fireEvent.press(view.getByRole('button', { name: 'Try again' }));
-    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
-    expect(reads()).toBe(completedGestures);
-    expect(environment.api.signIn).not.toHaveBeenCalled();
-    expect(environment.api.refreshSession).toHaveBeenCalledTimes(2);
+    try {
+      await waitFor(() => expect(observed).toMatchObject({ destination: { route: 'Unlock' }, unlockState: { phase: 'session-unavailable' } }));
+      expect(environment.api.refreshSession).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(view.UNSAFE_queryAllByType(BaseNavigationContainer).length).toBeGreaterThan(0));
+      await waitFor(() => expect(view.UNSAFE_queryAllByType(AuthNavigator).length).toBe(1));
+      expect(await view.findByText('Your fingerprint worked. Check your connection and try again to resume Veyviz.')).toBeTruthy();
+      expect(view.queryByLabelText('Password')).toBeNull();
+      const completedGestures = reads();
+      expect(completedGestures).toBe(1);
+      fireEvent.press(view.getByRole('button', { name: 'Try again' }));
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      expect(reads()).toBe(completedGestures);
+      expect(environment.api.signIn).not.toHaveBeenCalled();
+      expect(environment.api.refreshSession).toHaveBeenCalledTimes(2);
+    } finally {
+      view.unmount();
+      controllerSpy.mockRestore();
+      initialURL.mockRestore();
+    }
   });
 
   it('a fingerprint unlock with a valid refresh reaches an unavailable account shell without asking for a password', async () => {

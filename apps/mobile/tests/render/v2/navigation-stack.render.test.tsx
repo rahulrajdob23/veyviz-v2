@@ -2,7 +2,7 @@ import { act, render, waitFor } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
-import { Text } from 'react-native';
+import { Linking, Text } from 'react-native';
 import { RootNavigator } from '../../../src/redesign-v2/navigation/RootNavigator';
 
 let mockWarmListener: ((response: unknown) => void) | undefined;
@@ -128,14 +128,19 @@ describe('Root native notification authority', () => {
   });
 
   it('resumes a deferred cold tap only after authentication mounts Tabs', async () => {
+    const initialURL = jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(null);
     const view = render(<RootNavigator controller={tapController(null)} />);
-    expect(view.getByText('Sign in')).toBeTruthy();
-    expect(mockResume).not.toHaveBeenCalled();
-    mockResume.mockResolvedValue(tapResult);
-    view.rerender(<RootNavigator controller={tapController()} />);
-    expect(await view.findByText('Opened alert-a')).toBeTruthy();
-    expect(mockResume).toHaveBeenCalledWith(tapSession);
-    view.unmount();
+    try {
+      expect(await view.findByText('Sign in')).toBeTruthy();
+      expect(mockResume).not.toHaveBeenCalled();
+      mockResume.mockResolvedValue(tapResult);
+      view.rerender(<RootNavigator controller={tapController()} />);
+      expect(await view.findByText('Opened alert-a')).toBeTruthy();
+      expect(mockResume).toHaveBeenCalledWith(tapSession);
+    } finally {
+      view.unmount();
+      initialURL.mockRestore();
+    }
   });
 
   it('a delayed site-switch authorization cannot navigate an old target after a new login', async () => {
