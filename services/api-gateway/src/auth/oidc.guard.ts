@@ -136,6 +136,8 @@ const MTLS_SERVICE_CLIENT_PATHS = [
   '/api/live/ai-sessions',
   '/api/forensics/webhook',
   '/api/forensics/callbacks/search-results',
+  '/api/forensics/evidence/upload-url',
+  '/api/forensics/evidence/upload-complete',
 ];
 
 @Injectable()

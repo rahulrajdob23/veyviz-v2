@@ -1,0 +1,332 @@
+{
+    "packageId":  "n100-20261014",
+    "sourceRevision":  "09e9906359af424f2a8d911c17661475b0bdf351",
+    "sourceStatus":  "PINNED_SOURCE_ONLY",
+    "normalization":  "UTF-8 without BOM; LF newline; Git blob identity retained",
+    "deploymentBinding":  {
+                              "status":  "NOT_BOUND",
+                              "receipts":  [
+
+                                           ],
+                              "note":  "No deployed image/config equivalence or issued association certified by this source package"
+                          },
+    "runtimeAssets":  {
+                          "evidencePublisher":  null,
+                          "keyReference":  null,
+                          "processorIngress":  null,
+                          "association":  null,
+                          "mqttClientId":  null,
+                          "status":  "NOT_ISSUED",
+                          "broker":  null,
+                          "certificateReference":  null
+                      },
+    "files":  [
+                  {
+                      "path":  "CONTRACTS.md",
+                      "sha256":  "a939a48582c2ccbd4570a5526fd447ff9050cfb64398a9dec880bead167a5dde",
+                      "role":  "handoff-document-or-fixture"
+                  },
+                  {
+                      "path":  "fixtures.json",
+                      "sha256":  "28ec2d64dd165bcdc245390bc3f533880e199399feaedc1440fa5aa535195a4e",
+                      "role":  "handoff-document-or-fixture"
+                  },
+                  {
+                      "path":  "README.md",
+                      "sha256":  "d9a1720253d958cd9ba79dd03dd45558fbb366eefa65b367489cfdd4402973fb",
+                      "role":  "handoff-document-or-fixture"
+                  },
+                  {
+                      "path":  "adapter-contracts/forensics-gateway-callback.ts",
+                      "sha256":  "0e460603f1f6df8379aba0a721a81130adac1df6263e0076e57815582fe183b4",
+                      "originalPath":  "services/api-gateway/src/dto/forensics.dto.ts",
+                      "extraction":  "Exact suffix beginning const ForensicsCallbackResultSchema; only zod/Id imports added",
+                      "role":  "adapter-extraction"
+                  },
+                  {
+                      "path":  "adapter-contracts/index.ts",
+                      "sha256":  "b65e7dfc80d94a030a092d1406c061986384c9b3390ce00146a089d66d77185e",
+                      "role":  "handoff-document-or-fixture"
+                  },
+                  {
+                      "path":  "adapter-contracts/media.ts",
+                      "sha256":  "2f75895113b5ec3c7385c9b33c1f4bca2b84b4a84126980956db5ed68726cf72",
+                      "originalPath":  "services/api-gateway/src/dto/media.dto.ts",
+                      "extraction":  "Original schema/type statements; nestjs-zod import and createZodDto classes removed",
+                      "role":  "adapter-extraction"
+                  },
+                  {
+                      "path":  "adapter-contracts/watchlist.ts",
+                      "sha256":  "8fd3574840f87899ee5428c846a90b369703e31446af718e5f8c6aa3d7c35d0c",
+                      "originalPath":  "services/api-gateway/src/dto/watchlist.dto.ts",
+                      "extraction":  "Original statements; two shared module import paths redirected to included source",
+                      "role":  "adapter-extraction"
+                  },
+                  {
+                      "path":  "reference/libs/contracts/package.json",
+                      "sha256":  "140b214729c491a45c96cc3a481ac526a1956f87cd463aedf678e014bdd57b67",
+                      "originalPath":  "libs/contracts/package.json",
+                      "gitBlob":  "af441a4c0bfacba19d539f8a39c78efed1e97245",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/libs/shared/package.json",
+                      "sha256":  "b1770a3a457915e39747949975e0dbefbab7f954ec38f35298e5dcd71932e3e2",
+                      "originalPath":  "libs/shared/package.json",
+                      "gitBlob":  "e20e09925d5a5acf579b64035f9b511029fac902",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/alerts/src/domains/alerts/alerts.service.ts",
+                      "sha256":  "a898b6a98752f845bde7b6d03b48fc4b7ff9dcd45fa4bb326052c44b50aae1e7",
+                      "originalPath":  "services/alerts/src/domains/alerts/alerts.service.ts",
+                      "gitBlob":  "233b9627dd1bacb07189f42d6b759801262113ac",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/alerts/src/services/media-owner.service.ts",
+                      "sha256":  "2ec0642d8bcf8eb3da26ceb138f9c42df0b34130ba1fb336e17772ab86d861f3",
+                      "originalPath":  "services/alerts/src/services/media-owner.service.ts",
+                      "gitBlob":  "16ca1094cfb3a5270bf696fa0d120dc79ee5857f",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/api-gateway/src/api/forensics/client-principal.guard.ts",
+                      "sha256":  "5dd3ffb85df776c1768853e47fd7f7163d9969823d3a9657699e50b3d35c64b1",
+                      "originalPath":  "services/api-gateway/src/api/forensics/client-principal.guard.ts",
+                      "gitBlob":  "d5abd5805c7250b65f973ab420407593fe17f1d4",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/api-gateway/src/api/forensics/forensics.controller.ts",
+                      "sha256":  "6af82b928f8cfc4268863b66effbfc84b7524d32c8201bb41f5ce7130b6f4a8d",
+                      "originalPath":  "services/api-gateway/src/api/forensics/forensics.controller.ts",
+                      "gitBlob":  "3f53e6c482b7f920babd47c236bd6a7fd9b6021f",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/api-gateway/src/api/topology/ai-rule-measurements.controller.ts",
+                      "sha256":  "a7c40aef9616046041e31cf4641a145cde4c326d125ca3819f2e21c36dc3360e",
+                      "originalPath":  "services/api-gateway/src/api/topology/ai-rule-measurements.controller.ts",
+                      "gitBlob":  "1fbb14ddb5c651e1674d6f653199e18680e2d94c",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/api-gateway/src/api/topology/ai-rule-measurements.service.ts",
+                      "sha256":  "9c024929cb453e9c5d24ae9bc2f144bb3568dab6d1c8e28b62b24ae5db38fe32",
+                      "originalPath":  "services/api-gateway/src/api/topology/ai-rule-measurements.service.ts",
+                      "gitBlob":  "8de1f9c0fa7c089f3f2243662bc65f5c7208c628",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/api-gateway/src/api/topology/ai-sync.controller.ts",
+                      "sha256":  "b0b0bb67873483063f352feb69109f5998db2bbf4fbc4ed2def87bf573bf4cce",
+                      "originalPath":  "services/api-gateway/src/api/topology/ai-sync.controller.ts",
+                      "gitBlob":  "66368bd755ddf791a6e05bfde631a52dbae2f8f2",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/api-gateway/src/api/topology/ai-sync.service.ts",
+                      "sha256":  "e5ccc61d2462bc9d5a9801d418f40b780ae0c310f8a9e26c4eee0f434ccc4342",
+                      "originalPath":  "services/api-gateway/src/api/topology/ai-sync.service.ts",
+                      "gitBlob":  "b975a63a3cb7cee512153fabe11066e0128a18d2",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/api-gateway/src/api/topology/camera-calibration-readiness.controller.ts",
+                      "sha256":  "4c9fce49049dac5e86fdcb6fa22b021f8565a50159ca3f8700bc4fb21c36d6c7",
+                      "originalPath":  "services/api-gateway/src/api/topology/camera-calibration-readiness.controller.ts",
+                      "gitBlob":  "6cfe4056169bc3568ff30cdec637baad8466325a",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/api-gateway/src/api/topology/topology-sync.controller.ts",
+                      "sha256":  "713ae0bf0a1b6f66899cf04ec6b6b9810e743b1edf8cda13fec641d09ba9d085",
+                      "originalPath":  "services/api-gateway/src/api/topology/topology-sync.controller.ts",
+                      "gitBlob":  "3652c8cb32a7cf85d9627730888e445f13f4fa2b",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/api-gateway/src/api/watchlist/watchlist.controller.ts",
+                      "sha256":  "ee93019311d38bd6544e397e0497a2961916fe762eca496c1833d6e55138a9bc",
+                      "originalPath":  "services/api-gateway/src/api/watchlist/watchlist.controller.ts",
+                      "gitBlob":  "d33512869693bb6a6b6a74e596b23072a34bef13",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/api-gateway/src/auth/internal-or-service-client-media-ingest.guard.ts",
+                      "sha256":  "9a325412634c44c61793f72ff14181d542d986d76e1c038c47b5650e4444d027",
+                      "originalPath":  "services/api-gateway/src/auth/internal-or-service-client-media-ingest.guard.ts",
+                      "gitBlob":  "1d8546ab1e71db60b296d3d7fb5f073a9ee0a0a1",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/api-gateway/src/auth/service-client-principal.guard.ts",
+                      "sha256":  "0275b9cc648305686d375063d17d413de54f548146c5a3565f484bcb982b3ccd",
+                      "originalPath":  "services/api-gateway/src/auth/service-client-principal.guard.ts",
+                      "gitBlob":  "983d2d51bd043f8427724c8cbbc27be420c11d66",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/api-gateway/src/common/problem.filter.ts",
+                      "sha256":  "b8638c17ed36b5f5d61fd652805544304081fc986bbb0462c2d9ae3bd26ac125",
+                      "originalPath":  "services/api-gateway/src/common/problem.filter.ts",
+                      "gitBlob":  "60abb9aeba7775b022c626d4aacd37a58188c051",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/api-gateway/src/dto/forensics.dto.ts",
+                      "sha256":  "96444f576751657c932fb7932ec37466fb0c0059b2c4aea4d9b9d5208a049ed8",
+                      "originalPath":  "services/api-gateway/src/dto/forensics.dto.ts",
+                      "gitBlob":  "150e92cb6dbf84950473950b3d1d5e0201dc2332",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/forensics/src/domains/forensics/forensics-evidence.ts",
+                      "sha256":  "29654337912bed14d1f338af1a114f557db02201340ba0cf4432347184899ec2",
+                      "originalPath":  "services/forensics/src/domains/forensics/forensics-evidence.ts",
+                      "gitBlob":  "7d7fc08eb9d9c7700103e4dcef6b870793a55968",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/forensics/src/services/processor-adapter.service.ts",
+                      "sha256":  "e457a7a2dd19d5053b22b34c0aa6c18303d8ea9597adfef542211cc054621825",
+                      "originalPath":  "services/forensics/src/services/processor-adapter.service.ts",
+                      "gitBlob":  "c775eea209081bbbf1ef0ace0141714b18e8765f",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/topology/src/services/ai-sync-report.service.ts",
+                      "sha256":  "b38054ed0d94b0d84bac5b157caa66ce9c059c6f7ebfad0bd9396735ca8fd781",
+                      "originalPath":  "services/topology/src/services/ai-sync-report.service.ts",
+                      "gitBlob":  "276b3f7852f1ab8eb227414c96bd349e5ce50834",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "reference/services/topology/src/services/camera-calibration-readiness.service.ts",
+                      "sha256":  "b22a2fd9e80c377cb48dd14cf9c9422997798d0bb18e97eb66c1ffe7473991ba",
+                      "originalPath":  "services/topology/src/services/camera-calibration-readiness.service.ts",
+                      "gitBlob":  "7dcba965917b9e50cad352685bf210d0a8e927e3",
+                      "role":  "execution-reference-not-standalone"
+                  },
+                  {
+                      "path":  "source/libs/contracts/src/ai-scope-v1.ts",
+                      "sha256":  "88d88808f5d2036134296195cb5a9d9885a60b74a48d824926a36d13c02c5434",
+                      "originalPath":  "libs/contracts/src/ai-scope-v1.ts",
+                      "gitBlob":  "a4e8c64c5400321a9fb168c559e91805b152d1b6",
+                      "role":  "schema-source"
+                  },
+                  {
+                      "path":  "source/libs/contracts/src/ai-wakeup-v1.ts",
+                      "sha256":  "5b2e9fe09e524c84cf6319dc9bad494eef7df20b7804b1c0297de0b030c72aa5",
+                      "originalPath":  "libs/contracts/src/ai-wakeup-v1.ts",
+                      "gitBlob":  "6d9a66e100dc70fdd7fdc1b133cf6bd4ae0d899b",
+                      "role":  "schema-source"
+                  },
+                  {
+                      "path":  "source/libs/contracts/src/private-media.ts",
+                      "sha256":  "6d548411f2276a386811847c1fb8b72864226c9a0f980482ed90b86c40ae21e8",
+                      "originalPath":  "libs/contracts/src/private-media.ts",
+                      "gitBlob":  "7907f2e7868e6adc5ad91d825415cba97c6fefc0",
+                      "role":  "schema-source"
+                  },
+                  {
+                      "path":  "source/libs/shared/src/types.ts",
+                      "sha256":  "8f56d4f2628a8e249c812ec376f6e12afc16c473664c96bacf93b8fc1cc9107d",
+                      "originalPath":  "libs/shared/src/types.ts",
+                      "gitBlob":  "7a9469ed9886c1a58fc40c4bc35f8ab1f6345f19",
+                      "role":  "schema-source"
+                  },
+                  {
+                      "path":  "source/libs/shared/src/domain/ai-rule-criteria.ts",
+                      "sha256":  "d872a09d4f5c71ffe1cf8dd957b5a32e0d53071b9af5fc7b574ddab8e9a8939e",
+                      "originalPath":  "libs/shared/src/domain/ai-rule-criteria.ts",
+                      "gitBlob":  "e19af4393d5eae65062d4c7fa138056aadde4a2b",
+                      "role":  "schema-source"
+                  },
+                  {
+                      "path":  "source/libs/shared/src/domain/ai-rule-measurements.ts",
+                      "sha256":  "542f1ccdc6f8649325d2bca4785901fb57c7c0d91d624360ce3048082c81b946",
+                      "originalPath":  "libs/shared/src/domain/ai-rule-measurements.ts",
+                      "gitBlob":  "b015cba3bd8c351bcc5306d96e6028cb3afb5be8",
+                      "role":  "schema-source"
+                  },
+                  {
+                      "path":  "source/libs/shared/src/domain/alert-type.ts",
+                      "sha256":  "1265781bf61d8eb0b7082211b2d225ece8d951ac1a9b8fa76bc2e74eef1be1f6",
+                      "originalPath":  "libs/shared/src/domain/alert-type.ts",
+                      "gitBlob":  "384b437abe5dcaed10e9acf608a0cfb767b5e0fd",
+                      "role":  "schema-source"
+                  },
+                  {
+                      "path":  "source/libs/shared/src/domain/camera-calibration.ts",
+                      "sha256":  "8df23e93cd67552efc146a6934e81e243ea7d219e2a1f6d1b4971709bb9a1d9c",
+                      "originalPath":  "libs/shared/src/domain/camera-calibration.ts",
+                      "gitBlob":  "0a6ec28bd526b2a60aceae188ca19dd0999eded8",
+                      "role":  "schema-source"
+                  },
+                  {
+                      "path":  "source/libs/shared/src/domain/dashboard.ts",
+                      "sha256":  "faba63ea3a6c6c98f4ef39d7a4d4dddaa58962b998bd97f82a32d7645dd4c906",
+                      "originalPath":  "libs/shared/src/domain/dashboard.ts",
+                      "gitBlob":  "72fe46c78a3465cd422c790237184e13bd5cd9b2",
+                      "role":  "schema-source"
+                  },
+                  {
+                      "path":  "source/libs/shared/src/domain/enums.ts",
+                      "sha256":  "c2072bbd42f057675e39416da21da039b5ebf77a4d7c30f77982cfeff1762a81",
+                      "originalPath":  "libs/shared/src/domain/enums.ts",
+                      "gitBlob":  "b5b9efc2b0b20a0028f3d71f03638074a2955080",
+                      "role":  "schema-source"
+                  },
+                  {
+                      "path":  "source/libs/shared/src/domain/ids.ts",
+                      "sha256":  "7d0db123ff00b4732dcb566d8e8c8939e1907a469498e118be0e66e49db4d654",
+                      "originalPath":  "libs/shared/src/domain/ids.ts",
+                      "gitBlob":  "9aab99ea517ff23a40a58a6924921a7f9d733886",
+                      "role":  "schema-source"
+                  },
+                  {
+                      "path":  "source/libs/shared/src/domain/measurement-v2.ts",
+                      "sha256":  "4d5ffb525c7a4942bfa3c901a25b41bf5bf28cd32f05e030278f931781fe30d4",
+                      "originalPath":  "libs/shared/src/domain/measurement-v2.ts",
+                      "gitBlob":  "550f3a79936c3a5629429da875737547b3bdc4cb",
+                      "role":  "schema-source"
+                  },
+                  {
+                      "path":  "source/libs/shared/src/domain/timezone.ts",
+                      "sha256":  "1118f9133f45cac3644d2967f352ae96642cb159d12e63b7fee70f4630771311",
+                      "originalPath":  "libs/shared/src/domain/timezone.ts",
+                      "gitBlob":  "57ea41bac30e753bda7a3478ca54c93bd18e2755",
+                      "role":  "schema-source"
+                  },
+                  {
+                      "path":  "source/services/api-gateway/src/dto/media.dto.ts",
+                      "sha256":  "4cd015d0b83bdcd6862759db07b946f02c8aec6cf21ecf7be301f51d28e8fa6f",
+                      "originalPath":  "services/api-gateway/src/dto/media.dto.ts",
+                      "gitBlob":  "05e566ac3b5256e22d897639a9d5a86562fa2747",
+                      "role":  "schema-source"
+                  },
+                  {
+                      "path":  "source/services/api-gateway/src/dto/topology-sync.dto.ts",
+                      "sha256":  "8e49bc3b6e00bd056a7828d455ad352f1bc9b1eb63fc8c6afefe6deae04269e0",
+                      "originalPath":  "services/api-gateway/src/dto/topology-sync.dto.ts",
+                      "gitBlob":  "4d8c3bd98bb51f70ec91b651eff20d6d78cb8a44",
+                      "role":  "schema-source"
+                  },
+                  {
+                      "path":  "source/services/api-gateway/src/dto/watchlist.dto.ts",
+                      "sha256":  "f4b08e2fb7f89113e8b09656b461eee2b94ca3396e28424c33fe2839a67e4db7",
+                      "originalPath":  "services/api-gateway/src/dto/watchlist.dto.ts",
+                      "gitBlob":  "06c7f901a92234032a2d28681de9189691aa514b",
+                      "role":  "schema-source"
+                  },
+                  {
+                      "path":  "source/services/forensics/src/services/forensics.types.ts",
+                      "sha256":  "b5021e255e3b729a1dba596c471ab0be6742ded78212bda75ee246504f0024a3",
+                      "originalPath":  "services/forensics/src/services/forensics.types.ts",
+                      "gitBlob":  "8128e5ffaf8375f4d98f67fa8f0be973aee5ce3e",
+                      "role":  "schema-source"
+                  }
+              ]
+}

@@ -1,0 +1,108 @@
+import { ConflictException, ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
+import { ForensicsEvidenceUploadRequestSchema, type ForensicsEvidenceUploadRequest } from '@veyviz/contracts';
+import { reserveEvidenceUpload, lookupEvidenceUpload, completeEvidenceUpload, assertUploadedCallbackEvidence } from './forensics-evidence-upload';
+import type { ForensicsSearchRecord } from './forensics.types';
+
+const request: ForensicsEvidenceUploadRequest = { searchId: 'search-1', taskId: 'task-1', resultId: 'result-1',
+  requestId: 'upload-1', kind: 'frame', contentType: 'image/jpeg', byteLength: 42, md5: 'AAAAAAAAAAAAAAAAAAAAAA==' };
+const record = () => ({ id: 'search-1', tenantId: 'tenant-a', tasks: [{ taskId: 'task-1', status: 'running',
+  internalStatus: 'running', assignedCallbackClientId: 'client-a' }] }) as ForensicsSearchRecord;
+const metadata = { byteLength: 42, contentType: 'image/jpeg', md5: request.md5, generation: '1', timeCreated: '2026-10-15T00:05:00.000Z' };
+
+describe('Forensics private evidence reservation', () => {
+  const originalEnv = { ...process.env };
+  beforeEach(() => {
+    process.env.FORENSICS_EVIDENCE_POLICY_BINDINGS_JSON = JSON.stringify({ 'tenant-a': {
+      bucket: 'private-evidence', policyId: 'existing-tenant-policy', retentionDays: 30, bindingRef: 'synthetic-policy-receipt',
+    } });
+  });
+  afterEach(() => { process.env = { ...originalEnv }; });
+
+  it('reserves one tenant/task/result object, reuses exact requests, and refuses conflict', () => {
+    const search = record();
+    const grant = reserveEvidenceUpload(search, request, 'client-a', 1000);
+    expect(grant.objectKey).toBe('tenants/tenant-a/forensics/uploads/search-1/task-1/result-1/frame-upload-1.jpg');
+    expect(grant.expiresAt).toBe(301000);
+    expect(reserveEvidenceUpload(search, { ...request }, 'client-a', 2000)).toBe(grant);
+    expect(search.tasks[0].evidenceUploads).toHaveLength(1);
+    expect(() => reserveEvidenceUpload(search, { ...request, byteLength: 43 }, 'client-a', 2000)).toThrow(ConflictException);
+    expect(() => reserveEvidenceUpload(search, { ...request, requestId: 'upload-2' }, 'client-a', 2000)).toThrow(ConflictException);
+  });
+
+  it('fails closed without configured existing retention and refuses another assigned client', () => {
+    delete process.env.FORENSICS_EVIDENCE_POLICY_BINDINGS_JSON;
+    expect(() => reserveEvidenceUpload(record(), request, 'client-a')).toThrow(ServiceUnavailableException);
+    expect(() => reserveEvidenceUpload(record(), request, 'client-b')).toThrow(ForbiddenException);
+  });
+
+  it('refuses expired reservations, cancelled and terminal tasks', () => {
+    const search = record();
+    reserveEvidenceUpload(search, request, 'client-a', 1000);
+    expect(() => lookupEvidenceUpload(search, request, 'client-a', 301000)).toThrow(ConflictException);
+    for (const status of ['cancelled', 'completed', 'failed', 'timed_out'] as const) {
+      search.tasks[0].internalStatus = status;
+      expect(() => lookupEvidenceUpload(search, request, 'client-a', 2000)).toThrow(ConflictException);
+    }
+  });
+
+  it('verifies exact bytes/type/checksum/generation before result binding', () => {
+    const search = record();
+    const grant = reserveEvidenceUpload(search, request, 'client-a', 1000);
+    const callback = { results: [{ id: 'result-1', frameUrl: grant.locator }] };
+    expect(() => assertUploadedCallbackEvidence(search.tasks[0], callback)).toThrow(ForbiddenException);
+    for (const patch of [{ byteLength: 43 }, { contentType: 'image/png' }, { md5: 'wrong' }])
+      expect(() => completeEvidenceUpload(grant, { ...metadata, ...patch }, 2000)).toThrow(ConflictException);
+    completeEvidenceUpload(grant, metadata, 2000);
+    expect(() => assertUploadedCallbackEvidence(search.tasks[0], callback)).not.toThrow();
+    expect(() => assertUploadedCallbackEvidence(search.tasks[0], { results: [{ id: 'other', frameUrl: grant.locator }] })).toThrow(ForbiddenException);
+    expect(() => assertUploadedCallbackEvidence(search.tasks[0], { results: [{ id: 'result-1', snippetUrl: grant.locator }] })).toThrow(ForbiddenException);
+    expect(() => completeEvidenceUpload(grant, { ...metadata, generation: '2' })).toThrow(ConflictException);
+    completeEvidenceUpload(grant, metadata, 3000);
+    expect(grant.completedAt).toBe(2000);
+  });
+
+  it('validates bounded MIME/size/checksum and rejects caller storage fields', () => {
+    for (const patch of [{ contentType: 'text/html' }, { byteLength: 0 }, { byteLength: 26 * 1024 * 1024 },
+      { kind: 'snippet' }, { md5: 'not-md5' }, { taskId: '../task' }, { bucket: 'attacker-bucket' }])
+      expect(ForensicsEvidenceUploadRequestSchema.safeParse({ ...request, ...patch }).success).toBe(false);
+  });
+
+  it('replays only a verified immutable receipt after the task completes, without permitting a terminal upload', () => {
+    const search = record();
+    const completed = reserveEvidenceUpload(search, request, 'client-a', 1000);
+    const pending = reserveEvidenceUpload(search, { ...request, resultId: 'result-2', requestId: 'upload-2' }, 'client-a', 1000);
+    completeEvidenceUpload(completed, metadata, 2000);
+    search.tasks[0].status = 'done';
+    search.tasks[0].internalStatus = 'completed';
+    expect(lookupEvidenceUpload(search, request, 'client-a', 400000)).toBe(completed);
+    expect(reserveEvidenceUpload(search, { ...request }, 'client-a', 400000)).toBe(completed);
+    expect(() => reserveEvidenceUpload(search, { ...request, byteLength: 43 }, 'client-a', 400000)).toThrow(ConflictException);
+    expect(() => lookupEvidenceUpload(search, pending.request, 'client-a', 2000)).toThrow(ConflictException);
+    expect(() => reserveEvidenceUpload(search, { ...request, resultId: 'result-3', requestId: 'upload-3' }, 'client-a', 2000)).toThrow(ConflictException);
+    expect(() => lookupEvidenceUpload(search, request, 'client-b', 2000)).toThrow(ForbiddenException);
+    expect(completed.completedAt).toBe(2000);
+  });
+
+  it('records the finalized object retention clock and holds without using reservation or completion time', () => {
+    const search = record();
+    const grant = reserveEvidenceUpload(search, request, 'client-a', 1000);
+    expect(grant.uploadedAt).toBeUndefined();
+    completeEvidenceUpload(grant, { ...metadata, temporaryHold: true, eventBasedHold: true }, 2000);
+    expect(grant.uploadedAt).toBe(metadata.timeCreated);
+    expect(grant.retentionDays).toBe(30);
+    expect(grant.temporaryHold).toBe(true);
+    expect(grant.eventBasedHold).toBe(true);
+    expect(() => completeEvidenceUpload(grant, { ...metadata, timeCreated: '2026-10-16T00:05:00.000Z' }, 3000)).toThrow(ConflictException);
+    expect(grant.uploadedAt).toBe(metadata.timeCreated);
+  });
+
+  it('preserves existing unassigned search compatibility while requiring a committed client for new uploads', () => {
+    const search = record();
+    delete search.tasks[0].assignedCallbackClientId;
+    search.tasks[0].callbackAssignmentVersion = 1;
+    expect(() => reserveEvidenceUpload(search, request, 'client-a', 1000)).toThrow(ServiceUnavailableException);
+    delete search.tasks[0].callbackAssignmentVersion;
+    expect(reserveEvidenceUpload(search, request, 'client-a', 1000).serviceClientId).toBe('client-a');
+    expect(search.tasks[0].assignedCallbackClientId).toBe('client-a');
+  });
+});

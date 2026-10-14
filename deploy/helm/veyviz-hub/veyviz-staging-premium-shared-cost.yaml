@@ -927,7 +927,8 @@ runtimePlaceholders:
   forensics-approved-processor-base-urls: ''
   forensics-processor-callback-base-url: https://ingest-staging.veyviz.com
   forensics-callback-client-id: ''
-  forensics-callback-client-ids-by-tenant-json: '{}'
+  forensics-callback-client-ids-by-tenant-json: '{"gated-community":"n100-local-ai-gated-community"}'
+  forensics-evidence-policy-bindings-json: '{"gated-community":{"bucket":"veyviz-staging-forensics","policyId":"standard-30d","retentionDays":30,"bindingRef":"user-approved-forensics-upload-20261015"}}'
   forensics-approved-source-hosts: staging.veyviz.com,ingest-staging.veyviz.com
   keycloak-allowed-tenants-overlay: kgf-studio,sparemate,bhive-workspace,pukalakkatt-builders
   neg-api-alerts-name: veyviz-staging-ingest-api-gateway-alerts

@@ -10,6 +10,7 @@ import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { sendNestTcpInternalRpc } from '../../common/internal-rpc-client';
 import type { RequestUser } from '../../auth/types';
 import { recordQueueBreachIngestion } from '../../common/production-observability';
+import { throwRpcHttpException } from '../../common/rpc-http-error';
 
 type InternalPayload = {
   tenantId: string;
@@ -51,18 +52,22 @@ export class AiRuleMeasurementsService {
   }
 
   async ingest(tenantId: string, body: Record<string, unknown>) {
-    const validation = await firstValueFrom(
+    if (body.tenantId !== undefined && body.tenantId !== tenantId)
+      throw new ForbiddenException('AI measurement tenantId does not match authenticated tenant');
+    const validation = await this.ownerResponse(firstValueFrom(
       this.topologyClient.send<unknown>(
         { cmd: 'ai-rule-measurements.validate' },
         this.withInternalToken({ tenantId, body }),
       ),
-    );
+    ));
     const result = validation as TopologyValidationResult;
     if (!result.data.accepted) {
       return result;
     }
+    if (result.data.event.tenantId !== tenantId)
+      throw new ForbiddenException('Validated AI measurement tenantId does not match authenticated tenant');
 
-    const downstream = await firstValueFrom(
+    const downstream = await this.ownerResponse(firstValueFrom(
       this.analyticsClient
         .send(
           { cmd: 'analytics.ai_rule_measurements.ingest' },
@@ -73,7 +78,7 @@ export class AiRuleMeasurementsService {
           }),
         )
         .pipe(defaultIfEmpty(undefined)),
-    );
+    ));
     recordQueueBreachIngestion(result.data.event, 'accepted');
 
     return {
@@ -83,6 +88,11 @@ export class AiRuleMeasurementsService {
         downstream: this.unwrapData(downstream),
       },
     };
+  }
+
+  private async ownerResponse<T>(response: Promise<T>): Promise<T> {
+    try { return await response; }
+    catch (error) { throwRpcHttpException(error, { fallbackMessage: 'AI measurement ingest failed' }); }
   }
 
   async ingestFrame(

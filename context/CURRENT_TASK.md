@@ -1,3 +1,20 @@
+# Active integration implementation — 15 October 2026
+
+Current user scope: counting, Watchlist and Forensics external AI integration; deliver correct current contracts/configuration, then actual end-to-end tests. Older acceptance programme results below remain provenance, not new scope or completion credit. Root owns browser/Product mutations and release coordination; existing APK chat retains native/phone ownership.
+
+User decisions: new Forensics evidence expires 30 days after upload; held evidence is preserved. Use a licensed online video and extracted character face for Watchlist fixtures. No further product decision is pending for these prerequisites.
+
+Current evidence in `artifacts/n100-client-release-20261014/`: pinned current contracts delivered to N100 `/home/veyvizai/veyviz-hub-contracts/09e9906-20261014`; runtime endpoint bundle still missing. Counting criterion on replay-package is enabled and appears in actual mTLS snapshot. Synthetic Product ingress proved accepted value, duplicate suppression and final zero; discovered replay-conflict500 and body-tenant normalization (not proven cross-tenant access); narrow fixes await successful Cloud checks/deployment. External adapter omits count_data and agentId; full detector-to-UI counting is not passed.
+
+Watchlist: new real-photo profile `d1e00470-54fd-4f98-8d3b-b56497c89917`, camera replay-watchlist, agent n100-edge, site aluva-ekm; enabled person policy, muted recipients. Actual N100 mTLS snapshot sees profile/photo and exact scope. Licensed Tears of Steel fixtures/provenance in media/; actual detector inference next. No matching pass yet.
+
+Forensics upload source implemented with tenant/client/task binding, immutable signed upload and completion verification. Existing private bucket selected; scoped Terraform lifecycle and IAM plan only prepared/submitted, not applied. Runtime callback permission, endpoint issuance, processor reachability and deployment remain open. Storage retention uses uploaded time and GCS holds; source does not hide held evidence at an arbitrary deadline.
+
+Cloud revision1 8ffe4443-2ba1-4529-b65d-0a255db57118 passed catalog/DI/Forensics checks then found existing dispatch-worker literal newline compile error (fixed). Revision2 b346c2f4-447e-4859-84f2-17070b492e07 passed DI/Forensics then Gateway failed nullable GCS hold types (fixed with focused tests). Revision3 preparation active. These are source checks, not acceptance awards. No root Helm effect yet; coordinate with APK owner before rollout. Preserve all other source edits and mobile commits through HEAD4374b69c.
+
+---
+Previous programme history follows.
+
 # LP10 active completion - 14 October 2026 19:44 IST
 
 LP10 server, desktop/keyboard, foreign-tenant and dedicated other-site variants are reconciled. Current `veyviz-staging` Helm revision 171 runs LPR digest `sha256:ce563c17006ac269711368a7fd6a3803d67793f063b73e99976f92b45549fea4`; guarded rollout `9e1bca2e-cd57-4dbc-b987-5b4b9b8b80c3` changed only the LPR Deployment image. Current-runtime other-site build `57bbe5af-8968-4f0d-87e8-e55a7c1f305b` passed visit read/decision as private 404 and policy read/create/update/delete as private 403, with exact actor grants/binding, no protected fields or owner markers outside the source-proven request-URI echo, zero mutations, and identical owner pre/post state. Retained desktop keyboard/Admin/Viewer and foreign-tenant receipts remain valid because rollout guards kept web, IAM and Gateway controllers unchanged and TCP contracts preserved successful responses while fixing typed denial translation. **LP10 is not awarded yet; only the original physical-phone confirmation/cancel/focus/retry variant remains, owned by the existing mobile/APK phone owner.** Authoritative receipt: `artifacts/acceptance-process-audit-20261013/execution/LP10/terminal-reconciliation-r171.actual.json`.

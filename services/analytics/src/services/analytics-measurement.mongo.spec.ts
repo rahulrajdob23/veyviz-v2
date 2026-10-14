@@ -100,7 +100,7 @@ suite('direct measurement projection (isolated actual Mongo)', () => {
     expect(await connection.db!.collection('perimeter_events').countDocuments()).toBe(2);
     await expect(
       service.ingestAiRuleMeasurement('tenant-a', { ...event, occupancy: 99 }, criteria),
-    ).rejects.toThrow('replay conflicts');
+    ).rejects.toMatchObject({ status: 409, message: 'AI measurement replay conflicts with the original observation' });
     await service.ingestAiRuleMeasurement(
       'tenant-a',
       { ...event, eventId: 'vehicle', objectClass: 'vehicle', occupancy: 3, subjectCount: 3 },

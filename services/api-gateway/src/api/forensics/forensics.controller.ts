@@ -30,7 +30,8 @@ import { ForensicsClientPrincipalGuard } from './client-principal.guard';
 import { ForensicsService } from './forensics.service';
 import type { Request } from 'express';
 import type { RequestUser } from '../../auth/types';
-import { resolveAiServiceDeploymentMode } from '@veyviz/contracts';
+import { resolveAiServiceDeploymentMode, ForensicsEvidenceUploadRequestSchema, ForensicsEvidenceUploadLookupSchema,
+  type ForensicsEvidenceUploadRequest, type ForensicsEvidenceUploadLookup } from '@veyviz/contracts';
 
 @ApiTags('forensics')
 @Controller('api/forensics')
@@ -141,6 +142,28 @@ export class ForensicsController {
       req.user,
       sourceIp,
     );
+  }
+
+  @Post('evidence/upload-url')
+  @RequirePermission('forensics.callbacks.write')
+  @UseGuards(ForensicsClientPrincipalGuard)
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Reserve private evidence for an assigned active Forensics task' })
+  createEvidenceUpload(@Body(new ZodValidationPipe(ForensicsEvidenceUploadRequestSchema)) body: ForensicsEvidenceUploadRequest,
+    @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    this.assertCloudCallbackMode();
+    return this.forensicsService.createEvidenceUpload(body, tenantId, req.user);
+  }
+
+  @Post('evidence/upload-complete')
+  @RequirePermission('forensics.callbacks.write')
+  @UseGuards(ForensicsClientPrincipalGuard)
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Verify uploaded private evidence before a Forensics result callback' })
+  completeEvidenceUpload(@Body(new ZodValidationPipe(ForensicsEvidenceUploadLookupSchema)) body: ForensicsEvidenceUploadLookup,
+    @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    this.assertCloudCallbackMode();
+    return this.forensicsService.completeEvidenceUpload(body, tenantId, req.user);
   }
 
   @Post('callbacks/search-results')

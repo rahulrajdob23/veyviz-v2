@@ -43,6 +43,8 @@ export class ServiceClientLifecycleOwnerService {
         aiRuleMeasurementsIngestEndpoint: `${ingestApiBase}/api/topology/ai-rule-measurements`,
         forensicsWebhookEndpoint: `${ingestApiBase}/api/forensics/webhook`,
         forensicsSearchResultsEndpoint: `${ingestApiBase}/api/forensics/callbacks/search-results`,
+        forensicsEvidenceUploadUrlEndpoint: `${ingestApiBase}/api/forensics/evidence/upload-url`,
+        forensicsEvidenceUploadCompleteEndpoint: `${ingestApiBase}/api/forensics/evidence/upload-complete`,
       },
     };
   }

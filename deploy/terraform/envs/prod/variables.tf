@@ -48,6 +48,15 @@ variable "bucket_names" {
   default     = []
 }
 
+variable "bucket_object_expiration_rules" {
+  description = "Approved tenant evidence prefixes and retention days from upload."
+  type = map(list(object({
+    prefix = string
+    days   = number
+  })))
+  default = {}
+}
+
 variable "artifact_registry_location" {
   type        = string
   description = "Artifact Registry location for production images."

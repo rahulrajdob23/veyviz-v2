@@ -261,6 +261,7 @@ export class ForensicsOwnerFacade {
         provenance: 'external_ai_processor',
       },
       tasks: record.tasks.map((task) => {
+        const { evidenceUploads: _uploads, assignedCallbackClientId: _client, callbackAssignmentVersion: _version, ...publicTask } = task;
         const taskResults = task.results
           ?.filter((item) => isVisible(item.cameraId))
           .map((item, index) => ({
@@ -270,7 +271,7 @@ export class ForensicsOwnerFacade {
           }));
         const taskResultIds = new Set(taskResults?.map((item) => item.id) ?? []);
         return {
-          ...task,
+          ...publicTask,
           results: taskResults,
           evidenceRefs: task.evidenceRefs?.filter(
             (ref) => Boolean(ref.url) && (!ref.resultId || taskResultIds.has(ref.resultId)),
@@ -298,6 +299,16 @@ export class ForensicsOwnerFacade {
     if (resolved.principalType !== 'client') {
       throw new ForbiddenException('forensics callbacks require a client principal');
     }
+    const expected = this.configuredCallbackClient(tenantId);
+    if (!expected) {
+      throw new ForbiddenException('forensics callback client identity is not configured for tenant');
+    }
+    const ids = new Set([resolved.sub, ...(resolved.principalIds ?? [])].map(text).filter(Boolean));
+    if (!ids.has(expected)) throw new ForbiddenException('unexpected callback client identity');
+    return resolved;
+  }
+
+  configuredCallbackClient(tenantId: string): string | undefined {
     const mapped = process.env.FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON?.trim();
     let expected = process.env.FORENSICS_CALLBACK_CLIENT_ID?.trim();
     if (mapped) {
@@ -308,16 +319,7 @@ export class ForensicsOwnerFacade {
         throw new ForbiddenException('FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON is invalid');
       }
     }
-    if (!expected) {
-      throw new ForbiddenException(
-        'forensics callback client identity is not configured for tenant',
-      );
-    }
-    const ids = new Set([resolved.sub, ...(resolved.principalIds ?? [])].map(text).filter(Boolean));
-    if (!ids.has(expected)) {
-      throw new ForbiddenException('unexpected callback client identity');
-    }
-    return resolved;
+    return expected;
   }
 
   async recordPolicyAudit(input: {

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   OnModuleDestroy,
@@ -1414,7 +1415,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
           });
           const original = await (session ? originalQuery.session(session) : originalQuery).lean();
           if (!original || original.observationDigest !== observationDigest)
-            throw new BadRequestException(
+            throw new ConflictException(
               'AI measurement replay conflicts with the original observation',
             );
         }

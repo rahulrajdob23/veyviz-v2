@@ -7,7 +7,7 @@ jest.mock('../../common/production-observability', () => ({
   recordQueueBreachIngestion: jest.fn(),
 }));
 
-import { NEVER, of } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -18,6 +18,38 @@ import type { CanonicalCameraMeasurementFrameV2 } from '@veyviz/shared/dist/doma
 import type { RequestUser } from '../../auth/types';
 
 describe('AiRuleMeasurementsService gateway client', () => {
+  it('refuses a mismatched measurement body tenant before any owner RPC or accepted telemetry', async () => {
+    const topologySend = jest.fn();
+    const analyticsSend = jest.fn();
+    (createInternalTcpClient as jest.Mock).mockReturnValueOnce({ send: topologySend }).mockReturnValueOnce({ send: analyticsSend });
+    const service = new AiRuleMeasurementsService();
+    await expect(service.ingest('tenant-a', { tenantId: 'tenant-b', eventId: 'evt-wrong-tenant' })).rejects.toMatchObject({ status: 403 });
+    expect(topologySend).not.toHaveBeenCalled();
+    expect(analyticsSend).not.toHaveBeenCalled();
+    expect(recordQueueBreachIngestion).not.toHaveBeenCalled();
+  });
+
+  it.each(['topology', 'analytics'] as const)('preserves a typed %s owner refusal without a generic 500 or accepted effect', async (owner) => {
+    const topologySend = jest.fn().mockReturnValue(owner === 'topology' ? throwError(() => ({ statusCode: 404, message: 'criteria not found' })) :
+      of({ data: { accepted: true, event: { tenantId: 'tenant-a', eventId: 'evt-1' }, criteria: {} } }));
+    const analyticsSend = jest.fn().mockReturnValue(throwError(() => ({ statusCode: 409,
+      message: 'AI measurement replay conflicts with the original observation' })));
+    (createInternalTcpClient as jest.Mock).mockReturnValueOnce({ send: topologySend }).mockReturnValueOnce({ send: analyticsSend });
+    const service = new AiRuleMeasurementsService();
+    await expect(service.ingest('tenant-a', { tenantId: 'tenant-a', eventId: 'evt-1' })).rejects.toMatchObject({ status: owner === 'topology' ? 404 : 409 });
+    expect(topologySend).toHaveBeenCalledTimes(1);
+    expect(analyticsSend).toHaveBeenCalledTimes(owner === 'analytics' ? 1 : 0);
+    expect(recordQueueBreachIngestion).not.toHaveBeenCalled();
+  });
+
+  it('refuses a topology-validated event that loses authoritative tenant binding before analytics', async () => {
+    const topologySend = jest.fn().mockReturnValue(of({ data: { accepted: true, event: { tenantId: 'tenant-b', eventId: 'evt-1' }, criteria: {} } }));
+    const analyticsSend = jest.fn();
+    (createInternalTcpClient as jest.Mock).mockReturnValueOnce({ send: topologySend }).mockReturnValueOnce({ send: analyticsSend });
+    const service = new AiRuleMeasurementsService();
+    await expect(service.ingest('tenant-a', { tenantId: 'tenant-a', eventId: 'evt-1' })).rejects.toMatchObject({ status: 403 });
+    expect(analyticsSend).not.toHaveBeenCalled();
+  });
   const originalToken = process.env.INTERNAL_SERVICE_TOKEN;
   const originalTokenFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
 
@@ -71,7 +103,7 @@ describe('AiRuleMeasurementsService gateway client', () => {
 
     await expect(
       service.ingest('tenant-a', {
-        tenantId: 'spoofed-tenant',
+        tenantId: 'tenant-a',
         eventId: 'evt-1',
       }),
     ).resolves.toEqual({
@@ -86,7 +118,7 @@ describe('AiRuleMeasurementsService gateway client', () => {
       { cmd: 'ai-rule-measurements.validate' },
       expect.objectContaining({
         tenantId: 'tenant-a',
-        body: { tenantId: 'spoofed-tenant', eventId: 'evt-1' },
+        body: { tenantId: 'tenant-a', eventId: 'evt-1' },
         internalToken: 'internal-token',
       }),
     );

@@ -1372,6 +1372,7 @@ runtimePlaceholders:
   forensics-processor-callback-base-url: https://hubingest.veyviz.com
   forensics-callback-client-id: pending-forensics-processor
   forensics-callback-client-ids-by-tenant-json: '{}'
+  forensics-evidence-policy-bindings-json: '{}'
   forensics-approved-source-hosts: disabled.invalid
   forensics-allow-internal-http-processor-urls: 'false'
   forensics-service-jwt-issuer: api-gateway-core

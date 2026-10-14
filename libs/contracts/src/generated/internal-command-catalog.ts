@@ -163,6 +163,9 @@ export const INTERNAL_COMMANDS = [
   'forensics.ai-jobs.result',
   'forensics.callbacks.ingest',
   'forensics.dependencies.execute',
+  'forensics.evidence-upload.complete',
+  'forensics.evidence-upload.lookup',
+  'forensics.evidence-upload.reserve',
   'forensics.execution-config.current.get',
   'forensics.execution-config.revise',
   'forensics.execution-config.revoke',
@@ -215,6 +218,8 @@ export const INTERNAL_COMMANDS = [
   'integration.subscription.active',
   'integration.subscriptions.list-enabled',
   'integration.subscriptions.report-delivery-state',
+  'integration.subscriptions.topology-delivery.acquire',
+  'integration.subscriptions.topology-delivery.release',
   'legal.acceptance.accept',
   'legal.acceptance.audit.list',
   'legal.acceptance.status',
@@ -1265,6 +1270,21 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'forensics.evidence-upload.complete',
+    handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'forensics.evidence-upload.lookup',
+    handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'forensics.evidence-upload.reserve',
+    handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'forensics.execution-config.current.get',
     handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/forensics/forensics.service.ts'],
@@ -1521,6 +1541,16 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'integration.subscriptions.report-delivery-state',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'integration.subscriptions.topology-delivery.acquire',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'integration.subscriptions.topology-delivery.release',
     handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
     gatewaySenders: [],
   },

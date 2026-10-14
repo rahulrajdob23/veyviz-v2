@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ForensicsEvidenceUploadGrantSchema } from '@veyviz/contracts';
 
 const MAX_TEXT_LEN = 2_000;
 const MAX_ID_LEN = 200;
@@ -424,6 +425,9 @@ export const ForensicsCallbackEventSchema = z
 
 export const ForensicsSearchTaskSchema = z
   .object({
+    assignedCallbackClientId: z.string().min(1).max(MAX_ID_LEN).optional(),
+    callbackAssignmentVersion: z.literal(1).optional(),
+    evidenceUploads: z.array(ForensicsEvidenceUploadGrantSchema).max(1000).optional(),
     taskId: z.string().trim().min(1).max(MAX_ID_LEN),
     personId: z.string().trim().min(1).max(MAX_ID_LEN),
     personName: z.string().trim().min(1).max(200),

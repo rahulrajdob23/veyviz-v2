@@ -36,6 +36,7 @@ const testFacade = () =>
       sub: 'forensics-callback',
       principalType: 'client' as const,
     }),
+    configuredCallbackClient: () => 'forensics-callback',
     recordPolicyAudit: async () => undefined,
     publishSearch: async () => undefined,
   }) as unknown as ForensicsOwnerFacade;

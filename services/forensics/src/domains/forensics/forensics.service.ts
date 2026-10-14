@@ -15,6 +15,10 @@ import {
   AiInboxRequestSchema,
   AiObservedIntervalSchema,
   AiRouteIdSchema,
+  ForensicsEvidenceUploadRequestSchema,
+  ForensicsEvidenceUploadLookupSchema,
+  ForensicsEvidenceObjectMetadataSchema,
+  type ForensicsEvidenceUploadGrant,
   type AiInboxRequest,
 } from '@veyviz/contracts';
 import { aggregateForensicsStatus, flattenForensicsResults } from '../../services/forensics.store';
@@ -58,6 +62,7 @@ import { requireInternalServiceJwt, type InternalMessage } from '../internal-ser
 import type { InternalServiceJwtClaims } from '../internal-service-jwt';
 import type { TenantPurgeResult } from '@veyviz/contracts';
 import { ForensicsStore, retryablePersonIds } from '../../services/forensics.store';
+import { reserveEvidenceUpload, lookupEvidenceUpload, completeEvidenceUpload, assertUploadedCallbackEvidence } from '../../services/forensics-evidence-upload';
 import { AiInboxStore } from '../../services/ai-inbox.store';
 import { ForensicsTenantPurgeService } from './forensics-tenant-purge.service';
 import { ForensicsDependencyClient } from '../../dependencies/forensics-dependency.client';
@@ -346,6 +351,8 @@ export class ForensicsDomainService {
           requestId: body.requestId ?? payload.requestId,
         };
         if (target === 'processor') {
+          task.assignedCallbackClientId = this.facade.configuredCallbackClient(tenantId);
+          task.callbackAssignmentVersion = 1;
           return {
             ...common,
             target,
@@ -638,6 +645,35 @@ export class ForensicsDomainService {
     return { data: publicStatus };
   }
 
+  async evidenceUpload(payload: CallbackMessage, operation: 'reserve' | 'lookup' | 'complete') {
+    const claims = await requireInternalServiceJwt(payload, { expectedPurpose: `forensics.evidence-upload.${operation}` });
+    const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
+    this.rejectPrincipalMismatch(payload.authContext, principal);
+    this.facade.assertCallbackIdentity(tenantId, principal);
+    const clientId = this.facade.configuredCallbackClient(tenantId)!;
+    const raw = payload.body as { lookup?: unknown; metadata?: unknown } | undefined;
+    const request = operation === 'reserve' ? ForensicsEvidenceUploadRequestSchema.parse(payload.body) : undefined;
+    const lookup = request ?? ForensicsEvidenceUploadLookupSchema.parse(operation === 'complete' ? raw?.lookup : payload.body);
+    if (operation === 'complete') {
+      const completion = z.object({ lookup: ForensicsEvidenceUploadLookupSchema, metadata: ForensicsEvidenceObjectMetadataSchema }).strict().parse(payload.body);
+      let grant: ForensicsEvidenceUploadGrant | undefined;
+      const updated = await this.store.updateSearch(tenantId, lookup.searchId, (record) => {
+        grant = lookupEvidenceUpload(record, lookup, clientId);
+        completeEvidenceUpload(grant, completion.metadata);
+        return record;
+      });
+      if (!updated || !grant) throw new NotFoundException('Forensics search not found');
+      return { data: grant };
+    }
+    let grant: ForensicsEvidenceUploadGrant | undefined;
+    const updated = await this.store.updateSearch(tenantId, lookup.searchId, (record) => {
+      grant = request ? reserveEvidenceUpload(record, request, clientId) : lookupEvidenceUpload(record, lookup, clientId);
+      return record;
+    });
+    if (!updated || !grant) throw new NotFoundException('Forensics search not found');
+    return { data: grant };
+  }
+
   async ingestCallback(payload: CallbackMessage): Promise<{ data: ForensicsPublicProjection }> {
     const claims = await requireInternalServiceJwt(payload, {
       expectedPurpose: 'forensics.callbacks.ingest',
@@ -726,6 +762,8 @@ export class ForensicsDomainService {
     }
 
     this.assertCallbackCorrelation(body, current, task);
+    this.assertCallbackTaskClient(task, tenantId, callbackPrincipal);
+    assertUploadedCallbackEvidence(task, body);
     const enrichedEvent = this.enrichCallbackEvent(rawEvent, current, task, body);
     let duplicate = false;
     const projected = await this.store.updateSearch(
@@ -736,6 +774,8 @@ export class ForensicsDomainService {
         if (!lockedTask) throw new NotFoundException('Forensics task no longer exists');
         if (lockedTask.internalStatus === 'cancelled') throw new ConflictException('Forensics task is cancelled');
         this.assertCallbackCorrelation(body, record, lockedTask);
+        this.assertCallbackTaskClient(lockedTask, tenantId, callbackPrincipal);
+        assertUploadedCallbackEvidence(lockedTask, body);
         if (this.wasCallbackAlreadyApplied(lockedTask, enrichedEvent)) {
           duplicate = true;
           return null;
@@ -812,6 +852,13 @@ export class ForensicsDomainService {
       submittedAt: nowIso,
       updatedAt: nowIso,
     };
+  }
+
+  private assertCallbackTaskClient(task: ForensicsSearchTask, tenantId: string, principal: ForensicsPrincipalContext) {
+    const client = this.facade.configuredCallbackClient(tenantId);
+    if (task.assignedCallbackClientId && task.assignedCallbackClientId !== client)
+      throw new ForbiddenException('Forensics callback client does not own the assigned task');
+    this.facade.assertCallbackIdentity(tenantId, principal);
   }
 
   private requireTenant(payload: InternalMessage): string {

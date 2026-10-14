@@ -536,6 +536,19 @@ resource "google_storage_bucket" "tenant" {
       days_since_noncurrent_time = 30
     }
   }
+
+  dynamic "lifecycle_rule" {
+    for_each = lookup(var.bucket_object_expiration_rules, each.key, [])
+    content {
+      action {
+        type = "Delete"
+      }
+      condition {
+        age            = lifecycle_rule.value.days
+        matches_prefix = [lifecycle_rule.value.prefix]
+      }
+    }
+  }
 }
 
 resource "google_storage_bucket_iam_member" "workload_bucket_access" {

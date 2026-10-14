@@ -1239,6 +1239,7 @@ data:
   FORENSICS_CALLBACK_AUTHORITY: cloud-sql-postgresql
   FORENSICS_CALLBACK_CLIENT_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-callback-client-id") | quote }}
   FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-callback-client-ids-by-tenant-json") | quote }}
+  FORENSICS_EVIDENCE_POLICY_BINDINGS_JSON: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-evidence-policy-bindings-json") | quote }}
   FORENSICS_CALLBACK_ROUTE_REF: /ingest-api/api/forensics/callbacks/search-results
   FORENSICS_DB_CA_CERT: /run/secrets/veyviz/FORENSICS_DB_CA_CERT
   FORENSICS_DB_CONNECT_TIMEOUT_MS: '10000'

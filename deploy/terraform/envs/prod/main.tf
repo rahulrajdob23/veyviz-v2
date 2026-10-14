@@ -178,6 +178,7 @@ module "tenant_cell" {
 
   bucket_mode                                     = var.bucket_mode
   bucket_names                                    = var.bucket_names
+  bucket_object_expiration_rules                  = var.bucket_object_expiration_rules
   cloud_sql_availability_type                     = var.cloud_sql_availability_type
   cloud_sql_deletion_protection                   = var.cloud_sql_deletion_protection
   cloud_sql_disk_type                             = var.cloud_sql_disk_type

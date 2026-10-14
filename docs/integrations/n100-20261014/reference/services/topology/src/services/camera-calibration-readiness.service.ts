@@ -1,0 +1,339 @@
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { InjectModel } from '@nestjs/mongoose';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+// barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
+import {
+  CameraCalibrationReadinessIngestSchema,
+  type CameraCalibrationReadiness,
+  type CameraCalibrationReadinessIngestInput,
+} from '@veyviz/shared/dist/domain/camera-calibration';
+import type { Model } from 'mongoose';
+import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
+import { CameraCalibrationEntity } from '../models/camera-calibration.model';
+import { CameraCalibrationReadinessEntity } from '../models/camera-calibration-readiness.model';
+import { CameraEntity } from '../models/camera.model';
+import { TopologySyncEventEntity } from '../models/topology-sync-event.model';
+import { resolveCameraByRegistryId } from './camera-registry-lookup';
+import { rejectForbiddenContent } from './forbidden-content';
+
+// Deliberately not the same URL pattern the AI-rule guard uses: this one also matches
+// after whitespace, so `see rtsp://…` embedded in a sentence is caught here and not there.
+// Unifying the two changes what a live guard rejects and needs its own decision.
+const URL_LIKE_PATTERN = /(^|\s)(https?|wss?|s3|gs|rtsp|rtsps|data):/i;
+
+@Injectable()
+export class CameraCalibrationReadinessService {
+  constructor(
+    @InjectModel(CameraCalibrationReadinessEntity.name)
+    private readonly readinessModel: Model<CameraCalibrationReadinessEntity>,
+    @InjectModel(CameraEntity.name)
+    private readonly cameraModel: Model<CameraEntity>,
+    @InjectModel(CameraCalibrationEntity.name)
+    private readonly calibrationModel: Model<CameraCalibrationEntity>,
+    @InjectModel(TopologySyncEventEntity.name)
+    private readonly syncEventModel: Model<TopologySyncEventEntity>,
+    @InjectModel(AiRuleCriteriaEntity.name)
+    private readonly criteriaModel: Model<AiRuleCriteriaEntity>,
+  ) {}
+
+  async ingest(tenantId: string, input: unknown) {
+    const body = this.parseInput(input);
+    const camera = await this.resolveCamera(tenantId, body.registryId);
+    if (
+      body.siteId !== camera.siteId ||
+      body.agentId !== camera.agentId ||
+      body.cameraId !== camera.cameraId ||
+      (body.tenantId !== undefined && body.tenantId !== tenantId)
+    ) {
+      throw new BadRequestException('Readiness identity does not match the registered camera');
+    }
+    if (
+      Date.parse(body.checkedAt) > Date.now() ||
+      (body.appliedAt === undefined) !== (body.processorGeneration === undefined) ||
+      (body.appliedAt &&
+        (Date.parse(body.appliedAt) > Date.now() ||
+          Date.parse(body.appliedAt) > Date.parse(body.checkedAt)))
+    ) {
+      throw new BadRequestException(
+        'Application receipt requires generation and a non-future effective time',
+      );
+    }
+    const published = await this.findLatestPublished(tenantId, camera.id);
+    this.assertReadinessReport(body, published);
+    const identifiedRules = (body.ruleReadiness ?? []).filter(
+      (rule) =>
+        rule.status === 'ready' &&
+        (rule.criteriaRevisionId !== undefined || rule.criteriaHash !== undefined),
+    );
+    if (identifiedRules.length) {
+      const criteria = await this.criteriaModel
+        .find({
+          tenantId,
+          siteId: camera.siteId,
+          registryId: camera.id,
+          cameraId: camera.cameraId,
+          calibrationVersion: body.calibrationVersion,
+          active: true,
+          $or: identifiedRules.map(({ ruleId, geometryId, intent }) => ({
+            ruleId,
+            geometryId,
+            intent,
+          })),
+        })
+        .limit(500)
+        .lean<AiRuleCriteriaEntity[]>()
+        .exec();
+      for (const rule of identifiedRules) {
+        const owner = criteria.find(
+          (row) =>
+            row.ruleId === rule.ruleId &&
+            row.geometryId === rule.geometryId &&
+            row.intent === rule.intent,
+        );
+        if (
+          !owner ||
+          (rule.criteriaRevisionId !== undefined &&
+            rule.criteriaRevisionId !== owner.criteriaRevisionId) ||
+          (rule.criteriaHash !== undefined && rule.criteriaHash !== owner.criteriaHash)
+        ) {
+          throw new BadRequestException(
+            'Ready rule criteria identity must match the active owner criteria; refresh criteria before reporting ready',
+          );
+        }
+      }
+    }
+    if (body.appliedAt) {
+      const cursor = Number(body.topologyCursor);
+      const publication =
+        published &&
+        (await this.syncEventModel
+          .findOne({
+            tenantId,
+            $or: [
+              {
+                entityId: published.id,
+                entityVersion: published.calibrationVersion,
+                type: 'topology.cameraCalibration.upsert',
+              },
+              {
+                entityType: 'aiRuleCriteria',
+                'payload.registryId': camera.id,
+                'payload.calibrationVersion': published.calibrationVersion,
+              },
+              {
+                entityType: 'aiRuleCriteria',
+                'tombstone.registryId': camera.id,
+                'tombstone.calibrationVersion': published.calibrationVersion,
+              },
+            ],
+          })
+          .sort({ seq: -1 })
+          .lean<TopologySyncEventEntity>()
+          .exec());
+      const latest = await this.syncEventModel
+        .findOne({ tenantId })
+        .sort({ seq: -1 })
+        .lean<TopologySyncEventEntity>()
+        .exec();
+      if (
+        !latest ||
+        cursor > latest.seq ||
+        body.status !== 'ready' ||
+        !/^\d+$/.test(body.topologyCursor) ||
+        !Number.isSafeInteger(cursor) ||
+        !publication ||
+        cursor < publication.seq
+      ) {
+        throw new BadRequestException(
+          'Application receipt must acknowledge the published calibration cursor',
+        );
+      }
+    }
+
+    const receivedAt = new Date();
+    const record = {
+      tenantId,
+      siteId: camera.siteId,
+      agentId: camera.agentId,
+      cameraId: camera.cameraId,
+      registryId: camera.id,
+      status: body.status,
+      calibrationVersion: body.calibrationVersion,
+      topologyCursor: body.topologyCursor,
+      streamVariant: body.streamVariant,
+      checkedAt: new Date(body.checkedAt),
+      ...(body.appliedAt
+        ? { appliedAt: new Date(body.appliedAt), processorGeneration: body.processorGeneration }
+        : {}),
+      receivedAt,
+      errors: body.errors ?? [],
+      warnings: body.warnings ?? [],
+      ruleReadiness: body.ruleReadiness ?? [],
+      workerId: body.workerId,
+      sourceSystem: body.sourceSystem,
+      modelVersion: body.modelVersion,
+    };
+
+    const reportHash = createHash('sha256')
+      .update(
+        JSON.stringify(
+          Object.fromEntries(Object.entries(record).filter(([key]) => key !== 'receivedAt')),
+        ),
+      )
+      .digest('hex');
+    const saved = await this.readinessModel
+      .findOneAndUpdate(
+        {
+          tenantId,
+          registryId: camera.id,
+          calibrationVersion: body.calibrationVersion,
+          streamVariant: body.streamVariant,
+          $or: [
+            { checkedAt: { $lt: new Date(body.checkedAt) } },
+            { checkedAt: { $exists: false } },
+            { checkedAt: new Date(body.checkedAt), reportHash },
+          ],
+        },
+        {
+          $set: { ...record, reportHash },
+          ...(!body.appliedAt ? { $unset: { appliedAt: 1, processorGeneration: 1 } } : {}),
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      )
+      .lean<CameraCalibrationReadinessEntity>()
+      .exec()
+      .catch((error) => {
+        if (error?.code === 11000)
+          throw new ConflictException('A newer processor report is already recorded');
+        throw error;
+      });
+
+    return { data: this.toReadiness(saved) };
+  }
+
+  async getForCamera(tenantId: string, registryId: string) {
+    const camera = await this.resolveCamera(tenantId, registryId);
+    const [published, rows] = await Promise.all([
+      this.findLatestPublished(tenantId, camera.id),
+      this.readinessModel
+        .find({ tenantId, registryId: camera.id })
+        .sort({ receivedAt: -1 })
+        .limit(20)
+        .lean<CameraCalibrationReadinessEntity[]>()
+        .exec(),
+    ]);
+    const items = rows.map((row) => this.toReadiness(row));
+    const latest = items[0] ?? null;
+    const publishedVersion = published?.calibrationVersion ?? null;
+    const latestForPublished =
+      publishedVersion == null
+        ? null
+        : (items.find((item) => item.calibrationVersion === publishedVersion) ?? null);
+
+    return {
+      data: {
+        latest,
+        latestForPublished,
+        publishedCalibrationVersion: publishedVersion,
+        items,
+      },
+    };
+  }
+
+  private parseInput(input: unknown): CameraCalibrationReadinessIngestInput {
+    const parsed = CameraCalibrationReadinessIngestSchema.safeParse(input);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        message: 'invalid camera calibration readiness report',
+        issues: parsed.error.issues.map((issue) => ({
+          path: issue.path.join('.'),
+          message: issue.message,
+        })),
+      });
+    }
+    this.rejectForbiddenReadinessContent(parsed.data);
+    return parsed.data;
+  }
+
+  private assertReadinessReport(
+    body: CameraCalibrationReadinessIngestInput,
+    published: CameraCalibrationEntity | null,
+  ) {
+    if (body.status === 'ready') {
+      if (body.calibrationVersion == null) {
+        throw new BadRequestException('calibrationVersion is required when readiness is ready');
+      }
+      if (
+        !published?.calibrationVersion ||
+        body.calibrationVersion !== published.calibrationVersion
+      ) {
+        throw new BadRequestException('calibrationVersion does not match published calibration');
+      }
+    }
+
+    if (
+      body.status === 'blocked' &&
+      body.calibrationVersion == null &&
+      (!body.topologyCursor || !body.errors?.length)
+    ) {
+      throw new BadRequestException(
+        'blocked readiness without calibrationVersion requires topologyCursor and errors',
+      );
+    }
+  }
+
+  private async resolveCamera(tenantId: string, registryId: string): Promise<CameraEntity> {
+    return resolveCameraByRegistryId(this.cameraModel, tenantId, registryId);
+  }
+
+  private async findLatestPublished(tenantId: string, registryId: string) {
+    return this.calibrationModel
+      .findOne({ tenantId, registryId, status: 'published' })
+      .sort({ calibrationVersion: -1 })
+      .lean<CameraCalibrationEntity>()
+      .exec();
+  }
+
+  private toReadiness(row: CameraCalibrationReadinessEntity): CameraCalibrationReadiness {
+    return {
+      tenantId: row.tenantId,
+      siteId: row.siteId,
+      agentId: row.agentId,
+      cameraId: row.cameraId,
+      registryId: row.registryId,
+      status: row.status,
+      calibrationVersion: row.calibrationVersion ?? null,
+      topologyCursor: row.topologyCursor,
+      streamVariant: row.streamVariant,
+      checkedAt: this.toIsoString(row.checkedAt),
+      ...(row.appliedAt
+        ? {
+            appliedAt: this.toIsoString(row.appliedAt),
+            processorGeneration: row.processorGeneration,
+          }
+        : {}),
+      receivedAt: this.toIsoString(row.receivedAt),
+      errors: row.errors ?? [],
+      warnings: row.warnings ?? [],
+      ruleReadiness: row.ruleReadiness ?? [],
+      workerId: row.workerId,
+      sourceSystem: row.sourceSystem,
+      modelVersion: row.modelVersion,
+    };
+  }
+
+  private toIsoString(value: Date | string): string {
+    if (value instanceof Date) return value.toISOString();
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? value : parsed.toISOString();
+  }
+
+  private rejectForbiddenReadinessContent(value: unknown) {
+    rejectForbiddenContent(value, {
+      urlLikePattern: URL_LIKE_PATTERN,
+      fieldLabel: 'readiness',
+    });
+  }
+}

@@ -6,6 +6,12 @@ import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import { ForensicsController } from './forensics.controller';
 
 describe('ForensicsController', () => {
+  it('protects both upload endpoints with callback machine authority', () => {
+    for (const handler of [ForensicsController.prototype.createEvidenceUpload, ForensicsController.prototype.completeEvidenceUpload]) {
+      expect(Reflect.getMetadata(PERMISSIONS_KEY, handler)).toEqual(['forensics.callbacks.write']);
+      expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(RequestMethod.POST);
+    }
+  });
   it('delegates search start once and returns the owner response unchanged', async () => {
     const ownerResponse = { id: 'search-1', status: 'queued' };
     const forensicsService = {

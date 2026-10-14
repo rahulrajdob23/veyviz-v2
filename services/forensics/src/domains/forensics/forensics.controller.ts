@@ -39,6 +39,21 @@ export class ForensicsDomainController {
     return this.forensicsService.ingestCallback(payload);
   }
 
+  @MessagePattern({ cmd: 'forensics.evidence-upload.reserve' })
+  reserveEvidence(@Payload() payload: Parameters<ForensicsDomainService['evidenceUpload']>[0]) {
+    return this.forensicsService.evidenceUpload(payload, 'reserve');
+  }
+
+  @MessagePattern({ cmd: 'forensics.evidence-upload.lookup' })
+  lookupEvidence(@Payload() payload: Parameters<ForensicsDomainService['evidenceUpload']>[0]) {
+    return this.forensicsService.evidenceUpload(payload, 'lookup');
+  }
+
+  @MessagePattern({ cmd: 'forensics.evidence-upload.complete' })
+  completeEvidence(@Payload() payload: Parameters<ForensicsDomainService['evidenceUpload']>[0]) {
+    return this.forensicsService.evidenceUpload(payload, 'complete');
+  }
+
   @MessagePattern({ cmd: 'forensics.tenant.purge' })
   purgeTenant(
     @Payload() payload: Parameters<ForensicsDomainService['purgeTenant']>[0],

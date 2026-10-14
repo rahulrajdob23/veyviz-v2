@@ -3,6 +3,33 @@ import type { ForensicsSearchRecord } from '../../services/forensics.types';
 import { ForensicsOwnerFacade } from './forensics-owner.facade';
 
 describe('ForensicsOwnerFacade', () => {
+  it('keeps held evidence readable through saved authorized paths beyond the nominal lifecycle age', async () => {
+    const { facade } = setup();
+    const locator = 'https://storage.googleapis.com/private-evidence/tenants/tenant-a/forensics/uploads/search-1/task-1/result-1/frame-upload-1.jpg';
+    const grant = { locator, retentionDays: 30, uploadedAt: '2025-01-01T00:00:00.000Z', temporaryHold: true, generation: '1' };
+    const record = { id: 'search-1', tenantId: 'tenant-a', status: 'done', createdAt: '2026-10-14T00:00:00.000Z',
+      updatedAt: '2026-10-14T00:00:00.000Z', source: { type: 'approvedUrl', cameraId: 'cam-1', url: 'https://approved.example/source.mp4' },
+      people: [], errors: [], results: [{ id: 'result-1', cameraId: 'cam-1', frameUrl: locator }],
+      tasks: [{ taskId: 'task-1', status: 'done', evidenceUploads: [grant] }],
+    } as unknown as ForensicsSearchRecord;
+    const savedPath = ['items', '0', 'frameUrl'];
+    await expect(facade.readEvidence('tenant-a', record, { principal }, savedPath)).resolves.toEqual({
+      tenantId: 'tenant-a', bucket: 'private-evidence',
+      objectKey: 'tenants/tenant-a/forensics/uploads/search-1/task-1/result-1/frame-upload-1.jpg',
+    });
+    expect((await facade.projectForRead('tenant-a', record, { principal })).items[0].frameUrl)
+      .toContain('/web-api/media/forensics/search-1/evidence?path=');
+    expect(record.results[0].frameUrl).toBe(locator);
+  });
+  it('never exposes internal upload reservations or callback assignments in public status', () => {
+    const facade = Object.create(ForensicsOwnerFacade.prototype) as ForensicsOwnerFacade;
+    const projected = facade.project({ id: 'search-1', tenantId: 'tenant-a', status: 'running', createdAt: '2026-10-14T00:00:00.000Z',
+      updatedAt: '2026-10-14T00:00:00.000Z', source: { type: 'approvedUrl', url: 'https://approved.example/source.mp4' },
+      people: [], results: [], errors: [], tasks: [{ taskId: 'task-1', status: 'running', assignedCallbackClientId: 'private-client',
+        callbackAssignmentVersion: 1, evidenceUploads: [{ bucket: 'private-bucket', objectKey: 'private-key' }] }],
+    } as unknown as ForensicsSearchRecord);
+    expect(JSON.stringify(projected)).not.toMatch(/evidenceUploads|assignedCallbackClientId|callbackAssignmentVersion|private-client|private-bucket|private-key/);
+  });
   it('carries the committed original recording offset after scoped result filtering', () => {
     const facade = Object.create(ForensicsOwnerFacade.prototype) as ForensicsOwnerFacade;
     const record = { id: 'search-offset', tenantId: 'tenant-a', status: 'done', createdAt: '2026-10-02T00:00:00.000Z',
