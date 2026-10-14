@@ -110,12 +110,12 @@ describe('password replacement biometric durability', () => {
     const view = render(<Probe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
     await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
     await act(async () => { controller.usePassword(); expect((await controller.signIn('password')).ok).toBe(true); });
-    let completing!: Promise<boolean>;
+    let completing!: ReturnType<AuthController['completePasswordFallback']>;
     await act(async () => { completing = controller.completePasswordFallback(); });
     expect(update).toHaveBeenCalledWith(replacement, expect.any(Function));
     expect(controller.destination?.route).not.toBe('Tabs');
     expect(JSON.parse(environment.secureStore.values.get(BIOMETRIC_SESSION_KEY)!).refreshToken).toBe(SESSION.refreshToken);
-    await act(async () => { release(); expect(await completing).toBe(true); });
+    await act(async () => { release(); expect(await completing).toBe('completed'); });
     expect(controller.destination?.route).toBe('Tabs');
     const sealed = JSON.parse(environment.secureStore.values.get(BIOMETRIC_SESSION_KEY)!);
     expect(sealed.refreshToken).toBe(replacement.refreshToken);
@@ -134,7 +134,7 @@ describe('password replacement biometric durability', () => {
     const view = render(<Probe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
     await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
     await act(async () => { controller.usePassword(); expect((await controller.signIn('password')).ok).toBe(true); });
-    await act(async () => { expect(await controller.completePasswordFallback()).toBe(false); });
+    await act(async () => { expect(await controller.completePasswordFallback()).toBe('enrollment-required'); });
     expect(update).toHaveBeenCalledWith(replacement, expect.any(Function));
     expect(controller.destination?.route).not.toBe('Tabs');
     expect(controller.session).toEqual(replacement);

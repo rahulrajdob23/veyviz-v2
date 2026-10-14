@@ -840,9 +840,9 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     });
   }, [invalidateUnlock, runtime.biometric]);
 
-  const completePasswordFallback = useCallback(async (): Promise<boolean> => {
+  const completePasswordFallback = useCallback(async (): Promise<'completed' | 'enrollment-required' | 'cancelled'> => {
     const current = sessionRef.current;
-    if (!current) return false;
+    if (!current) return 'cancelled';
     const generation = unlockGeneration.current;
     const selected = accountRef.current;
     const isCurrent = () => generation === unlockGeneration.current && sessionRef.current === current && accountRef.current === selected;
@@ -850,20 +850,20 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     // it - including Settings, which will not turn fingerprint unlock off without one.
     settleReauth(true);
     if (await runtime.biometric.isEnabled()) {
-      if (!isCurrent()) return false;
+      if (!isCurrent()) return 'cancelled';
       try {
         await runtime.biometric.update(current, isCurrent);
-        if (!isCurrent()) return false;
+        if (!isCurrent()) return 'cancelled';
         biometricEnabledRef.current = true;
         setBiometricRecoveryMessage(null);
         setDestination({ route: 'Tabs' });
-        return true;
+        return 'completed';
       } catch {
-        if (!isCurrent()) return false;
+        if (!isCurrent()) return 'cancelled';
         await markBiometricProtectionLost();
       }
     }
-    return false;
+    return isCurrent() ? 'enrollment-required' : 'cancelled';
   }, [markBiometricProtectionLost, runtime.biometric, settleReauth]);
 
   // ONE unlock, ONE fingerprint.

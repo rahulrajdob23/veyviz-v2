@@ -55,8 +55,8 @@ function PasswordRoute({ controller, navigation, route }: NativeStackScreenProps
       if (result.discoveryEmail) { navigation.navigate('Discovery', { email: result.discoveryEmail }); return result; }
       if (!result.ok) return result;
       const completed = await controller.completePasswordFallback();
-      if (!current()) return { ok: false };
-      if (!completed) navigation.navigate('Enrollment');
+      if (!current() || completed === 'cancelled') return { ok: false };
+      if (completed === 'enrollment-required') navigation.navigate('Enrollment');
       return result;
     }}
   />;
@@ -142,9 +142,9 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
                 const result = await controller.signIn(password, username);
                 if (result.discoveryEmail) { navigation.navigate('Discovery', { email: result.discoveryEmail }); return result; }
                 if (!result.ok) return result;
-                if (!(await controller.completePasswordFallback())) {
-                  navigation.navigate('Enrollment');
-                }
+                const completed = await controller.completePasswordFallback();
+                if (completed === 'cancelled') return { ok: false };
+                if (completed === 'enrollment-required') navigation.navigate('Enrollment');
                 return result;
               }}
             />

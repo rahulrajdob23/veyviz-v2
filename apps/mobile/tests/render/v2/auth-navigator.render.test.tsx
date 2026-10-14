@@ -26,7 +26,7 @@ function fakeController(signOut: () => void, fingerprintEnrolled = false): AuthC
     discover: async () => ({ ok: true, data: { tenants: [] }, meta: {} }),
     selectAccount: async () => null,
     signIn: async () => ({ ok: true }),
-    completePasswordFallback: async () => true,
+    completePasswordFallback: async () => 'completed',
     enableBiometric: async () => undefined,
     continueWithoutBiometric: () => undefined,
     unlock: async () => undefined,
