@@ -5,6 +5,12 @@ import { KeycloakProvisionerService } from './domain/keycloak-provisioner.servic
 export function reconciliationTargets(env: NodeJS.ProcessEnv) {
   const tenants: unknown = JSON.parse(env.IAM_CLIENT_RECONCILE_TENANTS ?? '[]');
   const actorId = env.IAM_CLIENT_RECONCILE_ACTOR_ID?.trim();
+  const mode = env.IAM_CLIENT_RECONCILE_NATIVE_ONLY ?? 'false';
+  if (!['true', 'false'].includes(mode)) throw new Error('Native-only maintenance flag must be true or false');
+  const nativeOnly = mode === 'true';
+  if (nativeOnly && env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED !== 'true') {
+    throw new Error('Native credential login must be enabled for native-only maintenance');
+  }
   if (
     !actorId ||
     !/^[A-Za-z0-9._:@-]{1,180}$/.test(actorId) ||
@@ -22,15 +28,18 @@ export function reconciliationTargets(env: NodeJS.ProcessEnv) {
   ) {
     throw new Error('Explicit unique tenant list and operator actor are required');
   }
-  return { tenants: tenants as string[], actorId };
+  return { tenants: tenants as string[], actorId, nativeOnly };
 }
 
 export async function reconcileTenantClients(
-  owner: Pick<KeycloakProvisionerService, 'ensureClients'>,
+  owner: Pick<KeycloakProvisionerService, 'ensureClients'> & Partial<Pick<KeycloakProvisionerService, 'ensureNativeClient'>>,
   env: NodeJS.ProcessEnv,
   emit: (line: string) => void,
 ) {
-  const { tenants, actorId } = reconciliationTargets(env);
+  const { tenants, actorId, nativeOnly } = reconciliationTargets(env);
+  if (nativeOnly && typeof owner.ensureNativeClient !== 'function') {
+    throw new Error('Native-only maintenance is unavailable in this owner build');
+  }
   const nativeEnabled = new Set(
     (env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS ?? '')
       .split(',')
@@ -38,11 +47,14 @@ export async function reconcileTenantClients(
       .filter(Boolean),
   );
   for (const tenantId of tenants) {
-    const result = await owner.ensureClients({
+    const input = {
       tenantId,
       nativeCredentialLoginEnabled:
         env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED === 'true' || nativeEnabled.has(tenantId),
-    });
+    };
+    const result = nativeOnly
+      ? await owner.ensureNativeClient!(input)
+      : await owner.ensureClients(input);
     for (const receipt of result.clientCreationReceipts ?? []) {
       emit(
         JSON.stringify({

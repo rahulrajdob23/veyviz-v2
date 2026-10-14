@@ -272,7 +272,8 @@ function fakeKeycloak() {
       segments[5] === 'models' &&
       method === 'GET'
     ) {
-      return respond(200, scopeMappers.get(decodeURIComponent(segments[3])) ?? []);
+      const id = decodeURIComponent(segments[3]);
+      return respond(200, scopeMappers.has(id) ? scopeMappers.get(id) : []);
     }
 
     // clients
@@ -404,6 +405,13 @@ function fakeKeycloak() {
     dropConnectionOn: (match: RegExp, method: string) => transportFailures.push({ match, method }),
     truncateBodyOn: (match: RegExp, method: string) => truncatedBodies.push({ match, method }),
     clientLocation: (value: typeof clientLocation) => { clientLocation = value; },
+    removeRealmScope: (name: string) => {
+      const index = realmClientScopes.findIndex((scope) => scope.name === name);
+      if (index >= 0) realmClientScopes.splice(index, 1);
+    },
+    corruptScopeMappers: (name: string) => {
+      scopeMappers.set(`scope-${name}`, null as unknown as Array<Record<string, unknown>>);
+    },
     uuidOf: (realm: string, clientId: string) =>
       [...clientUuids].find(([, value]) => value === `${realm}/${clientId}`)?.[0] as string,
     mappersOf: (uuid: string) => mappers.get(uuid) ?? [],
@@ -1184,6 +1192,59 @@ describe('KeycloakProvisionerService (pack 03 WI-2)', () => {
     }
   }, 10_000);
 
+  it('native-only maintenance creates only native client and preserves existing clients and mapper extras', async () => {
+    const world = fakeKeycloak();
+    await world.service.ensureClients({ tenantId: 'acme' });
+    const existing = ['hub-api', 'hub-web', 'hub-mobile', 'hub-bridge'].map((clientId) => world.uuidOf('acme', clientId));
+    for (const uuid of existing) {
+      for (const mapper of world.mappersOf(uuid)) {
+        mapper.config = { ...(mapper.config as Record<string, unknown>), 'introspection.token.claim': 'true' };
+      }
+    }
+    const before = existing.map((uuid) => JSON.stringify({ mappers: world.mappersOf(uuid), defaults: world.scopesOf('default', uuid), optional: world.scopesOf('optional', uuid) }));
+    world.calls.length = 0;
+    process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET = 'native-secret';
+    delete process.env.KEYCLOAK_CLIENT_SECRET_API;
+    delete process.env.KEYCLOAK_CLIENT_SECRET_WEB;
+    delete process.env.KEYCLOAK_CLIENT_SECRET_BRIDGE;
+    const first = await world.service.ensureNativeClient({ tenantId: 'acme', nativeCredentialLoginEnabled: true });
+    expect(first.success).toBe(true);
+    expect(first.clientCreationReceipts).toEqual([expect.objectContaining({ realm: 'acme', clientId: 'hub-mobile-native-direct' })]);
+    expect(world.writes()).toEqual([expect.objectContaining({ path: 'realms/acme/clients', method: 'POST', body: expect.objectContaining({ clientId: 'hub-mobile-native-direct', directAccessGrantsEnabled: true }) })]);
+    expect(world.calls.some((call) => existing.some((uuid) => call.path.includes(uuid)))).toBe(false);
+    expect(existing.map((uuid) => JSON.stringify({ mappers: world.mappersOf(uuid), defaults: world.scopesOf('default', uuid), optional: world.scopesOf('optional', uuid) }))).toEqual(before);
+    world.calls.length = 0;
+    process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET = 'different-mounted-secret';
+    const second = await world.service.ensureNativeClient({ tenantId: 'acme', nativeCredentialLoginEnabled: true });
+    expect(second.success).toBe(true);
+    expect(second.clientCreationReceipts).toBeUndefined();
+    expect(world.writes()).toEqual([]);
+  });
+
+  it.each(['missing', 'alien', 'unreadable', 'truncated', 'malformed'])('native-only shared-scope prerequisite %s fails before all client writes', async (failure) => {
+    const world = fakeKeycloak();
+    process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET = 'native-secret';
+    if (failure === 'missing') world.removeRealmScope('offline_access');
+    if (failure === 'alien') world.injectScopeMapper('roles', { name: 'alien', protocolMapper: 'oidc-audience-mapper' });
+    if (failure === 'unreadable') world.failOn(/client-scopes$/, 'GET', 503);
+    if (failure === 'truncated') world.truncateBodyOn(/client-scopes\/scope-roles\/protocol-mappers\/models$/, 'GET');
+    if (failure === 'malformed') world.corruptScopeMappers('roles');
+    const result = await world.service.ensureNativeClient({ tenantId: 'acme', nativeCredentialLoginEnabled: true });
+    expect(result.success).toBe(false);
+    expect(result.failedResource).toBe('client:hub-mobile-native-direct/prerequisites');
+    expect(world.writes()).toEqual([]);
+    expect(world.calls.some((call) => call.path.includes('/clients'))).toBe(false);
+  });
+
+  it('native-only refuses disabled native policy and missing secret without writes', async () => {
+    const world = fakeKeycloak();
+    await expect(world.service.ensureNativeClient({ tenantId: 'acme', nativeCredentialLoginEnabled: false })).rejects.toThrow('must be enabled');
+    delete process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET;
+    delete process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE;
+    await expect(world.service.ensureNativeClient({ tenantId: 'acme', nativeCredentialLoginEnabled: true })).rejects.toThrow('MOBILE_OIDC_NATIVE_CLIENT_SECRET');
+    expect(world.calls).toEqual([]);
+  });
+
   it('adds the AUTH-001 direct-grant client only where native credential login is enabled', async () => {
     const world = fakeKeycloak();
     process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET = 'native-secret';
@@ -1194,6 +1255,8 @@ describe('KeycloakProvisionerService (pack 03 WI-2)', () => {
     });
 
     expect(result.results.map((row) => row.resource)).toContain('client:hub-mobile-native-direct');
+    expect(world.writes().filter((call) => call.path === 'realms/acme/clients' && call.method === 'POST').map((call) => call.body?.clientId))
+      .toEqual(['hub-api', 'hub-web', 'hub-mobile', 'hub-bridge', 'hub-mobile-native-direct']);
     const created = world
       .writes()
       .find((call) => call.body?.clientId === 'hub-mobile-native-direct');

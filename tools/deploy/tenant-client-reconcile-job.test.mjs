@@ -3,10 +3,10 @@ import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import yaml from 'js-yaml';
 
-function render(enabled) {
+function render(enabled, nativeOnly = false) {
   const args = ['template', 'veyviz-staging', 'deploy/helm/veyviz-hub', '-f',
     'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml',
-    '--set', `tenantClientReconcile.enabled=${enabled}`, '--set-string', 'tenantClientReconcile.tenants[0]=test-an',
+    '--set', `tenantClientReconcile.enabled=${enabled}`, '--set', `tenantClientReconcile.nativeOnly=${nativeOnly}`, '--set-string', 'tenantClientReconcile.tenants[0]=test-an',
     '--set-string', 'tenantClientReconcile.actorId=staging-stream-health-repair'];
   return yaml.loadAll(execFileSync('helm', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }))
     .find(row => row?.kind === 'Job' && row.metadata?.name === 'tenant-client-reconcile');
@@ -27,5 +27,19 @@ test('explicit reconciliation uses owner identity, pinned image mechanism, scope
   assert.deepEqual(JSON.parse(env.IAM_CLIENT_RECONCILE_TENANTS), ['test-an']);
   assert.equal(env.KEYCLOAK_CLIENT_SECRET_BRIDGE_FILE, '/run/secrets/veyviz/KEYCLOAK_CLIENT_SECRET_BRIDGE');
   assert.equal(env.KEYCLOAK_CLIENT_SECRET_BRIDGE, undefined);
+  assert.equal(env.IAM_CLIENT_RECONCILE_NATIVE_ONLY, 'false');
   assert.equal(job.spec.backoffLimit, 0);
+});
+
+test('explicit native-only setting is delivered as a literal boolean string to the same owner hook', () => {
+  const job = render(true, true);
+  const container = job.spec.template.spec.containers[0];
+  const env = Object.fromEntries(container.env.map(row => [row.name, row.value]));
+  assert.equal(env.IAM_CLIENT_RECONCILE_NATIVE_ONLY, 'true');
+  assert.equal(env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED, 'true');
+  assert.deepEqual(JSON.parse(env.IAM_CLIENT_RECONCILE_TENANTS), ['test-an']);
+  assert.deepEqual(container.command, ['node', 'dist/tenant-client-reconcile.main.js']);
+});
+test('native-only selector rejects a nonboolean chart value', () => {
+  assert.throws(() => render(true, 'native'), /nativeOnly must be a boolean/);
 });

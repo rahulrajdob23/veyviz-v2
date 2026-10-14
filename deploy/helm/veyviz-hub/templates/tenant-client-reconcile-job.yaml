@@ -2,6 +2,9 @@
 {{- if ($cfg.enabled | default false) }}
 {{- $tenants := required "tenantClientReconcile.tenants is required" $cfg.tenants }}
 {{- $actor := required "tenantClientReconcile.actorId is required" $cfg.actorId }}
+{{- if and (hasKey $cfg "nativeOnly") (not (kindIs "bool" $cfg.nativeOnly)) }}
+{{- fail "tenantClientReconcile.nativeOnly must be a boolean" }}
+{{- end }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -44,6 +47,8 @@ spec:
               value: {{ $tenants | toJson | quote }}
             - name: IAM_CLIENT_RECONCILE_ACTOR_ID
               value: {{ $actor | quote }}
+            - name: IAM_CLIENT_RECONCILE_NATIVE_ONLY
+              value: {{ ternary "true" "false" ($cfg.nativeOnly | default false) | quote }}
             - name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED
               value: {{ ternary "true" "false" (.Values.mobileApi.nativeCredentialLoginEnabled | default false) | quote }}
             - name: PLATFORM_OPERATOR_REALM

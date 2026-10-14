@@ -581,6 +581,39 @@ export class KeycloakProvisionerService {
     return receipts.length ? { ...result, clientCreationReceipts: receipts } : result;
   }
 
+  async ensureNativeClient(input: EnsureClientsInput): Promise<KeycloakConvergeResult> {
+    const realm = this.assertRealm(input.tenantId);
+    if (input.nativeCredentialLoginEnabled !== true) {
+      throw new Error('Native credential login must be enabled for native-only maintenance');
+    }
+    const plan = this.nativeClientPlan();
+    const appHost = this.assertClientConfig([plan]);
+    const representation = this.clientRepresentation(plan, appHost);
+    const invocationId = randomUUID();
+    const receipts: NonNullable<KeycloakConvergeResult['clientCreationReceipts']> = [];
+    const result = await this.converge(realm, async (session, results) => {
+      const resource = 'client:hub-mobile-native-direct/prerequisites';
+      const desired = [
+        ...(representation.defaultClientScopes as string[]),
+        ...(representation.optionalClientScopes as string[]),
+      ];
+      const listed = await this.readJson(session, resource, `realms/${encodeURIComponent(realm)}/client-scopes`);
+      if (!Array.isArray(listed)) throw new ConvergeFailure(resource, 'client_scope_catalogue_invalid');
+      const scopes = listed as Array<{ id?: string; name?: string }>;
+      for (const name of desired) {
+        const matches = scopes.filter((scope) => scope?.name === name);
+        if (matches.length !== 1 || typeof matches[0]?.id !== 'string' || !matches[0].id.trim()) {
+          throw new ConvergeFailure(resource, `client_scope_unavailable_${name}`);
+        }
+      }
+      // Shared prerequisites must pass before even the native client's first write.
+      await this.assertScopeMappersPinned(session, realm, resource, desired, scopes, async () => scopes, true);
+      await this.ensureClient(session, realm, appHost, plan, results, receipts, invocationId);
+      return {};
+    });
+    return receipts.length ? { ...result, clientCreationReceipts: receipts } : result;
+  }
+
   /**
    * Every piece of deployment configuration this command needs, checked in one pass and
    * named in one message.
@@ -932,6 +965,7 @@ export class KeycloakProvisionerService {
     desired: string[],
     assigned: Array<{ id?: string; name?: string }>,
     realmClientScopes: () => Promise<Array<{ id?: string; name?: string }>>,
+    strictRead = false,
   ) {
     for (const name of desired) {
       const baseline = KC26_BASELINE_SCOPE_MAPPER_KEYS[name];
@@ -943,12 +977,17 @@ export class KeycloakProvisionerService {
         (await realmClientScopes()).find((scope) => scope?.name === name)?.id;
       // A desired scope the realm does not offer would already have failed the attach above.
       if (!scopeId) continue;
-      const listed =
-        (await this.readJson(
-          session,
-          subResource,
-          `realms/${encodeURIComponent(realm)}/client-scopes/${encodeURIComponent(scopeId)}/protocol-mappers/models`,
-        )) ?? [];
+      const listed = await this.readJson(
+        session,
+        subResource,
+        `realms/${encodeURIComponent(realm)}/client-scopes/${encodeURIComponent(scopeId)}/protocol-mappers/models`,
+      );
+      if (strictRead && (!Array.isArray(listed) || listed.some((mapper) =>
+        !mapper || typeof mapper !== 'object' ||
+        typeof mapper.name !== 'string' || typeof mapper.protocolMapper !== 'string'
+      ))) {
+        throw new ConvergeFailure(subResource, `scope_mapper_reply_invalid_${name}`);
+      }
       for (const mapper of (Array.isArray(listed) ? listed : []) as Array<
         Record<string, unknown>
       >) {
@@ -960,6 +999,16 @@ export class KeycloakProvisionerService {
         }
       }
     }
+  }
+
+  private nativeClientPlan(): ClientPlan {
+    return {
+      clientId: 'hub-mobile-native-direct',
+      secret: readKeycloakSecret('MOBILE_OIDC_NATIVE_CLIENT_SECRET', 'MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE'),
+      secretEnvKey: 'MOBILE_OIDC_NATIVE_CLIENT_SECRET',
+      confidential: true,
+      options: { directAccessGrantsEnabled: true },
+    };
   }
 
   /**
@@ -994,16 +1043,7 @@ export class KeycloakProvisionerService {
       },
       ...(nativeCredentialLoginEnabled
         ? [
-            {
-              clientId: 'hub-mobile-native-direct',
-              secret: readKeycloakSecret(
-                'MOBILE_OIDC_NATIVE_CLIENT_SECRET',
-                'MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE',
-              ),
-              secretEnvKey: 'MOBILE_OIDC_NATIVE_CLIENT_SECRET',
-              confidential: true,
-              options: { directAccessGrantsEnabled: true },
-            } satisfies ClientPlan,
+            this.nativeClientPlan(),
           ]
         : []),
     ];

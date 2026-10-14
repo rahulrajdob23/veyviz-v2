@@ -43,3 +43,32 @@ it.each([true, false])('emits only native creation receipt fields before a resul
   ]);
   expect(lines.join('')).not.toContain('must-not-log');
 });
+
+it('explicit native-only mode uses only native operation for every validated target', async () => {
+  const owner = { ensureClients: jest.fn(), ensureNativeClient: jest.fn().mockResolvedValue({ success: true }) };
+  const emit = jest.fn();
+  await reconcileTenantClients(owner, { ...env, IAM_CLIENT_RECONCILE_TENANTS: '["realmtesting","test-an"]', IAM_CLIENT_RECONCILE_NATIVE_ONLY: 'true', MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED: 'true' }, emit);
+  expect(owner.ensureClients).not.toHaveBeenCalled();
+  expect(owner.ensureNativeClient.mock.calls).toEqual([
+    [{ tenantId: 'realmtesting', nativeCredentialLoginEnabled: true }],
+    [{ tenantId: 'test-an', nativeCredentialLoginEnabled: true }],
+  ]);
+  expect(emit).toHaveBeenCalledTimes(2);
+});
+it.each([undefined, 'false', 'TRUE'])('native-only rejects global policy %s before any owner call despite allowlist', async enabled => {
+  const owner = { ensureClients: jest.fn(), ensureNativeClient: jest.fn() };
+  await expect(reconcileTenantClients(owner, { ...env, IAM_CLIENT_RECONCILE_NATIVE_ONLY: 'true', MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED: enabled, MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS: 'test-an' }, jest.fn())).rejects.toThrow('must be enabled');
+  expect(owner.ensureClients).not.toHaveBeenCalled();
+  expect(owner.ensureNativeClient).not.toHaveBeenCalled();
+});
+it('native-only refuses an owner without the explicit operation and never falls back to all clients', async () => {
+  const owner = { ensureClients: jest.fn() };
+  await expect(reconcileTenantClients(owner, { ...env, IAM_CLIENT_RECONCILE_NATIVE_ONLY: 'true', MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED: 'true' }, jest.fn())).rejects.toThrow('unavailable');
+  expect(owner.ensureClients).not.toHaveBeenCalled();
+});
+it.each(['TRUE', '1', 'native', ''])('rejects ambiguous native-only selector %s before owner calls', async mode => {
+  const owner = { ensureClients: jest.fn(), ensureNativeClient: jest.fn() };
+  await expect(reconcileTenantClients(owner, { ...env, IAM_CLIENT_RECONCILE_NATIVE_ONLY: mode, MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED: 'true' }, jest.fn())).rejects.toThrow('must be true or false');
+  expect(owner.ensureClients).not.toHaveBeenCalled();
+  expect(owner.ensureNativeClient).not.toHaveBeenCalled();
+});
