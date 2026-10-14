@@ -24,6 +24,7 @@ export type SecureStoreModule = {
 
 export type ProtectedStorage = {
   getItemAsync(key: string): Promise<string | null>;
+  /** Public-key encrypted commit; this does not authenticate a private read. */
   setItemAsync(key: string, value: string): Promise<void>;
   deleteItemAsync(key: string): Promise<void>;
   canUseBiometrics(): Promise<boolean>;
@@ -104,7 +105,7 @@ export function createProtectedStorage(injected?: unknown): ProtectedStorage {
   let serial = 0;
   let active: string | null = null;
   const transact = async (key: string, value?: string): Promise<string | null> => {
-    if (active) throw { code: 'busy', message: 'Biometric authentication is already in progress.' };
+    if (active) throw { code: 'busy', message: 'A secure session operation is already in progress.' };
     const id = `session-${Date.now()}-${++serial}`;
     active = id;
     try {
@@ -120,7 +121,12 @@ export function createProtectedStorage(injected?: unknown): ProtectedStorage {
   return {
     getItemAsync: (key) => transact(key),
     setItemAsync: async (key, value) => { await transact(key, value); },
-    deleteItemAsync: (key) => module.delete(key),
+    deleteItemAsync: async (key) => {
+      const id = active;
+      active = null;
+      if (id) await module.cancel(id);
+      await module.delete(key);
+    },
     hasSession: (key) => module.hasSession ? module.hasSession(key) : unavailable(),
     canUseBiometrics: async () => { try { return await module.canUseBiometrics(); } catch { return false; } },
     cancel: async () => {

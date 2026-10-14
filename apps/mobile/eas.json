@@ -14,7 +14,9 @@
         "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_ISSUER_REALM_BASE_URLS": "https://staging.veyviz.com/keycloak/realms",
         "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_CLIENT_IDS": "hub-mobile",
         "EXPO_PUBLIC_MOBILE_AUTH_ALLOWED_REDIRECT_URIS": "veyviz://auth/callback",
-        "EXPO_PUBLIC_MOBILE_APP_VERSION": "0.1.0"
+        "EXPO_PUBLIC_MOBILE_APP_VERSION": "0.1.0",
+        "EXPO_PUBLIC_MOBILE_PUSH_ENABLED": "false",
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "00ee4c56-6223-45b2-aa3d-da23b9274aee"
       },
       "ios": {
         "image": "sdk-54",
@@ -32,7 +34,9 @@
         "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_ISSUER_REALM_BASE_URLS": "https://staging.veyviz.com/keycloak/realms",
         "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_CLIENT_IDS": "hub-mobile",
         "EXPO_PUBLIC_MOBILE_AUTH_ALLOWED_REDIRECT_URIS": "veyviz://auth/callback",
-        "EXPO_PUBLIC_MOBILE_APP_VERSION": "0.1.0"
+        "EXPO_PUBLIC_MOBILE_APP_VERSION": "0.1.0",
+        "EXPO_PUBLIC_MOBILE_PUSH_ENABLED": "false",
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "00ee4c56-6223-45b2-aa3d-da23b9274aee"
       },
       "ios": {
         "image": "sdk-54"
@@ -51,7 +55,9 @@
         "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_ISSUER_REALM_BASE_URLS": "https://staging.veyviz.com/keycloak/realms",
         "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_CLIENT_IDS": "hub-mobile",
         "EXPO_PUBLIC_MOBILE_AUTH_ALLOWED_REDIRECT_URIS": "veyviz://auth/callback",
-        "EXPO_PUBLIC_MOBILE_APP_VERSION": "0.1.0"
+        "EXPO_PUBLIC_MOBILE_APP_VERSION": "0.1.0",
+        "EXPO_PUBLIC_MOBILE_PUSH_ENABLED": "true",
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "00ee4c56-6223-45b2-aa3d-da23b9274aee"
       },
       "android": {
         "image": "sdk-54",
@@ -68,7 +74,9 @@
         "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_ISSUER_REALM_BASE_URLS": "https://hub.veyviz.com/keycloak/realms",
         "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_CLIENT_IDS": "hub-mobile",
         "EXPO_PUBLIC_MOBILE_AUTH_ALLOWED_REDIRECT_URIS": "veyviz://auth/callback",
-        "EXPO_PUBLIC_MOBILE_APP_VERSION": "0.1.0"
+        "EXPO_PUBLIC_MOBILE_APP_VERSION": "0.1.0",
+        "EXPO_PUBLIC_MOBILE_PUSH_ENABLED": "false",
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "00ee4c56-6223-45b2-aa3d-da23b9274aee"
       },
       "ios": {
         "image": "sdk-54"

@@ -69,3 +69,10 @@ test('the version the phone reports to us is the version it actually is', () => 
     );
   }
 });
+
+test('push registration is explicit and enabled only in the approved release APK', () => {
+  for (const [name, profile] of profiles) {
+    assert.equal(profile.env.EXPO_PUBLIC_MOBILE_PUSH_ENABLED, name === 'release-apk' ? 'true' : 'false');
+    assert.equal(profile.env.EXPO_PUBLIC_EAS_PROJECT_ID, app.expo.extra.eas.projectId);
+  }
+});

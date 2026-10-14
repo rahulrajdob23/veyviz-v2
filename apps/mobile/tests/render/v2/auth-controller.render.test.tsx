@@ -913,7 +913,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     expect(view.queryByRole('button', { name: 'Use fingerprint instead' })).toBeNull();
   });
 
-  it('a proactive biometric renewal never triggers a protected write', async () => {
+  it('a proactive biometric renewal durably updates its encrypted envelope without a private read', async () => {
     jest.useFakeTimers();
     const environment = await createEnvironment({
       storedSession: true,
@@ -930,6 +930,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
         (call) => call[0] === BIOMETRIC_SESSION_KEY,
       ).length;
     const writesBeforeRenewal = protectedWrites();
+    const protectedReads = jest.spyOn(environment.biometric, 'read');
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
     try {
@@ -939,7 +940,9 @@ describe('v2 auth controller bootstrap and unlock', () => {
       });
       await waitFor(() => expect(environment.api.refreshSession).toHaveBeenCalledTimes(1));
 
-      expect(protectedWrites()).toBe(writesBeforeRenewal);
+      expect(protectedWrites()).toBe(writesBeforeRenewal + 1);
+      expect(protectedReads).not.toHaveBeenCalled();
+      expect(JSON.parse(environment.secureStore.values.get(BIOMETRIC_SESSION_KEY)!).refreshToken).toBe('rotated-refresh-secret');
     } finally {
       view.unmount();
       jest.useRealTimers();
@@ -1280,24 +1283,22 @@ describe('v2 auth controller bootstrap and unlock', () => {
       environment.secureStore.module.setItemAsync.mock.calls.filter(
         (call) => call[0] === BIOMETRIC_SESSION_KEY,
       ),
-    ).toHaveLength(0);
+    ).toHaveLength(1);
     const stillSealed = JSON.parse(
       environment.secureStore.values.get(BIOMETRIC_SESSION_KEY) ?? '{}',
     ) as Record<string, unknown>;
-    // The revoked copy remains sealed only until the next owner-initiated unlock; its rotated
-    // replacement is memory-only, so this first unlock costs the protected read and nothing else.
-    expect(stillSealed.refreshToken).toBe(protectedSession.refreshToken);
+    // The public-key envelope saves the replacement before Tabs without another private read.
+    expect(stillSealed.refreshToken).toBe('rotated-refresh-secret');
     expect(stillSealed.accessToken).toBeUndefined();
   });
 
-  it('does not ask for a third fingerprint after the owner has already given a password', async () => {
+  it('encrypts the replacement after password fallback without another private unlock', async () => {
     const environment = await createEnvironment({
       storedSession: true,
       biometricEnabled: true,
       backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
     });
-    // Enabling fingerprint unlock during setup wrote the protected key once. That write is
-    // what raises a sensor dialog, so counting writes counts prompts.
+    // Public-envelope writes encrypt current authority without unlocking the private key.
     const protectedWrites = () =>
       environment.secureStore.module.setItemAsync.mock.calls.filter(
         (call) => call[0] === BIOMETRIC_SESSION_KEY,
@@ -1312,9 +1313,8 @@ describe('v2 auth controller bootstrap and unlock', () => {
     fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
 
     expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
-    // Dismissing the prompt says nothing about the session sealed behind it, so there is
-    // nothing to re-seal - and re-sealing it opened a sensor dialog the owner never asked for.
-    expect(protectedWrites()).toBe(1);
+    // Password sign-in issued a replacement: its new encrypted envelope is durable.
+    expect(protectedWrites()).toBe(2);
   });
 
   it('the account control opens a sheet instead of signing the owner out on one tap', async () => {

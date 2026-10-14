@@ -48,6 +48,21 @@ test('overlapping reads cannot open a second native prompt', async () => {
   assert.equal(await first, null);
 });
 
+test('deleting an envelope invalidates the owned read before a late success can release it', async () => {
+  let finish;
+  const calls = [];
+  const storage = createProtectedStorage(module({
+    read: (id) => { calls.push(['read', id]); return new Promise((resolve) => { finish = resolve; }); },
+    cancel: async (id) => { calls.push(['cancel', id]); },
+    delete: async (key) => { calls.push(['delete', key]); },
+  }));
+  const reading = storage.getItemAsync('session');
+  await storage.deleteItemAsync('session');
+  assert.deepEqual(calls, [['read', calls[0][1]], ['cancel', calls[0][1]], ['delete', 'session']]);
+  finish({ status: 'ok', value: 'late-session', hardwareVerified: true });
+  await assert.rejects(reading, (error) => error.code === 'cancelled');
+});
+
 test('missing native module has no permissive storage fallback', async () => {
   const storage = createProtectedStorage({});
   assert.equal(await storage.canUseBiometrics(), false);

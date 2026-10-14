@@ -92,6 +92,15 @@ function utf8ByteLength(value: string): number {
   return bytes;
 }
 
+function serializeSession(session: AuthSession): string {
+  if (!isEnrollable(session)) throw new Error('Unable to save biometric session protection.');
+  const serialized = JSON.stringify(toStoredSession(session));
+  if (utf8ByteLength(serialized) > SECURE_STORE_VALUE_BYTES_LIMIT) {
+    throw new Error('Protected session exceeds the secure storage limit.');
+  }
+  return serialized;
+}
+
 export class BiometricSessionStore {
   private readonly protectedStorage: ProtectedStorage;
   private readonly flagStorage: BiometricFlagStorage;
@@ -99,6 +108,7 @@ export class BiometricSessionStore {
   private readonly releaseServerScope: () => void;
   private readonly releaseServerPresence: () => void;
   private generation = 0;
+  private updates: Promise<void> = Promise.resolve();
   private readonly legacyStorage: unknown;
 
   constructor(options: BiometricSessionStoreOptions) {
@@ -147,17 +157,8 @@ export class BiometricSessionStore {
     if (generation !== this.generation) throw { code: 'cancelled', message: 'Protected operation cancelled.' };
 
     try {
-      const serialized = JSON.stringify(toStoredSession(session));
-      // SecureStore's JS boundary documents this limit but only warns today. Enforce it
-      // before the authenticated write, then rely on the native promise: Android commits
-      // the encrypted value synchronously and rejects when commit() fails. Reading it here
-      // would raise a second fingerprint prompt immediately after enrolment.
-      if (
-        !isStoredSession(JSON.parse(serialized)) ||
-        utf8ByteLength(serialized) > SECURE_STORE_VALUE_BYTES_LIMIT
-      ) {
-        throw new Error('Protected session exceeds the secure storage limit.');
-      }
+      // The public-key envelope commits encrypted context without a private-key unlock.
+      const serialized = serializeSession(session);
       await this.protectedStorage.setItemAsync(BIOMETRIC_SESSION_KEY, serialized);
       if (generation !== this.generation) throw { code: 'cancelled', message: 'Protected operation cancelled.' };
       await this.flagStorage.setItemAsync(BIOMETRIC_ENABLED_KEY, 'true');
@@ -173,6 +174,21 @@ export class BiometricSessionStore {
       if (typeof (error as { code?: unknown })?.code === 'string') throw error;
       throw new Error('Unable to enable biometric session protection.');
     }
+  }
+
+  /** Updates an enabled encrypted envelope without unlocking its private key or clearing live authority. */
+  update(session: AuthSession, isCurrent: () => boolean = () => true): Promise<void> {
+    const generation = this.generation;
+    const current = () => generation === this.generation && isCurrent();
+    const update = this.updates.then(async () => {
+      if (!current()) throw { code: 'cancelled', message: 'Encrypted update cancelled.' };
+      if (!(await this.isEnabled())) throw new Error('Biometric session protection is not enabled.');
+      if (!current()) throw { code: 'cancelled', message: 'Encrypted update cancelled.' };
+      await this.protectedStorage.setItemAsync(BIOMETRIC_SESSION_KEY, serializeSession(session));
+      if (!current()) throw { code: 'cancelled', message: 'Encrypted update cancelled.' };
+    });
+    this.updates = update.catch(() => undefined);
+    return update;
   }
 
   async read(): Promise<BiometricReadResult> {

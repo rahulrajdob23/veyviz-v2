@@ -78,6 +78,51 @@ const session = {
   authMode: 'native-credential',
 };
 
+test('public encrypted updates save newest minimized context without a private read or clearing live authority', async () => {
+  const runtime = createRuntime({ canUseBiometrics: false });
+  runtime.values.set(BIOMETRIC_ENABLED_KEY, 'true');
+  const store = new BiometricSessionStore({ secureStore: runtime.secureStore, hardwareModule: runtime.secureStore, sessions: runtime.sessions });
+  await store.update({ ...session, refreshToken: 'rotated-refresh' });
+  const saved = JSON.parse(runtime.values.get(BIOMETRIC_SESSION_KEY));
+  assert.equal(saved.refreshToken, 'rotated-refresh');
+  assert.equal(saved.accessToken, undefined);
+  assert.equal(runtime.calls.some((call) => call.kind === 'clear-local' || (call.kind === 'get' && call.key === BIOMETRIC_SESSION_KEY)), false);
+  store.release();
+});
+
+test('obsolete queued encrypted updates cannot overwrite the current envelope', async () => {
+  const runtime = createRuntime();
+  runtime.values.set(BIOMETRIC_ENABLED_KEY, 'true');
+  let finish;
+  let writeStarted;
+  const started = new Promise((resolve) => { writeStarted = resolve; });
+  const hardware = { ...runtime.secureStore, write: async (_id, key, value) => {
+    writeStarted();
+    await new Promise((resolve) => { finish = resolve; });
+    runtime.values.set(key, value);
+    return { status: 'ok', hardwareVerified: true };
+  } };
+  const store = new BiometricSessionStore({ secureStore: runtime.secureStore, hardwareModule: hardware, sessions: runtime.sessions });
+  const first = store.update({ ...session, refreshToken: 'current-refresh' });
+  let obsoleteCurrent = true;
+  const obsolete = store.update({ ...session, refreshToken: 'obsolete-refresh' }, () => obsoleteCurrent);
+  await started;
+  obsoleteCurrent = false;
+  finish();
+  await first;
+  await assert.rejects(obsolete, (error) => error.code === 'cancelled');
+  assert.equal(JSON.parse(runtime.values.get(BIOMETRIC_SESSION_KEY)).refreshToken, 'current-refresh');
+  store.release();
+});
+
+test('encrypted update cannot create an enrollment when its flag is absent', async () => {
+  const runtime = createRuntime();
+  const store = new BiometricSessionStore({ secureStore: runtime.secureStore, hardwareModule: runtime.secureStore, sessions: runtime.sessions });
+  await assert.rejects(store.update(session), /not enabled/);
+  assert.equal(runtime.values.has(BIOMETRIC_SESSION_KEY), false);
+  store.release();
+});
+
 test('saved ciphertext presence does not read the protected token or prompt', async () => {
   const runtime = createRuntime();
   runtime.values.set(BIOMETRIC_SESSION_KEY, 'sealed');

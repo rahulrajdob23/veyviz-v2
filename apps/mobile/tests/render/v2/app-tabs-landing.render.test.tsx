@@ -57,21 +57,28 @@ test('user tab presses atomically select existing landing routes, preserve manua
   await view.findByText('Live grid root');
   await open('Live', 'CameraDetail');
   await view.findByText('Camera child');
-  const liveLanding = navigation.getRootState().routes.find(route => route.name === 'Live')?.state?.routes.find(route => route.name === 'LiveGrid');
-  const navigateIntent = jest.spyOn(CommonActions, 'navigate');
+  const liveBefore = navigation.getRootState();
+  const liveTab = liveBefore.routes.find(route => route.name === 'Live');
+  const liveLanding = liveTab?.state?.routes.find(route => route.name === 'LiveGrid');
+  const resetIntent = jest.spyOn(CommonActions, 'reset');
   const popToTop = jest.spyOn(StackActions, 'popToTop');
   fireEvent.press(view.getByText('Live'));
   await view.findByText('Live grid root');
-  expect(navigateIntent.mock.calls.filter(([intent]) => typeof intent === 'object' && intent?.name === 'Live')).toHaveLength(1);
-  expect(navigateIntent).toHaveBeenCalledWith({ name: 'Live', merge: false, params: {
-    state: { index: 0, routes: [{ ...liveLanding, name: 'LiveGrid', params: liveFilters }] },
+  expect(resetIntent).toHaveBeenCalledTimes(1);
+  const liveReset = resetIntent.mock.calls[0][0];
+  expect(liveReset).toMatchObject({ key: liveBefore.key, index: liveBefore.routes.findIndex(route => route.name === 'Live') });
+  expect(liveReset?.routes?.find(route => route.name === 'Live')).toMatchObject({ key: liveTab?.key, params: {}, state: {
+    index: 0, routes: [{ ...liveLanding, name: 'LiveGrid', params: liveFilters }],
   } });
+  expect(liveReset?.routes?.filter(route => route.name !== 'Live')).toEqual(liveBefore.routes.filter(route => route.name !== 'Live'));
   expect(popToTop).not.toHaveBeenCalled();
   await waitFor(() => {
     const live = navigation.getRootState().routes.find((route) => route.name === 'Live')?.state;
     expect(live?.routes.map((route) => route.name)).toEqual(['LiveGrid']);
     expect(live?.routes[0].key).toBe(liveLanding?.key);
     expect(live?.routes[0].params).toEqual(liveFilters);
+    const tabParams = navigation.getRootState().routes.find(route => route.name === 'Live')?.params;
+    for (const key of ['state', 'screen', 'params', 'initial', 'pop', 'merge', 'path']) expect(tabParams ?? {}).not.toHaveProperty(key);
   });
   await open('More', 'Recordings');
   await view.findByText('Recording child');
@@ -80,19 +87,26 @@ test('user tab presses atomically select existing landing routes, preserve manua
   await view.findByText('Alerts root');
   fireEvent.press(view.getByText('Home'));
   await view.findByText('Home root');
-  const moreLanding = navigation.getRootState().routes.find(route => route.name === 'More')?.state?.routes.find(route => route.name === 'MoreHub');
-  navigateIntent.mockClear();
+  const moreBefore = navigation.getRootState();
+  const moreTab = moreBefore.routes.find(route => route.name === 'More');
+  const moreLanding = moreTab?.state?.routes.find(route => route.name === 'MoreHub');
+  resetIntent.mockClear();
   fireEvent.press(view.getByText('More'));
   await view.findByText('More hub root');
-  expect(navigateIntent.mock.calls.filter(([intent]) => typeof intent === 'object' && intent?.name === 'More')).toHaveLength(1);
-  expect(navigateIntent).toHaveBeenCalledWith({ name: 'More', merge: false, params: {
-    state: { index: 0, routes: [{ ...moreLanding, name: 'MoreHub', params: moreLanding?.params }] },
+  expect(resetIntent).toHaveBeenCalledTimes(1);
+  const moreReset = resetIntent.mock.calls[0][0];
+  expect(moreReset).toMatchObject({ key: moreBefore.key, index: moreBefore.routes.findIndex(route => route.name === 'More') });
+  expect(moreReset?.routes?.find(route => route.name === 'More')).toMatchObject({ key: moreTab?.key, params: {}, state: {
+    index: 0, routes: [{ ...moreLanding, name: 'MoreHub', params: moreLanding?.params }],
   } });
+  expect(moreReset?.routes?.filter(route => route.name !== 'More')).toEqual(moreBefore.routes.filter(route => route.name !== 'More'));
   expect(popToTop).not.toHaveBeenCalled();
   await waitFor(() => {
     const more = navigation.getRootState().routes.find((route) => route.name === 'More')?.state;
     expect(more?.routes.map((route) => route.name)).toEqual(['MoreHub']);
     expect(more?.routes[0].key).toBe(moreLanding?.key);
+    const tabParams = navigation.getRootState().routes.find(route => route.name === 'More')?.params;
+    for (const key of ['state', 'screen', 'params', 'initial', 'pop', 'merge', 'path']) expect(tabParams ?? {}).not.toHaveProperty(key);
   });
   expect(navigation.getRootState().routes.find(route => route.name === 'Alerts')?.state?.routes[0].params)
     .toMatchObject({ ...incidentFilters, view: 'events', siteId: 'old-site', returnTab: 'Home' });

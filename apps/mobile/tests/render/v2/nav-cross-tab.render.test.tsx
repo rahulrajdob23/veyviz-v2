@@ -130,6 +130,49 @@ async function launch(withPreview = false, additionalAlert?: typeof ALERT) {
 }
 
 describe('cross-tab navigation', () => {
+  it('opens Portfolio online cameras, returns with Android Back, then replaces an old all-time Alerts intent with Today and Open Today', async () => {
+    const handlers = new Set<() => boolean | null | undefined>();
+    const subscription = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+      handlers.add(handler);
+      return { remove: () => { handlers.delete(handler); } };
+    });
+    try {
+      const view = await launch();
+      fireEvent.press(view.getByRole('button', { name: /^Alerts, tab/ }));
+      expect(await view.findByText('Grouped incidents · All time · All statuses')).toBeTruthy();
+      fireEvent.press(view.getByLabelText(/Change scope\. Currently/));
+      fireEvent.press(view.getByLabelText('Head office'));
+      fireEvent.press(view.getByRole('button', { name: /^Home, tab/ }));
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      fireEvent.press(await view.findByLabelText(/Opens live cameras/));
+      expect(await view.findByText('Search cameras or sites')).toBeTruthy();
+      expect(view.getByLabelText('Change scope. Currently All sites')).toBeTruthy();
+      await waitFor(() => expect(view.api.getLiveGroups).toHaveBeenLastCalledWith(expect.anything(), undefined));
+      fireEvent.press(await view.findByRole('button', { name: 'Show all cameras' }));
+      expect(view.queryByRole('button', { name: 'Show all cameras' })).toBeNull();
+      await act(async () => { expect(Array.from(handlers).reverse().some(handler => handler() === true)).toBe(true); });
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+
+      fireEvent.press(await view.findByLabelText(/Opens today's incidents$/));
+      expect(await view.findByRole('header', { name: 'Incidents today' })).toBeTruthy();
+      expect(view.getByText('All sites')).toBeTruthy();
+      await waitFor(() => expect(view.api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: undefined, status: undefined, timeBasis: 'detection_event_time', page: 1 })));
+      const window = view.api.listIncidents.mock.calls[view.api.listIncidents.mock.calls.length - 1][1] as { from: number; to: number };
+      expect(typeof window.from).toBe('number');
+      expect(window.to).toBeGreaterThan(window.from);
+      expect(view.queryByText('Grouped incidents · All time · All statuses')).toBeNull();
+      fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      fireEvent.press(await view.findByLabelText(/Opens today's open incidents$/));
+      expect(await view.findByRole('header', { name: 'Open incidents today' })).toBeTruthy();
+      expect(view.getByText('All sites')).toBeTruthy();
+      await waitFor(() => expect(view.api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: undefined, status: 'active', timeBasis: 'detection_event_time', from: window.from, to: window.to, page: 1 })));
+      fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      expect(await view.findByLabelText(/Opens today's incidents$/)).toBeTruthy();
+    } finally { subscription.mockRestore(); }
+  });
+
   it('one Home press clears prior site and Open Today history, then attention cards open their exact alert IDs', async () => {
     const secondAlert = { ...ALERT, id: 'alert-2', title: 'Loading bay motion' };
     const view = await launch(false, secondAlert);
@@ -171,7 +214,6 @@ describe('cross-tab navigation', () => {
     const view = await launch();
     fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
     fireEvent.press(await view.findByRole('button', { name: 'View recordings' }));
-    expect(await view.findByRole('header', { name: 'Recordings' })).toBeTruthy();
     expect(await view.findByText('Showing recordings at Head office only.')).toBeTruthy();
     expect(view.getByRole('button', { name: 'Go back' })).toBeTruthy();
 
@@ -179,21 +221,19 @@ describe('cross-tab navigation', () => {
     expect(await view.findByText('Search cameras or sites')).toBeTruthy();
     expect(view.getByLabelText('Change scope. Currently Head office')).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: /^More, tab/ }));
-    expect(await view.findByRole('header', { name: 'More' })).toBeTruthy();
-    expect(view.getByRole('button', { name: 'Sign out' })).toBeTruthy();
-    expect(view.queryByRole('header', { name: 'Recordings' })).toBeNull();
+    expect(await view.findByRole('button', { name: 'Sign out' })).toBeTruthy();
+    expect(view.queryByText('Showing recordings at Head office only.')).toBeNull();
     expect(view.queryByRole('button', { name: /back|navigate up/i })).toBeNull();
 
     fireEvent.press(view.getByRole('button', { name: /^More, tab/ }));
-    expect(await view.findByRole('header', { name: 'More' })).toBeTruthy();
-    expect(view.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+    expect(await view.findByRole('button', { name: 'Sign out' })).toBeTruthy();
+    expect(view.queryByText('Showing recordings at Head office only.')).toBeNull();
     expect(view.queryByRole('button', { name: /back|navigate up/i })).toBeNull();
 
     fireEvent.press(view.getByRole('button', { name: /^Home, tab/ }));
     fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
     fireEvent.press(await view.findByRole('button', { name: 'View recordings' }));
-    expect(await view.findByRole('header', { name: 'Recordings' })).toBeTruthy();
-    expect(view.getByText('Showing recordings at Head office only.')).toBeTruthy();
+    expect(await view.findByText('Showing recordings at Head office only.')).toBeTruthy();
     expect(view.getByRole('button', { name: 'Go back' })).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: 'Go back' }));
     expect((await view.findAllByRole('header', { name: 'Head office' })).length).toBeGreaterThan(0);

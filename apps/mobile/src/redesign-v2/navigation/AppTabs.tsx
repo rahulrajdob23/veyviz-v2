@@ -48,6 +48,7 @@ export function AppTabs() {
     // Live, Alerts and Plates each show the button; all four open this.
     <InsightsOverlayProvider>
       <Tab.Navigator
+        backBehavior="firstRoute"
         screenOptions={({ route }: { route: { name: keyof TabParamList } }) => {
           // The landscape recording uses the existing screen as its player
           // window. Its Close action provides an exit while the tabs return
@@ -97,17 +98,32 @@ export function AppTabs() {
                 const landing = { Home: 'PortfolioHome', Live: 'LiveGrid', Alerts: 'AlertsList', Plates: 'PlatesList', More: 'MoreHub' }[name];
                 event.preventDefault();
                 const state = navigation.getState();
-                const child = state.routes.find((tab) => tab.key === route.key)?.state;
+                const index = state.routes.findIndex((tab) => tab.key === route.key);
+                const selectedTab = state.routes[index];
+                const child = selectedTab.state;
                 const landingRoute = child?.routes.find((screen) => screen.name === landing);
                 const heldParams = landingRoute?.params;
                 const params = name === 'Alerts'
                   ? { view: 'incidents', siteId: undefined, cameraId: undefined, from: undefined, to: undefined, timeBasis: undefined, status: undefined, returnTab: undefined }
                   : heldParams;
-                // Select and reset together so stale crosslink params cannot reopen a detail.
+                const tabParams: Record<string, unknown> = { ...selectedTab.params };
+                for (const key of ['state', 'screen', 'params', 'initial', 'pop', 'merge', 'path']) delete tabParams[key];
+                // Reset actual state; a command stored in params would replay after session restoration.
                 navigation.dispatch({
-                  ...CommonActions.navigate({ name, merge: false, params: {
-                    state: { index: 0, routes: [{ ...landingRoute, name: landing, params }] },
-                  } }),
+                  ...CommonActions.reset({
+                    ...state,
+                    index,
+                    history: index === 0
+                      ? [{ type: 'route', key: selectedTab.key }]
+                      : [{ type: 'route', key: state.routes[0].key }, { type: 'route', key: selectedTab.key }],
+                    routes: state.routes.map((tab) => tab.key === selectedTab.key ? {
+                      ...tab,
+                      params: tabParams,
+                      state: landingRoute
+                        ? { ...child, index: 0, routes: [{ ...landingRoute, name: landing, params }] }
+                        : { index: 0, routes: [{ name: landing, params }] },
+                    } : tab),
+                  }),
                   target: state.key,
                 });
               },
