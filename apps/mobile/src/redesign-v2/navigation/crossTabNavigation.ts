@@ -6,12 +6,17 @@ type ParentNavigation = {
 
 export type CrossTabNavigation = { getParent?: () => unknown };
 
+// A crosslink is a fresh entry even when its counted bounds equal the previous entry.
+// Local setParams toggles never allocate another revision.
+let alertsEntryRevision = 0;
+
 function destinationParams(tab: string, screen: string, params: Record<string, unknown>): Record<string, unknown> {
   if (tab === 'Alerts' && screen === 'AlertDetail') return { cameraOrigin: undefined, returnTab: undefined, ...params };
   // Explicit crosslinks replace the previous incident intent, including omitted filters.
   if (tab === 'Alerts' && screen === 'AlertsList') return {
     view: 'incidents', status: undefined, cameraId: undefined, siteId: undefined,
-    from: undefined, to: undefined, timeBasis: undefined, returnTab: undefined, ...params,
+    from: undefined, to: undefined, timeBasis: undefined, windowIntent: undefined, returnTab: undefined, ...params,
+    entryRevision: alertsEntryRevision = alertsEntryRevision % Number.MAX_SAFE_INTEGER + 1,
   };
   return params;
 }

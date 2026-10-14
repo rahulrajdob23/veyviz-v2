@@ -57,6 +57,7 @@ import { RootNavigator } from './navigation/RootNavigator';
 import { navigateFromRootToTabScreen } from './navigation/crossTabNavigation';
 import { resolveNotificationRoute } from './navigation/linking';
 import type { RootStackParamList } from './navigation/routes';
+import { validSiteTimezone } from './home/homeProjection';
 import { useNativePushListeners } from './push/nativePushListeners';
 import { resolveAccess } from './state/accessResolution';
 import { CapabilityProvider } from './state/CapabilityContext';
@@ -73,7 +74,7 @@ export type RedesignV2AppProps = {
   scheme?: ThemeScheme;
 };
 
-type NamedRow = { id: string; name?: string };
+type NamedRow = { id: string; name?: string; timezone?: unknown };
 type ServiceRows = {
   sites: NamedRow[];
   cameras: NamedRow[];
@@ -753,7 +754,7 @@ function AuthenticatedApp({
   }
 
   const sites = loaded.rows.sites
-    .map((site) => ({ id: site.id.trim(), name: site.name?.trim() ?? '' }))
+    .map((site) => ({ id: site.id.trim(), name: site.name?.trim() ?? '', timezone: validSiteTimezone(site.timezone) }))
     .filter((site) => site.id && site.name);
   // A site we cannot name is never shown, but it is still one of the owner's -
   // so once one has been dropped this list no longer proves what they do and do

@@ -32,7 +32,10 @@ import {
   type AlertSeverityKey,
 } from './alertFilters';
 import type { ProjectedAlert } from './alertProjection';
-import { IncidentListScreen, IncidentDetailScreen, type IncidentListParams } from './IncidentScreens';
+import { resolveIncidentWindow, type IncidentWindow } from './incidentWindowIntent';
+import { AppShell, ErrorState } from '../design-system/components';
+
+import { IncidentListScreen, IncidentDetailScreen, type IncidentListParams, type SharedIncidentFilters } from './IncidentScreens';
 
 export type AlertsStackParamList = {
   // Opened from a camera, the queue holds that camera's alerts. Opened from the tab
@@ -51,6 +54,7 @@ function RawAlertsListRoute({
   navigation,
   route,
   onViewIncidents,
+  shared,
 }: {
   navigation: {
     navigate: (screen: 'AlertDetail', params: AlertDetailRouteParams) => void;
@@ -58,13 +62,17 @@ function RawAlertsListRoute({
   };
   route: { params?: AlertsStackParamList['AlertsList'] };
   onViewIncidents?: () => void;
+  shared?: SharedIncidentFilters;
 }) {
   const services = useServices();
-  const [filters, setFilters] = useState<AlertFilterState>(NO_ALERT_FILTERS);
+  const [localFilters, setLocalFilters] = useState<AlertFilterState>(NO_ALERT_FILTERS);
+  const filters = shared?.filters ?? localFilters;
+  const setFilters = shared?.setFilters ?? setLocalFilters;
   const [filterOpen, setFilterOpen] = useState(false);
   const params = route.params;
-  const windowed = typeof params?.from === 'number' && typeof params?.to === 'number';
-  const windowQuery = windowed ? { from: params!.from, to: params!.to, status: params!.status } : {};
+  const windowed = typeof params?.from === 'number' || typeof params?.to === 'number';
+  const windowQuery = windowed ? { from: params!.from, to: params!.to } : {};
+  const rawQuery = { ...windowQuery, ...(shared ? { status: undefined, search: shared.querySearch || undefined } : {}) };
   // Held on the route rather than in state: arriving from a second camera has to
   // replace the first one's queue, and route params are what the Live tab can
   // actually reach across the tab bar.
@@ -79,9 +87,9 @@ function RawAlertsListRoute({
   // back to, so choosing "Reception" up top and touching nothing else actually
   // narrows the queue instead of being silently ignored.
   const { scope } = useScope();
-  const scopedSiteId = (windowed ? params?.siteId : undefined) ?? filters.siteId ?? (scope.kind === 'site' ? scope.siteId : undefined);
+  const scopedSiteId = shared ? shared.siteId : (windowed ? params?.siteId : undefined) ?? filters.siteId ?? (scope.kind === 'site' ? scope.siteId : undefined);
 
-  const state = useAlerts({ ...toAlertQuery(filters), cameraId, ...windowQuery }, scopedSiteId);
+  const state = useAlerts({ ...toAlertQuery(filters), cameraId, ...rawQuery }, scopedSiteId);
 
   // Coming back from the alert detail has to show what happened there: an alert
   // acknowledged behind this screen still read "New" until the whole tab was
@@ -112,13 +120,13 @@ function RawAlertsListRoute({
   // Same fallback as the list query above: the rails must count the site the
   // owner is actually looking at, or a chosen site would narrow the cards but
   // leave the chip counts describing every site.
-  const placeFacets = useAlertFacets({ ...toCategoryFacetQuery(filters), cameraId, ...windowQuery }, scopedSiteId);
+  const placeFacets = useAlertFacets({ ...toCategoryFacetQuery(filters), cameraId, ...rawQuery }, scopedSiteId);
   // The severity rail alone follows the chosen category. With no category
   // chosen that is the same request as placeFacets, so it is skipped and
   // placeFacets is reused rather than asking the server twice for one answer.
   const categoryScoped = filters.category !== null;
   const severityFacets = useAlertFacets(
-    { ...toSeverityFacetQuery(filters), cameraId, ...windowQuery },
+    { ...toSeverityFacetQuery(filters), cameraId, ...rawQuery },
     scopedSiteId,
     categoryScoped,
   );
@@ -146,7 +154,10 @@ function RawAlertsListRoute({
   return (
     <>
       <AlertsListScreen
-        scopeSubtitle={windowed ? `${params?.status ? 'Active alert events' : 'Alert events'} · ${new Date(params!.from!).toLocaleString()} – ${new Date(params!.to!).toLocaleString()} · ${params?.status ? 'Active statuses' : 'All statuses'}` : undefined}
+        overviewSubtitle={`${criticalCount === null ? 'Unavailable' : criticalCount} critical alert events`}
+        searchValue={shared?.search}
+        onSearchChange={shared?.setSearch}
+        scopeSubtitle={windowed ? `All alert events in this time range · ${params?.from === undefined ? 'No start specified' : new Date(params.from).toLocaleString()} – ${params?.to === undefined ? 'No end specified' : new Date(params.to).toLocaleString()} · All statuses` : 'All alert events · All time · All statuses'}
         onViewIncidents={onViewIncidents}
         cameraScope={
           cameraId
@@ -193,12 +204,51 @@ function AlertsListRoute({ navigation, route }: {
   const params = route.params;
   const services = useServices();
   const { scope, setScope } = useScope();
-  const [rawIntent, setRawIntent] = useState({ params, revision: 0 });
+  const [rawIntent, setRawIntent] = useState({ params, revision: 0, windowRevision: 0 });
+  const incomingWindow = params?.entryRevision !== rawIntent.params?.entryRevision || params !== rawIntent.params && typeof params?.from === 'number' && typeof params?.to === 'number' && params?.view !== 'events' && rawIntent.params?.view !== 'events' && !(rawIntent.params?.siteId && !params.siteId) && !(rawIntent.params?.cameraId && !params.cameraId);
+  const windowRevision = rawIntent.windowRevision + (incomingWindow ? 1 : 0);
+  const baseSiteId = params?.siteId ?? (scope.kind === 'site' ? scope.siteId : undefined);
+  const selectionKey = JSON.stringify([services.activeWorkspaceId, services.session.principalId, services.session.sessionId, baseSiteId, params?.from, params?.to, params?.timeBasis, params?.windowIntent, params?.status, params?.cameraId, windowRevision]);
+  const [selection, setSelection] = useState<{ key: string; filters: AlertFilterState; search: string; siteOverride?: string | null }>({ key: selectionKey, filters: NO_ALERT_FILTERS, search: '' });
+  const selected: typeof selection = selection.key === selectionKey ? selection : { key: selectionKey, filters: NO_ALERT_FILTERS, search: '' };
+  if (selection.key !== selectionKey) setSelection(selected);
+  const siteId = selected.siteOverride === undefined ? baseSiteId : selected.siteOverride ?? undefined;
+  const filters = { ...selected.filters, siteId: siteId ?? null };
+  const [searchQuery, setSearchQuery] = useState({ key: selectionKey, value: '' });
+  useEffect(() => { const timer = setTimeout(() => setSearchQuery({ key: selectionKey, value: selected.search.trim() }), 300); return () => clearTimeout(timer); }, [selected.search, selectionKey]);
+  const shared: SharedIncidentFilters = {
+    filters, search: selected.search, querySearch: searchQuery.key === selectionKey ? searchQuery.value : '', siteId,
+    setSearch: search => setSelection(current => ({ ...current, search })),
+    setFilters: update => setSelection(current => {
+      const previous = { ...current.filters, siteId: siteId ?? null };
+      const next = typeof update === 'function' ? update(previous) : update;
+      return { ...current, filters: next.siteId === previous.siteId ? next : { ...next, zoneId: null }, ...(next.siteId === previous.siteId ? {} : { siteOverride: next.siteId }) };
+    }),
+  };
+  // An incoming camera belongs to the entry's original site. Without an owner
+  // relation for another site, drop it before that site's first child query.
+  const cameraKey = JSON.stringify([params?.entryRevision, params?.cameraId]);
+  const [cameraIntent, setCameraIntent] = useState({ key: cameraKey, siteId: baseSiteId, cleared: false });
+  const effectiveCamera = cameraIntent.key !== cameraKey ? { key: cameraKey, siteId: baseSiteId, cleared: false } : !cameraIntent.cleared && cameraIntent.siteId !== siteId ? { ...cameraIntent, cleared: true } : cameraIntent;
+  if (effectiveCamera !== cameraIntent) setCameraIntent(effectiveCamera);
+  const effectiveCameraId = effectiveCamera.cleared ? undefined : params?.cameraId;
+  const timezone = services.sites.find(site => site.id === siteId)?.timezone;
+  const [, tick] = useState(0);
+  const [heldWindow, setHeldWindow] = useState<IncidentWindow | undefined>(undefined);
+  const window = resolveIncidentWindow({ ...params, requestKey: windowRevision }, siteId, timezone, new Date(), heldWindow);
+  if (window && window !== heldWindow) setHeldWindow(window);
+  useEffect(() => {
+    if (window?.nextDayAt === undefined) return;
+    const timer = setTimeout(() => tick(value => value + 1), Math.max(1, window.nextDayAt - Date.now() + 1));
+    return () => clearTimeout(timer);
+  }, [window?.nextDayAt]);
+  const effectiveParams = { ...params, from: window?.from, to: window?.to, siteId, cameraId: effectiveCameraId };
+
   if (params !== rawIntent.params) {
-    const incomingRawWindow = params?.view === 'events' && params.siteId &&
-      typeof params.from === 'number' && typeof params.to === 'number';
+    const incomingRawWindow = params?.view === 'events' && (params.entryRevision !== rawIntent.params?.entryRevision || Boolean(params.siteId &&
+      typeof params.from === 'number' && typeof params.to === 'number'));
     // Reset the whole raw list for a new explicit drilldown, never for site consumption or Back.
-    setRawIntent({ params, revision: rawIntent.revision + (incomingRawWindow ? 1 : 0) });
+    setRawIntent({ params, revision: rawIntent.revision + (incomingRawWindow ? 1 : 0), windowRevision });
   }
   useEffect(() => {
     if (!params?.siteId) return;
@@ -227,8 +277,9 @@ function AlertsListRoute({ navigation, route }: {
     });
     return () => subscription.remove();
   }, [navigation, params?.returnTab]));
-  if (params?.view === 'events') return <RawAlertsListRoute key={rawIntent.revision} navigation={navigation} route={route} onViewIncidents={() => navigation.setParams({ view: 'incidents' })} />;
-  return <IncidentListScreen key={intentKey} params={{ ...params, view: 'incidents' }} onBack={params?.returnTab ? onBack : undefined}
+  if (!window) return <AppShell title="Alerts" onBack={params?.returnTab ? onBack : undefined}><ErrorState title="Today’s time range is unavailable" body="The site calendar could not be checked." /></AppShell>;
+  if (params?.view === 'events') return <RawAlertsListRoute key={rawIntent.revision} navigation={navigation} route={{ params: effectiveParams }} shared={shared} onViewIncidents={() => navigation.setParams({ view: 'incidents' })} />;
+  return <IncidentListScreen key={intentKey} params={{ ...effectiveParams, view: 'incidents' }} shared={shared} onBack={params?.returnTab ? onBack : undefined}
     onOpenRaw={() => navigation.setParams({ view: 'events' })}
     onClearCamera={() => navigation.setParams({ cameraId: undefined })}
     onOpen={incidentId => navigation.navigate('IncidentDetail', { incidentId })} />;

@@ -31,7 +31,7 @@ export type Services = {
   biometric: BiometricSessionStore;
   access: ResolvedAccess;
   names: ServiceNameMaps;
-  sites: Array<{ id: string; name: string }>;
+  sites: Array<{ id: string; name: string; timezone?: string }>;
   cameraInventory?: {
     status: 'complete' | 'partial' | 'unavailable';
     total?: number;
