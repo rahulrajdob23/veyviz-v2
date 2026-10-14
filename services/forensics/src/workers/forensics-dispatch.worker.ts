@@ -301,5 +301,4 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
     next.updatedAt = nowIso;
     return next;
   }
-}
-
+}\n
