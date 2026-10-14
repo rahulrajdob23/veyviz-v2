@@ -8,13 +8,14 @@ import {
   DeliveryProviderError,
   type DeliveryProviderAdapter,
 } from '@veyviz/shared/dist/domain/delivery-outbox';
-import { DeliveryOutboxService } from './delivery-outbox.service';
+import { DeliveryOutboxService, matchesMobilePushTrialJob, readMobilePushTrialPolicy, type DurableAdapter } from './delivery-outbox.service';
 import { MobilePushDeviceService } from './mobile-push-device.service';
 import { IamRevocationClient } from './iam-revocation.client';
 import { MobilePreferencesService } from './mobile-preferences.service';
 
 type PushPayload = {
   tenantId: string;
+  eventId: string;
   cameraId: string;
   registrationId: string;
   notificationId: string;
@@ -36,7 +37,7 @@ type ExpoPushPayload = {
 @Injectable()
 export class MobilePushDeliveryService {
   private readonly logger = new Logger(MobilePushDeliveryService.name);
-  private readonly adapter: DeliveryProviderAdapter<PushPayload>;
+  private readonly adapter: DeliveryProviderAdapter<PushPayload> & Pick<DurableAdapter, 'sendWithJob'>;
 
   constructor(
     private readonly config: ConfigService,
@@ -67,9 +68,12 @@ export class MobilePushDeliveryService {
     const cameraId = event.cameraId.trim();
     const eventId = event.eventId.trim();
     if (!tenantId || !cameraId || !eventId) return { queued: 0 };
-    const recipients = await this.devices.recipientsForAlert(tenantId, cameraId);
+    const policy = readMobilePushTrialPolicy();
+    if (!policy || tenantId !== policy.tenantId || eventId !== policy.eventId || cameraId !== policy.cameraId || event.notificationId !== policy.notificationId) return { queued: 0 };
+    const recipients = await this.devices.recipientsForAlert(tenantId, cameraId, new Date(), policy.registrationId);
     let queued = 0;
     await forEachBounded(recipients, this.enqueueConcurrency(), async (device) => {
+      if (device.registrationId !== policy.registrationId || device.principalId !== policy.principalId) return;
       if (
         !(await this.preferences.allowsCriticalAlert({
           tenantId,
@@ -93,8 +97,10 @@ export class MobilePushDeliveryService {
             channel: 'push',
             recipient: registrationId,
           }),
+          maxAttempts: 1,
           payload: {
             tenantId,
+            eventId,
             cameraId,
             registrationId,
             notificationId: event.notificationId,
@@ -115,11 +121,18 @@ export class MobilePushDeliveryService {
     );
   }
 
-  private createExpoAdapter(): DeliveryProviderAdapter<PushPayload> {
+  private createExpoAdapter(): DeliveryProviderAdapter<PushPayload> & Pick<DurableAdapter, 'sendWithJob'> {
     return {
       channel: 'push',
       provider: 'expo',
-      send: async (payload) => {
+      send: async () => {
+        throw new DeliveryProviderError('Mobile push requires verified durable job identity', { retryable: false });
+      },
+      sendWithJob: async (rawPayload, job) => {
+        const payload = rawPayload as PushPayload;
+        if (rawPayload !== job.payload || !matchesMobilePushTrialJob(job) || job.attemptCount !== 1 || job.status !== 'sending' || job.providerAcceptanceState !== 'pending' || !job._id || !job.claimToken || !job.claimExpiresAt || new Date(job.claimExpiresAt).getTime() <= Date.now() || new Date(job.expiresAt).getTime() <= Date.now()) {
+          throw new DeliveryProviderError('Mobile push trial job identity is not authorized', { retryable: false });
+        }
         if (!this.enabled()) {
           throw new DeliveryProviderError('Mobile push delivery is disabled', { retryable: false });
         }
@@ -128,7 +141,8 @@ export class MobilePushDeliveryService {
           registrationId: payload.registrationId,
           cameraId: payload.cameraId,
         });
-        if (!target?.pushToken || !target.sessionIdHash || !target.principalId) {
+        const policy = readMobilePushTrialPolicy();
+        if (!target?.pushToken || !policy || target.platform !== 'android' || target.sessionIdHash !== policy.sessionIdHash || target.principalId !== policy.principalId) {
           throw new DeliveryProviderError('Mobile push registration is no longer authorized', {
             retryable: false,
           });
@@ -157,6 +171,18 @@ export class MobilePushDeliveryService {
               : 'Mobile push permission has been removed',
             { retryable: false },
           );
+        }
+        const finalTarget = await this.devices.resolveDeliveryTarget({
+          tenantId: payload.tenantId,
+          registrationId: payload.registrationId,
+          cameraId: payload.cameraId,
+        });
+        const finalPolicy = readMobilePushTrialPolicy();
+        if (!this.enabled() || !matchesMobilePushTrialJob(job) || !finalPolicy ||
+          finalTarget?.principalId !== finalPolicy.principalId || finalTarget?.sessionIdHash !== finalPolicy.sessionIdHash ||
+          finalTarget?.pushToken !== target.pushToken || finalTarget?.platform !== 'android' ||
+          new Date(job.claimExpiresAt!).getTime() <= Date.now() || new Date(job.expiresAt).getTime() <= Date.now()) {
+          throw new DeliveryProviderError('Mobile push trial expired before provider submission', { retryable: false });
         }
         const providerPayload: ExpoPushPayload = {
           to: target.pushToken,
@@ -230,15 +256,22 @@ export class MobilePushDeliveryService {
             providerMessageId: typeof ticket.id === 'string' ? ticket.id : undefined,
           };
         } catch (error) {
-          if (error instanceof DeliveryProviderError) throw error;
+          if (error instanceof DeliveryProviderError) {
+            throw new DeliveryProviderError(error.message, {
+              retryable: error.retryable,
+              acceptanceIndeterminate: error.retryable,
+            });
+          }
           if ((error as { name?: string })?.name === 'AbortError') {
             throw new DeliveryProviderError('Push provider timeout', {
               retryable: true,
+              acceptanceIndeterminate: true,
             });
           }
           this.logger.warn('Push provider transport failed');
           throw new DeliveryProviderError('Push provider transport failed', {
             retryable: true,
+            acceptanceIndeterminate: true,
           });
         } finally {
           clearTimeout(timeout);

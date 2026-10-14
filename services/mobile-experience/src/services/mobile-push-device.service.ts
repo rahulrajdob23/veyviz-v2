@@ -129,11 +129,12 @@ export class MobilePushDeviceService {
     return { unregistered: Number(result.modifiedCount ?? 0) > 0 };
   }
 
-  async recipientsForAlert(tenantId: string, cameraId: string, now = new Date()) {
+  async recipientsForAlert(tenantId: string, cameraId: string, now = new Date(), registrationId?: string) {
     const limit = positiveEnv('MOBILE_PUSH_MAX_FANOUT', 1_000, 5_000);
     const rows = await this.model
       .find({
         tenantId: required(tenantId, 'tenantId', 100),
+        ...(registrationId ? { deviceIdHash: required(registrationId, 'registrationId', 100) } : {}),
         enabled: true,
         expiresAt: { $gt: now },
         allowedCameraIds: required(cameraId, 'cameraId', 256),
