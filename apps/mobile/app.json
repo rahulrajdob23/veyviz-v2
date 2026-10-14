@@ -57,10 +57,16 @@
           ],
           "category": ["BROWSABLE", "DEFAULT"]
         }
-      ]
+      ],
+      "versionCode": 2
     },
     "web": {
       "bundler": "metro"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "00ee4c56-6223-45b2-aa3d-da23b9274aee"
+      }
     }
   }
 }

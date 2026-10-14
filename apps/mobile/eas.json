@@ -2,7 +2,7 @@
   "cli": {
     "version": ">= 12.0.0",
     "requireCommit": true,
-    "appVersionSource": "remote"
+    "appVersionSource": "local"
   },
   "build": {
     "development-simulator": {
@@ -57,6 +57,15 @@
       },
       "android": {
         "image": "sdk-54"
+      }
+    },
+    "native-proof": {
+      "extends": "preview",
+      "developmentClient": false,
+      "pnpm": "9.12.3",
+      "android": {
+        "buildType": "apk",
+        "credentialsSource": "local"
       }
     }
   },
