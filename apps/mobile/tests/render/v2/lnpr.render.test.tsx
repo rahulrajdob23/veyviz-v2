@@ -163,7 +163,7 @@ describe('v2 LnprListScreen (F5)', () => {
       );
       // The failure message would otherwise be the one unmasked plate on a
       // screen that masks every other.
-      expect(view.getByText('No plates match that search.')).toBeTruthy();
+      expect(view.getByText(status === 'empty' ? 'No plates match that search.' : 'No matching plates in the loaded pages.')).toBeTruthy();
       expect(view.queryByText('No plate activity yet')).toBeNull();
       expect(view.queryByText('Once a vehicle is read at a gate camera, it appears here.')).toBeNull();
       expect(view.queryByText(/No plates match "/)).toBeNull();
@@ -199,7 +199,8 @@ describe('v2 LnprListScreen (F5)', () => {
     expect(view.getByText('Once a vehicle is read at a gate camera, it appears here.')).toBeTruthy();
     fireEvent.press(view.getByText('Unknown'));
     expect(view.getByText('No matching plates')).toBeTruthy();
-    expect(view.getByText('No plates match this filter.')).toBeTruthy();
+    expect(view.getByText('No matching plates in the loaded pages.')).toBeTruthy();
+    expect(view.getByText('Category filters apply to loaded visits only.')).toBeTruthy();
     expect(view.queryByText('No plate activity yet')).toBeNull();
     fireEvent.press(view.getByText('All'));
     expect(view.getByText('No plate activity yet')).toBeTruthy();

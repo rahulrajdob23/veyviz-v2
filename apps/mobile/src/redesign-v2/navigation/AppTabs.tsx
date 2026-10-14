@@ -94,15 +94,19 @@ export function AppTabs() {
           <Tab.Screen component={TAB_SCREENS[name]} key={name} name={name}
             listeners={({ navigation, route }) => ({
               tabPress: (event) => {
-                const landing = name === 'Live' ? 'LiveGrid' : name === 'More' ? 'MoreHub' : null;
-                if (!landing) return;
+                const landing = { Home: 'PortfolioHome', Live: 'LiveGrid', Alerts: 'AlertsList', Plates: 'PlatesList', More: 'MoreHub' }[name];
                 event.preventDefault();
                 const state = navigation.getState();
-                const stackKey = state.routes.find((tab) => tab.key === route.key)?.state?.key;
+                const child = state.routes.find((tab) => tab.key === route.key)?.state;
+                const stackKey = child?.key;
+                const heldParams = child?.routes.find((screen) => screen.name === landing)?.params;
+                const params = name === 'Alerts'
+                  ? { ...heldParams, view: 'incidents', siteId: undefined, returnTab: undefined }
+                  : heldParams;
                 // Only a user tab press clears this stack; crosslinks still open their exact child.
                 if (stackKey) navigation.dispatch({ ...StackActions.popToTop(), target: stackKey });
                 navigation.dispatch({
-                  ...CommonActions.navigate({ name, params: { screen: landing, initial: false } }),
+                  ...CommonActions.navigate({ name, params: { screen: landing, params, initial: false } }),
                   target: state.key,
                 });
               },

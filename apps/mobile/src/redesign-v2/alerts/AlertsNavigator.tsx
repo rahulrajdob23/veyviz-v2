@@ -3,7 +3,7 @@
 // Owns the Alerts queue's filter state (alertFilters.ts) and feeds the pure
 // AlertsListScreen. Screens are pure props, navigators fetch - see
 // AlertsListScreen.tsx's own header note.
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -36,7 +36,7 @@ import { IncidentListScreen, IncidentDetailScreen, type IncidentListParams } fro
 export type AlertsStackParamList = {
   // Opened from a camera, the queue holds that camera's alerts. Opened from the tab
   // bar it holds everything, as before.
-  AlertsList: ({ cameraId?: string } & Partial<IncidentListParams>) | undefined;
+  AlertsList: (Omit<Partial<IncidentListParams>, 'view'> & { view?: 'incidents' | 'events' }) | undefined;
   IncidentDetail: { incidentId: string };
   AlertDetail: AlertDetailRouteParams;
   // The viewer is a pure-props screen, so the already-built, already-human
@@ -49,12 +49,14 @@ const Stack = createNativeStackNavigator<AlertsStackParamList>();
 function RawAlertsListRoute({
   navigation,
   route,
+  onViewIncidents,
 }: {
   navigation: {
     navigate: (screen: 'AlertDetail', params: { alertId: string }) => void;
     setParams: (params: { cameraId?: string }) => void;
   };
   route: { params?: { cameraId?: string } };
+  onViewIncidents?: () => void;
 }) {
   const services = useServices();
   const [filters, setFilters] = useState<AlertFilterState>(NO_ALERT_FILTERS);
@@ -140,6 +142,7 @@ function RawAlertsListRoute({
   return (
     <>
       <AlertsListScreen
+        onViewIncidents={onViewIncidents}
         cameraScope={
           cameraId
             ? {
@@ -179,10 +182,21 @@ function RawAlertsListRoute({
 }
 
 function AlertsListRoute({ navigation, route }: {
-  navigation: { navigate: (screen: 'AlertDetail' | 'IncidentDetail', params: { alertId: string } | { incidentId: string }) => void; setParams: (params: { cameraId?: string }) => void; goBack: () => void; getParent?: () => { navigate: (name: string) => void } | undefined };
+  navigation: { navigate: (screen: 'AlertDetail' | 'IncidentDetail', params: { alertId: string } | { incidentId: string }) => void; setParams: (params: NonNullable<AlertsStackParamList['AlertsList']>) => void; goBack: () => void; getParent?: () => { navigate: (name: string) => void } | undefined };
   route: { params?: AlertsStackParamList['AlertsList'] };
 }) {
   const params = route.params;
+  const services = useServices();
+  const { scope, setScope } = useScope();
+  useEffect(() => {
+    if (!params?.siteId) return;
+    const site = services.sites.find(candidate => candidate.id === params.siteId);
+    if (!site) return;
+    setScope({ kind: 'site', siteId: site.id, siteName: site.name });
+    navigation.setParams({ siteId: undefined });
+  }, [params?.siteId, services.sites, setScope, navigation]);
+  // A new scope or incoming Home window starts a fresh filter/search intent.
+  const intentKey = JSON.stringify([params?.siteId ?? (scope.kind === 'site' ? scope.siteId : null), params?.cameraId, params?.from, params?.to, params?.timeBasis, params?.status]);
   const onBack = useCallback(() => {
     const parent = navigation.getParent?.();
     if (params?.returnTab === 'Home' && parent) parent.navigate('Home');
@@ -198,10 +212,11 @@ function AlertsListRoute({ navigation, route }: {
     });
     return () => subscription.remove();
   }, [navigation, params?.returnTab]));
-  if (params?.view === 'incidents' && typeof params.from === 'number' && typeof params.to === 'number' && params.timeBasis === 'detection_event_time') {
-    return <IncidentListScreen params={params as IncidentListParams} onBack={onBack} onOpen={incidentId => navigation.navigate('IncidentDetail', { incidentId })} />;
-  }
-  return <RawAlertsListRoute navigation={navigation} route={route} />;
+  if (params?.view === 'events') return <RawAlertsListRoute navigation={navigation} route={route} onViewIncidents={() => navigation.setParams({ view: 'incidents' })} />;
+  return <IncidentListScreen key={intentKey} params={{ ...params, view: 'incidents' }} onBack={params?.returnTab ? onBack : undefined}
+    onOpenRaw={() => navigation.setParams({ view: 'events' })}
+    onClearCamera={() => navigation.setParams({ cameraId: undefined })}
+    onOpen={incidentId => navigation.navigate('IncidentDetail', { incidentId })} />;
 }
 
 // AlertDetailScreen keeps reading navigation and route itself - it deep-links

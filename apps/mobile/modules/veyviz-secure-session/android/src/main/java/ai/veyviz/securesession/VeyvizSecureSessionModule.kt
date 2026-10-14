@@ -44,6 +44,9 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
 
   @ReactMethod fun canUseBiometrics(promise: Promise) { promise.resolve(supported()) }
 
+  // Ciphertext existence is metadata only, and remains conservative for an invalidated key.
+  @ReactMethod fun hasSession(key: String, promise: Promise) { promise.resolve(prefs.contains(key)) }
+
   @ReactMethod fun cancel(id: String, promise: Promise) {
     context.runOnUiQueueThread {
       val operation = synchronized(this) { active?.takeIf { it.id == id } }

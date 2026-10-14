@@ -25,7 +25,7 @@ test('grouped incidents preserve genuine incident identity, window, active statu
   const { api, calls } = createHarness({ handler: (url) => url.pathname === '/api/alerts'
     ? json({ data: [{ id: 'latest-event', incidentId: 'incident-1', detectionCount: 8 }],
         meta: { page: 2, limit: 10, total: 31 } }) : undefined });
-  const result = await api.listIncidents(session, { siteId: 'site-1', from: 1000, to: 2000,
+  const result = await api.listIncidents(session, { siteId: 'site-1', from: 1000, to: 2000, timeBasis: 'detection_event_time',
     status: 'active', page: 2, limit: 10 });
   assert.equal(result.ok, true);
   assert.equal(result.data[0].id, 'incident-1');
@@ -36,6 +36,17 @@ test('grouped incidents preserve genuine incident identity, window, active statu
     timeBasis: 'detection_event_time', status: 'active', from: '1000', to: '2000', page: '2', limit: '10' })) {
     assert.equal(query.get(key), value);
   }
+});
+
+test('default grouped incident query uses all time and all statuses without invented window or time basis', async () => {
+  const { api, calls } = createHarness({ handler: (url) => url.pathname === '/api/alerts'
+    ? json({ data: [{ id: 'latest-event', incidentId: 'incident-1' }], meta: { page: 1, limit: 50, total: 1 } }) : undefined });
+  const result = await api.listIncidents(session, { siteId: 'site-1' });
+  assert.equal(result.ok, true);
+  const query = new URL(calls[0].url).searchParams;
+  assert.equal(query.get('view'), 'incidents');
+  assert.equal(query.get('siteId'), 'site-1');
+  for (const key of ['from', 'to', 'timeBasis', 'status']) assert.equal(query.has(key), false);
 });
 
 test('grouped incident ports reject raw rows and mismatched detail identity', async () => {

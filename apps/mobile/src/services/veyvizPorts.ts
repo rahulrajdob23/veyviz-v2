@@ -243,8 +243,9 @@ export type MobileAlertFilters = {
 
 export type MobileIncidentQuery = {
   siteId?: string;
-  from: number;
-  to: number;
+  from?: number;
+  to?: number;
+  timeBasis?: 'detection_event_time' | 'last_seen';
   status?: 'active' | 'closed';
   page?: number;
   limit?: number;
@@ -252,6 +253,8 @@ export type MobileIncidentQuery = {
   category?: string;
   search?: string;
   cameraId?: string;
+  floorId?: string;
+  zoneId?: string;
 };
 
 export type MobileAcknowledgeInput = {
@@ -822,18 +825,19 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
     },
     getAlerts: alerts,
     listIncidents: async (session, query, signal) => {
-      if (!Number.isSafeInteger(query.from) || query.from < 0 ||
-          !Number.isSafeInteger(query.to) || query.to <= query.from) {
+      if ((query.from !== undefined && (!Number.isSafeInteger(query.from) || query.from < 0)) ||
+          (query.to !== undefined && (!Number.isSafeInteger(query.to) || query.to < 0)) ||
+          (query.from !== undefined && query.to !== undefined && query.to <= query.from)) {
         return mobileLocalFailure('A valid incident detection time window is required.');
       }
       const result = await mapPagedRows<CanonicalAlert>(clientFor(session).request(
         withQuery('/api/alerts', {
-          view: 'incidents', projection: 'summary', timeBasis: 'detection_event_time',
+          view: 'incidents', projection: 'summary', timeBasis: query.timeBasis,
           page: boundedInteger(query.page, 1, 1, 10_000),
           limit: boundedInteger(query.limit, DEFAULT_PAGE_LIMIT, 1, MAX_PAGE_LIMIT),
           siteId: clean(query.siteId), from: query.from, to: query.to,
           status: query.status, severity: clean(query.severity), category: clean(query.category),
-          search: clean(query.search), cameraId: clean(query.cameraId),
+          search: clean(query.search), cameraId: clean(query.cameraId), floorId: clean(query.floorId), zoneId: clean(query.zoneId),
         }), { signal },
       ));
       if (!result.ok) return result;

@@ -7,8 +7,8 @@ export function visitPageHasMore(meta: Record<string, unknown> | undefined, page
 
 export function mergeVisitPages<T extends { id: string }>(pages: Map<number, T[]>): T[] {
   const unique = new Map<string, T>();
-  for (const page of [...pages.keys()].sort((a, b) => a - b)) {
+  for (const page of Array.from(pages.keys()).sort((a, b) => a - b)) {
     for (const row of pages.get(page) ?? []) if (!unique.has(row.id)) unique.set(row.id, row);
   }
-  return [...unique.values()];
+  return Array.from(unique.values());
 }

@@ -105,6 +105,7 @@ export function AlertsListScreen({
   onRefresh,
   onLoadMore,
   onRetry,
+  onViewIncidents,
 }: {
   // `refreshing` and `moreFailed` ride along on the object `useResource`
   // already returns, so the navigator passes nothing new. `refreshing` is
@@ -141,6 +142,7 @@ export function AlertsListScreen({
   onRefresh?: () => void;
   onLoadMore?: () => void;
   onRetry: () => void;
+  onViewIncidents?: () => void;
 }) {
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRefresh ?? onRetry);
@@ -176,6 +178,7 @@ export function AlertsListScreen({
 
   return (
     <AppShell title="Alerts">
+      {onViewIncidents ? <SecondaryButton label="View grouped incidents" onPress={onViewIncidents} /> : null}
       {/* Pinned above the list rather than inside ResourceBoundary's own place
           in ListHeaderComponent (below): that copy scrolled away the moment
           the owner read into the rows, leaving nothing on screen to say the

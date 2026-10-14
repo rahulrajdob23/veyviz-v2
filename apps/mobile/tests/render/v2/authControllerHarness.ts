@@ -209,6 +209,7 @@ export async function createEnvironment({
       delete: async (key: string) => { secureStore.values.delete(key); },
       cancel: async () => undefined,
       canUseBiometrics: async () => secureStore.module.canUseBiometricAuthentication(),
+      hasSession: async (key: string) => secureStore.values.has(key),
     },
     sessions,
   });

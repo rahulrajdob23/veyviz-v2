@@ -296,7 +296,7 @@ describe('v2 auth screens', () => {
     fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
 
     await waitFor(() => expect(view.getByText('That password did not match.')).toBeTruthy());
-    expect(onSubmit).toHaveBeenCalledWith('wrong-password');
+    expect(onSubmit).toHaveBeenCalledWith('wrong-password', 'owner@example.com');
   });
 
   it('names the workspace being signed into', () => {
@@ -418,7 +418,7 @@ describe('v2 auth screens', () => {
 
     fireEvent.changeText(view.getByLabelText('Password'), password);
     fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(password));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(password, 'owner@example.com'));
 
     const loggedText = [...logSpy.mock.calls, ...warnSpy.mock.calls, ...errorSpy.mock.calls]
       .flat()

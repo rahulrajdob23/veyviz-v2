@@ -1,13 +1,7 @@
 // apps/mobile/tests/render/v2/nav-cross-tab.render.test.tsx
 //
-// Every cross-tab tap in the app goes through one line -
-// `getParent()?.navigate('Tabs', { screen, params })` - in five files
-// (HomeNavigator, LiveNavigator, AlertDetailScreen, PlatesNavigator,
-// NotificationsScreen). Nothing registered a route called 'Tabs', so React
-// Navigation dropped all of them and the taps did nothing at all. These tests
-// mount the whole app and press the real buttons, so they fail if that route
-// ever disappears again - a unit test on any one screen could not, because the
-// bug was in how the screens were mounted rather than in any of them.
+// Mount the real navigators and exercise cross-screen actions. Isolated screen
+// mocks cannot detect a dropped parent route or a tab retaining its old detail.
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
@@ -45,7 +39,7 @@ const ALERT = {
 // so this is its own row shape rather than a reuse of the registry fixture.
 const LIVE_CAMERA = {
   id: 'camera-1',
-  cameraId: 'cam-01',
+  cameraId: 'camera-a',
   agentId: 'agent-1',
   name: 'Loading Dock C',
   siteId: 'site-a',
@@ -79,6 +73,11 @@ async function launch() {
   // createApi() only defines what Home needs; the target tabs each fetch their
   // own data, and an undefined port is a TypeError rather than an empty screen.
   const api = environment.api as unknown as Record<string, jest.Mock>;
+  api.listIncidents = jest.fn(async () => ({
+    ok: true,
+    data: [{ ...ALERT, id: 'incident-1', incidentId: 'incident-1', latestEventId: ALERT.id }],
+    meta: { total: 1, hasMore: false },
+  }));
   api.getAlerts = jest.fn(async () => ok([ALERT]));
   api.getAlertAggregate = jest.fn(async () =>
     ok({
@@ -116,15 +115,29 @@ async function launch() {
 }
 
 describe('cross-tab navigation', () => {
-  // The grouped incident counts on Home are informational. The Alerts tab is
-  // the separate route to the raw alert queue, including its own site scope
-  // and filters.
-  it('opens the raw Alerts list from Home through the Alerts tab', async () => {
+  it('returns to the selected site grid when Live is pressed after Home site camera detail', async () => {
+    const view = await launch();
+    fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
+    expect(await view.findByRole('header', { name: 'Head office' })).toBeTruthy();
+    fireEvent.press(await view.findByRole('button', { name: /^Front door\./ }));
+    expect(await view.findByRole('header', { name: 'Loading Dock C' })).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: /^Live, tab/ }));
+    expect(await view.findByText('Search cameras or sites')).toBeTruthy();
+    expect(view.getByLabelText('Change scope. Currently Head office')).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: /^Home, tab/ }));
+    fireEvent.press(view.getByRole('button', { name: /^Live, tab/ }));
+    expect(await view.findByText('Search cameras or sites')).toBeTruthy();
+    expect(view.getByLabelText('Change scope. Currently Head office')).toBeTruthy();
+  });
+  it('opens grouped incidents through Alerts and exposes raw events only by explicit choice', async () => {
     const view = await launch();
 
     fireEvent.press(view.getByText('Alerts'));
 
-    expect(await view.findByRole('header', { name: 'Alerts' })).toBeTruthy();
+    expect(await view.findByText('Grouped incidents · All time · All statuses')).toBeTruthy();
+    expect(await view.findByText('1 grouped incidents match this view')).toBeTruthy();
+    expect(view.getByLabelText(/^Change scope\. Currently All sites/)).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'View raw alert events' }));
     expect(await view.findByRole('button', { name: /Critical alert\. Perimeter breach/ })).toBeTruthy();
     expect(view.getByLabelText(/^Change scope\. Currently All sites/)).toBeTruthy();
     expect(view.getByLabelText('Search alerts')).toBeTruthy();
@@ -153,7 +166,10 @@ describe('cross-tab navigation', () => {
 
     // And back out again to a different tab, which is the second call site.
     fireEvent.press(await view.findByRole('button', { name: 'Open live' }));
-    expect(await view.findByRole('button', { name: 'Open live view' })).toBeTruthy();
+    expect(await view.findByRole('button', { name: 'Exit fullscreen' })).toBeTruthy();
+    expect(await view.findByText('Loading Dock C')).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Exit fullscreen' }));
+    expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
   });
 
   it('opens notifications from the bell, and the alert behind a notification', async () => {

@@ -56,6 +56,7 @@ function createRuntime(options = {}) {
     },
     async cancel() {},
     async canUseBiometrics() { return this.canUseBiometricAuthentication?.() ?? false; },
+    async hasSession(key) { return values.has(key); },
   };
   const sessions = {
     async clearLocalState() {
@@ -76,6 +77,39 @@ const session = {
   principalId: 'principal-id',
   authMode: 'native-credential',
 };
+
+test('saved ciphertext presence does not read the protected token or prompt', async () => {
+  const runtime = createRuntime();
+  runtime.values.set(BIOMETRIC_SESSION_KEY, 'sealed');
+  const store = new BiometricSessionStore({ secureStore: runtime.secureStore, hardwareModule: runtime.secureStore, sessions: runtime.sessions });
+  assert.equal(await store.hasSavedSession(), true);
+  assert.equal(runtime.calls.length, 0);
+  store.release();
+});
+
+test('server cleanup attempts native and legacy removal and refuses either deletion failure', async () => {
+  for (const failing of ['native', 'legacy']) {
+    const runtime = createRuntime();
+    const deletions = [];
+    const hardware = { ...runtime.secureStore,
+      cancel: async () => { deletions.push('cancel'); },
+      delete: async () => { deletions.push('native'); if (failing === 'native') throw new Error('native delete refused'); },
+    };
+    const legacy = { ...runtime.secureStore,
+      deleteItemAsync: async (key, options) => {
+        if (key === BIOMETRIC_SESSION_KEY) {
+          deletions.push('legacy');
+          assert.equal(options.requireAuthentication, true);
+          if (failing === 'legacy') throw new Error('legacy delete refused');
+        } else deletions.push('flag');
+      },
+    };
+    const store = new BiometricSessionStore({ secureStore: legacy, hardwareModule: hardware, sessions: runtime.sessions });
+    await assert.rejects(store.clearForServerSwitch(), /could not be removed/);
+    assert.deepEqual(deletions.sort(), ['flag', 'legacy', 'native']);
+    store.release();
+  }
+});
 
 test('store wiring uses the injected authenticated native boundary', async () => {
   const runtime = createRuntime();

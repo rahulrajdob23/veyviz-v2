@@ -1,0 +1,119 @@
+import React from 'react';
+import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
+jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, addEventListener: () => () => undefined, fetch: () => Promise.resolve({ isConnected: true, isInternetReachable: true }) }));
+import AlertsNavigator, { type AlertsStackParamList } from '../../../src/redesign-v2/alerts/AlertsNavigator';
+import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
+import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
+import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
+
+const incident = { id: 'group-1', incidentId: 'group-1', latestEventId: 'event-99', title: 'Gate motion', severity: 'high', status: 'closed', cameraId: 'camera-1', hasPreview: false, hasClip: false };
+const result = <T,>(data: T, meta: Record<string, unknown> = {}) => Promise.resolve({ ok: true as const, data, meta });
+function buildServices() {
+  return {
+    api: {
+      listIncidents: jest.fn((_session: unknown, _query: Record<string, unknown>) => result([incident], { total: 1, hasMore: false })),
+      getIncident: jest.fn(() => result({ ...incident, sourceEvents: [{ id: 'event-99' }] })),
+      getAlerts: jest.fn(() => result([{ ...incident, id: 'event-99' }])),
+      getAlertAggregate: jest.fn(() => result({ bySeverity: [{ severity: 'high', count: 999 }], byCategory: [] })),
+      getAlertDetail: jest.fn(() => result({ alert: { ...incident, id: 'event-99' }, evidence: {} })),
+    },
+    session: { tenantId: 'tenant-1', principalId: 'actor-1' }, activeWorkspaceId: 'tenant-1',
+    names: { camera: new Map([['camera-1', 'Gate camera']]), site: new Map([['site-1', 'HQ'], ['site-2', 'Reception']]), zone: new Map() },
+    sites: [{ id: 'site-1', name: 'HQ' }, { id: 'site-2', name: 'Reception' }], onOpenAccount: jest.fn(), onRequestReauth: jest.fn(),
+  };
+}
+function wrap(services: ReturnType<typeof buildServices>, params?: AlertsStackParamList['AlertsList']) {
+  const navigation = createNavigationContainerRef<AlertsStackParamList>();
+  const view = render(<ThemeProvider scheme="light"><ServicesProvider value={services as never}><CapabilityProvider granted={['live']}><ScopeProvider>
+    <NavigationContainer ref={navigation} initialState={{ routes: [{ name: 'AlertsList', params }] } as never}><AlertsNavigator /></NavigationContainer>
+  </ScopeProvider></CapabilityProvider></ServicesProvider></ThemeProvider>);
+  return { view, navigation };
+}
+
+describe('Alerts follows the grouped web default', () => {
+  it('defaults to grouped all-time/all-status data and its matching server total, without raw-event stats', async () => {
+    const services = buildServices();
+    const { view, navigation } = wrap(services);
+    await waitFor(() => expect(view.getByText('Gate motion')).toBeTruthy());
+    expect(view.getByText('Grouped incidents · All time · All statuses')).toBeTruthy();
+    expect(view.getByText('1 grouped incidents match this view')).toBeTruthy();
+    expect(services.api.listIncidents).toHaveBeenCalledWith(services.session, expect.objectContaining({ from: undefined, to: undefined, timeBasis: undefined, status: undefined, page: 1 }));
+    expect(services.api.getAlerts).not.toHaveBeenCalled();
+    expect(services.api.getAlertAggregate).not.toHaveBeenCalled();
+    fireEvent.press(view.getByText('Gate motion'));
+    await waitFor(() => expect(services.api.getIncident).toHaveBeenCalledWith(services.session, 'group-1', expect.any(AbortSignal)));
+    expect(navigation.getCurrentRoute()?.params).toEqual({ incidentId: 'group-1' });
+    fireEvent.press(await view.findByRole('button', { name: 'Open detection and evidence' }));
+    await waitFor(() => expect(services.api.getAlertDetail).toHaveBeenCalledWith(services.session, 'event-99'));
+  });
+
+  it('keeps the exact camera when raw events are explicitly selected and when returning to incidents', async () => {
+    const services = buildServices();
+    const { view } = wrap(services, { cameraId: 'camera-1' });
+    await view.findByText('Showing incidents from Gate camera only.');
+    fireEvent.press(view.getByRole('button', { name: 'View raw alert events' }));
+    await waitFor(() => expect(services.api.getAlerts).toHaveBeenCalledWith(services.session, undefined, 1, expect.objectContaining({ cameraId: 'camera-1' }), expect.any(AbortSignal)));
+    expect(view.getByText('Active alert events · All time')).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'View grouped incidents' }));
+    await view.findByText('Showing incidents from Gate camera only.');
+    expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ cameraId: 'camera-1', status: undefined, from: undefined, to: undefined }));
+  });
+
+  it('keeps Home Open Today bounds, detection basis and active status on every older page', async () => {
+    const services = buildServices();
+    services.api.listIncidents.mockImplementation((_session, query) => query.page === 1
+      ? result([incident], { total: 2, hasMore: true })
+      : result([{ ...incident, id: 'group-2', incidentId: 'group-2', title: 'Second incident' }], { total: 2, hasMore: false }));
+    const window = { view: 'incidents' as const, from: 1791849000000, to: 1791935400000, timeBasis: 'detection_event_time' as const, status: 'active' as const, siteId: 'site-1' };
+    const { view } = wrap(services, window);
+    await view.findByText('Gate motion');
+    fireEvent.press(view.getByRole('button', { name: 'Show older incidents' }));
+    await view.findByText('Second incident');
+    expect(services.api.listIncidents).toHaveBeenCalledWith(services.session, expect.objectContaining({ from: window.from, to: window.to, timeBasis: window.timeBasis, status: 'active', siteId: 'site-1', page: 2 }));
+    for (const [, query] of services.api.listIncidents.mock.calls) {
+      expect(query).toEqual(expect.objectContaining({ from: window.from, to: window.to, timeBasis: window.timeBasis, status: 'active', siteId: 'site-1' }));
+    }
+    expect(view.getByText('2 grouped incidents match this view')).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Show older incidents' })).toBeNull();
+  });
+
+  it('lets the header replace a consumed Home site intent while keeping its exact detection window', async () => {
+    const services = buildServices();
+    const window = { from: 1791849000000, to: 1791935400000, timeBasis: 'detection_event_time' as const, status: 'active' as const, siteId: 'site-1' };
+    const { view, navigation } = wrap(services, window);
+    await view.findByText('Gate motion');
+    await waitFor(() => expect(navigation.getCurrentRoute()?.params).toEqual(expect.objectContaining({ siteId: undefined })));
+    fireEvent.press(view.getByTestId('alert-chip-high'));
+    await waitFor(() => expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ severity: 'high' })));
+    fireEvent.press(view.getByLabelText(/Change scope\. Currently/));
+    fireEvent.press(view.getByLabelText('Reception'));
+    await waitFor(() => expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ siteId: 'site-2', from: window.from, to: window.to, timeBasis: window.timeBasis, status: 'active', severity: undefined, page: 1 })));
+  });
+
+  it('labels separate source detections and opens each genuine event ID', async () => {
+    const services = buildServices();
+    services.api.getIncident.mockImplementation(() => result({ ...incident, sourceEvents: [{ id: 'event-99' }, { id: 'event-100' }] }));
+    const { view } = wrap(services);
+    fireEvent.press(await view.findByText('Gate motion'));
+    fireEvent.press(await view.findByRole('button', { name: 'Open detection 2 and evidence' }));
+    await waitFor(() => expect(services.api.getAlertDetail).toHaveBeenCalledWith(services.session, 'event-100'));
+  });
+
+  it('uses each filtered grouped response total and clears a previous total when metadata is absent', async () => {
+    const services = buildServices();
+    services.api.listIncidents.mockImplementation((_session, query) => query.severity === 'high'
+      ? result([incident, { ...incident, id: 'group-2', incidentId: 'group-2', title: 'Second incident' }], { total: 2, hasMore: false })
+      : query.severity === 'low' ? result([]) : result([incident], { total: 1, hasMore: false }));
+    const { view } = wrap(services);
+    await view.findByText('1 grouped incidents match this view');
+    fireEvent.press(view.getByTestId('alert-chip-high'));
+    await view.findByText('2 grouped incidents match this view');
+    fireEvent.press(view.getByTestId('alert-chip-low'));
+    await view.findByText('No matching incidents');
+    expect(view.getByText('Incident total unavailable')).toBeTruthy();
+    expect(view.queryByText('2 grouped incidents match this view')).toBeNull();
+    expect(services.api.getAlertAggregate).not.toHaveBeenCalled();
+  });
+});

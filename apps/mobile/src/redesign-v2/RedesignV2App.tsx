@@ -26,7 +26,7 @@ import { NativeLiveGridPlaybackPool } from '../native/media/nativeLiveGridPlayba
 import { NativeMobileAlertAcknowledgementRuntime } from '../services/mobileAlertAcknowledgementRuntime';
 import { createExpoAlertEvidenceRuntimeFromEnv } from '../services/mobileAlertEvidenceRuntime';
 import { NativeMobileLnprTriageRuntime } from '../services/mobileLnprTriageRuntime';
-import { registerMobileServerSessionClear } from '../services/mobileServerEndpoints';
+import { hasPendingMobileAuthorityCleanup, purgeMobileAuthorityIntents, registerMobileServerSessionClear } from '../services/mobileServerEndpoints';
 import type { AuthSession, MobileNotificationResolution } from '../services/veyvizPorts';
 import { createBiometricFlagStorage } from './auth/protectedStorage';
 import { signOutConsequence } from './auth/signOutCopy';
@@ -494,9 +494,11 @@ function AuthenticatedPushBridge({ navigationRef, ready, navigationRevision }: {
 function AuthenticatedApp({
   controller,
   session,
+  onCleanupBlocked,
 }: {
   controller: AuthController;
   session: AuthSession;
+  onCleanupBlocked: () => void;
 }) {
   const theme = useTheme();
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
@@ -587,14 +589,42 @@ function AuthenticatedApp({
         // Queued acknowledgement and plate-triage intents carry an idempotency key minted
         // for the server being left. Left on the phone they would replay against the box
         // under the cloud's key, so they go with the session rather than after it.
-        await Promise.allSettled([
-          runtimes.acknowledgement.purgeAllAuthorities(),
-          runtimes.triageRuntime.purgeAllAuthorities(),
-        ]);
-        await controller.signOut();
+        try {
+          await purgeMobileAuthorityIntents(controller.secureStorage, [
+            () => runtimes.acknowledgement.purgeAllAuthorities(),
+            () => runtimes.triageRuntime.purgeAllAuthorities(),
+          ]);
+        } catch (error) {
+          onCleanupBlocked();
+          throw error;
+        } finally {
+          await controller.signOut();
+        }
       }),
-    [controller.sessions, controller.signOut, runtimes],
+    [controller.sessions, controller.signOut, controller.secureStorage, onCleanupBlocked, runtimes],
   );
+
+  async function changeAuthority(action: () => Promise<void>) {
+    try {
+      await purgeMobileAuthorityIntents(controller.secureStorage, [
+        () => runtimes.acknowledgement.purgeAllAuthorities(),
+        () => runtimes.triageRuntime.purgeAllAuthorities(),
+      ]);
+      await action();
+    } catch (error) {
+      onCleanupBlocked();
+      sessionRef.current = null;
+      try { await runtimes.livePool.stopAll(); }
+      finally { await controller.signOut(); }
+      Alert.alert('Account change unavailable', error instanceof Error ? error.message : 'Please retry the account change.');
+    }
+  }
+  const authorityController: AuthController = {
+    ...controller,
+    signOut: () => changeAuthority(controller.signOut),
+    switchAccount: () => changeAuthority(controller.switchAccount),
+    switchWorkspace: (workspace) => changeAuthority(() => controller.switchWorkspace(workspace)),
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -735,7 +765,7 @@ function AuthenticatedApp({
       `Each business has its own login, so you will need your password for ${workspace.displayLabel}.`,
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Switch', onPress: () => void controller.switchWorkspace(workspace) },
+        { text: 'Switch', onPress: () => void authorityController.switchWorkspace(workspace) },
       ],
     );
   }
@@ -759,7 +789,7 @@ function AuthenticatedApp({
     onOpenAccount: () => setAccountSheetOpen(true),
     onSelectWorkspace: confirmSwitchWorkspace,
     onRequestReauth: controller.requestReauth,
-    onSignOut: () => void controller.signOut(),
+    onSignOut: () => void authorityController.signOut(),
   };
 
   if (navigationSnapshot.current &&
@@ -773,7 +803,7 @@ function AuthenticatedApp({
         <ScopeProvider sitesComplete={sitesComplete}>
           <AuthenticatedPushBridge navigationRef={navigationRef} ready={navigationReady} navigationRevision={navigationRevision} />
           <RootNavigator
-            controller={controller}
+            controller={authorityController}
             navigationRef={navigationRef}
             onReady={() => setNavigationReady(true)}
             initialState={navigationSnapshot.current?.state}
@@ -793,7 +823,7 @@ function AuthenticatedApp({
         isFingerprintEnrolled={() => controller.biometric.isEnabledOrAssumed()}
         onClose={() => setAccountSheetOpen(false)}
         onSelectWorkspace={confirmSwitchWorkspace}
-        onSignOut={() => void controller.signOut()}
+        onSignOut={() => void authorityController.signOut()}
         personName={personName}
         visible={accountSheetOpen}
         workspaces={controller.workspaces}
@@ -803,8 +833,28 @@ function AuthenticatedApp({
 }
 
 function ResolvedApp({ controller }: { controller: AuthController }) {
+  const [cleanupBlocked, setCleanupBlocked] = useState<boolean | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void hasPendingMobileAuthorityCleanup(controller.secureStorage).then((blocked) => {
+      if (!cancelled) setCleanupBlocked(blocked);
+    });
+    return () => { cancelled = true; };
+  }, [controller.secureStorage]);
+  if (cleanupBlocked === null) return <LoadingSkeleton />;
+  if (cleanupBlocked) return <ErrorState
+    title="Finish signing out"
+    body="Queued actions could not be cleared on this phone. Retry before signing in or changing accounts."
+    onRetry={() => {
+      const acknowledgement = new NativeMobileAlertAcknowledgementRuntime({ api: controller.api, secureStorage: controller.secureStorage });
+      const triage = new NativeMobileLnprTriageRuntime({ api: controller.api, secureStorage: controller.secureStorage });
+      void purgeMobileAuthorityIntents(controller.secureStorage, [
+        () => acknowledgement.purgeAllAuthorities(), () => triage.purgeAllAuthorities(),
+      ]).then(() => setCleanupBlocked(false)).catch(() => setCleanupBlocked(true));
+    }}
+  />;
   if (controller.destination?.route === 'Tabs' && controller.session) {
-    return <AuthenticatedApp controller={controller} session={controller.session} />;
+    return <AuthenticatedApp controller={controller} session={controller.session} onCleanupBlocked={() => setCleanupBlocked(true)} />;
   }
   return <RootNavigator controller={controller} />;
 }

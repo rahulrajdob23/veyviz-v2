@@ -11,13 +11,15 @@
 // fetches - while the analytics request lives in exactly one place instead of
 // being repeated per tab.
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { Modal } from 'react-native';
+import { Modal, View } from 'react-native';
 
 import type {
   MobileAnalyticsResponse,
   MobileOperatorSiteFactSnapshot,
 } from '../../services/veyvizPorts';
 import { IconButton } from '../design-system/components';
+import { useScreenInsets } from '../design-system/safeArea';
+import { useTheme } from '../design-system/theme';
 import { useScope } from '../state/ScopeContext';
 import { useServices } from '../state/ServicesContext';
 import { useResource, type LoaderResult } from '../state/useResource';
@@ -77,6 +79,8 @@ function useOperatorFacts(siteId: string | null) {
 }
 
 function InsightsOverlayBody({ onClose }: { onClose: () => void }) {
+  const insets = useScreenInsets();
+  const theme = useTheme();
   const { scope, scopeNotice } = useScope();
   const services = useServices();
   const [window, setWindow] = useState<AnalyticsWindow>(DEFAULT_ANALYTICS_WINDOW);
@@ -116,6 +120,8 @@ function InsightsOverlayBody({ onClose }: { onClose: () => void }) {
   }, [peopleCountsState.reload, state.reload]);
 
   return (
+    // Native Modal content does not inherit the app root's safe-area padding.
+    <View testID="insights-modal-content" style={{ flex: 1, backgroundColor: theme.color.bg, paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
     <InsightsHomeScreen
       onClose={onClose}
       onRetry={retryAll}
@@ -127,6 +133,7 @@ function InsightsOverlayBody({ onClose }: { onClose: () => void }) {
       state={state}
       window={window}
     />
+    </View>
   );
 }
 

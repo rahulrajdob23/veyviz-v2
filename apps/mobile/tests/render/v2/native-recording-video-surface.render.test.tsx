@@ -120,7 +120,8 @@ describe('NativeRecordingVideoSurface', () => {
     } as ReturnType<typeof Dimensions.get>);
     try {
       const view = wrap(<NativeRecordingVideoSurface embedded onClose={jest.fn()} onPlaybackError={jest.fn()} source={source} />);
-      expect(StyleSheet.flatten(view.getByTestId('recording-surface-header').props.style).display).toBe('none');
+      expect(view.queryByTestId('recording-surface-header')).toBeNull();
+      expect(StyleSheet.flatten(view.getByTestId('recording-surface-header', { includeHiddenElements: true }).props.style).display).toBe('none');
       expect(StyleSheet.flatten(view.getByTestId('recording-surface-note').props.style).display).toBeUndefined();
       expect(view.queryByTestId('recording-landscape-close')).toBeNull();
     } finally {

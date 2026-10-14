@@ -86,11 +86,12 @@ describe('v2 AlertCard', () => {
     expect(label).not.toMatch(/%/);
   });
 
-  it('says evidence is being prepared when there is neither a still nor a clip', () => {
+  it('reports unavailable evidence when there is neither a still nor a clip', () => {
     // The list card shows only the thumbnail icon (D1's `a.thumbIcon`) - the words
     // live in its accessibility label, same as the D3 evidence viewer's own text.
     const view = wrap(<AlertCard alert={baseAlert} onPress={jest.fn()} />);
-    expect(view.getByLabelText('Evidence is being prepared')).toBeTruthy();
+    expect(view.getByLabelText('No evidence available')).toBeTruthy();
+    expect(view.queryByLabelText('Evidence is being prepared')).toBeNull();
   });
 
   it('offers to play video when a clip exists, and shows a still otherwise', () => {

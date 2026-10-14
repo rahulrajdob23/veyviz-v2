@@ -814,7 +814,6 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         await saveSelectedAccount(runtime.secureStorage, selected);
         if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
         setSession(result.data);
-        protectedSessionStale.current = biometricEnabledRef.current;
         return { ok: true };
       } catch {
         if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
@@ -878,6 +877,8 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       // sealed inside it is known to be dead, and it is a third prompt for nothing when the
       // owner simply dismissed the first one - which is what they were being given.
       if (!protectedSessionStale.current && !pendingBiometricSession.current) {
+        // Password fallback stays memory-only; reseal on the next intentional unlock.
+        pendingBiometricSession.current = current;
         setDestination({ route: 'Tabs' });
         return true;
       }

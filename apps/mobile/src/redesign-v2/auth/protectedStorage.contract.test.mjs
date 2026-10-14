@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
-const { createProtectedStorage } = loadServiceModule('../redesign-v2/auth/protectedStorage.ts');
+const { createProtectedStorage, clearLegacyProtectedSession } = loadServiceModule('../redesign-v2/auth/protectedStorage.ts');
 function module(overrides = {}) {
   return { read: async () => ({ status: 'ok', value: 'sealed-context', hardwareVerified: true }),
     write: async () => ({ status: 'ok', hardwareVerified: true }), delete: async () => {},
@@ -53,4 +53,16 @@ test('missing native module has no permissive storage fallback', async () => {
   assert.equal(await storage.canUseBiometrics(), false);
   await assert.rejects(storage.getItemAsync('session'), /unavailable/);
   await assert.rejects(storage.setItemAsync('session', 'context'), /unavailable/);
+  await assert.rejects(storage.deleteItemAsync('session'), /unavailable/);
+  await assert.rejects(storage.hasSession('session'), /unavailable/);
+  await assert.rejects(clearLegacyProtectedSession({}), /unavailable/);
+});
+
+test('ciphertext presence metadata never counts as biometric authentication', async () => {
+  let reads = 0;
+  const storage = createProtectedStorage(module({ hasSession: async () => true,
+    read: async () => { reads++; return { status: 'ok', value: 'unverified', hardwareVerified: false }; } }));
+  assert.equal(await storage.hasSession('session'), true);
+  assert.equal(reads, 0);
+  await assert.rejects(storage.getItemAsync('session'));
 });

@@ -1,4 +1,4 @@
-import { registerMobileServerSessionClear } from '../../services/mobileServerEndpoints';
+import { registerMobileServerSessionClear, registerMobileServerSessionPresence } from '../../services/mobileServerEndpoints';
 import type { AuthSession, AuthSessionRefreshContext } from '../../services/veyvizPorts';
 import { classifySecureStoreFailure, type UnlockOutcome } from './biometricState';
 import {
@@ -97,6 +97,7 @@ export class BiometricSessionStore {
   private readonly flagStorage: BiometricFlagStorage;
   private readonly sessions: SessionStateCleaner;
   private readonly releaseServerScope: () => void;
+  private readonly releaseServerPresence: () => void;
   private generation = 0;
   private readonly legacyStorage: unknown;
 
@@ -114,33 +115,28 @@ export class BiometricSessionStore {
     // ponytail: never unregistered in the app - one store per launch. release() exists for
     // tests, and for a per-server store later that would keep both enrolments instead.
     this.releaseServerScope = registerMobileServerSessionClear(() => this.clearForServerSwitch());
+    this.releaseServerPresence = registerMobileServerSessionPresence(() => this.hasSavedSession());
   }
 
   /** Stops this store being cleared when the selected server changes. */
   release() {
     this.releaseServerScope();
+    this.releaseServerPresence();
   }
 
-  // Unlike invalidate(), a delete that fails is REPORTED, and that refusal is what stops the
-  // switch. invalidate() swallows because an already-invalidated keystore key is allowed to
-  // refuse deletion and the enrolment is gone either way; here the question is different -
-  // if the old server's sealed refresh token is still on this phone, the address must not
-  // change. The token goes first so that this method, on its own, leaves the enrolment
-  // whole to try again.
-  //
-  // "On its own" is the honest limit, and it is worth saying out loud. The same switch also
-  // signs the owner out, and signing out calls disable() -> invalidate(), which deletes
-  // BIOMETRIC_ENABLED_KEY whatever happened in here. So after a switch that was blocked by
-  // a refused delete, the sealed token is still on the phone but fingerprint unlock reads
-  // as off, and the owner re-enrols after signing in again. Nothing is left readable -
-  // read() checks the flag before it touches the protected key - but the enrolment does not
-  // in fact survive, and a comment promising it does would be a lie.
-  // ponytail: making it survive means a two-phase switch - ask every holder whether it can
-  // clear, destroy nothing until all of them have said yes - which is a much bigger change
-  // than a blocked switch that costs one re-enrolment is worth.
+  // Try every stored copy; a refused deletion blocks the address change and may require re-enrolment.
   private async clearForServerSwitch(): Promise<void> {
-    await this.protectedStorage.deleteItemAsync(BIOMETRIC_SESSION_KEY);
-    await this.flagStorage.deleteItemAsync(BIOMETRIC_ENABLED_KEY);
+    await this.cancel();
+    const results = await Promise.allSettled([
+      this.protectedStorage.deleteItemAsync(BIOMETRIC_SESSION_KEY),
+      clearLegacyProtectedSession(this.legacyStorage),
+      this.flagStorage.deleteItemAsync(BIOMETRIC_ENABLED_KEY),
+    ]);
+    if (results.some((result) => result.status === 'rejected')) throw new Error('Saved session could not be removed before switching server.');
+  }
+
+  hasSavedSession(): Promise<boolean> {
+    return this.protectedStorage.hasSession(BIOMETRIC_SESSION_KEY);
   }
 
   async enable(session: AuthSession): Promise<void> {

@@ -60,7 +60,10 @@ describe('the Settings screen notification choices', () => {
       getPreferences: jest.fn(async () => ({ ok: true, data: { notificationPrefs: serverPrefs } })),
       updatePreferences: jest.fn(),
     });
-    await waitFor(() => expect(view.getByText(/not switched on yet/)).toBeTruthy());
+    await waitFor(() => expect(view.getByText(/A saved preference does not confirm notification delivery/)).toBeTruthy());
+    expect(view.getByText(/Push is not configured in this build/)).toBeTruthy();
+    expect(view.getByText(/Your in-app inbox remains available/)).toBeTruthy();
+    expect(view.queryByText(/you will receive|notifications will arrive/i)).toBeNull();
   });
 
   it('saves the one choice that changed, under the name the server stores it by', async () => {

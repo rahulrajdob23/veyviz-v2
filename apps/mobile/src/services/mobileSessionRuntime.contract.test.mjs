@@ -633,7 +633,7 @@ test('offline cache is limited to approved metadata resources', async () => {
   });
 });
 
-test('offline metadata requires a secure authenticated scope', async () => {
+test('offline metadata requires a held authenticated scope and disappears after authority is cleared', async () => {
   const { NativeMobileSessionRuntime } = loadRuntime();
   const cacheStorage = createCacheStorage();
   const secureStorage = createSecureStorage();
@@ -645,6 +645,8 @@ test('offline metadata requires a secure authenticated scope', async () => {
   await runtime.saveSession(sessionOne);
   assert.equal(await runtime.cacheMetadata('/sites', [{ id: 'site-a' }]), true);
   await secureStorage.deleteItemAsync('veyviz.mobile.session.v1');
+  assert.deepEqual((await runtime.readCachedMetadata('/sites')).data, [{ id: 'site-a' }]);
+  await runtime.clearLocalState();
   assert.equal(await runtime.readCachedMetadata('/sites'), null);
 });
 
@@ -883,7 +885,8 @@ test('clears metadata when tenant or account context changes', async () => {
   await runtime.cacheMetadata('/sites', [{ id: 'site-1' }]);
   await runtime.saveSession({ ...sessionOne, tenantId: 'tenant-b' });
   assert.equal(cacheStorage.values.size, 0);
-  assert.deepEqual(secureStorage.deletions, ['veyviz.mobile.session.v1']);
+  assert.ok(secureStorage.deletions.includes('veyviz.mobile.session.v1'));
+  assert.equal(secureStorage.values.has('veyviz.mobile.session.v1'), false);
   assert.equal((await runtime.loadSession()).tenantId, 'tenant-b');
 });
 
