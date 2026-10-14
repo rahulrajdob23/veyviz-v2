@@ -54,7 +54,7 @@ const DISPOSITION_ICON: Record<LnprDisposition, string> = {
 // `disposition === null` is a real, distinct state from the classified
 // "Unknown" tab: it means this row's own disposition field could not be read
 // at all (lnprProjection.ts's normalizeDisposition), not that the vehicle was
-// classified as unknown. It gets its own neutral, dash-labelled presentation
+// classified as unknown. It gets its own neutral, explanatory presentation
 // so the two are never conflated. Exported so VehicleVisitDetailScreen (F6)
 // renders the exact same pill for the exact same visit.
 export function presentDisposition(disposition: LnprDisposition | null): {
@@ -62,7 +62,7 @@ export function presentDisposition(disposition: LnprDisposition | null): {
   icon: string;
   label: string;
 } {
-  if (!disposition) return { tone: 'neutral', icon: 'help-outline', label: '—' };
+  if (!disposition) return { tone: 'neutral', icon: 'help-outline', label: 'Visit status not reported' };
   const presentation = LNPR_DISPOSITION_PRESENTATION[disposition];
   return {
     tone: presentation.tone,
@@ -428,7 +428,7 @@ function LnprRow({
     ? `Plate ending ${visit.plateText.trim().slice(-2)}`
     : 'Plate not read';
   const spokenLabel = [
-    disposition.label !== '—' ? disposition.label : null,
+    disposition.label,
     spokenPlate,
     where,
     direction,
@@ -466,8 +466,13 @@ function LnprRow({
         >
           {plate}
         </Text>
-        <StatusPill icon={disposition.icon} label={disposition.label} tone={disposition.tone} />
+        {visit.disposition ? <StatusPill icon={disposition.icon} label={disposition.label} tone={disposition.tone} /> : null}
       </View>
+      {!visit.disposition ? (
+        <Text style={{ color: theme.color.text2, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.body }}>
+          {disposition.label}
+        </Text>
+      ) : null}
       <Text
         style={{
           color: theme.color.text2,

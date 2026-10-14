@@ -145,16 +145,16 @@ describe('PortfolioHomeScreen', () => {
       ...model, incidentsToday: 217, openIncidentsToday: null,
     }, error: null, truncated: null }} />);
     fireEvent.press(view.getByLabelText("Incidents today: 217. Opens today's incidents"));
-    fireEvent.press(view.getByLabelText("Open incidents today: not available. Opens today's open incidents"));
+    fireEvent.press(view.getByLabelText("Open incidents today: Unavailable. Opens today's open incidents"));
     expect(onOpenIncidents.mock.calls).toEqual([[false], [true]]);
   });
 
   it('uses balanced cards and explains a missing today count only once', () => {
     const view = wrap(<PortfolioHomeScreen {...props} state={{ status: 'partial', data: {
-      ...model, summary: 'Incidents today could not be confirmed.', incidentsToday: null, openIncidentsToday: null,
+      ...model, summary: 'We couldn’t load today’s incident count', incidentsToday: null, openIncidentsToday: null,
       unavailable: ['incident totals today', 'cameras'],
     }, error: null, truncated: null }} />);
-    expect(view.getByText('Incidents today could not be confirmed.')).toBeTruthy();
+    expect(view.getByText('We couldn’t load today’s incident count')).toBeTruthy();
     expect(view.queryByText('Incident totals today could not be loaded.')).toBeNull();
     expect(view.getByText('Cameras could not be loaded.')).toBeTruthy();
     expect(StyleSheet.flatten(view.getByLabelText('Cameras online: 18 of 21. Opens live cameras').props.style).flexBasis).toBe('48%');
@@ -298,7 +298,7 @@ describe('PortfolioHomeScreen', () => {
     expect(view.queryByText('Nothing needs your attention right now.')).toBeNull();
     expect(view.getByText('Alerts could not be loaded.')).toBeTruthy();
     // An unknown count is a dash, never a zero.
-    expect(view.getByText('—')).toBeTruthy();
+    expect(view.getByText('Unavailable')).toBeTruthy();
     // The one line that admits a number is missing was set in the system font too.
     const warning = StyleSheet.flatten(
       view.getByText('Alerts could not be loaded.').props.style,
@@ -506,4 +506,23 @@ describe('PortfolioHomeScreen', () => {
     );
     expect(view.getByText("You're offline")).toBeTruthy();
   });
+});
+
+it.each(['error', 'incomplete'] as const)('Home gives the correct action for a %s count without inventing zero', (incidentCountState) => {
+  const onRetry = jest.fn();
+  const onOpenIncidents = jest.fn();
+  const summary = incidentCountState === 'error' ? 'We couldn’t load today’s incident count' : 'Today’s incident count is incomplete';
+  const view = wrap(<PortfolioHomeScreen {...props} onRetry={onRetry} onOpenIncidents={onOpenIncidents}
+    state={{ status: 'ready', data: { ...model, summary, incidentsToday: null, openIncidentsToday: null, incidentCountState, incidentCountRetryable: incidentCountState === 'error' }, error: null, truncated: null }} />);
+  expect(view.getByText(summary)).toBeTruthy();
+  expect(view.getByLabelText("Incidents today: Unavailable. Opens today's incidents")).toBeTruthy();
+  fireEvent.press(view.getByText('View incidents'));
+  expect(onOpenIncidents.mock.calls).toEqual([[false]]);
+  if (incidentCountState === 'error') {
+    fireEvent.press(view.getByText('Try again'));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  } else {
+    expect(view.queryByText('Try again')).toBeNull();
+    expect(onRetry).not.toHaveBeenCalled();
+  }
 });

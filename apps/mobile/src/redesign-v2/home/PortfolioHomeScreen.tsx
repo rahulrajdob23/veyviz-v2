@@ -12,6 +12,7 @@ import {
   MetricCard,
   ResourceBoundary,
   SectionHeader,
+  SecondaryButton,
   StaleNotice,
 } from '../design-system/components';
 import { AttentionCard, HomeHeader, SiteCard } from './components';
@@ -45,6 +46,7 @@ function MetricDoor({
   destination,
   value,
   caption,
+  stateLabel = 'Unavailable',
   onPress,
   stacked,
   paired = false,
@@ -56,6 +58,7 @@ function MetricDoor({
   // Spoken form of MetricCard's own caption ("of 27", "of 50+"), so the door's one
   // announcement carries the same total a sighted owner reads beside the number.
   caption?: string;
+  stateLabel?: string;
   onPress?: () => void;
   // One tile per row rather than three across. `flex: 1` has to come off with it:
   // inside a scrolling column a flex child is given no height of its own to share,
@@ -67,16 +70,8 @@ function MetricDoor({
     <Pressable
       accessible={Boolean(onPress)}
       accessibilityRole={onPress ? 'button' : undefined}
-      // This Pressable being `accessible` collapses the whole tile into one
-      // screen-reader stop, which means MetricCard's own accessibility label
-      // underneath - the one that already says "not available" for a null
-      // count - is never heard; this label is the only one that reaches the
-      // owner. A raw em dash here used to be a screen-reader dead end
-      // (VoiceOver/TalkBack either skip it or read it as "dash"), which said
-      // nothing about the count being unknown rather than zero. "Not
-      // available" is MetricCard's own wording for the same case, repeated
-      // rather than reinvented.
-      accessibilityLabel={`${label}: ${value === null ? 'not available' : String(value)}${caption ? ` ${caption}` : ''}${onPress ? `. ${destination}` : ''}`}
+      // The wrapper groups the tile, so its spoken state must match the card.
+      accessibilityLabel={`${label}: ${value === null ? stateLabel : String(value)}${caption ? ` ${caption}` : ''}${onPress ? `. ${destination}` : ''}`}
       onPress={onPress}
       style={({ pressed }) => ({
         flex: stacked || paired ? undefined : 1,
@@ -216,7 +211,7 @@ export function PortfolioHomeScreen({
             const cameraMetric = cameraOnlineMetric(model);
             const cameraCaption = cameraMetric.caption;
             const pairedMetrics = model.incidentsToday !== undefined;
-            const unavailable = model.unavailable.filter((source) => source !== 'incident totals today' || model.incidentsToday !== null);
+            const unavailable = model.unavailable.filter((source) => source !== 'incident totals today');
             return (
               // Whole sections are separated by this gap; inside each section below, the
               // heading sits hard against the content it names. Every heading used to be
@@ -247,6 +242,13 @@ export function PortfolioHomeScreen({
                   </View>
                 ) : null}
 
+                {model.incidentsToday === null ? (
+                  <View style={{ gap: theme.spacing.xs }}>
+                    {model.incidentCountState === 'error' && model.incidentCountRetryable ? <SecondaryButton label="Try again" onPress={onRetry} /> : null}
+                    {onOpenIncidents ? <SecondaryButton label="View incidents" onPress={() => onOpenIncidents(false)} /> : null}
+                  </View>
+                ) : null}
+
                 <View style={{ gap: theme.spacing.xxs }}>
                   {/* Insights is a top-bar button in the design, not a section
                     action - see HomeHeader. */}
@@ -272,7 +274,7 @@ export function PortfolioHomeScreen({
                       paired={pairedMetrics}
                       value={cameraMetric.value}
                     >
-                      <MetricCard
+                      <MetricCard stateLabel="Unavailable"
                         caption={cameraCaption}
                         label={cameraMetric.label}
                         value={cameraMetric.value}
@@ -281,10 +283,10 @@ export function PortfolioHomeScreen({
                     {model.incidentsToday !== undefined ? (
                       <>
                         <MetricDoor label="Incidents today" value={model.incidentsToday} destination="Opens today's incidents" onPress={onOpenIncidents ? () => onOpenIncidents(false) : undefined} stacked={stackMetrics} paired>
-                          <MetricCard label="Incidents today" value={model.incidentsToday} />
+                          <MetricCard stateLabel="Unavailable" label="Incidents today" value={model.incidentsToday} />
                         </MetricDoor>
                         <MetricDoor label="Open incidents today" value={model.openIncidentsToday ?? null} destination="Opens today's open incidents" onPress={onOpenIncidents ? () => onOpenIncidents(true) : undefined} stacked={stackMetrics} paired>
-                          <MetricCard label="Open incidents today" value={model.openIncidentsToday ?? null} />
+                          <MetricCard stateLabel="Unavailable" label="Open incidents today" value={model.openIncidentsToday ?? null} />
                         </MetricDoor>
                       </>
                     ) : <MetricDoor
@@ -294,9 +296,9 @@ export function PortfolioHomeScreen({
                       stacked={stackMetrics}
                       value={model.openAlerts}
                     >
-                      <MetricCard label="Open alerts" value={model.openAlerts} />
+                      <MetricCard stateLabel="Unavailable" label="Open alerts" value={model.openAlerts} />
                     </MetricDoor>}
-                    {/* null renders as a dash: no site's health being known is not the same
+                    {/* null renders as Unavailable: no site's health being known is not the same
                       as zero sites needing attention. The follow-up question is "what is
                       wrong at them", which is the attention list, not the alert list.
 
@@ -312,7 +314,7 @@ export function PortfolioHomeScreen({
                       stacked={stackMetrics}
                       value={model.sitesNeedingAttention}
                     >
-                      <MetricCard
+                      <MetricCard stateLabel="Unavailable"
                         label="Sites need attention"
                         value={model.sitesNeedingAttention}
                       />

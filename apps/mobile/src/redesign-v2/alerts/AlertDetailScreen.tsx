@@ -205,7 +205,7 @@ export function AlertDetailScreen({
     const result = await services.acknowledgement.pending(services.session, alertId);
     return result.ok
       ? { ok: true as const, data: { intent: result.intent } }
-      : { ok: false as const, error: { code: 'saved_acknowledgement_unavailable', message: 'Saved acknowledgement could not be checked.', retryable: true } };
+      : { ok: false as const, error: { code: 'saved_acknowledgement_check_failed', message: 'Saved acknowledgement could not be checked.', retryable: true } };
   }, [services.acknowledgement, services.session, alertId, canAcknowledge]);
   const pendingResource = useResource<{ intent: { note?: string } | null }>(pendingLoader);
   const pendingChecked = pendingResource.status === 'ready' && !pendingResource.refreshing && !pendingResource.stale;
@@ -503,6 +503,8 @@ export function AlertDetailScreen({
                   />
                 </View>
               )}
+
+              {!model.hasPreview && !model.hasClip ? <Text style={{ paddingHorizontal: theme.spacing.md, color: theme.color.text2, fontSize: theme.fontSize.label, fontFamily: theme.fontFamily.regular }}>No image or video clip is available for this alert.</Text> : null}
 
               <View style={{ paddingHorizontal: theme.spacing.md, gap: theme.spacing.md }}>
                 {/* Title and its own time read as one fact, not two lines an

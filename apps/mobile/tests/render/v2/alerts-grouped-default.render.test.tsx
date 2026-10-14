@@ -90,7 +90,7 @@ describe('Alerts follows the grouped web default', () => {
     expect(navigation.getCurrentRoute()?.params).toEqual({ incidentId: 'group-1' });
     expect(view.getAllByText(range).length).toBeGreaterThan(0);
     expect(view.getByText('93 detections')).toBeTruthy();
-    fireEvent.press(await view.findByRole('button', { name: 'Open detection and evidence' }));
+    fireEvent.press(await view.findByRole('button', { name: 'Open detection' }));
     await waitFor(() => expect(services.api.getAlertDetail).toHaveBeenCalledWith(services.session, 'event-99'));
   });
 
@@ -142,8 +142,21 @@ describe('Alerts follows the grouped web default', () => {
     services.api.getIncident.mockImplementation(() => result({ ...incident, sourceEvents: [{ id: 'event-99' }, { id: 'event-100' }] }));
     const { view } = wrap(services);
     fireEvent.press(await view.findByText('Gate motion'));
-    fireEvent.press(await view.findByRole('button', { name: 'Open detection 2 and evidence' }));
+    expect(await view.findByRole('button', { name: 'Open detection' })).toBeTruthy();
+    fireEvent.press(await view.findByRole('button', { name: 'Open detection 2' }));
     await waitFor(() => expect(services.api.getAlertDetail).toHaveBeenCalledWith(services.session, 'event-100'));
+  });
+
+  it('labels a single detection without implying an evidence guarantee', async () => {
+    const services = buildServices();
+    services.api.getIncident.mockImplementation(() => result({ ...incident, detectionCount: 1, sourceEvents: [{ id: 'event-99' }] }));
+    const { view } = wrap(services);
+    fireEvent.press(await view.findByText('Gate motion'));
+    expect(await view.findByText('1 detection')).toBeTruthy();
+    expect(view.queryByText('1 detections')).toBeNull();
+    expect(view.getByText('Open an event to view available evidence')).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Open detection' }));
+    await waitFor(() => expect(services.api.getAlertDetail).toHaveBeenCalledWith(services.session, 'event-99'));
   });
 
   it('uses each filtered grouped response total and clears a previous total when metadata is absent', async () => {

@@ -173,7 +173,7 @@ describe('cross-tab navigation', () => {
     } finally { subscription.mockRestore(); }
   });
 
-  it('one Home press clears prior site and Open Today history, then attention cards open their exact alert IDs', async () => {
+  it('one Home press clears prior site and Open Today history, then the Home preview and full attention list open their exact alert IDs', async () => {
     const secondAlert = { ...ALERT, id: 'alert-2', title: 'Loading bay motion' };
     const view = await launch(false, secondAlert);
     fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
@@ -203,6 +203,8 @@ describe('cross-tab navigation', () => {
     fireEvent.press(view.getByRole('button', { name: 'Go back' }));
     expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
     expect(view.queryByRole('header', { name: 'Head office' })).toBeNull();
+    expect(view.queryByRole('button', { name: /Loading bay motion/ })).toBeNull();
+    fireEvent.press(await view.findByRole('button', { name: /View alerts and camera issues|See everything needing attention/ }));
     fireEvent.press(await view.findByRole('button', { name: /Loading bay motion/ }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     await waitFor(() => expect(view.api.getAlertDetail).toHaveBeenLastCalledWith(expect.anything(), secondAlert.id));

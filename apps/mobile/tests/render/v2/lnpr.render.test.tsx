@@ -1,7 +1,7 @@
 // apps/mobile/tests/render/v2/lnpr.render.test.tsx
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
-import { ScrollView } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
@@ -52,6 +52,19 @@ describe('v2 LnprListScreen (F5)', () => {
     error: null,
     truncated: null,
   };
+
+  it('explains unreported status without adding it to the classified Unknown filter', () => {
+    const unreported = { ...knownVisit, id: 'unreported', disposition: null };
+    const unknown = { ...knownVisit, id: 'unknown', disposition: 'unknown' as const };
+    const onOpenVisit = jest.fn();
+    const view = wrap(<LnprListScreen onOpenVisit={onOpenVisit} onRetry={jest.fn()} state={{ ...readyState, data: [unreported, unknown] }} />);
+    expect(view.getByText('Visit status not reported')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(/^Visit status not reported\. Plate ending 34/));
+    expect(onOpenVisit).toHaveBeenCalledWith(unreported);
+    fireEvent.press(view.getAllByText('Unknown')[0]);
+    expect(view.queryByText('Visit status not reported')).toBeNull();
+    expect(view.getByLabelText(/^Unknown\. Plate ending 34/)).toBeTruthy();
+  });
 
   it('shows the design copy: title, search, filters, and the plate rows', () => {
     const view = wrap(
@@ -308,6 +321,13 @@ describe('v2 VehicleVisitDetailScreen (F6)', () => {
     expect(view.getByText('Visit history')).toBeTruthy();
     expect(view.getByText('Entry · Main Gate')).toBeTruthy();
     expect(view.getByText('Exit · Main Gate')).toBeTruthy();
+    expect(view.getByText('Visit status not reported')).toBeTruthy();
+    const description = view.getByText('Entry · Main Gate');
+    const row = description.parent;
+    expect(StyleSheet.flatten(row?.props.style).flexDirection).not.toBe('row');
+    expect(row?.children).toHaveLength(2);
+    expect(row?.children[0]).toBe(description);
+    expect(StyleSheet.flatten(row?.findAllByType(Text)[1].props.style).fontSize).toBe(StyleSheet.flatten(description.props.style).fontSize);
   });
 
   it('never invents an evidence claim: no evidence field means nothing is said about it', async () => {

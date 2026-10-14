@@ -16,6 +16,7 @@ import {
 import { InsightsButton } from '../insights/InsightsOverlay';
 import { useTheme, type Theme } from '../design-system/theme';
 import { useServices } from '../state/ServicesContext';
+import { useScope } from '../state/ScopeContext';
 import { formatCountLabel, type ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
 import { CameraPreviewCard } from './components/CameraPreviewCard';
@@ -489,6 +490,7 @@ export function LiveGridScreen({
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
   const { workspaces, activeWorkspaceId } = useServices();
+  const { scope } = useScope();
   const pins = usePins(screenFocused && appActive);
   const [favouritesOnly, setFavouritesOnly] = useState(false);
   const { width } = useWindowDimensions();
@@ -877,8 +879,10 @@ export function LiveGridScreen({
           this screen as one of the callers that has to pass it. */}
       <ResourceBoundary
         state={state}
-        emptyTitle="No cameras yet"
-        emptyBody="Once cameras are added to this workspace, they will appear here."
+        emptyTitle="No cameras available"
+        emptyBody={scope.kind === 'site'
+          ? 'No cameras are available to your account at this site.'
+          : 'No cameras are available to your account in this business.'}
         onRetry={onRetry}
         onReauthenticate={onReauthenticate}
         style={{ flex: 1 }}

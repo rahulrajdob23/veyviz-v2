@@ -48,9 +48,9 @@ describe('v2 display components', () => {
     expect(flatten(text.props.style).flexShrink).toBeLessThan(2);
   });
 
-  it('renders an unknown metric as a dash rather than zero', () => {
+  it('renders an unknown metric as readable Unavailable rather than zero', () => {
     const view = wrap(<MetricCard label="Cameras online" value={null} />);
-    expect(view.getByText('\u2014')).toBeTruthy();
+    expect(view.getByText('Unavailable')).toBeTruthy();
     expect(view.queryByText('0')).toBeNull();
   });
 
@@ -64,9 +64,9 @@ describe('v2 display components', () => {
     expect(view.getByLabelText('Cameras online. 4. of 27')).toBeTruthy();
   });
 
-  it('speaks a missing figure as "not available", never as silence that reads like zero', () => {
+  it('speaks the same Unavailable state a sighted owner reads, never as zero', () => {
     const view = wrap(<MetricCard label="Cameras online" value={null} />);
-    expect(view.getByLabelText('Cameras online. not available')).toBeTruthy();
+    expect(view.getByLabelText('Cameras online. Unavailable')).toBeTruthy();
   });
 
   it('puts the caption on the value line, not the label line', () => {

@@ -745,12 +745,12 @@ describe('HomeNavigator', () => {
     // be five of five or five of four hundred. The door speaks the caption too.
     expect(view.getByLabelText('Cameras online: 5 of 5. Opens live cameras')).toBeTruthy();
     expect(view.getByLabelText(/^Incidents today: 78(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
-    // A screen reader hears "not available", not the raw em dash sighted
+    // A screen reader hears "Unavailable", not the raw em dash sighted
     // owners see on the tile - the same word MetricCard already uses for an
     // unknown count, so this door does not invent a second way to say it.
     expect(
       view.getByLabelText(
-        'Sites need attention: not available. Opens everything needing attention',
+        'Sites need attention: Unavailable. Opens everything needing attention',
       ),
     ).toBeTruthy();
     expect(view.getByText('Sites could not be named.')).toBeTruthy();
@@ -773,7 +773,7 @@ describe('HomeNavigator', () => {
     expect(view.getByLabelText('Sites. 2')).toBeTruthy();
     expect(view.queryByLabelText('Urgent. 77')).toBeNull();
     expect(view.getByLabelText(/^Incidents today: 78(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
-    expect(view.getByLabelText(/^Open incidents today: not available(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
+    expect(view.getByLabelText(/^Open incidents today: Unavailable(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
     expect(view.getByLabelText('Cameras online: 5 of 5')).toBeTruthy();
     expect(view.getByText('Sites could not be named.')).toBeTruthy();
     expect(view.getAllByText('Sites').length).toBe(1);
@@ -853,4 +853,25 @@ describe('site incident calendar bounds', () => {
     expect(siteIncidentDay(now, undefined, 'bad/zone')?.from).toBe(Date.parse('2026-10-14T00:00:00Z'));
     expect(siteIncidentDay(new Date(NaN), 'UTC')).toBeNull();
   });
+});
+
+it.each(['error', 'incomplete'] as const)('retains a %s grouped count response through the real Home loader', async (variant) => {
+  const previous = api.getAlertAggregate.getMockImplementation();
+  api.getAlertAggregate.mockImplementation(((...args: unknown[]) => {
+    const filters = args[2] as { view?: string } | undefined;
+    if (filters?.view !== 'incidents') return servesAlertRollup(...args);
+    if (variant === 'error') return Promise.resolve({ ok: false, error: { status: 502, code: 'HTTP_502', message: 'Could not load', retryable: true } });
+    return apiResult({ total: 0, byStatus: [], bySeverity: [], byCategory: [], from: 0, to: 0, generatedAt: '', completeness: 'partial' });
+  }) as never);
+  const view = wrap(<HomeNavigator />);
+  try {
+    await view.findByText(variant === 'error' ? 'We couldn’t load today’s incident count' : 'Today’s incident count is incomplete');
+    expect(view.queryByText('No incidents today')).toBeNull();
+    expect(view.getByText('View incidents')).toBeTruthy();
+    if (variant === 'incomplete') expect(view.queryByText('Try again')).toBeNull();
+    else expect(view.getByText('Try again')).toBeTruthy();
+  } finally {
+    view.unmount();
+    api.getAlertAggregate.mockImplementation(previous!);
+  }
 });

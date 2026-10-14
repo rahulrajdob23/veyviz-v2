@@ -74,7 +74,7 @@ describe('BusinessOverviewScreen', () => {
     }, error: null, truncated: null }} />);
     fireEvent.press(view.getByLabelText('Cameras online: 40 of 42'));
     fireEvent.press(view.getByLabelText('Incidents today: 217'));
-    fireEvent.press(view.getByLabelText('Open incidents today: not available'));
+    fireEvent.press(view.getByLabelText('Open incidents today: Unavailable'));
     expect(onOpenCameras).toHaveBeenCalledTimes(1);
     expect(onOpenIncidents.mock.calls).toEqual([[false], [true]]);
   });
@@ -104,7 +104,7 @@ describe('BusinessOverviewScreen', () => {
       ...model, incidentsToday: 217, openIncidentsToday: null, openAlerts: 54884, urgentCount: 3553,
     }, error: null, truncated: null }} />);
     expect(view.getByLabelText('Incidents today. 217')).toBeTruthy();
-    expect(view.getByLabelText('Open incidents today. not available')).toBeTruthy();
+    expect(view.getByLabelText('Open incidents today. Unavailable')).toBeTruthy();
     expect(view.queryByText('Urgent')).toBeNull();
   });
 
@@ -166,11 +166,11 @@ describe('BusinessOverviewScreen', () => {
       />,
     );
     expect(view.getByText('Cameras online')).toBeTruthy();
-    // Exactly one dash: the value's own. A second dash next to it would mean
+    // One unavailable value; the unknown-total caption must stay omitted. A dash would mean
     // the caption rendered anyway ("of —") instead of being omitted - and the
     // two site cards below always say "... cameras online" with real counts,
     // so a broader "no text ends in online" check would fail on those too.
-    expect(view.getAllByText('—').length).toBe(1);
+    expect(view.getAllByText('Unavailable').length).toBe(1);
   });
 
   it('marks a camera total taken off a capped page as a floor', () => {

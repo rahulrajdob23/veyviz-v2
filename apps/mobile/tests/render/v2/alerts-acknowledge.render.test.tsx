@@ -143,7 +143,8 @@ describe('acknowledging an alert', () => {
     await view.findByText('Saved acknowledgement is waiting. Retry uses this original note.');
     const renewed = { ...services, session: { ...services.session, accessToken: 'renewed' } };
     view.rerender(tree(renewed));
-    expect(view.getByLabelText('Acknowledgement note (optional)').props.editable).toBe(false);
+    // The detail itself can be loading on renewal; absence also prevents editing.
+    expect(view.queryByLabelText('Acknowledgement note (optional)')?.props.editable ?? false).toBe(false);
     await waitFor(() => {
       expect(services.acknowledgement.pending).toHaveBeenLastCalledWith(renewed.session, 'alert-1');
       expect(view.getByLabelText('Acknowledgement note (optional)').props.value).toBe('Before renewal note');

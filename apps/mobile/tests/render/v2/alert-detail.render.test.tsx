@@ -72,6 +72,41 @@ function wrap(node: React.ReactElement, services: unknown, granted: string[] = [
 }
 
 describe('AlertDetailScreen', () => {
+  it.each([
+    { hasPreview: false, hasClip: false },
+    { hasPreview: true, hasClip: false },
+    { hasPreview: false, hasClip: true },
+    { hasPreview: true, hasClip: true },
+  ])('distinguishes no available capture from still/clip availability ($hasPreview/$hasClip)', async ({ hasPreview, hasClip }) => {
+    const services = buildServices({ id: 'capture-alert', title: 'Capture alert', hasPreview, hasClip });
+    const view = wrap(<AlertDetailScreen navigation={{ goBack: jest.fn() }} onOpenEvidence={jest.fn()} route={{ params: { alertId: 'capture-alert' } }} />, services);
+    await view.findByText('Capture alert');
+    if (!hasPreview && !hasClip) {
+      expect(view.getByText('No image or video clip is available for this alert.')).toBeTruthy();
+      expect(view.queryByRole('button', { name: 'View evidence' })).toBeNull();
+    } else {
+      expect(view.queryByText('No image or video clip is available for this alert.')).toBeNull();
+      expect(view.getByRole('button', { name: 'View evidence' })).toBeTruthy();
+      if (hasPreview) await view.findByText('Still evidence');
+    }
+  });
+
+  it('keeps available-but-failed evidence distinct from absent capture', async () => {
+    const base = buildServices({ id: 'failed-preview', title: 'Failed preview', hasPreview: true, hasClip: false });
+    const services = { ...base, evidenceRuntime: { ...base.evidenceRuntime, loadPreview: jest.fn(async () => ({ ok: false, error: { code: 'HTTP_503', message: 'Unavailable', retryable: true } })) } };
+    const view = wrap(<AlertDetailScreen navigation={{ goBack: jest.fn() }} onOpenEvidence={jest.fn()} route={{ params: { alertId: 'failed-preview' } }} />, services);
+    await view.findByText('Evidence could not be loaded');
+    expect(view.queryByText('No image or video clip is available for this alert.')).toBeNull();
+    expect(view.getByRole('button', { name: 'View evidence' })).toBeTruthy();
+  });
+
+  it('does not describe a denied alert as having no capture', async () => {
+    const base = buildServices({ id: 'denied-alert', title: 'Denied alert', hasPreview: false, hasClip: false });
+    const services = { ...base, api: { getAlertDetail: jest.fn(async () => ({ ok: false, error: { code: 'HTTP_403', status: 403, message: 'Forbidden', retryable: false } })) } };
+    const view = wrap(<AlertDetailScreen navigation={{ goBack: jest.fn() }} route={{ params: { alertId: 'denied-alert' } }} />, services);
+    await view.findByText('Not available to you');
+    expect(view.queryByText('No image or video clip is available for this alert.')).toBeNull();
+  });
   it('returns a Home attention alert to its retained Home context, while an ordinary alert goes back in its stack', async () => {
     const services = buildServices({ id: 'alert-1', title: 'Gate alert', hasPreview: false, hasClip: false });
     const tabs = { navigate: jest.fn() };

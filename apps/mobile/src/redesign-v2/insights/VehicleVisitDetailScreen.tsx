@@ -188,7 +188,13 @@ function VehicleVisitDetailBody({
         >
           {plate}
         </Text>
-        <StatusPill icon={disposition.icon} label={disposition.label} tone={disposition.tone} />
+        {model.disposition ? (
+          <StatusPill icon={disposition.icon} label={disposition.label} tone={disposition.tone} />
+        ) : (
+          <Text style={{ color: theme.color.text2, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.body }}>
+            {disposition.label}
+          </Text>
+        )}
         <Text
           style={{
             color: theme.color.text2,
@@ -260,20 +266,17 @@ function VehicleVisitDetailBody({
             <View
               key={entry.id}
               style={{
-                alignItems: 'center',
                 backgroundColor: theme.color.surface,
                 borderColor: theme.color.border,
                 borderRadius: theme.radius.md,
                 borderWidth: 1,
-                flexDirection: 'row',
-                justifyContent: 'space-between',
+                gap: theme.spacing.xxs,
                 padding: theme.spacing.sm,
               }}
             >
               <Text
                 style={{
                   color: theme.color.text,
-                  flexShrink: 1,
                   fontFamily: theme.fontFamily.semibold,
                   fontSize: theme.fontSize.body,
                 }}
@@ -284,7 +287,7 @@ function VehicleVisitDetailBody({
                 style={{
                   color: theme.color.text3,
                   fontFamily: theme.fontFamily.regular,
-                  fontSize: theme.fontSize.caption,
+                  fontSize: theme.fontSize.body,
                 }}
               >
                 {formatLnprOccurredAt(entry.occurredAt)}

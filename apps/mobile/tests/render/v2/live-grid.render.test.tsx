@@ -5,6 +5,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 
 import { buildTheme, ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
+import * as scopeContext from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { LiveGridScreen } from '../../../src/redesign-v2/live/LiveGridScreen';
 import type { LiveCamera } from '../../../src/redesign-v2/live/liveProjection';
@@ -822,5 +823,41 @@ describe('v2 LiveGridScreen', () => {
       />,
     );
     expect(view.getAllByText(/— of 1 online/).length).toBeGreaterThan(0);
+  });
+});
+
+describe('Live empty scope copy', () => {
+  it.each(['site', 'all-sites'] as const)('describes confirmed empty cameras for %s', (kind) => {
+    const scope = kind === 'site'
+      ? { kind, siteId: 'site-1', siteName: 'Apex Warehouse' }
+      : { kind };
+    const selected = jest.spyOn(scopeContext, 'useScope').mockReturnValue({
+      scope, setScope: jest.fn(), scopeNotice: null,
+    });
+    try {
+      const view = wrap(<LiveGridScreen {...baseProps}
+        state={{ status: 'empty', data: [], error: null, truncated: null }} />);
+      expect(view.getByText(kind === 'site'
+        ? 'No cameras are available to your account at this site.'
+        : 'No cameras are available to your account in this business.')).toBeTruthy();
+      expect(view.queryByText(/Once cameras are added/)).toBeNull();
+      expect(view.queryByText('Could not load')).toBeNull();
+      expect(view.getByText('Search cameras or sites')).toBeTruthy();
+    } finally {
+      selected.mockRestore();
+    }
+  });
+
+  it.each(['denied', 'error'] as const)('never describes %s as a confirmed empty scope', (status) => {
+    const retry = jest.fn();
+    const view = wrap(<LiveGridScreen {...baseProps} onRetry={retry}
+      state={{ status, data: null, error: { code: 'HTTP_503', message: 'Unavailable', retryable: true }, truncated: null }} />);
+    expect(view.getByText(status === 'denied' ? 'Not available to you' : 'Could not load')).toBeTruthy();
+    expect(view.queryByText('No cameras available')).toBeNull();
+    expect(view.queryByText('0 of 0 online')).toBeNull();
+    if (status === 'error') {
+      fireEvent.press(view.getByRole('button', { name: 'Try again' }));
+      expect(retry).toHaveBeenCalledTimes(1);
+    }
   });
 });

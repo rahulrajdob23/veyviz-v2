@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { canonicalId } from '../../services/canonicalModels';
+import type { VeyvizApiPorts } from '../../services/veyvizPorts';
 import { useServices } from '../state/ServicesContext';
 
 // Pins share a read/modify/write local document, so writes from grid and detail
-// must finish in order even when navigation leaves an earlier save pending.
-let pinWrites: Promise<unknown> = Promise.resolve();
+// must finish in order for the same authority, without blocking another actor.
+const pinWrites = new WeakMap<VeyvizApiPorts, Map<string, Promise<unknown>>>();
 
 export function usePins(active = true) {
   const { api, session, activeWorkspaceId } = useServices();
-  const identity = JSON.stringify([session?.tenantId, session?.principalId || session?.sessionId, activeWorkspaceId]);
+  const pinAuthority = JSON.stringify([session?.tenantId?.trim(), session?.principalId?.trim() || session?.sessionId?.trim()]);
+  const identity = JSON.stringify([pinAuthority, activeWorkspaceId]);
   const current = useRef({ identity, api });
   if (current.current.identity !== identity || current.current.api !== api) current.current = { identity, api };
   const owner = current.current;
@@ -41,14 +43,14 @@ export function usePins(active = true) {
     if (saving.current === owner) return;
     const attempt = ++request.current;
     try {
-      await pinWrites;
+      await pinWrites.get(api)?.get(pinAuthority);
       if (!isCurrent()) return;
       const ids = await read();
       if (isCurrent() && request.current === attempt) setHeld({ owner, identity, api, ids, pending: null, error: null });
     } catch {
       if (isCurrent() && request.current === attempt) setHeld({ owner, identity, api, ids: null, pending: null, error: 'Could not load favourites on this device.' });
     }
-  }, [read, isCurrent, identity, api, owner]);
+  }, [read, isCurrent, identity, api, owner, pinAuthority]);
   useEffect(() => { if (active) void reload(); }, [active, reload]);
 
   const save = useCallback(async (resourceId: string, selected: boolean) => {
@@ -58,7 +60,9 @@ export function usePins(active = true) {
     ++request.current;
     setHeld({ ...visible, pending: id, error: null, failed: undefined });
     let committed = false;
-    const work = pinWrites.then(async () => {
+    const queues = pinWrites.get(api) ?? new Map<string, Promise<unknown>>();
+    pinWrites.set(api, queues);
+    const work = (queues.get(pinAuthority) ?? Promise.resolve()).then(async () => {
       if (!isCurrent()) return;
       const input = { targetType: 'camera' as const, targetId: id };
       const result = selected ? await api.upsertPin(session, input) : await api.deletePin(session, input);
@@ -68,12 +72,14 @@ export function usePins(active = true) {
       if (ids.has(id) !== selected) throw new Error('Favourite change unconfirmed');
       if (isCurrent()) setHeld({ owner, identity, api, ids, pending: null, error: null });
     });
-    pinWrites = work.catch(() => undefined);
+    const finished = work.catch(() => undefined);
+    queues.set(pinAuthority, finished);
+    void finished.then(() => { if (queues.get(pinAuthority) === finished) queues.delete(pinAuthority); });
     try { await work; }
     catch {
       if (isCurrent()) setHeld({ ...visible, ids: committed ? null : visible.ids, pending: null, error: 'Could not confirm the favourite change. Try again.', failed: { id, selected } });
     } finally { if (saving.current === owner) saving.current = null; }
-  }, [active, visible, isCurrent, api, session, read, identity, owner]);
+  }, [active, visible, isCurrent, api, session, read, identity, owner, pinAuthority]);
   const toggle = useCallback((resourceId: string) => {
     const id = canonicalId({ id: resourceId });
     if (id && visible?.ids) void save(id, !visible.ids.has(id));

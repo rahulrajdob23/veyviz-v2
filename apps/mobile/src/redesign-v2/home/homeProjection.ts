@@ -49,6 +49,8 @@ export type HomeModel = {
   summary: string;
   incidentWindow?: { from: number; to: number };
   incidentsToday?: number | null;
+  incidentCountState?: 'complete' | 'incomplete' | 'error';
+  incidentCountRetryable?: boolean;
   openIncidentsToday?: number | null;
   attention: AttentionItem[];
   // How many of the attention rows cannot wait until morning. The design puts this in
@@ -156,6 +158,8 @@ export function projectHome(input: {
   // Which lists came back at the server page cap, so their counts are floors.
   capped: { sites: boolean; cameras: boolean; alerts: boolean };
   incidentsToday?: number | null;
+  incidentCountState?: 'complete' | 'incomplete' | 'error';
+  incidentCountRetryable?: boolean;
   openIncidentsToday?: number | null;
   incidentWindow?: { from: number; to: number };
   cameraInventoryComplete?: boolean;
@@ -317,7 +321,10 @@ export function projectHome(input: {
     ...(input.incidentWindow === undefined ? {} : { incidentWindow: input.incidentWindow }),
     summary: input.incidentsToday === undefined
       ? summariseAttention(attention, siteCount, unavailable, attentionTotal)
-      : input.incidentsToday === null ? 'Incidents today could not be confirmed.' : `${input.incidentsToday} incidents today.`,
+      : input.incidentsToday === null
+        ? input.incidentCountState === 'incomplete' ? 'Today’s incident count is incomplete' : 'We couldn’t load today’s incident count'
+        : input.incidentsToday === 0 ? 'No incidents today' : `${input.incidentsToday} incidents today.`,
+    ...(input.incidentCountState === undefined ? {} : { incidentCountState: input.incidentCountState, incidentCountRetryable: input.incidentCountRetryable ?? false }),
     ...(input.incidentsToday === undefined ? {} : { incidentsToday: input.incidentsToday }),
     ...(input.incidentsToday === undefined ? {} : { openIncidentsToday: input.openIncidentsToday ?? null }),
     attention,

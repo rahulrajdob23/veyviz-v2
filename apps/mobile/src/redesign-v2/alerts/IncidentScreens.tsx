@@ -71,9 +71,9 @@ export function IncidentDetailScreen({ incidentId, onBack, onOpenEvent }: { inci
         return <View style={{ gap: theme.spacing.md }}>
         <Text style={{ color: theme.color.text, fontSize: theme.fontSize.section }}>{projected?.alert.title ?? 'Something needs review'}</Text>
         <Text style={{ color: theme.color.text2 }}>{projected?.timeRange ?? 'Incident time unavailable'}</Text>
-        <Text style={{ color: theme.color.text2 }}>{typeof incident.detectionCount === 'number' ? `${incident.detectionCount} detections` : 'Detection count unavailable'}</Text>
+        <Text style={{ color: theme.color.text2 }}>{typeof incident.detectionCount === 'number' ? `${incident.detectionCount} ${incident.detectionCount === 1 ? 'detection' : 'detections'}` : 'Detection count unavailable'}</Text>
         <Text style={{ color: theme.color.text2 }}>{INCIDENT_EVIDENCE_HINT}</Text>
-        {incident.sourceEvents.map((event, index) => <SecondaryButton key={event.id} label={incident.sourceEvents.length > 1 ? `Open detection ${index + 1} and evidence` : 'Open detection and evidence'} onPress={() => onOpenEvent(event.id)} />)}
+        {incident.sourceEvents.map((event, index) => <SecondaryButton key={event.id} label={index === 0 ? 'Open detection' : `Open detection ${index + 1}`} onPress={() => onOpenEvent(event.id)} />)}
       </View>; }}
     </ResourceBoundary>
   </ScrollView></AppShell>;

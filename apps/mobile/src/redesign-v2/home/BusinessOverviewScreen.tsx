@@ -143,7 +143,7 @@ export function BusinessOverviewScreen({
                           fontFamily: theme.fontFamily.regular,
                         }}
                       >
-                        {`${source[0].toUpperCase()}${source.slice(1)} could not be loaded.`}
+                        {source === 'incident totals today' ? model.summary : `${source[0].toUpperCase()}${source.slice(1)} could not be loaded.`}
                       </Text>
                     ))}
                   </View>
@@ -163,8 +163,8 @@ export function BusinessOverviewScreen({
                   }}
                 >
                   {metrics.map((metric, index) => (
-                    <Pressable key={metric.label} testID={`business-metric-${index}`} accessible={Boolean(metric.onPress)} accessibilityRole={metric.onPress ? 'button' : undefined} accessibilityLabel={`${metric.label}: ${metric.value === null ? 'not available' : metric.value}${'caption' in metric && metric.caption ? ` ${metric.caption}` : ''}`} onPress={metric.onPress} style={({ pressed }) => ({ width: metricWidth, opacity: pressed && metric.onPress ? 0.7 : 1 })}>
-                      <MetricCard {...metric} />
+                    <Pressable key={metric.label} testID={`business-metric-${index}`} accessible={Boolean(metric.onPress)} accessibilityRole={metric.onPress ? 'button' : undefined} accessibilityLabel={`${metric.label}: ${metric.value === null ? 'Unavailable' : metric.value}${'caption' in metric && metric.caption ? ` ${metric.caption}` : ''}`} onPress={metric.onPress} style={({ pressed }) => ({ width: metricWidth, opacity: pressed && metric.onPress ? 0.7 : 1 })}>
+                      <MetricCard stateLabel="Unavailable" {...metric} />
                     </Pressable>
                   ))}
                 </View>

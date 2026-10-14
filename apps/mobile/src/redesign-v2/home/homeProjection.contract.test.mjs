@@ -738,3 +738,15 @@ test('the summary reflects what was actually found when every source answered', 
     'Your site looks normal.',
   );
 });
+
+test('today count retains failed versus incomplete truth and only confirmed zero is empty', () => {
+  const failed = projectHome({ ...empty, incidentsToday: null, incidentCountState: 'error', incidentCountRetryable: true });
+  assert.equal(failed.summary, 'We couldn’t load today’s incident count');
+  assert.equal(failed.incidentCountState, 'error');
+  assert.equal(failed.incidentCountRetryable, true);
+  const incomplete = projectHome({ ...empty, incidentsToday: null, incidentCountState: 'incomplete' });
+  assert.equal(incomplete.summary, 'Today’s incident count is incomplete');
+  assert.equal(incomplete.incidentCountRetryable, false);
+  assert.equal(incomplete.incidentsToday, null);
+  assert.equal(projectHome({ ...empty, incidentsToday: 0, openIncidentsToday: 0, incidentCountState: 'complete' }).summary, 'No incidents today');
+});

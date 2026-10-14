@@ -74,7 +74,7 @@ export function AlertCard({
 }) {
   const theme = useTheme();
   const severity = presentSeverity(alert.severity);
-  const evidence = incident?.evidenceUnknown ? { icon: 'help-outline', label: INCIDENT_EVIDENCE_HINT } : EVIDENCE_PRESENTATION[resolveAlertEvidenceState(alert)];
+  const evidence = incident?.evidenceUnknown ? { icon: 'launch', label: INCIDENT_EVIDENCE_HINT } : EVIDENCE_PRESENTATION[resolveAlertEvidenceState(alert)];
   // Two forms of the same instant, on purpose. The eye gets the compact age the
   // design draws (`34m`), which is what triage actually asks. A screen reader
   // gets the exact time, which is what a compact token cannot say out loud.

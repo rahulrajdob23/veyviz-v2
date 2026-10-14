@@ -193,6 +193,8 @@ function FullscreenLiveOverlay({
         decision.active && !offline && (session.status === 'connecting' || Boolean(session.streamUrl)) ? (
           <RawLiveVideoView
             objectFit="contain"
+            showConnectionBadge={false}
+            showStartupSlow
             streamUrl={session.streamUrl}
             connectionMode={session.connectionMode}
             startupSlow={session.startupSlow}

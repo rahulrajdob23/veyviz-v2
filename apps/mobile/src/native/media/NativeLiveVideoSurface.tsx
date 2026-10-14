@@ -100,6 +100,7 @@ export function RawLiveVideoView({
   connectionBadgeInset,
   startupSlow,
   showConnectionBadge = true,
+  showStartupSlow = showConnectionBadge,
 }: {
   readonly streamUrl?: string;
   readonly objectFit?: 'contain' | 'cover';
@@ -108,6 +109,7 @@ export function RawLiveVideoView({
   readonly connectionBadgeInset?: { top: number; left: number };
   readonly startupSlow?: boolean;
   readonly showConnectionBadge?: boolean;
+  readonly showStartupSlow?: boolean;
 }) {
   return (
     <View style={style ?? styles.video}>
@@ -126,7 +128,7 @@ export function RawLiveVideoView({
           inset={connectionBadgeInset}
         />
       ) : null}
-      {showConnectionBadge && startupSlow ? (
+      {showStartupSlow && startupSlow ? (
         <VeyvizText
           accessibilityLiveRegion="polite"
           style={{

@@ -279,6 +279,7 @@ function useHomeModel() {
     }
 
     const failed: string[] = [];
+    const incidentCountState = incidentsResult.ok ? incidentsResult.data.completeness === 'complete' ? 'complete' : 'incomplete' : 'error';
     const incidentsToday = incidentsResult.ok && incidentsResult.data.completeness === 'complete'
       ? incidentsResult.data.total : (failed.push('incident totals today'), null);
     const cameras = camerasResult.ok ? camerasResult.data : (failed.push('cameras'), []);
@@ -357,6 +358,8 @@ function useHomeModel() {
       failed,
       capped,
       incidentsToday,
+      incidentCountState,
+      incidentCountRetryable: !incidentsResult.ok && incidentsResult.error.retryable,
       openIncidentsToday: incidentsResult.ok && incidentsResult.data.completeness === 'complete' ? incidentsResult.data.openTotal ?? null : null,
       incidentWindow,
       cameraInventoryComplete: camerasResult.ok && camerasResult.meta?.completeness === 'complete',
@@ -424,13 +427,16 @@ function SiteOverviewRoute({ navigation, route, model }: NativeStackScreenProps<
   const siteId = route.params.site.id;
   const site = model.data?.sites.find((entry) => entry.id === siteId) ?? route.params.site;
   const incidentDay = useSiteIncidentDay(site.timezone);
-  const loader = useCallback(async (): Promise<LoaderResult<{ total: number; openTotal: number | null; window: { from: number; to: number } }>> => {
+  const loader = useCallback(async (): Promise<LoaderResult<{ total: number | null; openTotal: number | null; countState?: 'incomplete'; window: { from: number; to: number } }>> => {
     const day = siteIncidentDay(new Date(), site.timezone);
     if (!day) return { ok: false, error: { code: 'MOBILE_SITE_DAY_UNAVAILABLE', message: 'Site incident totals today could not be confirmed.', retryable: true } };
     const window = { from: day.from, to: day.to };
     const result = await services.api.getAlertAggregate(services.session, siteId, { view: 'incidents', ...window });
     if (!result.ok) return result;
-    if (!Number.isSafeInteger(result.data?.total) || result.data.total < 0 || result.data.completeness !== 'complete') {
+    if (result.data.completeness !== 'complete') {
+      return { ok: true, data: { total: null, openTotal: null, countState: 'incomplete', window } };
+    }
+    if (!Number.isSafeInteger(result.data?.total) || result.data.total < 0) {
       return { ok: false, error: { code: 'MOBILE_INVALID_ALERT_AGGREGATE', message: 'Site incident totals today could not be confirmed.', retryable: true } };
     }
     return { ok: true, data: { total: result.data.total, openTotal: result.data.openTotal ?? null, window } };

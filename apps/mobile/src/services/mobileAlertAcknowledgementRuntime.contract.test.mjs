@@ -37,6 +37,10 @@ function randomFactory(seed = 1) {
 }
 
 function apiResult(data) { return { ok: true, data, meta: {} }; }
+// The service loader returns VM objects; compare every metadata field in the test realm.
+function pendingShape(result) {
+  return result.ok ? { ...result, intent: result.intent ? { ...result.intent } : null } : { ...result };
+}
 function deferred() {
   let resolve;
   const promise = new Promise(done => { resolve = done; });
@@ -99,12 +103,12 @@ test('cold reopen and token renewal expose only this authenticated actor alert p
   const first = new Runtime({ secureStorage: storage, api, randomBytes: randomFactory() });
   await first.acknowledge(sessionA, 'alert-1', { note: 'Original saved note' });
   const cold = new Runtime({ secureStorage: storage, api, randomBytes: randomFactory(90) });
-  assert.deepEqual(await cold.pending({ ...sessionA, accessToken: 'renewed-token' }, 'alert-1'), { ok: true, intent: { note: 'Original saved note' } });
-  assert.deepEqual(await cold.pending({ ...sessionA, principalId: 'principal-b' }, 'alert-1'), { ok: true, intent: null });
-  assert.deepEqual(await cold.pending({ ...sessionA, tenantId: 'tenant-b' }, 'alert-1'), { ok: true, intent: null });
-  assert.deepEqual(await cold.pending(sessionA, 'alert-2'), { ok: true, intent: null });
-  assert.deepEqual(await cold.pending({ ...sessionA, principalId: undefined }, 'alert-1'), { ok: false });
-  assert.deepEqual(await cold.pending(sessionA, '../invalid'), { ok: false });
+  assert.deepEqual(pendingShape(await cold.pending({ ...sessionA, accessToken: 'renewed-token' }, 'alert-1')), { ok: true, intent: { note: 'Original saved note' } });
+  assert.deepEqual(pendingShape(await cold.pending({ ...sessionA, principalId: 'principal-b' }, 'alert-1')), { ok: true, intent: null });
+  assert.deepEqual(pendingShape(await cold.pending({ ...sessionA, tenantId: 'tenant-b' }, 'alert-1')), { ok: true, intent: null });
+  assert.deepEqual(pendingShape(await cold.pending(sessionA, 'alert-2')), { ok: true, intent: null });
+  assert.deepEqual(pendingShape(await cold.pending({ ...sessionA, principalId: undefined }, 'alert-1')), { ok: false });
+  assert.deepEqual(pendingShape(await cold.pending(sessionA, '../invalid')), { ok: false });
 });
 
 test('same actor token-renewal retry sends original saved body and key with the current token', async () => {
@@ -130,7 +134,7 @@ test('purge closes all old instances synchronously before queued acknowledgement
   assert.equal((await queued).reason, 'authority-closed');
   assert.equal(await purge, true);
   assert.equal(calls, 0); assert.equal(storage.value, null);
-  assert.deepEqual(await old.pending(sessionA, 'alert-1'), { ok: false });
+  assert.deepEqual(pendingShape(await old.pending(sessionA, 'alert-1')), { ok: false });
 });
 
 test('purge waits for deferred old note persistence then deletes it before any network write', async () => {
@@ -180,7 +184,7 @@ test('failed deletion blocks fresh instances and an instance born blocked stays 
   const blocked = new Runtime({ secureStorage, api, randomBytes: randomFactory(90) });
   assert.equal((await old.acknowledge(sessionA, 'alert-1')).reason, 'authority-closed');
   assert.equal((await blocked.acknowledge(sessionA, 'alert-1')).reason, 'authority-closed');
-  assert.deepEqual(await blocked.pending(sessionA, 'alert-1'), { ok: false });
+  assert.deepEqual(pendingShape(await blocked.pending(sessionA, 'alert-1')), { ok: false });
   assert.equal(calls, 1); assert.equal(storage.value, before);
   failDelete = false;
   assert.equal(await blocked.purgeAllAuthorities(), true);
@@ -201,7 +205,7 @@ test('deferred pending note read cannot expose old metadata after shared cleanup
   const pending = cold.pending(sessionA, 'alert-1'); await entered.promise;
   const cleaner = new Runtime({ secureStorage, api: { acknowledgeAlert: async () => { throw new Error('must not send'); } } });
   const purge = cleaner.purgeAllAuthorities(); release.resolve();
-  assert.deepEqual(await pending, { ok: false });
+  assert.deepEqual(pendingShape(await pending), { ok: false });
   assert.equal(await purge, true); assert.equal(storage.value, null);
 });
 

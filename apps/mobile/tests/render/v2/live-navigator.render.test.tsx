@@ -21,6 +21,7 @@ jest.mock('@react-native-community/netinfo', () => ({
 const mockVideoSession = {
   status: 'connecting' as string,
   streamUrl: undefined as string | undefined,
+  startupSlow: false,
 };
 const mockUseLiveVideoSession = jest.fn(({ active }: { active: boolean }) =>
   active ? mockVideoSession : { status: 'idle' },
@@ -153,6 +154,7 @@ function wrapTabs(returnTab: 'Home' | 'Alerts', initiallyFocused = true) {
 
 beforeEach(() => {
   mockVideoSession.status = 'connecting';
+  mockVideoSession.startupSlow = false;
   mockVideoSession.streamUrl = undefined;
   mockUseLiveVideoSession.mockClear();
   api.getLiveGroups.mockClear();
@@ -355,6 +357,37 @@ describe('LiveNavigator', () => {
     expect(view.queryByText('LIVE')).toBeNull();
   });
 
+  it('keeps delayed-start feedback while connecting without a transport badge', async () => {
+    mockVideoSession.startupSlow = true;
+    const view = wrap();
+    await showCameras(view);
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+    expect(view.getByText('Taking longer than expected')).toBeTruthy();
+    expect(fullscreenConnecting(view)).toBeTruthy();
+    expect(view.queryByText('Connection mode unknown')).toBeNull();
+    expect(view.queryByText('LIVE')).toBeNull();
+    fireEvent.press(view.getByLabelText('Exit fullscreen'));
+    await waitFor(() => expect(view.queryByText('Taking longer than expected')).toBeNull());
+  });
+  it('keeps recovery and retry feedback without a transport badge', async () => {
+    mockVideoSession.status = 'stale';
+    mockVideoSession.streamUrl = 'recovering-stream';
+    const view = wrap();
+    await showCameras(view);
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+    await waitFor(() => expect(view.getByLabelText('Try again')).toBeTruthy());
+    expect(view.getByText('Reconnecting')).toBeTruthy();
+    expect(view.queryByText('Connection mode unknown')).toBeNull();
+    expect(view.queryByText('LIVE')).toBeNull();
+    const attempt = mockUseLiveVideoSession.mock.calls[mockUseLiveVideoSession.mock.calls.length - 1]?.[0] as unknown as { attempt: number };
+    fireEvent.press(view.getByLabelText('Try again'));
+    expect(mockUseLiveVideoSession).toHaveBeenLastCalledWith(
+      expect.objectContaining({ attempt: attempt.attempt + 1, active: true }));
+    fireEvent.press(view.getByLabelText('Exit fullscreen'));
+    await waitFor(() => expect(view.queryByLabelText('Exit fullscreen')).toBeNull());
+    expect(view.getByText('Search cameras or sites')).toBeTruthy();
+  });
   it('says Live view not available for a camera with no agent id, and offers no retry', async () => {
     // Side Gate has no agentId, so this client cannot stream it at all. That is
     // a gap on our side, not a camera fault - it must never read "Camera
@@ -420,6 +453,7 @@ describe('LiveNavigator', () => {
 
     await waitFor(() => expect(view.getByText('LIVE')).toBeTruthy());
     expect(fullscreenSurfaces(view)).toHaveLength(1);
+    expect(view.queryByText('Connection mode unknown')).toBeNull();
     expect(view.queryByText('Connecting')).toBeNull();
     expect(view.queryByText('Camera unavailable')).toBeNull();
   });

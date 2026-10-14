@@ -75,13 +75,15 @@ describe('camera favourites', () => {
     const save = f.api.upsertPin.getMockImplementation()!;
     f.api.upsertPin.mockImplementationOnce(async (session, input) => { await wait; return save(session, input); });
     const view = render(tree(<Probe />, f.api));
-    await waitFor(() => expect(view.getByTestId('pin-state').props.children).toContain('"ids":[]'));
-    fireEvent.press(view.getByLabelText('Toggle pin')); fireEvent.press(view.getByLabelText('Toggle pin'));
-    await waitFor(() => expect(f.api.upsertPin).toHaveBeenCalledTimes(1));
-    expect(view.getByTestId('pin-state').props.children).toContain('"pending":"registry-A"');
-    expect(view.getByTestId('pin-state').props.children).toContain('"ids":[]');
-    await act(async () => { release(); });
-    await waitFor(() => expect(view.getByTestId('pin-state').props.children).toContain('"ids":["registry-A"]'));
+    try {
+      await waitFor(() => expect(view.getByTestId('pin-state').props.children).toContain('"ids":[]'));
+      fireEvent.press(view.getByLabelText('Toggle pin')); fireEvent.press(view.getByLabelText('Toggle pin'));
+      await waitFor(() => expect(f.api.upsertPin).toHaveBeenCalledTimes(1));
+      expect(view.getByTestId('pin-state').props.children).toContain('"pending":"registry-A"');
+      expect(view.getByTestId('pin-state').props.children).toContain('"ids":[]');
+      await act(async () => { release(); });
+      await waitFor(() => expect(view.getByTestId('pin-state').props.children).toContain('"ids":["registry-A"]'));
+    } finally { await act(async () => { release(); }); view.unmount(); }
   });
   it('reloads the returning grid only after an in-flight detail save has committed', async () => {
     const f = fixture();
@@ -90,13 +92,15 @@ describe('camera favourites', () => {
     const save = f.api.upsertPin.getMockImplementation()!;
     f.api.upsertPin.mockImplementationOnce(async (session, input) => { await wait; return save(session, input); });
     const view = render(tree(<><Probe /><OtherProbe active={false} /></>, f.api));
-    await waitFor(() => expect(view.getByTestId('pin-state').props.children).toContain('"ids":[]'));
-    fireEvent.press(view.getByLabelText('Toggle pin'));
-    await waitFor(() => expect(f.api.upsertPin).toHaveBeenCalledTimes(1));
-    view.rerender(tree(<><Probe /><OtherProbe active /></>, f.api));
-    expect(view.getByTestId('other-pin-state').props.children).toBe('null');
-    await act(async () => { release(); });
-    await waitFor(() => expect(view.getByTestId('other-pin-state').props.children).toBe('["registry-A"]'));
+    try {
+      await waitFor(() => expect(view.getByTestId('pin-state').props.children).toContain('"ids":[]'));
+      fireEvent.press(view.getByLabelText('Toggle pin'));
+      await waitFor(() => expect(f.api.upsertPin).toHaveBeenCalledTimes(1));
+      view.rerender(tree(<><Probe /><OtherProbe active /></>, f.api));
+      expect(view.getByTestId('other-pin-state').props.children).toBe('null');
+      await act(async () => { release(); });
+      await waitFor(() => expect(view.getByTestId('other-pin-state').props.children).toBe('["registry-A"]'));
+    } finally { await act(async () => { release(); }); view.unmount(); }
   });
   it('discards a late save result after a principal/tenant switch without exposing the old pins', async () => {
     const f = fixture();
@@ -105,15 +109,19 @@ describe('camera favourites', () => {
     const save = f.api.upsertPin.getMockImplementation()!;
     f.api.upsertPin.mockImplementationOnce(async (session, input) => { await wait; return save(session, input); });
     const view = render(tree(<Probe />, f.api));
-    await waitFor(() => expect(view.getByTestId('pin-state').props.children).toContain('"ids":[]'));
-    fireEvent.press(view.getByLabelText('Toggle pin'));
-    await waitFor(() => expect(f.api.upsertPin).toHaveBeenCalledTimes(1));
-    view.rerender(tree(<Probe />, f.api, actor('person-B', 'tenant-B')));
-    await waitFor(() => expect(f.api.listPins).toHaveBeenCalledWith(actor('person-B', 'tenant-B'), { targetType: 'camera' }));
-    await act(async () => { release(); });
-    await waitFor(() => expect(view.getByTestId('pin-state').props.children).toContain('"ids":[]'));
-    expect(view.getByTestId('pin-state').props.children).not.toContain('registry-A');
-    expect(f.stored.get('tenant-B|person-B')).toBeUndefined();
+    try {
+      await waitFor(() => expect(view.getByTestId('pin-state').props.children).toContain('"ids":[]'));
+      fireEvent.press(view.getByLabelText('Toggle pin'));
+      await waitFor(() => expect(f.api.upsertPin).toHaveBeenCalledTimes(1));
+      view.rerender(tree(<Probe />, f.api, actor('person-B', 'tenant-B')));
+      await waitFor(() => expect(f.api.listPins).toHaveBeenCalledWith(actor('person-B', 'tenant-B'), { targetType: 'camera' }));
+      await waitFor(() => expect(view.getByTestId('pin-state').props.children).toContain('"ids":[]'));
+      expect(view.getByTestId('pin-state').props.children).not.toContain('registry-A');
+      await act(async () => { release(); });
+      await waitFor(() => expect(view.getByTestId('pin-state').props.children).toContain('"ids":[]'));
+      expect(view.getByTestId('pin-state').props.children).not.toContain('registry-A');
+      expect(f.stored.get('tenant-B|person-B')).toBeUndefined();
+    } finally { await act(async () => { release(); }); view.unmount(); }
   });
   it('filters only currently authorized camera rows and keeps the favourite control below video', async () => {
     const f = fixture(); f.stored.set(f.key(actor()), new Set(['registry-A', 'inaccessible-camera']));
