@@ -42,4 +42,3 @@ export function siteIncidentDay(now = new Date(), siteTimezone?: string, deviceT
     return { from, to: Math.floor(timestamp / 60_000) * 60_000, nextDayAt, timezone };
   } catch { return null; } // Unsupported calendar data must not produce a guessed count.
 }
-
