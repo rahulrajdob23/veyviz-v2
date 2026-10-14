@@ -100,7 +100,7 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
       }
       if (!supported()) { finish(operation, result("retry", "unavailable")); return@runOnUiQueueThread }
       try {
-        val activity = currentActivity as? FragmentActivity
+        val activity = context.currentActivity as? FragmentActivity
         if (activity == null) { finish(operation, result("retry", "unavailable")); return@runOnUiQueueThread }
         val protectedKey = key(plaintext != null)
         val stored = if (plaintext == null) prefs.getString(storageKey, null) else null
