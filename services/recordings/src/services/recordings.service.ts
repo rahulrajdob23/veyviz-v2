@@ -629,7 +629,7 @@ export class RecordingsService {
 
   private toListItem(
     record: RecordingEntity & { _id?: Types.ObjectId },
-  ): RecordingListItem & { tenantId: string } {
+  ): RecordingListItem & Pick<RecordingEntity, 'tenantId' | 'siteId' | 'siteName'> {
     const id = this.resolveRecordId(record);
     const tenantScopedVaultKey = this.isTenantScopedObjectKey(record.tenantId, record.vaultKey)
       ? record.vaultKey
