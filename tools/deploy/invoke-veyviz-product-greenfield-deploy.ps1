@@ -837,6 +837,7 @@ $allowedRuntimeSecretNames = @(
   "$secretPrefix-forensics-processor-bearer-token",
   "$secretPrefix-keycloak-smtp-password",
   "$secretPrefix-mobile-push-token-encryption-key",
+  "$secretPrefix-mobile-push-trial-policy",
   "$secretPrefix-reports-smtp-pass",
   "$secretPrefix-reports-smtp-user",
   "$secretPrefix-reports-summary-llm-api-key"
