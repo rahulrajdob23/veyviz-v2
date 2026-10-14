@@ -9299,6 +9299,22 @@ function withDeterministicPushChart(assertRender) {
   }
 }
 
+function documentMultiset(documents) {
+  const canonical = (value) => Array.isArray(value) ? value.map(canonical)
+    : value && typeof value === 'object'
+      ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])]))
+      : value;
+  return documents.map((document) => JSON.stringify(canonical(document))).sort();
+}
+
+test('push scope comparisons retain distinct documents sharing an identity and their multiplicity', () => {
+  const first = { kind: 'Service', metadata: { name: 'runtime-config-controller', annotations: { source: 'bundle' } } };
+  const second = { kind: 'Service', metadata: { name: 'runtime-config-controller', annotations: { source: 'controller' } } };
+  assert.deepEqual(documentMultiset([first, second]), documentMultiset([second, first]));
+  assert.notDeepEqual(documentMultiset([first, second]), documentMultiset([first, first]));
+  assert.notDeepEqual(documentMultiset([first, second]), documentMultiset([first]));
+});
+
 test('mobile push encryption key stays private and limited to its owner', () => withDeterministicPushChart((render) => {
   const defaults = render({ staging: true });
   const resource = 'projects/veyviz-staging/secrets/render-only-mobile-push-key/versions/7';
@@ -9337,13 +9353,13 @@ test('mobile push encryption key stays private and limited to its owner', () => 
   assert.equal(config.data.MOBILE_PUSH_REGISTRATION_MIGRATION_ENABLED, 'false');
   for (const doc of defaults) assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_TOKEN_ENCRYPTION_KEY'), false);
   for (const doc of defaults) assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_TRIAL_POLICY'), false);
-  for (const doc of documents) {
-    if (doc.metadata?.name !== 'mobile-experience-service' && doc.metadata?.name !== 'mobile-experience-secret-manager-placeholder') {
-      assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_TOKEN_ENCRYPTION_KEY'), false);
-      assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_TRIAL_POLICY'), false);
-      assert.deepEqual(doc, defaults.find((d) => d.kind === doc.kind && d.metadata?.name === doc.metadata?.name));
-    }
+  const ownerKeys = new Set(['Deployment/mobile-experience-service', 'SecretProviderClass/mobile-experience-secret-manager-placeholder']);
+  const unrelated = (docs) => docs.filter((doc) => !ownerKeys.has(`${doc.kind}/${doc.metadata?.name}`));
+  for (const doc of unrelated(documents)) {
+    assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_TOKEN_ENCRYPTION_KEY'), false);
+    assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_TRIAL_POLICY'), false);
   }
+  assert.deepEqual(documentMultiset(unrelated(documents)), documentMultiset(unrelated(defaults)));
 }));
 
 test('mobile push key rendering refuses missing or unpinned key configuration', () => {
@@ -9396,12 +9412,13 @@ test('empty-only first use mounts temporary source URI only into ME and removes 
   assert.equal(config.data.MOBILE_PUSH_PROVIDER_MODE, 'no-send');
   assert.equal(config.data.MOBILE_PUSH_REGISTRATION_AUTHORITY, 'mobile-experience');
   assert.equal(config.data.MOBILE_PUSH_REGISTRATION_MIGRATION_ENABLED, 'true');
-  for (const doc of firstUse) {
-    if (!['mobile-experience-service', 'mobile-experience-secret-manager-placeholder', 'mobile-experience-service-config', 'mobile-experience-service-hpa'].includes(doc.metadata?.name)) {
-      assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI'), false);
-      assert.deepEqual(doc, postCutover.find((d) => d.kind === doc.kind && d.metadata?.name === doc.metadata?.name));
-    }
+  const ownerKeys = new Set(['Deployment/mobile-experience-service', 'SecretProviderClass/mobile-experience-secret-manager-placeholder',
+    'ConfigMap/mobile-experience-service-config', 'HorizontalPodAutoscaler/mobile-experience-service-hpa']);
+  const unrelated = (docs) => docs.filter((doc) => !ownerKeys.has(`${doc.kind}/${doc.metadata?.name}`));
+  for (const doc of unrelated(firstUse)) {
+    assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI'), false);
   }
+  assert.deepEqual(documentMultiset(unrelated(firstUse)), documentMultiset(unrelated(postCutover)));
 }));
 
 test('empty-only first use rejects missing source, wrong authority, migration off, sending and retained temporary source', () => {

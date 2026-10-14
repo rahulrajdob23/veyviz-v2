@@ -85,21 +85,61 @@ test('Measurement V2 default bytes are held in both profiles and enabled output 
   const { resources } = await import('./assert-reviewed-runtime-custody.mjs');
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'veyviz-measurement-parity-'));
   try {
-    const oldChart = path.join(directory, 'held-chart');
-    fs.cpSync('deploy/helm/veyviz-hub', oldChart, { recursive: true });
-    for (const name of [
-      'templates/runtime-bundle.yaml',
-      'templates/runtime-bundle-cost-cell.yaml',
-      'values.yaml',
-    ]) {
-      const prior = spawnSync('git', ['show', OWNER_BASE + ':deploy/helm/veyviz-hub/' + name], {
-        maxBuffer: 8 * 1024 * 1024,
-      });
+    const featureRevision = 'a53576113445cd2f28f4dce972b7a5aa2319fd09';
+    const transportBase = 'c56837ce2e5dd00817f1571d9cb3a0bbc41b17b4';
+    const transportRevision = 'b22df0c84c046ed02ca1ce9b7501e9b1157bf186';
+    function gitRead(args) {
+      const prior = spawnSync('git', args, { maxBuffer: 8 * 1024 * 1024 });
       assert.equal(prior.status, 0, [prior.error?.message, prior.stderr?.toString()].filter(Boolean).join('\n'));
-      fs.writeFileSync(path.join(oldChart, name), prior.stdout);
+      return prior.stdout;
     }
-    const currentChart = path.join(directory, 'current-chart');
-    fs.cpSync('deploy/helm/veyviz-hub', currentChart, { recursive: true });
+    function historicalChart(revision, name) {
+      const chart = path.join(directory, name);
+      const prefix = 'deploy/helm/veyviz-hub/';
+      const files = gitRead(['ls-tree', '-r', '--name-only', revision, '--', prefix]).toString().trim().split('\n');
+      assert.equal(files.length, 78, 'Complete historical Measurement chart inventory changed');
+      for (const file of files) {
+        assert(file.startsWith(prefix) && !file.split('/').includes('..'), 'Historical chart path escaped');
+        const target = path.join(chart, file.slice(prefix.length));
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, gitRead(['show', revision + ':' + file]));
+      }
+      return chart;
+    }
+    const oldChart = historicalChart(OWNER_BASE, 'held-chart');
+    const currentChart = historicalChart(featureRevision, 'measurement-feature-chart');
+    const historicalValues = path.join(oldChart, 'veyviz-staging-premium-shared-cost.yaml');
+    // Only the documented later Measurement transport hunks join the original feature chart.
+    const oldTransportEnv = '  MEASUREMENT_V2_RULE_ENGINE_MODE: {{ $measurementV2Mode | squote }}\n{{- end }}';
+    const newTransportEnv = '  MEASUREMENT_V2_RULE_ENGINE_MODE: {{ $measurementV2Mode | squote }}\n  ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}\n{{- end }}';
+    const oldTransportChecksum = '        checksum.veyviz.com/measurement-v2: \'{{ toJson (dict "ingestEnabled" $measurementV2Enabled "ruleEngineMode" $measurementV2Mode "tenantAllowlist" $measurementV2Tenants) | sha256sum }}\'';
+    const newTransportChecksum = '        checksum.veyviz.com/measurement-v2: \'{{ toJson (dict "ingestEnabled" $measurementV2Enabled "ruleEngineMode" $measurementV2Mode "tenantAllowlist" $measurementV2Tenants "analyticsServiceTlsEnabled" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled"))) | sha256sum }}\'';
+    for (const [file, beforeHash, afterHash] of [
+      ['runtime-bundle.yaml', 'e4e7d656dc9e86e3d74d3e9e527a21b3b1dac9dd6ab329bb3ccf562dd9cd2cca', 'c99508f1a9092e23402ba79ac36e029a00c466726c417a1c92f974263d909db5'],
+      ['runtime-bundle-cost-cell.yaml', '69fe9c52b1e2be7a8a0597869a8f26d1d780875e16ed0fea7c77be00924f5df8', 'e98bce6c9027c1a6ca65ab3a6bc3874f6e1053e9a0b5c193e5d66b6b24a21608'],
+    ]) {
+      const filePath = 'deploy/helm/veyviz-hub/templates/' + file;
+      const before = gitRead(['show', transportBase + ':' + filePath]);
+      const after = gitRead(['show', transportRevision + ':' + filePath]);
+      assert.equal(createHash('sha256').update(before).digest('hex'), beforeHash, 'Historical transport base changed');
+      assert.equal(createHash('sha256').update(after).digest('hex'), afterHash, 'Historical transport feature changed');
+      function addMeasurementTransport(text) {
+        assert.equal(text.split(oldTransportEnv).length - 1, 1, 'Original Measurement transport env occurrence changed');
+        text = text.replace(oldTransportEnv, newTransportEnv);
+        let matched = 0;
+        const result = text.split('---\n').map((document) => {
+          if (!/^kind: Deployment$/m.test(document) || !/^  name: topology-service$/m.test(document)) return document;
+          assert.equal(document.split(oldTransportChecksum).length - 1, 1, 'Original topology Measurement checksum occurrence changed');
+          matched++;
+          return document.replace(oldTransportChecksum, newTransportChecksum);
+        }).join('---\n');
+        assert.equal(matched, 1, 'Exactly one historical topology Deployment required');
+        return result;
+      }
+      assert.equal(addMeasurementTransport(before.toString()), after.toString(), 'Only the original Measurement TLS hunks are admitted');
+      const target = path.join(currentChart, 'templates', file);
+      fs.writeFileSync(target, addMeasurementTransport(fs.readFileSync(target, 'utf8')));
+    }
     // Only the temporary source-diff fixtures replace random generation. This
     // preserves complete Secret keys/metadata; it does not qualify TLS material.
     for (const chart of [oldChart, currentChart]) {
@@ -145,7 +185,7 @@ test('Measurement V2 default bytes are held in both profiles and enabled output 
           '--namespace',
           'veyviz-staging',
           '-f',
-          'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml',
+          historicalValues,
           '-f',
           override,
         ],
