@@ -8,8 +8,11 @@
 // or match-confidence value the server ever sends - so it is left out rather
 // than fabricated. Missing contract: a match-confidence/latency field, if the
 // product wants this line back.
-import React, { useEffect, useState } from 'react';
-import { Image, ScrollView, Text, View } from 'react-native';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, findNodeHandle, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import type { MobileLnprTriageInput } from '../../services/veyvizPorts';
+import { useModalAnimationType } from '../state/ReduceMotionContext';
 
 import {
   AppShell,
@@ -106,6 +109,7 @@ export function VehicleVisitDetailScreen({
               photoActive={photoActive}
               onLoadMoreHistory={state.loadMoreHistory}
               historyLoading={state.refreshing}
+              onRecorded={state.reload}
             />
           )}
         </ResourceBoundary>
@@ -121,6 +125,7 @@ function VehicleVisitDetailBody({
   photoActive,
   onLoadMoreHistory,
   historyLoading,
+  onRecorded,
 }: {
   model: VehicleVisitDetailModel;
   onOpenEvidence: () => void;
@@ -128,7 +133,9 @@ function VehicleVisitDetailBody({
   photoActive: boolean;
   onLoadMoreHistory: () => void;
   historyLoading: boolean;
+  onRecorded: () => void;
 }) {
+  const services = useServices();
   const theme = useTheme();
   const disposition = presentDisposition(model.disposition);
   const time = formatLnprOccurredAt(model.occurredAt);
@@ -301,6 +308,257 @@ function VehicleVisitDetailBody({
       {alertRef ? (
         <SecondaryButton label="Related alert" onPress={() => onOpenRelatedAlert(alertRef)} />
       ) : null}
+
+      <VisitDecision
+        key={JSON.stringify([
+          model.id,
+          services.activeWorkspaceId,
+          services.session.tenantId,
+          services.session.principalId,
+        ])}
+        onRecorded={onRecorded}
+        visitId={model.id}
+      />
+    </View>
+  );
+}
+
+const VISIT_DECISIONS: Array<[MobileLnprTriageInput['decision'], string]> = [
+  ['denied_entry', 'Denied entry'],
+  ['authorized_once', 'Authorized once'],
+  ['authorized_by_manager', 'Authorized by manager'],
+  ['false_read', 'False read'],
+  ['escalated', 'Escalated'],
+  ['resolved', 'Resolved'],
+];
+
+function VisitDecision({ visitId, onRecorded }: { visitId: string; onRecorded: () => void }) {
+  const services = useServices();
+  const theme = useTheme();
+  const insets = useContext(SafeAreaInsetsContext) ?? { top: 0, bottom: 0, left: 0, right: 0 };
+  const animationType = useModalAnimationType();
+  const trigger = useRef<View>(null);
+  const heading = useRef<Text>(null);
+  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [pending, setPending] = useState<Omit<MobileLnprTriageInput, 'idempotencyKey'> | null>(
+    null,
+  );
+  const [choosing, setChoosing] = useState(false);
+  const [selection, setSelection] = useState<MobileLnprTriageInput['decision'] | null>(null);
+  const [note, setNote] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const allowed = services.access?.canTriage === true && !!services.triageRuntime;
+
+  useEffect(() => {
+    let cancelled = false;
+    setReady(false);
+    setPending(null);
+    setChoosing(false);
+    setSelection(null);
+    setNote('');
+    setNotice(null);
+    setError(null);
+    if (!allowed) return undefined;
+    services.triageRuntime
+      .pending(services.session, visitId)
+      .then((result) => {
+        if (cancelled) return;
+        if (result.ok) {
+          setPending(result.intent);
+          setReady(true);
+        } else {
+          setError('Saved decision could not be checked. Reopen this visit to retry.');
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Saved decision could not be checked. Reopen this visit to retry.');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [allowed, services.session, services.triageRuntime, visitId]);
+
+  const focus = (node: View | Text | null) => {
+    setTimeout(() => {
+      const handle = node && findNodeHandle(node);
+      if (handle) AccessibilityInfo.setAccessibilityFocus(handle);
+    }, 0);
+  };
+
+  const close = () => {
+    if (busyRef.current) return;
+    setChoosing(false);
+    setSelection(null);
+    setNote('');
+    focus(trigger.current);
+  };
+
+  const submit = async (retry = false) => {
+    if (!allowed || !ready || busyRef.current || (!retry && !selection)) return;
+    busyRef.current = true;
+    setBusy(true);
+    setChoosing(false);
+    setNotice(null);
+    setError(null);
+    const trimmedNote = note.trim();
+    try {
+      const result = retry
+        ? await services.triageRuntime.retryPending(services.session, visitId)
+        : await services.triageRuntime.triage(services.session, visitId, {
+            decision: selection!,
+            note: trimmedNote || undefined,
+          });
+      if (result.status === 'recorded') {
+        setPending(null);
+        setNotice('Decision recorded.');
+        onRecorded();
+      } else if (result.status === 'forbidden') {
+        setError('Permission denied. No decision was confirmed.');
+      } else if (result.status === 'retryable-error') {
+        setError('The decision could not be confirmed. Retry safely when connected.');
+      } else if (result.status === 'unauthorized') {
+        setError('Your session ended. Sign in again before recording a decision.');
+      } else if (result.status === 'rejected') {
+        setError('Decision rejected. No new decision was confirmed.');
+      } else {
+        setError('The decision could not be recorded on this device. Try again.');
+      }
+      if (result.status !== 'recorded') {
+        const saved = await services.triageRuntime
+          .pending(services.session, visitId)
+          .catch(() => ({ ok: false as const }));
+        if (saved.ok) setPending(saved.intent);
+        else setReady(false);
+      }
+    } catch {
+      setError('The decision could not be confirmed. Retry safely when connected.');
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+      setSelection(null);
+      setNote('');
+      focus(trigger.current);
+    }
+  };
+
+  if (!allowed) return null;
+  const pendingLabel = pending
+    ? VISIT_DECISIONS.find(([decision]) => decision === pending.decision)?.[1]
+    : null;
+  const triggerLabel = pendingLabel
+    ? `Retry saved decision: ${pendingLabel}`
+    : 'Record visit decision';
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <SectionHeader title="Visit decision" />
+      <Pressable
+        ref={trigger}
+        accessibilityHint="Opens a confirmation before recording"
+        accessibilityLabel={triggerLabel}
+        accessibilityRole="button"
+        accessibilityState={{ busy, disabled: busy || !ready }}
+        disabled={busy || !ready}
+        onPress={() => {
+          if (busyRef.current) return;
+          if (pending) void submit(true);
+          else setChoosing(true);
+        }}
+        style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
+      >
+        <Text style={{ color: theme.color.text, fontFamily: theme.fontFamily.semibold }}>
+          {busy ? 'Recording decision…' : triggerLabel}
+        </Text>
+      </Pressable>
+      {pending ? (
+        <Text accessibilityLiveRegion="polite" style={{ color: theme.color.text2 }}>
+          A saved decision is pending confirmation.
+        </Text>
+      ) : null}
+      {notice ? (
+        <Text accessibilityLiveRegion="polite" style={{ color: theme.color.text2 }}>
+          {notice}
+        </Text>
+      ) : null}
+      {error ? (
+        <Text
+          accessibilityLiveRegion="assertive"
+          accessibilityRole="alert"
+          style={{ color: theme.color.warning }}
+        >
+          {error}
+        </Text>
+      ) : null}
+      <Modal
+        animationType={animationType}
+        onRequestClose={close}
+        onShow={() => focus(heading.current)}
+        transparent
+        visible={choosing}
+      >
+        <View
+          style={{
+            backgroundColor: theme.color.surface,
+            flex: 1,
+            justifyContent: 'center',
+            padding: theme.spacing.md,
+            paddingBottom: insets.bottom + theme.spacing.md,
+            paddingTop: insets.top + theme.spacing.md,
+          }}
+        >
+          <ScrollView contentContainerStyle={{ gap: theme.spacing.sm }}>
+            <Text ref={heading} accessibilityRole="header" style={{ color: theme.color.text }}>
+              Confirm visit decision
+            </Text>
+            <Text style={{ color: theme.color.text2 }}>
+              This records a decision for this vehicle visit. It does not change a policy.
+            </Text>
+            {VISIT_DECISIONS.map(([decision, label]) => (
+              <Pressable
+                key={decision}
+                accessibilityLabel={label}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selection === decision }}
+                onPress={() => setSelection(decision)}
+                style={{ justifyContent: 'center', minHeight: theme.touch.minimum }}
+              >
+                <Text style={{ color: theme.color.text }}>
+                  {selection === decision ? 'Selected: ' : ''}
+                  {label}
+                </Text>
+              </Pressable>
+            ))}
+            <TextInput
+              accessibilityLabel="Optional note"
+              maxLength={500}
+              multiline
+              onChangeText={setNote}
+              placeholder="Optional note"
+              placeholderTextColor={theme.color.text3}
+              style={{
+                borderColor: theme.color.border,
+                borderRadius: theme.radius.md,
+                borderWidth: 1,
+                color: theme.color.text,
+                minHeight: theme.touch.minimum * 2,
+                padding: theme.spacing.sm,
+              }}
+              value={note}
+            />
+            <SecondaryButton
+              disabled={!selection || busy}
+              disabledHint="Choose a decision first"
+              label="Confirm decision"
+              onPress={() => void submit(false)}
+            />
+            <SecondaryButton label="Cancel" onPress={close} />
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 }

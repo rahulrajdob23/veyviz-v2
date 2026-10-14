@@ -1,6 +1,6 @@
 // apps/mobile/tests/render/v2/portfolio-home.render.test.tsx
 import React from 'react';
-import { Dimensions, StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet, Text } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
@@ -10,6 +10,15 @@ import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { PortfolioHomeScreen } from '../../../src/redesign-v2/home/PortfolioHomeScreen';
 
+const mockScrollTo = jest.fn();
+jest.mock('react-native/Libraries/Components/ScrollView/ScrollView', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return { __esModule: true, default: React.forwardRef((props: { children: React.ReactNode }, ref: React.Ref<unknown>) => {
+    React.useImperativeHandle(ref, () => ({ scrollTo: mockScrollTo }));
+    return React.createElement(View, props, props.children);
+  }) };
+});
 const model = {
   summary: '1 thing needs your attention.',
   attention: [
@@ -77,7 +86,7 @@ function setFontScale(fontScale: number) {
     .mockReturnValue({ width: 393, height: 851, scale: 3, fontScale } as never);
 }
 
-beforeEach(() => setFontScale(1));
+beforeEach(() => { setFontScale(1); mockScrollTo.mockClear(); });
 afterEach(() => jest.restoreAllMocks());
 
 const wrap = (node: React.ReactElement, granted: string[] = ['live']) =>
@@ -92,6 +101,44 @@ const wrap = (node: React.ReactElement, granted: string[] = ['live']) =>
   );
 
 describe('PortfolioHomeScreen', () => {
+  it('puts portfolio status before attention and offers the full route before one intact leading card', () => {
+    const onOpenAttention = jest.fn();
+    const onOpenAttentionCentre = jest.fn();
+    const view = wrap(<PortfolioHomeScreen {...props} onOpenAttention={onOpenAttention} onOpenAttentionCentre={onOpenAttentionCentre} state={{ status: 'ready', data: {
+      ...model, attention: [model.attention[0], { ...model.attention[0], id: 'alert-2', title: 'Second attention item' }, { ...model.attention[0], id: 'alert-3', title: 'Third attention item' }],
+    }, error: null, truncated: null }} />);
+    const text = view.UNSAFE_getAllByType(Text).map((node) => node.props.children);
+    expect(text.indexOf('Portfolio status')).toBeLessThan(text.indexOf('Needs your attention'));
+    expect(text.indexOf('See everything needing attention')).toBeLessThan(text.indexOf('Perimeter breach'));
+    expect(view.queryByText('Second attention item')).toBeNull();
+    expect(view.queryByText('Third attention item')).toBeNull();
+    fireEvent.press(view.getByLabelText('See everything needing attention'));
+    expect(onOpenAttentionCentre).toHaveBeenCalledTimes(1);
+    fireEvent.press(view.getByText('Perimeter breach'));
+    expect(onOpenAttention).toHaveBeenCalledWith(model.attention[0]);
+  });
+  it('scrolls View sites to the existing section after layout and retains site navigation', () => {
+    const onOpenSite = jest.fn();
+    const view = wrap(<PortfolioHomeScreen {...props} onOpenSite={onOpenSite} state={{ status: 'ready', data: model, error: null, truncated: null }} />);
+    const layout = (id: string, y: number) => fireEvent(view.getByTestId(id), 'layout', { nativeEvent: { layout: { x: 0, y, width: 360, height: 200 } } });
+    layout('home-resource-section', 180);
+    layout('home-summary-sections', 24);
+    layout('home-sites-section', 630);
+    fireEvent.press(view.getByLabelText('View sites'));
+    expect(mockScrollTo).toHaveBeenLastCalledWith({ y: 834, animated: true });
+    expect(onOpenSite).not.toHaveBeenCalled();
+    layout('home-sites-section', 900); // A larger font or longer location moves this section.
+    fireEvent.press(view.getByLabelText('View sites'));
+    expect(mockScrollTo).toHaveBeenLastCalledWith({ y: 1104, animated: true });
+    fireEvent.press(view.getByText('Warehouse'));
+    expect(onOpenSite).toHaveBeenCalledWith(model.sites[0]);
+  });
+  it('does not offer a sites jump when no site cards could be named', () => {
+    const view = wrap(<PortfolioHomeScreen {...props} state={{ status: 'ready', data: { ...model, sites: [], unavailable: ['sites'] }, error: null, truncated: null }} />);
+    expect(view.queryByLabelText('View sites')).toBeNull();
+    expect(view.getByText('Sites could not be named.')).toBeTruthy();
+  });
+
   it('opens today and open today with separate intent even when the open total is unavailable', () => {
     const onOpenIncidents = jest.fn();
     const view = wrap(<PortfolioHomeScreen {...props} onOpenIncidents={onOpenIncidents} state={{ status: 'ready', data: {
@@ -135,7 +182,7 @@ describe('PortfolioHomeScreen', () => {
     expect(view.queryByText('Cameras online')).toBeNull();
   });
 
-  it('leads with what needs attention, not with a grid of statistics', () => {
+  it('keeps the human greeting, summary and attention entry', () => {
     const view = wrap(
       <PortfolioHomeScreen
         {...props}

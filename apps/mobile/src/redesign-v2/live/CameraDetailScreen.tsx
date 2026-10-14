@@ -29,6 +29,9 @@ import {
 } from './cameraDetailProjection';
 import type { LiveCamera } from './liveProjection';
 import { useCameraDetail } from './useCameraDetail';
+import { usePins } from './usePins';
+import { FavouriteCameraButton } from './components/FavouriteCameraButton';
+import { SecondaryButton } from '../design-system/components';
 
 export function CameraDetailScreen({
   cameraId,
@@ -188,6 +191,8 @@ function CameraDetailBody({
   onOpenAlert?: (alertId: string) => void;
 }) {
   const theme = useTheme();
+  const pins = usePins();
+  const favouriteId = model.resourceId;
   // Every level that could not be named is left out - never replaced by an
   // identifier - so the chain reads "Apex Warehouse · Loading bay" rather
   // than "Apex Warehouse · — · Loading bay". Floor is never included: there
@@ -205,6 +210,18 @@ function CameraDetailBody({
   return (
     <View style={{ gap: theme.spacing.md }}>
       <CameraHero liveCamera={liveCamera} model={model} onOpenLive={onOpenLive} />
+      <View testID="camera-detail-favourite-footer">
+        <FavouriteCameraButton
+          name={model.name}
+          loading={pins.ids === null && !pins.error && Boolean(favouriteId)}
+          selected={favouriteId && pins.ids ? pins.ids.has(favouriteId) : null}
+          pending={pins.pending === favouriteId && Boolean(favouriteId)}
+          disabled={pins.pending !== null || !favouriteId}
+          onPress={() => { if (favouriteId) pins.toggle(favouriteId); }}
+        />
+        <Text style={{ color: theme.color.text3 }}>Favourites are saved on this device.</Text>
+        {pins.error ? <><Text accessibilityLiveRegion="polite" style={{ color: theme.color.danger }}>{pins.error}</Text><SecondaryButton label="Retry favourites" onPress={pins.retry} /></> : null}
+      </View>
 
       <Text
         style={{

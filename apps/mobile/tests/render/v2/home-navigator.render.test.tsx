@@ -1,6 +1,6 @@
 // apps/mobile/tests/render/v2/home-navigator.render.test.tsx
 import React from 'react';
-import { ScrollView, Text } from 'react-native';
+import { FlatList, ScrollView, Text } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
@@ -229,6 +229,26 @@ function servesSitesNobodyCanName() {
 }
 
 describe('HomeNavigator', () => {
+  it('keeps all three original attention items on the full route after reducing the Home preview', async () => {
+    const alerts = [openPage[0], { ...openPage[1], title: 'Second attention item' }, { ...openPage[2], title: 'Third attention item' }];
+    api.getAlerts.mockImplementation(() => apiResult(alerts));
+    api.getAlertAggregate.mockImplementation(() => apiResult(largeRollup(3)));
+    const view = wrap(<HomeNavigator />);
+    try {
+      await view.findByText('Crowd threshold exceeded');
+      expect(view.queryByText('Second attention item')).toBeNull();
+      expect(view.queryByText('Third attention item')).toBeNull();
+      fireEvent.press(view.getByLabelText('View alerts and camera issues'));
+      await view.findByRole('header', { name: 'Needs your attention' });
+      const list = view.UNSAFE_getAllByType(FlatList).find((node) => node.props.data?.some((item: { target?: { alertId?: string } }) => item.target?.alertId === alerts[0].id));
+      expect(list).toBeDefined();
+      expect(list!.props.data.map((item: { target: { alertId: string } }) => item.target.alertId)).toEqual(expect.arrayContaining(alerts.map((item) => item.id)));
+      expect(list!.props.data).toHaveLength(3);
+      expect(await view.findByText('Second attention item')).toBeTruthy();
+      expect(view.getByText('Third attention item')).toBeTruthy();
+    } finally { view.unmount(); }
+  });
+
   it('the portfolio attention remainder opens all-site alerts despite a remembered site', async () => {
     mockStoredScope = JSON.stringify({ kind: 'site', siteId: 'site-1', siteName: 'Warehouse' });
     api.getAlerts.mockImplementation(() => apiResult(openPage));
@@ -596,14 +616,14 @@ describe('HomeNavigator', () => {
   });
 
   // The design shows a short ranked teaser here, not the whole feed.
-  it('shows a few of the attention cards and a way through to the rest', async () => {
+  it('shows the leading attention card and a way through to the rest', async () => {
     api.getAlerts.mockImplementation(() => apiResult(openPage));
 
     const view = wrap(<HomeNavigator />);
     await waitFor(() =>
       expect(view.getByLabelText('View alerts and camera issues')).toBeTruthy(),
     );
-    expect(view.getAllByText('Crowd threshold exceeded').length).toBe(3);
+    expect(view.getAllByText('Crowd threshold exceeded').length).toBe(1);
   });
 
   // Home read the newest fifty alerts and nothing else, so a business with 78 open had 28
@@ -714,8 +734,8 @@ describe('HomeNavigator', () => {
     expect(view.queryByText('Nothing to show yet')).toBeNull();
     // The red count the owner uses to decide whether to get out of bed.
     expect(view.queryByText('77 urgent')).toBeNull();
-    // The design's three-card teaser, and the way through to the rest of the feed.
-    expect(view.getAllByText('Crowd threshold exceeded').length).toBe(3);
+    // The summary-first layout's one-card teaser, and the way through to the rest of the feed.
+    expect(view.getAllByText('Crowd threshold exceeded').length).toBe(1);
     expect(view.getByLabelText('View alerts and camera issues')).toBeTruthy();
     // All three doors, each with the number it is entitled to state. Sites needing
     // attention is genuinely unknowable here - no site's health could be established -
@@ -773,8 +793,8 @@ describe('HomeNavigator', () => {
       expect(view.getByRole('header', { name: 'Needs your attention' })).toBeTruthy(),
     );
     expect(view.queryByText('Everything looks normal.')).toBeNull();
-    // Portfolio Home is still mounted underneath with its three-card teaser, so this
-    // screen having drawn its own list is what puts the count past three.
+    // Portfolio Home is still mounted underneath with its one-card teaser, so this
+    // screen still supplies the full attention list, beyond the one preview.
     expect(view.getAllByText('Crowd threshold exceeded').length).toBeGreaterThan(3);
   });
 

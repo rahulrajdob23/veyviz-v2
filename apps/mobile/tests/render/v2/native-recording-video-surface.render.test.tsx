@@ -1,11 +1,7 @@
 // apps/mobile/tests/render/v2/native-recording-video-surface.render.test.tsx
 //
-// cameraName, momentLabel and hideCloseButton are all optional, and the only
-// caller in the app (redesign-v2's RecordingPlayerScreen) supplies none of
-// them. Both halves are covered here on purpose: the bare call must stay
-// usable - a titled header with a working Close button - and the props must
-// still be honoured, because that call site gaining a camera name and a moment
-// is the outstanding fix and these tests are what will hold it to shape.
+// Detail context is optional. Bare/no-context callers retain their existing
+// layout; supplied detail remains visible upright without changing the player.
 jest.mock('expo-video', () => ({
   useVideoPlayer: (
     _source: unknown,
@@ -177,5 +173,33 @@ describe('NativeRecordingVideoSurface', () => {
       />,
     );
     expect(view.queryByText('Close')).toBeNull();
+  });
+
+  it('shows supported camera/time context upright without a duplicate Close or native fullscreen', () => {
+    const dimensions = jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 720, height: 1600, scale: 2, fontScale: 1.3 } as ReturnType<typeof Dimensions.get>);
+    try {
+      const view = wrap(<NativeRecordingVideoSurface embedded hideCloseButton cameraName="Loading Bay" momentLabel="Started Yesterday 10:00; Ended Yesterday 10:05" onClose={jest.fn()} onPlaybackError={jest.fn()} source={source} />);
+      expect(view.getByText('Loading Bay')).toBeTruthy();
+      expect(view.getByText('Started Yesterday 10:00; Ended Yesterday 10:05')).toBeTruthy();
+      expect(view.queryByText('Close')).toBeNull();
+      expect(view.UNSAFE_getByType(VideoView).props.allowsFullscreen).toBe(false);
+      expect(view.UNSAFE_getByType(VideoView).props.nativeControls).toBe(true);
+    } finally { dimensions.mockRestore(); }
+  });
+
+  it('shows metadata unavailability separately and keeps the same full-frame landscape player', () => {
+    for (const [width, height] of [[720, 1600], [1600, 720]]) {
+      const dimensions = jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 } as ReturnType<typeof Dimensions.get>);
+      const view = wrap(<NativeRecordingVideoSurface embedded hideCloseButton contextUnavailable onClose={jest.fn()} onPlaybackError={jest.fn()} source={source} />);
+      try {
+        expect(view.UNSAFE_getAllByType(VideoView).length).toBe(1);
+        expect(view.UNSAFE_getByType(VideoView).props.allowsFullscreen).toBe(false);
+        if (width < height) expect(view.getByText('Recording details unavailable.')).toBeTruthy();
+        else {
+          expect(view.queryByText('Recording details unavailable.')).toBeNull();
+          expect(view.getByTestId('recording-landscape-close')).toBeTruthy();
+        }
+      } finally { view.unmount(); dimensions.mockRestore(); }
+    }
   });
 });

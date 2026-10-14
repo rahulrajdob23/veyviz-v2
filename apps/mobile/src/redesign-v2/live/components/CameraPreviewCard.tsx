@@ -22,6 +22,7 @@ export interface CameraPreviewCardProps {
   cameraKnownOffline?: boolean;
   imageUri?: string | null;
   children?: React.ReactNode;
+  favourite?: React.ReactNode;
   onPress?: () => void;
 }
 
@@ -35,6 +36,7 @@ export function CameraPreviewCard({
   cameraKnownOffline = false,
   imageUri,
   children,
+  favourite,
   onPress,
 }: CameraPreviewCardProps) {
   const theme = useTheme();
@@ -47,17 +49,13 @@ export function CameraPreviewCard({
   const showsMedia = decision.active && Boolean(children || imageUri);
 
   return (
+    <View style={[styles.card, { borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.color.border, backgroundColor: theme.color.surface2 }]}>
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${name}. ${location ? location + '. ' : ''}${label}.${healthLabel ? ' ' + healthLabel + '.' : ''}`}
       onPress={onPress}
       style={({ pressed }) => [
-        styles.card,
         {
-          borderRadius: theme.radius.lg,
-          borderWidth: 1,
-          borderColor: theme.color.border,
-          backgroundColor: theme.color.surface2,
           transform: [{ scale: pressed ? 0.98 : 1 }],
         },
       ]}
@@ -110,6 +108,8 @@ export function CameraPreviewCard({
         ) : null}
       </View>
     </Pressable>
+    {favourite ? <View testID="camera-favourite-footer" style={{ paddingHorizontal: 2 }}>{favourite}</View> : null}
+    </View>
   );
 }
 

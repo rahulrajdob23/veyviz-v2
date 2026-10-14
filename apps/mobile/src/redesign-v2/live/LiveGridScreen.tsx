@@ -19,6 +19,8 @@ import { useServices } from '../state/ServicesContext';
 import { formatCountLabel, type ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
 import { CameraPreviewCard } from './components/CameraPreviewCard';
+import { FavouriteCameraButton } from './components/FavouriteCameraButton';
+import { usePins } from './usePins';
 import {
   isLiveFilterActive,
   LiveFilterSheet,
@@ -250,7 +252,17 @@ const LiveTile = React.memo(function LiveTile({
   screenFocused,
   appActive,
   onOpenCamera,
+  favouriteSelected,
+  favouriteLoading,
+  favouritePending,
+  favouriteDisabled,
+  onFavourite,
 }: {
+  favouriteSelected: boolean | null;
+  favouriteLoading: boolean;
+  favouritePending: boolean;
+  favouriteDisabled: boolean;
+  onFavourite: (id: string) => void;
   camera: LiveCamera;
   visible: boolean;
   // On screen, but queueing behind the six streams the phone will run. Told apart from
@@ -290,6 +302,7 @@ const LiveTile = React.memo(function LiveTile({
     <CameraPreviewCard
       // Only the camera's own reported outage blames the camera. A session of ours
       // that failed says so about itself instead.
+      favourite={<FavouriteCameraButton name={camera.name} selected={favouriteSelected} loading={favouriteLoading} pending={favouritePending} disabled={favouriteDisabled} onPress={() => onFavourite(camera.resourceId)} />}
       cameraKnownOffline={offline}
       healthLabel={camera.healthState ? streamingHealthLabel(camera.healthState) : undefined}
       decision={decision}
@@ -476,6 +489,8 @@ export function LiveGridScreen({
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
   const { workspaces, activeWorkspaceId } = useServices();
+  const pins = usePins(screenFocused && appActive);
+  const [favouritesOnly, setFavouritesOnly] = useState(false);
   const { width } = useWindowDimensions();
 
   const columns = width >= TABLET_MIN_WIDTH ? 4 : 2;
@@ -536,14 +551,15 @@ export function LiveGridScreen({
   // must never decide what a site is said to contain.
   const sites = useMemo(() => buildLiveTree(cameras), [cameras]);
   const shown = useMemo(() => {
-    if (!search.trim() && !filterActive && !cameraHealth) return null;
+    if (!search.trim() && !filterActive && !cameraHealth && !favouritesOnly) return null;
     return new Set(
       filterLiveCameras(cameras, search)
         .filter((camera) => matchesLiveFilter(camera, filter))
         .filter((camera) => !cameraHealth || camera.health === cameraHealth)
+        .filter((camera) => !favouritesOnly || pins.ids?.has(camera.resourceId))
         .map((camera) => camera.id),
     );
-  }, [cameras, filter, filterActive, search, cameraHealth]);
+  }, [cameras, filter, filterActive, search, cameraHealth, favouritesOnly, pins.ids]);
   // While the owner is narrowing, every place opens. Typing the name of a camera that
   // happens to sit inside a zone they folded earlier used to return nothing at all - no
   // tile, and no "nothing matched" line either, because the folded site still drew its
@@ -722,6 +738,11 @@ export function LiveGridScreen({
                 <LiveTile
                   appActive={appActive}
                   camera={camera}
+                  favouriteSelected={pins.ids ? pins.ids.has(camera.resourceId) : null}
+                  favouriteLoading={pins.ids === null && !pins.error}
+                  favouritePending={pins.pending === camera.resourceId}
+                  favouriteDisabled={pins.pending !== null || !screenFocused || !appActive}
+                  onFavourite={pins.toggle}
                   measured={measured}
                   onOpenCamera={onOpenCamera}
                   screenFocused={screenFocused}
@@ -748,6 +769,10 @@ export function LiveGridScreen({
       measured,
       narrowing,
       onOpenCamera,
+      pins.ids,
+      pins.error,
+      pins.pending,
+      pins.toggle,
       rowOpen,
       rowToggle,
       screenFocused,
@@ -829,6 +854,14 @@ export function LiveGridScreen({
         </View>
       </View>
 
+      <View style={{ paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.sm, gap: theme.spacing.xs }}>
+        <Pressable accessibilityRole="checkbox" accessibilityLabel="Favourite cameras only" accessibilityState={{ checked: favouritesOnly, disabled: pins.ids === null }} disabled={pins.ids === null} onPress={() => setFavouritesOnly((value) => !value)} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text style={{ color: favouritesOnly ? theme.color.primary : theme.color.text2, fontSize: theme.fontSize.label, fontFamily: theme.fontFamily.medium }}>{favouritesOnly ? '★ Favourites only' : '☆ Show favourites'}</Text>
+        </Pressable>
+        <Text style={{ color: theme.color.text3 }}>{favouritesOnly ? 'Favourites in this scope, saved on this device.' : 'Favourites are saved on this device.'}</Text>
+        {pins.error ? <><Text accessibilityLiveRegion="polite" style={{ color: theme.color.danger }}>{pins.error}</Text><SecondaryButton label="Retry favourites" onPress={pins.retry} /></> : null}
+      </View>
+
       <LiveFilterSheet
         cameras={cameras}
         filter={filter}
@@ -877,7 +910,7 @@ export function LiveGridScreen({
             // styled span with no handler and no results state - so this is the build's
             // copy for the hole it left.
             ListEmptyComponent={
-              search.trim() || filterActive || cameraHealth ? (
+              search.trim() || filterActive || cameraHealth || favouritesOnly ? (
                 <Text
                   style={{
                     color: theme.color.text2,
@@ -885,7 +918,7 @@ export function LiveGridScreen({
                     fontSize: theme.fontSize.body,
                   }}
                 >
-                  {search.trim()
+                  {favouritesOnly && pins.ids === null ? (pins.error ? 'Favourites could not be confirmed.' : 'Loading favourites…') : favouritesOnly && !search.trim() && !filterActive && !cameraHealth ? 'No favourite cameras in this scope. Add favourites from any camera.' : search.trim()
                     ? `No cameras or sites match "${search.trim()}".`
                     : 'No cameras match this filter.'}
                 </Text>

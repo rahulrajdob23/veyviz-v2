@@ -70,6 +70,7 @@ function buildServices(
     onOpenAccount: jest.fn(),
     onRequestReauth: jest.fn(() => Promise.resolve(false)),
     acknowledgement: {
+      pending: jest.fn(() => Promise.resolve({ ok: true, intent: null as { note?: string } | null })),
       acknowledge: jest.fn(() => Promise.resolve(result)),
       confirmTerminalReceipt: jest.fn(() => Promise.resolve(confirmation)),
     },
@@ -117,12 +118,134 @@ describe('acknowledging an alert', () => {
 
   afterEach(() => alertSpy.mockRestore());
 
+  it('cold reopen shows the authenticated saved note locked and sends only that retry note', async () => {
+    const services = buildServices(NEW_ALERT);
+    services.acknowledgement.pending.mockResolvedValue({ ok: true, intent: { note: 'Original pending note' } });
+    const view = wrap(services);
+    await view.findByText('Saved acknowledgement is waiting. Retry uses this original note.');
+    const field = view.getByLabelText('Acknowledgement note (optional)');
+    expect(field.props.value).toBe('Original pending note');
+    expect(field.props.editable).toBe(false);
+    fireEvent.changeText(field, 'Fake replacement note');
+    expect(view.getByLabelText('Acknowledgement note (optional)').props.value).toBe('Original pending note');
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    await confirmDialog(alertSpy);
+    expect(services.acknowledgement.pending).toHaveBeenCalledWith(services.session, 'alert-1');
+    expect(services.acknowledgement.acknowledge).toHaveBeenCalledTimes(1);
+    expect(services.acknowledgement.acknowledge).toHaveBeenLastCalledWith(services.session, 'alert-1', { note: 'Original pending note' });
+  });
+
+  it('token renewal rereads the saved intent and never enables replacement of its note', async () => {
+    const services = buildServices(NEW_ALERT);
+    const saved = { ok: true, intent: { note: 'Before renewal note' } };
+    services.acknowledgement.pending.mockResolvedValue(saved);
+    const view = wrap(services);
+    await view.findByText('Saved acknowledgement is waiting. Retry uses this original note.');
+    const renewed = { ...services, session: { ...services.session, accessToken: 'renewed' } };
+    view.rerender(tree(renewed));
+    expect(view.getByLabelText('Acknowledgement note (optional)').props.editable).toBe(false);
+    await waitFor(() => {
+      expect(services.acknowledgement.pending).toHaveBeenLastCalledWith(renewed.session, 'alert-1');
+      expect(view.getByLabelText('Acknowledgement note (optional)').props.value).toBe('Before renewal note');
+      expect(view.getByLabelText('Acknowledgement note (optional)').props.editable).toBe(false);
+    });
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    await confirmDialog(alertSpy);
+    expect(services.acknowledgement.acknowledge).toHaveBeenLastCalledWith(renewed.session, 'alert-1', { note: 'Before renewal note' });
+  });
+
+  it('a failed saved-intent read blocks writing until its explicit check retry succeeds', async () => {
+    const services = buildServices(NEW_ALERT);
+    services.acknowledgement.pending.mockResolvedValueOnce({ ok: false, intent: null });
+    const view = wrap(services);
+    await view.findByText('Saved acknowledgement could not be checked.');
+    expect(view.getByLabelText('Acknowledgement note (optional)').props.editable).toBe(false);
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(services.acknowledgement.acknowledge).not.toHaveBeenCalled();
+    fireEvent.press(view.getByLabelText('Check saved acknowledgement'));
+    await waitFor(() => expect(view.getByLabelText('Acknowledgement note (optional)').props.editable).toBe(true));
+    expect(services.acknowledgement.pending).toHaveBeenCalledTimes(2);
+  });
+
+  it('a late pending-note read cannot leak into a replacement actor', async () => {
+    const services = buildServices(NEW_ALERT);
+    let finish!: (value: { ok: boolean; intent: { note?: string } | null }) => void;
+    services.acknowledgement.pending.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    const view = wrap(services);
+    await waitFor(() => expect(services.acknowledgement.pending).toHaveBeenCalledTimes(1));
+    const replacement = { ...services, session: { accessToken: 'replacement', tenantId: 'tenant-b', principalId: 'principal-b' } };
+    view.rerender(tree(replacement));
+    await waitFor(() => expect(services.acknowledgement.pending).toHaveBeenLastCalledWith(replacement.session, 'alert-1'));
+    await act(async () => { finish({ ok: true, intent: { note: 'Old actor note' } }); });
+    await waitFor(() => expect(view.getByLabelText('Acknowledgement note (optional)').props.value).toBe(''));
+    expect(view.queryByText('Saved acknowledgement is waiting. Retry uses this original note.')).toBeNull();
+  });
+
+  it('cancels a note without writing, then sends one acknowledgement with the confirmed note', async () => {
+    const services = buildServices(NEW_ALERT);
+    const view = wrap(services);
+    const field = await view.findByLabelText('Acknowledgement note (optional)');
+    fireEvent.changeText(field, '  Gate checked; no intrusion.  ');
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    const cancelled = alertSpy.mock.calls[0][2] as Array<{ text: string; onPress?: () => void }>;
+    await act(async () => { cancelled.find(button => button.text === 'Cancel')?.onPress?.(); });
+    expect(services.acknowledgement.acknowledge).not.toHaveBeenCalled();
+    expect(view.getByLabelText('Acknowledgement note (optional)').props.editable).toBe(true);
+    alertSpy.mockClear();
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    await confirmDialog(alertSpy);
+    await view.findByText('Alert acknowledged.');
+    expect(services.acknowledgement.acknowledge).toHaveBeenCalledTimes(1);
+    expect(services.acknowledgement.acknowledge).toHaveBeenLastCalledWith(services.session, 'alert-1', { note: 'Gate checked; no intrusion.' });
+  });
+
+  it('keeps the confirmed note unchanged through failed acknowledgement and retry', async () => {
+    const services = buildServices(NEW_ALERT);
+    services.acknowledgement.acknowledge.mockResolvedValueOnce({ status: 'retryable-error', alertId: 'alert-1' });
+    const view = wrap(services);
+    fireEvent.changeText(await view.findByLabelText('Acknowledgement note (optional)'), 'Reviewed at the gate');
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    await confirmDialog(alertSpy);
+    await view.findByText('The acknowledgement could not be confirmed. Retry safely when connected.');
+    const field = view.getByLabelText('Acknowledgement note (optional)');
+    expect(field.props.editable).toBe(false);
+    fireEvent.changeText(field, 'Changed after submission');
+    expect(view.getByLabelText('Acknowledgement note (optional)').props.value).toBe('Reviewed at the gate');
+    alertSpy.mockClear();
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    await confirmDialog(alertSpy);
+    await view.findByText('Alert acknowledged.');
+    expect(services.acknowledgement.acknowledge).toHaveBeenCalledTimes(2);
+    for (const call of services.acknowledgement.acknowledge.mock.calls) {
+      expect(call).toEqual([services.session, 'alert-1', { note: 'Reviewed at the gate' }]);
+    }
+  });
+
+  it('clears the note for a replacement actor and rejects the old note confirmation', async () => {
+    const services = buildServices(NEW_ALERT);
+    const view = wrap(services);
+    fireEvent.changeText(await view.findByLabelText('Acknowledgement note (optional)'), 'Actor A private note');
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    const replacement = { ...services, session: { accessToken: 'replacement', tenantId: 'tenant-b', principalId: 'principal-b' } };
+    view.rerender(tree(replacement));
+    await waitFor(() => expect(view.getByLabelText('Acknowledgement note (optional)').props.value).toBe(''));
+    await confirmDialog(alertSpy);
+    expect(services.acknowledgement.acknowledge).not.toHaveBeenCalled();
+    alertSpy.mockClear();
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    await confirmDialog(alertSpy);
+    expect(services.acknowledgement.acknowledge).toHaveBeenCalledTimes(1);
+    expect(services.acknowledgement.acknowledge).toHaveBeenLastCalledWith(replacement.session, 'alert-1');
+  });
+
   it('keeps a read-only alert readable without opening confirmation or sending a write', async () => {
     const services = buildServices(NEW_ALERT);
     services.access = resolveAccess({ permissions: ['alerts.alerts.read'] });
     const view = wrap(services);
     await waitFor(() => expect(view.getByText('Perimeter breach')).toBeTruthy());
     expect(view.getByRole('button', { name: 'Acknowledge' }).props.accessibilityState.disabled).toBe(true);
+    expect(view.queryByLabelText('Acknowledgement note (optional)')).toBeNull();
     fireEvent.press(view.getByLabelText('Acknowledge'));
     expect(alertSpy).not.toHaveBeenCalled();
     expect(services.acknowledgement.acknowledge).not.toHaveBeenCalled();

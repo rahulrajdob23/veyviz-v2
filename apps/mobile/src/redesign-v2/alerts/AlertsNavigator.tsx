@@ -64,13 +64,6 @@ function RawAlertsListRoute({
   const [filterOpen, setFilterOpen] = useState(false);
   const params = route.params;
   const windowed = typeof params?.from === 'number' && typeof params?.to === 'number';
-  const [lastWindowIntent, setLastWindowIntent] = useState(params);
-  // Consuming siteId after global alignment is not a new intent; a new explicit drilldown is.
-  if (windowed && params?.siteId && params !== lastWindowIntent) {
-    setLastWindowIntent(params);
-    setFilters(NO_ALERT_FILTERS);
-    setFilterOpen(false);
-  }
   const windowQuery = windowed ? { from: params!.from, to: params!.to, status: params!.status } : {};
   // Held on the route rather than in state: arriving from a second camera has to
   // replace the first one's queue, and route params are what the Live tab can
@@ -200,6 +193,13 @@ function AlertsListRoute({ navigation, route }: {
   const params = route.params;
   const services = useServices();
   const { scope, setScope } = useScope();
+  const [rawIntent, setRawIntent] = useState({ params, revision: 0 });
+  if (params !== rawIntent.params) {
+    const incomingRawWindow = params?.view === 'events' && params.siteId &&
+      typeof params.from === 'number' && typeof params.to === 'number';
+    // Reset the whole raw list for a new explicit drilldown, never for site consumption or Back.
+    setRawIntent({ params, revision: rawIntent.revision + (incomingRawWindow ? 1 : 0) });
+  }
   useEffect(() => {
     if (!params?.siteId) return;
     const site = services.sites.find(candidate => candidate.id === params.siteId);
@@ -227,7 +227,7 @@ function AlertsListRoute({ navigation, route }: {
     });
     return () => subscription.remove();
   }, [navigation, params?.returnTab]));
-  if (params?.view === 'events') return <RawAlertsListRoute navigation={navigation} route={route} onViewIncidents={() => navigation.setParams({ view: 'incidents' })} />;
+  if (params?.view === 'events') return <RawAlertsListRoute key={rawIntent.revision} navigation={navigation} route={route} onViewIncidents={() => navigation.setParams({ view: 'incidents' })} />;
   return <IncidentListScreen key={intentKey} params={{ ...params, view: 'incidents' }} onBack={params?.returnTab ? onBack : undefined}
     onOpenRaw={() => navigation.setParams({ view: 'events' })}
     onClearCamera={() => navigation.setParams({ cameraId: undefined })}

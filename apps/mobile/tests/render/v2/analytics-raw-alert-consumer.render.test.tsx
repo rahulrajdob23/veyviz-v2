@@ -1,4 +1,5 @@
 import React from 'react';
+import { FlatList } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
 import AlertsNavigator, { type AlertsStackParamList } from '../../../src/redesign-v2/alerts/AlertsNavigator';
@@ -62,8 +63,23 @@ test('analytics raw drilldown replaces conflicting filters, includes closed even
   await waitFor(() => expect(getAlerts).toHaveBeenLastCalledWith(session, 'site-2', 1, expected, expect.any(AbortSignal)));
   fireEvent.press(view.getByRole('button', { name: 'Show older' }));
   await waitFor(() => expect(getAlerts).toHaveBeenLastCalledWith(session, 'site-2', 2, expected, expect.any(AbortSignal)));
+  await waitFor(() => expect(view.UNSAFE_getByType(FlatList).props.data.map((row: { id: string }) => row.id)).toContain('older-closed'));
+  const detailRequestsBeforePagedBack = services.api.getAlertDetail.mock.calls.length;
+  fireEvent.press(view.getByText('Closed gate event'));
+  await waitFor(() => {
+    expect(services.api.getAlertDetail).toHaveBeenCalledTimes(detailRequestsBeforePagedBack + 1);
+    expect(services.api.getAlertDetail).toHaveBeenLastCalledWith(session, 'closed-event');
+  });
+  await act(async () => { navigation.goBack(); });
+  await view.findByText('Closed gate event');
+  await waitFor(() => expect(getAlerts).toHaveBeenLastCalledWith(session, 'site-2', 2, expected, expect.any(AbortSignal)));
+  expect(view.UNSAFE_getByType(FlatList).props.data.map((row: { id: string }) => row.id)).toContain('older-closed');
   fireEvent.press(view.getByTestId('alert-chip-motion'));
   await waitFor(() => expect(getAlerts).toHaveBeenLastCalledWith(session, 'site-2', 1, expect.objectContaining({ ...expected, category: 'motion' }), expect.any(AbortSignal)));
+  const requestsBeforeRepeat = getAlerts.mock.calls.length;
   await openIntent();
   await waitFor(() => expect(getAlerts).toHaveBeenLastCalledWith(session, 'site-2', 1, expected, expect.any(AbortSignal)));
+  await waitFor(() => expect(navigation.getCurrentRoute()?.params).toMatchObject({ siteId: undefined, from, to }));
+  expect(getAlerts.mock.calls.slice(requestsBeforeRepeat)).toHaveLength(1);
+  await waitFor(() => expect(view.UNSAFE_getByType(FlatList).props.data.map((row: { id: string }) => row.id)).not.toContain('older-closed'));
 });

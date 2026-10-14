@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -12,6 +12,7 @@ import { LoadingSkeleton } from '../design-system/components/LoadingSkeleton';
 import { useTheme } from '../design-system/theme';
 import { useServices } from '../state/ServicesContext';
 import type { MoreStackParamList } from './MoreNavigator';
+import { projectRecordingPlayerContext, type RecordingPlayerContext } from './recordingPlayerContext';
 
 declare const require: (specifier: string) => unknown;
 
@@ -45,6 +46,10 @@ export function RecordingPlayerScreen({
   const services = useServices();
   const [source, setSource] = useState<PrivateRecordingVideoSource | undefined>(undefined);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [recordingContext, setRecordingContext] = useState<RecordingPlayerContext | null>(null);
+  const [contextUnavailable, setContextUnavailable] = useState(false);
+  const [playbackOwner, setPlaybackOwner] = useState<{ session: typeof services.session; recordingId: string } | null>(null);
+  const playbackAttempt = useRef(0);
   // Empty deps on purpose, and safe only because of what happens on a server switch. It is
   // worth being exact about which way round the danger runs here, because the opposite was
   // written down first: createExpoRecordingPlaybackRuntimeFromEnv resolves the address ONCE
@@ -61,18 +66,44 @@ export function RecordingPlayerScreen({
   const runtime = useMemo(() => createExpoRecordingPlaybackRuntimeFromEnv(setSource), []);
   const recordingId = route.params.recordingId;
 
-  useEffect(() => {
-    let cancelled = false;
+  const startPlayback = useCallback(() => {
+    const attempt = ++playbackAttempt.current;
     setErrorMessage(null);
+    setPlaybackOwner(null);
     void runtime.startPlayback({ session: services.session, recordingId }).then((result) => {
-      if (cancelled) return;
+      if (attempt !== playbackAttempt.current) return;
       if (!result.ok) setErrorMessage(result.error.message);
+      else setPlaybackOwner({ session: services.session, recordingId });
+    }).catch(() => {
+      if (attempt === playbackAttempt.current) setErrorMessage('The recording could not be opened. Try again.');
     });
+  }, [runtime, services.session, recordingId]);
+
+  useEffect(() => {
+    startPlayback();
     return () => {
-      cancelled = true;
+      ++playbackAttempt.current;
       runtime.clear();
     };
-  }, [runtime, services.session, recordingId]);
+  }, [runtime, startPlayback]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setRecordingContext(null);
+    setContextUnavailable(false);
+    // A rejected authenticated source never starts a separate metadata request.
+    if (source && playbackOwner?.session === services.session && playbackOwner.recordingId === recordingId) {
+      void Promise.resolve().then(() => services.api.getRecordingDetail(services.session, recordingId)).then((result) => {
+        if (cancelled) return;
+        const context = result.ok ? projectRecordingPlayerContext(result.data, recordingId, services.names) : null;
+        setRecordingContext(context);
+        setContextUnavailable(context === null);
+      }).catch(() => {
+        if (!cancelled) setContextUnavailable(true);
+      });
+    }
+    return () => { cancelled = true; };
+  }, [source, playbackOwner, services.api, services.session, services.names, recordingId]);
 
   const goBack = () => navigation.goBack();
 
@@ -98,10 +129,7 @@ export function RecordingPlayerScreen({
           {errorMessage ? (
             <ErrorState
               body={errorMessage}
-              onRetry={() => {
-                setErrorMessage(null);
-                void runtime.startPlayback({ session: services.session, recordingId });
-              }}
+              onRetry={startPlayback}
               title="Could not open recording"
             />
           ) : <LoadingSkeleton />}
@@ -111,5 +139,5 @@ export function RecordingPlayerScreen({
   }
 
   const Surface = loadNativeRecordingVideoSurface();
-  return <Surface embedded onClose={goBack} onPlaybackError={setErrorMessage} source={source} />;
+  return <Surface embedded hideCloseButton cameraName={recordingContext?.cameraName} momentLabel={recordingContext?.momentLabel} contextUnavailable={contextUnavailable} onClose={goBack} onPlaybackError={setErrorMessage} source={source} />;
 }

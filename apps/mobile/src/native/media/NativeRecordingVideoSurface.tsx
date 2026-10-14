@@ -15,13 +15,10 @@ const TypedVideoView = VideoView as unknown as React.ComponentType<VideoViewProp
 
 export function NativeRecordingVideoSurface(props: {
   source: PrivateRecordingVideoSource;
-  // Optional because the only caller today (RecordingPlayerScreen) has just a
-  // recordingId in its route params and so supplies neither, leaving the header
-  // reading "Recording" with no time. Omitting them is a worse screen, not a
-  // broken one, so the defaults below keep it usable until that route carries a
-  // camera name and a moment.
+  // Detail metadata is optional and never gates the protected playback source.
   cameraName?: string;
   momentLabel?: string;
+  contextUnavailable?: boolean;
   // Defaults to shown. A caller that already draws its own header with a back
   // button passes true, or the owner gets two ways back stacked on each other;
   // a caller mounting this surface bare has no other exit and must not.
@@ -36,6 +33,7 @@ export function NativeRecordingVideoSurface(props: {
   const { width, height } = useWindowDimensions();
   const insets = useScreenInsets();
   const landscapePlayer = props.embedded === true && width > height;
+  const contextVisible = Boolean(props.cameraName || props.momentLabel || props.contextUnavailable);
   const player = useVideoPlayer(props.source, (instance) => {
     instance.loop = false;
     instance.showNowPlayingNotification = false;
@@ -61,16 +59,17 @@ export function NativeRecordingVideoSurface(props: {
       }
       style={styles.surface}
     >
-      <View style={[styles.header, props.embedded === true && styles.hidden]} testID="recording-surface-header">
+      <View style={[styles.header, props.embedded === true && (landscapePlayer || !contextVisible) && styles.hidden]} testID="recording-surface-header">
         <View style={styles.headingCopy}>
           <Text numberOfLines={1} style={styles.title}>
             {props.cameraName ?? 'Recording'}
           </Text>
           {props.momentLabel ? (
-            <Text numberOfLines={1} style={styles.moment}>
+            <Text numberOfLines={2} style={styles.moment}>
               {props.momentLabel}
             </Text>
           ) : null}
+          {props.contextUnavailable ? <Text style={styles.moment}>Recording details unavailable.</Text> : null}
         </View>
         {props.hideCloseButton ? null : (
           <Pressable accessibilityRole="button" onPress={props.onClose} style={styles.close}>

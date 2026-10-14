@@ -24,6 +24,7 @@ export type CameraDetailAlert = {
 
 export type CameraDetailModel = {
   cameraId: string;
+  resourceId?: string;
   name: string;
   business: string | null;
   site: string | null;
@@ -123,6 +124,7 @@ export function projectCameraDetail(input: {
 
   return {
     cameraId,
+    resourceId: readString(camera, 'id')?.trim() || undefined,
     name: cameraName(camera, cameraId),
     business,
     site: siteId ? (names.site.get(siteId) ?? null) : null,

@@ -1,10 +1,10 @@
 // apps/mobile/src/redesign-v2/home/PortfolioHomeScreen.tsx
 //
 // The design gives Home no title bar (prototype 207-316): the greeting is the title, and
-// the order is deliberate - who am I looking at, then how am I, then what is wrong, then
-// the numbers. The greeting is the largest type on the screen and the summary sentence
+// the order is deliberate: human context, portfolio status, then ranked attention.
+// The greeting is the largest type on the screen and the summary sentence
 // sits under it in secondary weight, because the human frame outranks the metrics.
-import React from 'react';
+import React, { useRef } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import {
@@ -22,11 +22,8 @@ import { useServices } from '../state/ServicesContext';
 import type { AttentionItem } from './attentionRanking';
 import { cameraOnlineMetric, type HomeModel, type SiteSummary } from './homeProjection';
 
-// The design shows a short ranked teaser here, not the whole feed (prototype 241,
-// `hint-placeholder-count="3"`). Home rendered every open alert instead - fifty cards
-// between the greeting and the portfolio numbers, which pushed every other section of
-// the screen below the fold. The full list already has its own screen.
-const ATTENTION_TEASER = 3;
+// Keep the portfolio summary visible; the full ranked feed has its own screen.
+const ATTENTION_TEASER = 1;
 
 // Past this font setting the three-across metric row no longer fits the phone it is
 // drawn on. At 393dp each tile keeps roughly 83dp of label width, and the single word
@@ -126,6 +123,10 @@ export function PortfolioHomeScreen({
   onRetry: () => void;
 }) {
   const theme = useTheme();
+  const scroll = useRef<ScrollView>(null);
+  const resourceTop = useRef(0);
+  const sectionsTop = useRef(0);
+  const sitesTop = useRef(0);
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
   const { fontScale } = useWindowDimensions();
   const stackMetrics = fontScale >= METRIC_STACK_FONT_SCALE;
@@ -156,6 +157,7 @@ export function PortfolioHomeScreen({
         </View>
       ) : null}
       <ScrollView
+        ref={scroll}
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
         refreshControl={refreshControl}
       >
@@ -198,6 +200,7 @@ export function PortfolioHomeScreen({
           ) : null}
         </View>
 
+        <View testID="home-resource-section" onLayout={(event) => { resourceTop.current = event.nativeEvent.layout.y; }}>
         <ResourceBoundary
           state={state}
           emptyTitle="Nothing to show yet"
@@ -220,7 +223,7 @@ export function PortfolioHomeScreen({
               // exactly as far from the block above it as from its own rows, so nothing
               // told the eye that "Portfolio status" belonged to the tiles under it rather
               // than to the alert cards over it, and the page scrolled as one grey column.
-              <View style={{ gap: theme.spacing.lg }}>
+              <View testID="home-summary-sections" onLayout={(event) => { sectionsTop.current = event.nativeEvent.layout.y; }} style={{ gap: theme.spacing.lg }}>
                 {/* Naming what is missing is the difference between "nothing is wrong" and
                   "we could not check". Only one of those is true here. */}
                 {unavailable.length > 0 ? (
@@ -243,91 +246,6 @@ export function PortfolioHomeScreen({
                     ))}
                   </View>
                 ) : null}
-
-                <View style={{ gap: theme.spacing.xxs }}>
-                  {/* The design's right-hand slot here is a count, not an action
-                    (prototype 237-238): it triages the list before the list is read, and
-                    it is inert on purpose - there is nowhere better to go than the rows
-                    immediately beneath it. */}
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <SectionHeader title={model.incidentsToday === undefined ? 'Needs your attention' : 'Alerts and camera issues'} />
-                    {/* Null means the count could not be established from the server's rollup.
-                      The badge is then omitted rather than shown as 0 - "0 urgent" beside a
-                      list of alerts reads as an all-clear over the opposite. */}
-                    {model.incidentsToday === undefined && model.urgentCount !== null && model.urgentCount > 0 ? (
-                      <Text
-                        style={{
-                          color: theme.color.danger,
-                          fontSize: theme.fontSize.label,
-                          fontWeight: theme.fontWeight.semibold,
-                          fontFamily: theme.fontFamily.semibold,
-                        }}
-                      >
-                        {`${model.urgentCount} urgent`}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {model.attention.length === 0 ? (
-                    model.unavailable.length === 0 ? (
-                      <EmptyState
-                        icon="check-circle"
-                        title="Nothing needs your attention right now."
-                        body="We will surface anything urgent here as soon as it happens."
-                      />
-                    ) : (
-                      <Text
-                        style={{
-                          color: theme.color.text2,
-                          fontSize: theme.fontSize.body,
-                          lineHeight: theme.lineHeight.body,
-                          fontFamily: theme.fontFamily.regular,
-                        }}
-                      >
-                        Attention details could not be fully checked.
-                      </Text>
-                    )
-                  ) : (
-                    <View style={{ gap: theme.spacing.xs }}>
-                      {model.attention.slice(0, ATTENTION_TEASER).map((item) => (
-                        <AttentionCard item={item} key={item.id} onPress={onOpenAttention} />
-                      ))}
-                      {/* Deliberately no count in this label. The rows in hand are one
-                        capped page, so "See all 50" would put the page limit on screen
-                        as though it were the portfolio's figure - the exact mistake the
-                        summary line above was fixed for. The badge beside the section
-                        title already carries the number that is entitled to be there. */}
-                      {model.attention.length > ATTENTION_TEASER ? (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={model.incidentsToday === undefined ? 'See everything needing attention' : 'View alerts and camera issues'}
-                          onPress={onOpenAttentionCentre}
-                          style={({ pressed }) => ({
-                            minHeight: theme.touch.minimum,
-                            justifyContent: 'center',
-                            opacity: pressed ? 0.7 : 1,
-                          })}
-                        >
-                          <Text
-                            style={{
-                              color: theme.color.primary,
-                              fontSize: theme.fontSize.label,
-                              fontWeight: theme.fontWeight.semibold,
-                              fontFamily: theme.fontFamily.semibold,
-                            }}
-                          >
-                            {model.incidentsToday === undefined ? 'See everything needing attention' : 'View alerts and camera issues'}
-                          </Text>
-                        </Pressable>
-                      ) : null}
-                    </View>
-                  )}
-                </View>
 
                 <View style={{ gap: theme.spacing.xxs }}>
                   {/* Insights is a top-bar button in the design, not a section
@@ -400,6 +318,99 @@ export function PortfolioHomeScreen({
                       />
                     </MetricDoor>
                   </View>
+                  {model.sites.length > 0 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="View sites"
+                      onPress={() => scroll.current?.scrollTo({ y: resourceTop.current + sectionsTop.current + sitesTop.current, animated: true })}
+                      style={({ pressed }) => ({ minHeight: theme.touch.minimum, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
+                    >
+                      <Text style={{ color: theme.color.primary, fontSize: theme.fontSize.label, fontFamily: theme.fontFamily.semibold }}>View sites</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+
+                <View style={{ gap: theme.spacing.xxs }}>
+                  {/* The design's right-hand slot here is a count, not an action
+                    (prototype 237-238): it triages the list before the list is read, and
+                    it is inert on purpose - there is nowhere better to go than the rows
+                    immediately beneath it. */}
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <SectionHeader title={model.incidentsToday === undefined ? 'Needs your attention' : 'Alerts and camera issues'} />
+                    {/* Null means the count could not be established from the server's rollup.
+                      The badge is then omitted rather than shown as 0 - "0 urgent" beside a
+                      list of alerts reads as an all-clear over the opposite. */}
+                    {model.incidentsToday === undefined && model.urgentCount !== null && model.urgentCount > 0 ? (
+                      <Text
+                        style={{
+                          color: theme.color.danger,
+                          fontSize: theme.fontSize.label,
+                          fontWeight: theme.fontWeight.semibold,
+                          fontFamily: theme.fontFamily.semibold,
+                        }}
+                      >
+                        {`${model.urgentCount} urgent`}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {model.attention.length === 0 ? (
+                    model.unavailable.length === 0 ? (
+                      <EmptyState
+                        icon="check-circle"
+                        title="Nothing needs your attention right now."
+                        body="We will surface anything urgent here as soon as it happens."
+                      />
+                    ) : (
+                      <Text
+                        style={{
+                          color: theme.color.text2,
+                          fontSize: theme.fontSize.body,
+                          lineHeight: theme.lineHeight.body,
+                          fontFamily: theme.fontFamily.regular,
+                        }}
+                      >
+                        Attention details could not be fully checked.
+                      </Text>
+                    )
+                  ) : (
+                    <View style={{ gap: theme.spacing.xs }}>
+                      {/* Deliberately no count in this label. The rows in hand are one
+                        capped page, so "See all 50" would put the page limit on screen
+                        as though it were the portfolio's figure - the exact mistake the
+                        summary line above was fixed for. The badge beside the section
+                        title already carries the number that is entitled to be there. */}
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={model.incidentsToday === undefined ? 'See everything needing attention' : 'View alerts and camera issues'}
+                          onPress={onOpenAttentionCentre}
+                          style={({ pressed }) => ({
+                            minHeight: theme.touch.minimum,
+                            justifyContent: 'center',
+                            opacity: pressed ? 0.7 : 1,
+                          })}
+                        >
+                          <Text
+                            style={{
+                              color: theme.color.primary,
+                              fontSize: theme.fontSize.label,
+                              fontWeight: theme.fontWeight.semibold,
+                              fontFamily: theme.fontFamily.semibold,
+                            }}
+                          >
+                            {model.incidentsToday === undefined ? 'See everything needing attention' : 'View alerts and camera issues'}
+                          </Text>
+                        </Pressable>
+                      {model.attention.slice(0, ATTENTION_TEASER).map((item) => (
+                        <AttentionCard item={item} key={item.id} onPress={onOpenAttention} />
+                      ))}
+                    </View>
+                  )}
                 </View>
 
                 {model.sites.length === 0 && model.unavailable.includes('sites') ? (
@@ -414,7 +425,7 @@ export function PortfolioHomeScreen({
                     Sites could not be named.
                   </Text>
                 ) : (
-                  <View style={{ gap: theme.spacing.xxs }}>
+                  <View testID="home-sites-section" onLayout={(event) => { sitesTop.current = event.nativeEvent.layout.y; }} style={{ gap: theme.spacing.xxs }}>
                     <SectionHeader
                       title={businessName ? `Sites in ${businessName}` : 'Your sites'}
                     />
@@ -429,6 +440,7 @@ export function PortfolioHomeScreen({
             );
           }}
         </ResourceBoundary>
+        </View>
       </ScrollView>
     </View>
   );

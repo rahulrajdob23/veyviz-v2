@@ -30,11 +30,14 @@ type LocalErrorReason =
   | 'invalid-alert'
   | 'secure-storage'
   | 'namespace-full'
-  | 'random-source';
+  | 'random-source'
+  | 'invalid-note'
+  | 'authority-closed';
 type StoredIntent = NativeAlertAcknowledgementAuthority & {
   alertId: string;
   idempotencyKey: string;
   createdAt: string;
+  note?: string;
 };
 type StoredBundle = { version: 1; intents: StoredIntent[] };
 type ExpoSecureStoreModule = NativeAlertAcknowledgementStorage & {
@@ -63,6 +66,18 @@ const TERMINAL = new Map<string, TerminalStatus>([
   ['ack', 'acknowledged'], ['acknowledged', 'acknowledged'], ['resolved', 'resolved'], ['closed', 'closed'],
 ]);
 
+type QueueNamespace = { queue: Promise<void>; generation: number; blocked: boolean };
+const namespaces = new WeakMap<NativeAlertAcknowledgementStorage, QueueNamespace>();
+function namespaceFor(storage?: NativeAlertAcknowledgementStorage): QueueNamespace {
+  if (!storage) return { queue: Promise.resolve(), generation: 0, blocked: true };
+  let namespace = namespaces.get(storage);
+  if (!namespace) {
+    namespace = { queue: Promise.resolve(), generation: 0, blocked: false };
+    namespaces.set(storage, namespace);
+  }
+  return namespace;
+}
+
 /** Durable, authority-scoped alert acknowledgement intent and replay owner. */
 export class NativeMobileAlertAcknowledgementRuntime {
   private readonly api: Pick<VeyvizApiPorts, 'acknowledgeAlert'>;
@@ -71,11 +86,28 @@ export class NativeMobileAlertAcknowledgementRuntime {
   private readonly clock: () => Date;
   private readonly maxPending: number;
   private readonly inFlight = new Map<string, Promise<NativeAlertAcknowledgementResult>>();
-  private storageQueue: Promise<void> = Promise.resolve();
+  private readonly namespace: QueueNamespace;
+  private readonly birthGeneration: number;
+  private closed = false;
+  private get generation() { return this.namespace.generation; }
+  private close() {
+    this.closed = true;
+    this.namespace.blocked = true;
+    return ++this.namespace.generation;
+  }
+  private current(generation: number) {
+    return !this.closed && !this.namespace.blocked && this.birthGeneration === generation && this.generation === generation;
+  }
+  private closedResult(alertId?: string): NativeAlertAcknowledgementResult {
+    return { status: 'local-error', alertId, reason: 'authority-closed' };
+  }
 
   constructor(options: NativeAlertAcknowledgementRuntimeOptions) {
     this.api = options.api;
     this.storage = options.secureStorage ?? expoSecureStorage();
+    this.namespace = namespaceFor(this.storage);
+    this.birthGeneration = this.namespace.generation;
+    this.closed = this.namespace.blocked;
     this.randomBytes = options.randomBytes ?? expoRandomBytes;
     this.clock = options.clock ?? (() => new Date());
     this.maxPending = clamp(options.maxPendingIntents, 1, ABSOLUTE_MAX_PENDING_INTENTS, DEFAULT_MAX_PENDING_INTENTS);
@@ -86,6 +118,8 @@ export class NativeMobileAlertAcknowledgementRuntime {
     alertId: string,
     input: Omit<MobileAcknowledgeInput, 'idempotencyKey'> = {},
   ): Promise<NativeAlertAcknowledgementResult> {
+    const generation = this.generation;
+    if (this.storage && !this.current(generation)) return Promise.resolve(this.closedResult(alertId));
     const authority = authorityFromSession(session);
     const normalizedAlertId = normalizeId(alertId);
     if (!authority) return Promise.resolve({ status: 'local-error', reason: 'invalid-authority' });
@@ -93,7 +127,7 @@ export class NativeMobileAlertAcknowledgementRuntime {
     const scope = scoped(authority, normalizedAlertId);
     const current = this.inFlight.get(scope);
     if (current) return current;
-    const operation = this.perform(session, authority, normalizedAlertId, input).finally(() => {
+    const operation = this.perform(session, authority, normalizedAlertId, input, generation).finally(() => {
       if (this.inFlight.get(scope) === operation) this.inFlight.delete(scope);
     });
     this.inFlight.set(scope, operation);
@@ -105,37 +139,65 @@ export class NativeMobileAlertAcknowledgementRuntime {
     alertId: string,
     receipt: unknown,
   ): Promise<NativeAlertAcknowledgementResult> {
+    const generation = this.generation;
+    if (this.storage && !this.current(generation)) return this.closedResult(alertId);
     const normalizedAuthority = normalizeAuthority(authority);
     const normalizedAlertId = normalizeId(alertId);
     if (!normalizedAuthority) return { status: 'local-error', reason: 'invalid-authority' };
     if (!normalizedAlertId) return { status: 'local-error', reason: 'invalid-alert' };
     const terminalStatus = terminalFromReceipt(receipt);
     if (!terminalStatus) return { status: 'pending-confirmation', alertId: normalizedAlertId };
-    if (!(await this.removeIntent(normalizedAuthority, normalizedAlertId))) {
+    if (!(await this.removeIntent(normalizedAuthority, normalizedAlertId, generation))) {
+      if (!this.current(generation)) return this.closedResult(alertId);
       return { status: 'local-error', alertId: normalizedAlertId, reason: 'secure-storage' };
     }
-    return { status: 'acknowledged', alertId: normalizedAlertId, terminalStatus };
+    return this.current(generation) ? { status: 'acknowledged', alertId: normalizedAlertId, terminalStatus } : this.closedResult(alertId);
+  }
+
+  async pending(session: AuthSession, alertId: string): Promise<
+    { ok: true; intent: { note?: string } | null } | { ok: false }
+  > {
+    const generation = this.generation;
+    const authority = authorityFromSession(session);
+    const id = normalizeId(alertId);
+    if (!this.storage || !this.current(generation) || !authority || !id) return { ok: false };
+    return this.enqueue(async () => {
+      if (!this.current(generation)) return { ok: false };
+      const loaded = await this.read();
+      if (!this.current(generation) || !loaded.ok) return { ok: false };
+      const row = loaded.bundle.intents.find(intent => storedScope(intent) === scoped(authority, id));
+      return { ok: true, intent: row ? { note: row.note } : null };
+    });
   }
 
   /** Explicitly purge one tenant/account authority during authority change. */
   async purgeAuthority(authority: NativeAlertAcknowledgementAuthority): Promise<boolean> {
     const normalized = normalizeAuthority(authority);
     if (!normalized) return false;
-    return this.mutate((bundle) => ({
-      ...bundle,
-      intents: bundle.intents.filter(
-        (row) => row.tenantId !== normalized.tenantId || row.principalId !== normalized.principalId,
-      ),
-    }));
+    const generation = this.close();
+    if (!this.storage) return false;
+    return this.enqueue(async () => {
+      const loaded = await this.read();
+      if (!loaded.ok) return false;
+      try {
+        const next = { ...loaded.bundle, intents: loaded.bundle.intents.filter(row => row.tenantId !== normalized.tenantId || row.principalId !== normalized.principalId) };
+        if (next.intents.length) await this.write(next);
+        else await this.storage!.deleteItemAsync(STORE_KEY, storeOptions());
+        if (this.generation === generation) this.namespace.blocked = false;
+        return this.generation === generation;
+      } catch { return false; }
+    });
   }
 
   /** Explicitly purge all local acknowledgement authority during a full device reset. */
   async purgeAllAuthorities(): Promise<boolean> {
+    const generation = this.close();
     if (!this.storage) return false;
     return this.enqueue(async () => {
       try {
         await this.storage!.deleteItemAsync(STORE_KEY, storeOptions());
-        return true;
+        if (this.generation === generation) this.namespace.blocked = false;
+        return this.generation === generation;
       } catch {
         return false;
       }
@@ -147,35 +209,52 @@ export class NativeMobileAlertAcknowledgementRuntime {
     authority: NativeAlertAcknowledgementAuthority,
     alertId: string,
     input: Omit<MobileAcknowledgeInput, 'idempotencyKey'>,
+    generation: number,
   ): Promise<NativeAlertAcknowledgementResult> {
-    const prepared = await this.prepare(authority, alertId);
+    if (this.storage && !this.current(generation)) return this.closedResult(alertId);
+    const prepared = await this.prepare(authority, alertId, input.note, generation);
     if (!prepared.ok) return prepared.result;
+    if (!this.current(generation)) return this.closedResult(alertId);
     let result: Awaited<ReturnType<VeyvizApiPorts['acknowledgeAlert']>>;
     try {
-      result = await this.api.acknowledgeAlert(session, alertId, { ...input, idempotencyKey: prepared.key });
+      result = await this.api.acknowledgeAlert(session, alertId, {
+        ...(prepared.note ? { note: prepared.note } : {}), idempotencyKey: prepared.key,
+      });
     } catch {
+      if (!this.current(generation)) return this.closedResult(alertId);
       return { status: 'retryable-error', alertId, code: 'MOBILE_UPSTREAM_UNAVAILABLE' };
     }
+    if (!this.current(generation)) return this.closedResult(alertId);
     if (!result.ok) return classifyError(alertId, result.error);
     const terminalStatus = terminalFromReceipt(result.data);
     if (!terminalStatus) return { status: 'pending-confirmation', alertId };
-    if (!(await this.removeIntent(authority, alertId))) {
+    if (!(await this.removeIntent(authority, alertId, generation))) {
+      if (!this.current(generation)) return this.closedResult(alertId);
       return { status: 'local-error', alertId, reason: 'secure-storage' };
     }
-    return { status: 'acknowledged', alertId, terminalStatus };
+    return this.current(generation) ? { status: 'acknowledged', alertId, terminalStatus } : this.closedResult(alertId);
   }
 
   private async prepare(
     authority: NativeAlertAcknowledgementAuthority,
     alertId: string,
-  ): Promise<{ ok: true; key: string } | { ok: false; result: NativeAlertAcknowledgementResult }> {
+    requestedNote?: string,
+    generation = this.generation,
+  ): Promise<{ ok: true; key: string; note?: string } | { ok: false; result: NativeAlertAcknowledgementResult }> {
     if (!this.storage) return { ok: false, result: { status: 'local-error', alertId, reason: 'secure-storage' } };
     return this.enqueue(async () => {
+      if (!this.current(generation)) return { ok: false, result: this.closedResult(alertId) };
       const loaded = await this.read();
+      if (!this.current(generation)) return { ok: false, result: this.closedResult(alertId) };
       if (!loaded.ok) return { ok: false, result: { status: 'local-error', alertId, reason: 'secure-storage' } };
       const scope = scoped(authority, alertId);
       const prior = loaded.bundle.intents.find((row) => storedScope(row) === scope);
-      if (prior) return { ok: true, key: prior.idempotencyKey };
+      // The body, as well as its key, belongs to the original durable intent.
+      if (prior) return { ok: true, key: prior.idempotencyKey, note: prior.note };
+      if (requestedNote !== undefined && (typeof requestedNote !== 'string' || requestedNote.trim().length > 1000)) {
+        return { ok: false, result: { status: 'local-error', alertId, reason: 'invalid-note' } };
+      }
+      const note = requestedNote?.trim() || undefined;
       if (loaded.bundle.intents.length >= this.maxPending) {
         return { ok: false, result: { status: 'local-error', alertId, reason: 'namespace-full' } };
       }
@@ -187,39 +266,44 @@ export class NativeMobileAlertAcknowledgementRuntime {
         }
         key = `${KEY_PREFIX}${base64Url(bytes)}`;
       } catch {
+        if (!this.current(generation)) return { ok: false, result: this.closedResult(alertId) };
         return { ok: false, result: { status: 'local-error', alertId, reason: 'random-source' } };
       }
       const bundle: StoredBundle = {
         version: 1,
-        intents: [...loaded.bundle.intents, { ...authority, alertId, idempotencyKey: key, createdAt: this.clock().toISOString() }],
+        intents: [...loaded.bundle.intents, { ...authority, alertId, idempotencyKey: key, createdAt: this.clock().toISOString(), ...(note ? { note } : {}) }],
       };
+      if (!this.current(generation)) return { ok: false, result: this.closedResult(alertId) };
       try {
         await this.write(bundle);
       } catch {
+        if (!this.current(generation)) return { ok: false, result: this.closedResult(alertId) };
         return { ok: false, result: { status: 'local-error', alertId, reason: 'secure-storage' } };
       }
-      return { ok: true, key };
+      if (!this.current(generation)) return { ok: false, result: this.closedResult(alertId) };
+      return { ok: true, key, note };
     });
   }
 
-  private removeIntent(authority: NativeAlertAcknowledgementAuthority, alertId: string) {
+  private removeIntent(authority: NativeAlertAcknowledgementAuthority, alertId: string, generation: number) {
     const scope = scoped(authority, alertId);
     return this.mutate((bundle) => ({
       ...bundle,
       intents: bundle.intents.filter((row) => storedScope(row) !== scope),
-    }));
+    }), generation);
   }
 
-  private mutate(change: (bundle: StoredBundle) => StoredBundle): Promise<boolean> {
+  private mutate(change: (bundle: StoredBundle) => StoredBundle, generation: number): Promise<boolean> {
     if (!this.storage) return Promise.resolve(false);
     return this.enqueue(async () => {
+      if (!this.current(generation)) return false;
       const loaded = await this.read();
-      if (!loaded.ok) return false;
+      if (!this.current(generation) || !loaded.ok) return false;
       const next = change(loaded.bundle);
       try {
         if (next.intents.length) await this.write(next);
         else await this.storage!.deleteItemAsync(STORE_KEY, storeOptions());
-        return true;
+        return this.current(generation);
       } catch {
         return false;
       }
@@ -249,8 +333,8 @@ export class NativeMobileAlertAcknowledgementRuntime {
   }
 
   private enqueue<T>(operation: () => Promise<T>): Promise<T> {
-    const next = this.storageQueue.then(operation, operation);
-    this.storageQueue = next.then(() => undefined, () => undefined);
+    const next = this.namespace.queue.then(operation, operation);
+    this.namespace.queue = next.then(() => undefined, () => undefined);
     return next;
   }
 }
@@ -291,8 +375,9 @@ function parseBundle(raw: string, maxPending: number): StoredBundle | undefined 
           !Number.isFinite(Date.parse(row.createdAt))) return undefined;
       const scope = scoped(authority, alertId);
       if (scopes.has(scope)) return undefined;
+      if (row.note !== undefined && (typeof row.note !== 'string' || !row.note.trim() || row.note.length > 1000)) return undefined;
       scopes.add(scope);
-      intents.push({ ...authority, alertId, idempotencyKey: row.idempotencyKey, createdAt: row.createdAt });
+      intents.push({ ...authority, alertId, idempotencyKey: row.idempotencyKey, createdAt: row.createdAt, ...(row.note ? { note: row.note } : {}) });
     }
     return { version: 1, intents };
   } catch { return undefined; }
