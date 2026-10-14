@@ -836,6 +836,7 @@ $allowedRuntimeSecretNames = @(
   "$secretPrefix-alerts-twilio-auth-token",
   "$secretPrefix-forensics-processor-bearer-token",
   "$secretPrefix-keycloak-smtp-password",
+  "$secretPrefix-mobile-push-token-encryption-key",
   "$secretPrefix-reports-smtp-pass",
   "$secretPrefix-reports-smtp-user",
   "$secretPrefix-reports-summary-llm-api-key"

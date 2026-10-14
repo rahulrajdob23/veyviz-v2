@@ -159,6 +159,7 @@ locals {
     "${local.secret_prefix}-alerts-twilio-auth-token",
     "${local.secret_prefix}-forensics-processor-bearer-token",
     "${local.secret_prefix}-keycloak-smtp-password",
+    "${local.secret_prefix}-mobile-push-token-encryption-key",
     "${local.secret_prefix}-reports-smtp-pass",
     "${local.secret_prefix}-reports-smtp-user",
     "${local.secret_prefix}-reports-summary-llm-api-key",
