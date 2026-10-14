@@ -2,6 +2,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {HOME_KEYS,homeNativeOrigins,homeMergeNative} from './home-component-reuse.mjs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
@@ -172,7 +173,7 @@ export function mergeFirstPartyBuildEvidence({
 }
 
 // A reviewed selection changes release evidence, never the immutable native build result.
-export function mergeSelectedFirstPartyBuildEvidence({ selection, nativeBytes, inventoryBytes, snapshotBytes, now = Date.now() }) {
+export function mergeSelectedFirstPartyBuildEvidence({ selection, nativeBytes, inventoryBytes, snapshotBytes, now = Date.now(), homeComponent, readPin }) {
   try {
     assert.equal(selection?.schemaVersion, 1);
     assert.equal(selection.rootReviewed, true);
@@ -182,7 +183,13 @@ export function mergeSelectedFirstPartyBuildEvidence({ selection, nativeBytes, i
       assert(pin?.path && /^[a-f0-9]{64}$/u.test(pin.sha256), 'selected evidence requires exact input references');
       assert.equal(createHash('sha256').update(bytes).digest('hex'), pin.sha256, 'selected evidence input SHA mismatch');
     }
-    const native = JSON.parse(nativeBytes), inventory = JSON.parse(inventoryBytes), snapshot = JSON.parse(snapshotBytes);
+    let native = JSON.parse(nativeBytes);
+    if(homeComponent){
+      homeNativeOrigins(homeComponent,native,readPin);
+      assert.deepEqual(selection.selectedKeys,HOME_KEYS,'Home selected merger scope changed');
+      native=homeMergeNative(native);
+    }
+    const inventory = JSON.parse(inventoryBytes), snapshot = JSON.parse(snapshotBytes);
     const captured = Date.parse(snapshot.capturedUtc);
     assert(Number.isFinite(captured) && captured <= now && now - captured <= 15 * 60 * 1000, 'selected evidence requires a live snapshot within 15 minutes');
     assert.equal(snapshot.namespace, 'veyviz-staging');

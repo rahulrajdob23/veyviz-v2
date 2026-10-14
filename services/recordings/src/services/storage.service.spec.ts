@@ -7,6 +7,17 @@ import {
 } from './storage.service';
 
 describe('StorageService private object copy', () => {
+  it('signs only the reserved absolute upload expiry and never renews an expired reservation', async () => {
+    const getSignedUrl = jest.fn().mockResolvedValue(['https://upload.example/clip']);
+    const service = makeStorageService({ getSignedUrl }, {});
+    const expiresAt = Date.now() + 60_000;
+    await expect(service.createSignedUploadUrl('bucket', 'tenants/tenant-a/clip.mp4', { contentType: 'video/mp4', expiresAt }))
+      .resolves.toEqual({ url: 'https://upload.example/clip', exp: expiresAt });
+    expect(getSignedUrl).toHaveBeenCalledWith({ action: 'write', expires: expiresAt, contentType: 'video/mp4', version: 'v4' });
+    await expect(service.createSignedUploadUrl('bucket', 'tenants/tenant-a/clip.mp4', { contentType: 'video/mp4', expiresAt: Date.now() - 1 }))
+      .rejects.toThrow('reservation has expired');
+    expect(getSignedUrl).toHaveBeenCalledTimes(1);
+  });
   it('requires owner object metadata for availability and separates absent from unknown', async () => {
     const getMetadata = jest.fn().mockResolvedValue([{ size: '20' }]);
     const service = makeStorageService({ getMetadata }, {});

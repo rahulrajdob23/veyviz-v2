@@ -14,10 +14,12 @@ import { readFileSync } from 'node:fs';
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { resolveRecordingWriteCamera } from './recording-write-scope';
+import { RecordingSiteWriteBarrierService } from './recording-site-write-barrier.service';
 
 @Injectable()
 export class RecordingsMediaOwnerService {
-  constructor(private readonly storage: StorageService, @Optional() topologyClient?: Pick<ClientProxy, 'send'>) {
+  constructor(private readonly storage: StorageService, @Optional() topologyClient?: Pick<ClientProxy, 'send'>,
+    @Optional() private readonly siteWrites?: RecordingSiteWriteBarrierService) {
     this.topologyClient = topologyClient ?? createInternalTcpClient({ hostEnvKeys: ['TOPOLOGY_SERVICE_HOST'],
       portEnvKeys: ['TOPOLOGY_SERVICE_PORT'], defaultHost: 'topology-service' });
   }
@@ -48,7 +50,7 @@ export class RecordingsMediaOwnerService {
     const internalToken = resolveSecretEnvValue({ fileKeys: ['INTERNAL_SERVICE_TOKEN_FILE'], valueKeys: ['INTERNAL_SERVICE_TOKEN'],
       readFile: (path) => readFileSync(path, 'utf8') });
     if (!internalToken) throw new ServiceUnavailableException('recording topology owner authority is unavailable');
-    const cameraId = await resolveRecordingWriteCamera(normalizedTenantId, cameraRef, undefined, (cmd, body) => firstValueFrom(
+    const { cameraId, siteId } = await resolveRecordingWriteCamera(normalizedTenantId, cameraRef, undefined, (cmd, body) => firstValueFrom(
       this.topologyClient.send({ cmd }, { ...body, internalToken }).pipe(timeout(2_000), defaultIfEmpty(undefined))));
     const safeStem = this.safeFileStem(dto.fileName);
     const fileName = `${safeStem ?? 'clip'}.mp4`;
@@ -61,9 +63,13 @@ export class RecordingsMediaOwnerService {
       fileName,
     ].join('/');
     const ttlSeconds = this.resolveUploadTtl(dto.ttlSeconds);
+    if (!this.siteWrites) throw new ServiceUnavailableException('Recording site write authority is unavailable');
+    const expiresAt = Date.now() + ttlSeconds * 1000;
+    // Reserve durably before signing: even a failed signer can leave an outstanding capability.
+    await this.siteWrites.reserveUpload(normalizedTenantId, siteId, expiresAt);
     const signed = await this.storage.createSignedUploadUrl(bucket, objectKey, {
       contentType: dto.contentType,
-      ttlSeconds,
+      expiresAt,
     });
     return {
       bucket,

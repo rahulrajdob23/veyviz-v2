@@ -1,5 +1,6 @@
-import { Controller } from '@nestjs/common';
+import { Controller, UseFilters } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
+import { HttpRpcExceptionFilter } from '../http-rpc-exception.filter';
 import { requireInternalServiceToken } from '../auth/internal-auth';
 import { LprReadService } from './lpr-read.service';
 import type {
@@ -42,6 +43,7 @@ export class LprReadController {
     return this.lprReadService.getLprVisitSessions(payload);
   }
 
+  @UseFilters(HttpRpcExceptionFilter)
   @MessagePattern({ cmd: 'lpr.visit_session' })
   lprVisitSession(@Payload() payload: LprVisitSessionMessage) {
     this.requireInternal(payload);

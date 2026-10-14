@@ -1,0 +1,14 @@
+{
+  "name": "@veyviz/c01-controlled-consumer",
+  "version": "0.1.0-c01.94ce5cb5",
+  "private": true,
+  "type": "module",
+  "main": "tools/acceptance/original22/c01-controlled-consumer/consumer.mjs",
+  "files": ["consumer.mjs", "PREPARED-ONLY.md"],
+  "engines": { "node": ">=20.10.0" },
+  "dependencies": {
+    "mqtt": "5.14.1",
+    "@veyviz/shared": "workspace:*",
+    "@veyviz/contracts": "workspace:*"
+  }
+}

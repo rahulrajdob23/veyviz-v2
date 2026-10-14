@@ -4,11 +4,13 @@ import {
   Controller,
   Inject,
   Optional,
+  UseFilters,
 } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import type { TenantPurgeRequest, TenantPurgeResult } from '@veyviz/contracts';
 import { createHash } from 'node:crypto';
 import { requireInternalServiceToken } from '../auth/internal-auth';
+import { HttpRpcExceptionFilter } from '../http-rpc-exception.filter';
 import {
   buildLprAnalyticsSummaryFact,
   LPR_ANALYTICS_SUMMARY_FACT_TYPE,
@@ -50,6 +52,7 @@ const SENSITIVE_PAYLOAD_KEYS = new Set([
 ]);
 
 @Controller()
+@UseFilters(HttpRpcExceptionFilter)
 export class LprWriteController {
   static readonly nativeWriteCommands = [
     'lpr.vehicle_policies.upsert',

@@ -2474,9 +2474,10 @@ function Assert-HeldReportsRuntimeOperationBudget {
   $ordinaryBudget=$custody.selectedImages.PSObject.Properties['ordinaryComponentReuse']
   $hold=$custody.selectedImages.PSObject.Properties['reportsContainmentHold']
   $identityBudget=$custody.selectedImages.PSObject.Properties['identityComponentReuse']
-  if(@($ordinaryBudget,$identityBudget,$hold|Where-Object {$null-ne$_}).Count-gt1){throw 'Competing typed operation budgets refused'}
-  $budgetOwner=if($identityBudget){'identityComponentReuse'}elseif($ordinaryBudget){'ordinaryComponentReuse'}else{'reportsContainmentHold'}
-  if($identityBudget){$hold=$identityBudget}elseif($ordinaryBudget){$hold=$ordinaryBudget}
+  $homeBudget=$custody.selectedImages.PSObject.Properties['homeComponentReuse']
+  if(@($homeBudget,$ordinaryBudget,$identityBudget,$hold|Where-Object {$null-ne$_}).Count-gt1){throw 'Competing typed operation budgets refused'}
+  $budgetOwner=if($homeBudget){'homeComponentReuse'}elseif($identityBudget){'identityComponentReuse'}elseif($ordinaryBudget){'ordinaryComponentReuse'}else{'reportsContainmentHold'}
+  if($homeBudget){$hold=$homeBudget}elseif($identityBudget){$hold=$identityBudget}elseif($ordinaryBudget){$hold=$ordinaryBudget}
   if(-not $hold){return '30m'}
   $budget=$hold.Value.operationBudget
   $budgetKind=if($identityBudget){'identity-runtime-operation-budget-v1'}else{'held-reports-initial-runtime-operation-budget-v2'}
@@ -3154,6 +3155,21 @@ function Assert-SelectedRuntimeControlResume {
   $owners = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['topologyAnalyticsComponentReuse'] } else { $null }
   $reportsHold = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['reportsContainmentHold'] } else { $null }
   $ordinary = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['ordinaryComponentReuse'] } else { $null }
+  $homeComponent = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['homeComponentReuse'] } else { $null }
+  if ($homeComponent) {
+    if (-not $RuntimeIterationPath -or -not $SkipImageSigning -or $gateway -or $component -or $owners -or $reportsHold -or $ordinary -or
+        $Custody.selectedImages.PSObject.Properties['identityComponentReuse'] -or
+        $Custody.selectedImages.PSObject.Properties['operationsBootstrapAddition'] -or $Custody.selectedImages.PSObject.Properties['bootstrapRetirement'] -or
+        $Custody.selectedImages.PSObject.Properties['reportsSeccompProvisioning'] -or
+        $Custody.selectedImages.kind -cne 'home-alerts-mobile-gateway-image-only-runtime-follow-up' -or
+        $homeComponent.Value.kind -cne 'closed-home-three-image-reuse-v1' -or $homeComponent.Value.rootReviewed -ne $true -or
+        $homeComponent.Value.executorCommit -cne $CurrentSource.commit -or
+        (ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.selectedKeys) -cne '["alerts-service","mobile-experience-service","api-gateway"]' -or
+        (ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.homeComponentReuse) -cne (ConvertTo-SigningContinuationCanonicalJson $homeComponent.Value) -or
+        (ConvertTo-SigningContinuationCanonicalJson $homeComponent.Value.sourceControl) -cne (ConvertTo-SigningContinuationCanonicalJson $control) -or
+        $Custody.selectedImages.reviewedSourceIntegration.kind -cne 'audited-release-maintenance-source-v1') {throw 'Fixed Home unsigned three-image authority changed.'}
+    $allowed=@($control.allowedFiles)
+  }
   if ($ordinary) {
     if (-not $RuntimeIterationPath -or -not $SkipImageSigning -or $gateway -or $component -or $owners -or $reportsHold -or
         $Custody.selectedImages.PSObject.Properties['identityComponentReuse'] -or

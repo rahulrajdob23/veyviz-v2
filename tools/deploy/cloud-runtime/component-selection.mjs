@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {homeNativeOrigins} from '../home-component-reuse.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -8,6 +9,7 @@ import {readHistoricalPin,resolveHistoricalPath} from './resolve-historical-pin.
 
 // This adapter transports existing typed authorities. Canonical resolvers still admit every effect.
 export const COMPONENT_LANES = Object.freeze({
+  home3:{keys:['alerts-service','mobile-experience-service','api-gateway'],kind:'home-alerts-mobile-gateway-image-only-runtime-follow-up',descriptor:'homeComponentReuse'},
   ordinary19:{keys:['cloud-processor','device-identity-service','forensics-service','integration-dispatcher','keycloak','legal-service','live-transcoder','lpr-service','mobile-experience-service','mqtt-bridge','operations-ledger-service','policy-audit-service','recordings-service','redis-publisher-bridge','redis-publisher-lifecycle-service','runtime-config-controller','signaling','vernemq','web'],kind:'ordinary-application-image-only-runtime-follow-up',descriptor:'ordinaryComponentReuse'},
   initial3:{keys:['alerts-service','watchlist-service','api-gateway'],kind:'alerts-watchlist-gateway-held-reports-runtime-selection',descriptor:'reportsContainmentHold'},
   owner2:{keys:['topology-service','analytics-service'],kind:'topology-analytics-measurement-v2-runtime-follow-up',descriptor:'topologyAnalyticsComponentReuse'},
@@ -23,6 +25,7 @@ const json=ref=>JSON.parse(readHistoricalPin(ref));
 const pin=file=>({path:resolveHistoricalPath(file),sha256:sha(fs.readFileSync(resolveHistoricalPath(file)))});
 const assertPin=ref=>assert(ref&&typeof ref.path==='string'&&/^[a-f0-9]{64}$/.test(ref.sha256??''),'Exact component input pin required');
 export const SAME_CAPTURE_FIELDS=Object.freeze({
+  home3:['currentImageInventory','currentWorkloadSnapshot','selectedFirstPartyBuild','selectedOriginSet','component.mergeSelection','component.baselineObservation','component.independentClosure','component.unchangedHookExecution'],
   initial3:['currentImageInventory','currentWorkloadSnapshot'],
   ordinary19:['currentImageInventory','currentWorkloadSnapshot','selectedFirstPartyBuild','selectedOriginSet','component.mergeSelection','ordinary.hookBaselineAndImages','ordinary.nativeCandidateHash'],
   gateway1:['currentImageInventory','currentWorkloadSnapshot','selectedFirstPartyBuild','selectedOriginSet','component.mergeSelection','component.baselineObservation','component.independentClosure','component.unchangedHookExecution'],
@@ -106,15 +109,15 @@ export async function bindSameCaptureComponent({template,input,captureBundle,che
     const mergeTools=await import(pathToFileURL(repo+'/tools/deploy/merge-first-party-build-evidence.mjs'));
     const {EXPECTED_IMAGES}=await import(pathToFileURL(repo+'/tools/deploy/validate-cloudbuild-images.mjs'));
     const args={lane,selection,inventoryPin,snapshotPin,inventoryBytes:Buffer.from(readPin(inventoryPin)),snapshotBytes:Buffer.from(readPin(snapshotPin)),readPin,write,...mergeTools,EXPECTED_IMAGES};
-    const merged=['gateway1','owner2','identity2'].includes(lane)?deriveSpecialMerge(args):deriveOrdinaryReportsMerge(args);
+    const merged=['home3','gateway1','owner2','identity2'].includes(lane)?deriveSpecialMerge(args):deriveOrdinaryReportsMerge(args);
     descriptor.mergeSelection=merged.mergeSelectionPin;
     selection.firstPartyBuild=write('merged-first-party.actual.json',merged.evidence);runtimeInputs.firstPartyBuild=selection.firstPartyBuild;
     const nativePins=new Map([...template.originSets.flatMap(set=>set.nativeBuilds),...merged.nativeBuildPins].map(ref=>[JSON.parse(readPin(ref)).id,ref]));
     // Gateway/Identity canonical qualifiers add the exact new native separately and require it
     // to be absent from retained origins. Preserve that genuinely-new-digest validator.
-    if(!['gateway1','identity2'].includes(lane))originSets.push({sourceRevision:selection.sourceRevision,releaseConfigDigest:JSON.parse(readPin(input.issuanceInputs.originalRun)).config.digest,inputs:runtimeInputs,nativeBuilds:[...nativePins.values()]});
+    if(!['home3','gateway1','identity2'].includes(lane))originSets.push({sourceRevision:selection.sourceRevision,releaseConfigDigest:JSON.parse(readPin(input.issuanceInputs.originalRun)).config.digest,inputs:runtimeInputs,nativeBuilds:[...nativePins.values()]});
   }
-  if(['gateway1','owner2'].includes(lane)){
+  if(['home3','gateway1','owner2'].includes(lane)){
     descriptor.baselineObservation=captureBundle.nativeObservation;descriptor.independentClosure=captureBundle.metadataClosure;
     const before=readPin(hub.pins.manifest).toString()+'\n---\n'+readPin(hub.pins.hooks).toString();
     const jobs=checker.resources(before).filter(([,body])=>body.kind==='Job'&&body.metadata.annotations?.['helm.sh/hook']?.split(',').some(event=>['pre-upgrade','post-upgrade'].includes(event))).map(([key,body])=>({key,bodySHA256:sha(JSON.stringify(body))})).sort((a,b)=>a.key.localeCompare(b.key)||a.bodySHA256.localeCompare(b.bodySHA256));
@@ -136,7 +139,7 @@ export async function bindSameCaptureComponent({template,input,captureBundle,che
 // Embed in maintained component-selection.mjs; uses its assert/equal/sha bindings.
 export function deriveSpecialMerge({lane,selection,inventoryPin,snapshotPin,inventoryBytes,snapshotBytes,
   readPin,write,mergeSelectedFirstPartyBuildEvidence,mergeFirstPartyBuildEvidence,EXPECTED_IMAGES}) {
-  const lanes={gateway1:{keys:['api-gateway'],descriptor:'gatewayComponentReuse'},
+  const lanes={home3:COMPONENT_LANES.home3,gateway1:{keys:['api-gateway'],descriptor:'gatewayComponentReuse'},
     owner2:{keys:['topology-service','analytics-service'],descriptor:'topologyAnalyticsComponentReuse'},
     identity2:{keys:['iam-service','tenancy-service'],descriptor:'identityComponentReuse'}};
   const scope=lanes[lane];assert(scope,'Special merger only admits Gateway, Owner or Identity');
@@ -148,8 +151,8 @@ export function deriveSpecialMerge({lane,selection,inventoryPin,snapshotPin,inve
     const native=JSON.parse(bytes);
     assert(native.status==='SUCCESS'&&native.projectId==='veyviz-staging'&&native.id===origin.buildId&&
       !native.evidenceType&&!native.imageOrigins&&!native.sourceControlOnly&&
-      native.source?.connectedRepository?.revision===source&&native.substitutions?._SOURCE_REVISION===source&&
-      native.substitutions?._RELEASE_CONFIG_DIGEST===origin.releaseConfigDigest,'Actual source-bound native build required');
+      (lane==='home3'||native.source?.connectedRepository?.revision===source)&&native.substitutions?._SOURCE_REVISION===source&&
+      (lane==='home3'?'sha256:'+native.substitutions?._RELEASE_CONFIG_DIGEST:native.substitutions?._RELEASE_CONFIG_DIGEST)===origin.releaseConfigDigest,'Actual source-bound native build required');
     assert(Array.isArray(native.results?.images),'Native image results required');
     if(oneImage)assert.equal(native.results.images.length,keys.length,'Narrow native image scope changed');
     for(const key of keys){const matches=native.results.images.filter(row=>row.name.split(':')[0]===registry+'/'+key);
@@ -159,9 +162,10 @@ export function deriveSpecialMerge({lane,selection,inventoryPin,snapshotPin,inve
   };
   const nativeBuild=lane==='owner2'?component.topologyOrigin.nativeBuild:component.nativeBuild;
   const primary=readNative(nativeBuild,lane==='owner2'?component.topologyOrigin:component,
-    lane==='owner2'?component.topologySourceCommit:lane==='gateway1'?component.gatewaySourceCommit:component.identitySourceCommit,
+    lane==='owner2'?component.topologySourceCommit:lane==='home3'?component.homeSourceCommit:lane==='gateway1'?component.gatewaySourceCommit:component.identitySourceCommit,
     lane==='owner2'?['topology-service']:scope.keys,{oneImage:true});
   const selectedKeys=lane==='owner2'?['topology-service']:scope.keys;
+  if(lane==='home3')homeNativeOrigins(component,primary.native,readPin);
   let mergeSelection;
   if(component.mergeSelection){
     mergeSelection=JSON.parse(readPin(component.mergeSelection));
@@ -172,7 +176,7 @@ export function deriveSpecialMerge({lane,selection,inventoryPin,snapshotPin,inve
     mergeSelection={...mergeSelection,liveInventory:inventoryPin,liveSnapshot:snapshotPin};
   }else mergeSelection={schemaVersion:1,rootReviewed:true,authorizedBy:'root',project:'veyviz-staging',
     selectedKeys,nativeBuild,liveInventory:inventoryPin,liveSnapshot:snapshotPin};
-  const floor=mergeSelectedFirstPartyBuildEvidence({selection:mergeSelection,nativeBytes:primary.bytes,inventoryBytes,snapshotBytes});
+  const floor=mergeSelectedFirstPartyBuildEvidence({selection:mergeSelection,nativeBytes:primary.bytes,inventoryBytes,snapshotBytes,...(lane==='home3'?{homeComponent:component,readPin}:{})});
   assert(floor.valid,'Maintained same-capture selected merger refused: '+(floor.issues??[]).join('; '));
   const nativeBuildPins=[nativeBuild];
   let evidence=floor.evidence;

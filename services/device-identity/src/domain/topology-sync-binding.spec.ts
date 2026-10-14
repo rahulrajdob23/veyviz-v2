@@ -68,3 +68,23 @@ test('binding write rejects wrong tenant/device/agent/camera, unavailable certif
   await assert.rejects(f.service.serviceClientUpdate('tenant-a', 'sync-a', { topologySyncBinding: f.change, aiWorkerAssignment: {} }, 'admin-a'), /separately/);
   assert.equal(f.writes.length, 0);
 });
+
+test('transport switching retains MQTT binding and advances the epoch without admitting MQTT in webhook mode', async () => {
+  const f = fixture();
+  await f.service.serviceClientUpdate('tenant-a', 'sync-a', { topologySyncBinding: f.change }, 'admin-a');
+  const webhook = await f.service.serviceClientUpdate('tenant-a', 'sync-a', { topologySyncBinding: {
+    action: 'select-transport', transport: 'webhook', expectedAssociationVersion: 13,
+  } }, 'admin-a');
+  assert.equal(webhook.data.topologySyncTransport, 'webhook');
+  assert.equal(webhook.data.topologySyncAssociation.enabled, false);
+  assert.deepEqual((webhook.data as JsonRecord).topologySyncBinding, { connectorDeviceId: 'device-a', connectorAgentId: 'agent-a', cameraRefs: ['camera-a'] });
+  const mqtt = await f.service.serviceClientUpdate('tenant-a', 'sync-a', { topologySyncBinding: {
+    action: 'select-transport', transport: 'mqtt', expectedAssociationVersion: 14,
+  } }, 'admin-a');
+  assert.equal(mqtt.data.topologySyncTransport, 'mqtt');
+  assert.equal(mqtt.data.topologySyncAssociation.enabled, true);
+  assert.deepEqual((mqtt.data as JsonRecord).topologySyncBinding, (webhook.data as JsonRecord).topologySyncBinding);
+  await assert.rejects(f.service.serviceClientUpdate('tenant-a', 'sync-a', { topologySyncBinding: {
+    action: 'select-transport', transport: 'webhook', expectedAssociationVersion: 14,
+  } }, 'admin-a'), /changed/);
+});

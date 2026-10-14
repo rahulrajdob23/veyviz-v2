@@ -1,7 +1,8 @@
-import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
 import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
-import { reportOwnerSummaryRequestSchema, type ReportOwnerSummaryRequest } from '@veyviz/contracts';
+import { reportOwnerSummaryRequestSchema, type ReportOwnerSummaryRequest,
+  RecordingsSiteArchiveRequestSchema, RecordingsSiteArchiveReplySchema } from '@veyviz/contracts';
 import { resolveReportOwnerScope } from '@veyviz/shared/dist/domain/report-owner-scope';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { RpcException } from '@nestjs/microservices';
@@ -9,6 +10,7 @@ import type { TenantPurgeResult } from '@veyviz/contracts';
 import { RecordingIngestInput } from '../../dto/media.dto';
 import { RecordingsService } from '../../services/recordings.service';
 import { resolveRecordingWriteCamera } from '../../services/recording-write-scope';
+import { RecordingSiteWriteBarrierService } from '../../services/recording-site-write-barrier.service';
 import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
 
 type RecordingsListMessage = InternalMessage & {
@@ -60,7 +62,8 @@ type RecordingsTenantPurgeMessage = InternalMessage & {
 export class RecordingsDomainService {
   private readonly logger = new Logger(RecordingsDomainService.name);
 
-  constructor(private readonly recordings: RecordingsService, @Optional() topologyClient?: Pick<ClientProxy, 'send'>) {
+  constructor(private readonly recordings: RecordingsService, @Optional() topologyClient?: Pick<ClientProxy, 'send'>,
+    @Optional() private readonly siteWrites?: RecordingSiteWriteBarrierService) {
     this.topologyClient = topologyClient ?? createInternalTcpClient({ hostEnvKeys: ['TOPOLOGY_SERVICE_HOST'],
       portEnvKeys: ['TOPOLOGY_SERVICE_PORT'], defaultHost: 'topology-service' });
   }
@@ -179,12 +182,19 @@ export class RecordingsDomainService {
     if (!payload.body) {
       throw new BadRequestException('body is required');
     }
-    const cameraId = await resolveRecordingWriteCamera(tenantId, payload.body.camera?.id, payload.body.site?.id, (cmd, body) => firstValueFrom(
+    const { cameraId, siteId } = await resolveRecordingWriteCamera(tenantId, payload.body.camera?.id, payload.body.site?.id, (cmd, body) => firstValueFrom(
         this.topologyClient.send({ cmd }, { ...body, internalToken: payload.internalToken })
           .pipe(timeout(2_000), defaultIfEmpty(undefined)),
     ));
-    payload = { ...payload, body: { ...payload.body, camera: { ...payload.body.camera, id: cameraId } } };
+    payload = { ...payload, body: { ...payload.body, camera: { ...payload.body.camera, id: cameraId }, site: { ...payload.body.site, id: siteId } } };
     return this.recordings.ingest(payload.body, tenantId);
+  }
+
+  async archiveSite(payload: InternalMessage & { siteId: string }) {
+    requireInternalServiceToken(payload);
+    const { tenantId, siteId } = RecordingsSiteArchiveRequestSchema.parse(payload);
+    if (!this.siteWrites) throw new ServiceUnavailableException('Recording site archive authority is unavailable');
+    return RecordingsSiteArchiveReplySchema.parse(await this.siteWrites.archive(tenantId, siteId));
   }
 
   // `recordings.tenant.purge`. Auth/tenant validation throws like every other handler here — only

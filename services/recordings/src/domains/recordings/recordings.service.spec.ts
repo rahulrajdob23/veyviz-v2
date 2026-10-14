@@ -16,6 +16,20 @@ describe('RecordingsDomainService', () => {
     expect(recordings.ingest).toHaveBeenCalledWith({ ...body, camera: { id: 'resource-a' } }, 'tenant-a');
     await expect(service.ingest({ tenantId: 'tenant-a', internalToken, body: { ...body, site: { id: 'site-b' } } })).rejects.toThrow('does not belong');
     expect(recordings.ingest).toHaveBeenCalledTimes(1);
+    const { site: _site, ...withoutSite } = body;
+    await service.ingest({ tenantId: 'tenant-a', internalToken, body: withoutSite });
+    expect(recordings.ingest).toHaveBeenLastCalledWith({ ...body, camera: { id: 'resource-a' } }, 'tenant-a');
+  });
+
+  it('authenticates internal archive before touching the owner and propagates pending or owner failure', async () => {
+    const siteWrites = { archive: jest.fn().mockResolvedValue({ tenantId: 'tenant-a', siteId: 'site-a', state: 'pending', uploadsExpireAt: 100 }) };
+    const service = new RecordingsDomainService({} as never, {} as never, siteWrites as never);
+    await expect(service.archiveSite({ tenantId: 'tenant-a', siteId: 'site-a', internalToken: 'wrong' })).rejects.toThrow();
+    expect(siteWrites.archive).not.toHaveBeenCalled();
+    await expect(service.archiveSite({ tenantId: 'tenant-a', siteId: 'site-a', internalToken })).resolves.toMatchObject({ state: 'pending' });
+    expect(siteWrites.archive).toHaveBeenCalledWith('tenant-a', 'site-a');
+    siteWrites.archive.mockRejectedValueOnce(new Error('owner unavailable'));
+    await expect(service.archiveSite({ tenantId: 'tenant-a', siteId: 'site-a', internalToken })).rejects.toThrow('owner unavailable');
   });
   const internalToken = 'test-internal-token';
 

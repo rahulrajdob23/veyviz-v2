@@ -643,6 +643,37 @@ test('processSubscription pulls topology changes over rpc, delivers, and advance
   assert.equal(reports[0].state.deadLetteredAt, null);
 });
 
+test('cached topology webhook is suppressed when the current owner transport no longer authorizes it', async () => {
+  restoreEnv();
+  const db = createFakeDb({ deliveryState: { tenantId: 'kgf-studio', clientId: 'kgf-ai-service',
+    domain: 'topology', lastAckedCursor: '41' } });
+  let reads = 0;
+  await processSubscription(db, createFakeRedis(), TOPOLOGY_SUBSCRIPTION, {
+    topologySyncChanges: topologyPullStub(TOPOLOGY_CHANGES).pull,
+    acquireTopologyWebhookDelivery: async () => { reads++; return null; },
+    fetchImpl: async () => { throw new Error('inactive transport must not deliver'); },
+  });
+  assert.equal(reads, 1);
+  assert.equal(db.updates.some((entry) => entry.update.$set?.lastAckedCursor), false);
+});
+
+test('acknowledged topology delivery commits its cursor even when releasing the transport lease fails', async () => {
+  restoreEnv();
+  process.env.TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS = 'https://kgfaiservices.veyviz.com';
+  process.env.TOPOLOGY_SECRET = 'topology-shared-secret';
+  const db = createFakeDb({ deliveryState: { tenantId: 'kgf-studio', clientId: 'kgf-ai-service', domain: 'topology', lastAckedCursor: '41' } });
+  const status = {};
+  await processSubscription(db, createFakeRedis(), TOPOLOGY_SUBSCRIPTION, {
+    topologySyncChanges: topologyPullStub(TOPOLOGY_CHANGES).pull,
+    acquireTopologyWebhookDelivery: async () => ({ expiresAt: new Date(Date.now() + 120000).toISOString(),
+      release: async () => { throw new Error('release RPC unavailable'); } }),
+    fetchImpl: async () => ({ ok: true, status: 202 }),
+    status,
+  });
+  assert.ok(db.updates.some((entry) => entry.update.$set?.lastAckedCursor === '42'));
+  assert.equal(status.topologyLeaseReleaseFailed, true);
+});
+
 test('processSubscription delivers watchlist changes from the tenant stream and advances its own cursor', async () => {
   restoreEnv();
   process.env.WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS = 'https://kgfaiservices.veyviz.com';

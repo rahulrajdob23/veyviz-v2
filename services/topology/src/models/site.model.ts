@@ -19,7 +19,12 @@ export class SiteEntity {
   activityVersion?: number;
 
   @Prop({ type: Object })
-  archiveRuntime?: { state: 'pending' | 'applied'; generation?: number };
+  archiveRuntime?: {
+    state: 'pending' | 'applied';
+    generation?: number;
+    runtimeApplied?: boolean;
+    recordings?: { state: 'pending' | 'applied'; uploadsExpireAt: number };
+  };
 
   @Prop({ required: true, index: true })
   id!: string;

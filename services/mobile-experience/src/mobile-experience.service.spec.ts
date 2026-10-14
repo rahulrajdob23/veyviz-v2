@@ -1327,6 +1327,7 @@ describe('MobileExperienceService tenant-safe composition', () => {
       query: { siteId: 'site-a', window: '7d' },
     });
 
+    expect(Object.keys(result).sort()).toEqual(['generatedAt', 'scope', 'sections']);
     expect(result.scope.cameraIds).toEqual(['camera-a']);
     expect(result.sections.overview).toMatchObject({
       status: 'available',

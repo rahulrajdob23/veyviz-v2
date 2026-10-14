@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { assignmentVersion, auditAssignment } from '../domain/service-client-ai-assignment';
 import type { AiRequestAssignmentResolve } from '@veyviz/contracts';
@@ -359,8 +359,26 @@ export class DeviceIdentityStore {
       const version = nextTopologySyncAssociationVersion(current, current);
       if (version !== expectedVersion || version >= Number.MAX_SAFE_INTEGER)
         throw new ConflictException('topology sync binding changed; reload before saving');
-      const document = { ...current, ...patch, tenantId, clientId, topologySyncBinding: binding,
+      const lease = current.topologyWebhookDeliveryLease as JsonRecord | undefined;
+      if (lease && Date.parse(String(lease.expiresAt)) > Date.now())
+        throw new ConflictException('topology webhook delivery is in progress; retry after it finishes');
+      const document: JsonRecord = { ...current, ...patch, tenantId, clientId, topologySyncBinding: binding,
         topologySyncAssociationVersion: version + 1, updatedAt: new Date().toISOString() };
+      const subscription = await client.query<DocumentRow>(
+        `select document from device_identity_integration_subscriptions
+         where tenant_id = $1 and client_id = $2 and domain = 'topology' for update`, [tenantId, clientId]);
+      const webhook = subscription.rows[0]?.document;
+      const webhookActive = patch.topologySyncTransport === 'webhook';
+      if (webhookActive && (document.adminStatus !== 'active' ||
+          !Array.isArray(document.requestedPurposes) || !document.requestedPurposes.includes('topology_sync')))
+        throw new BadRequestException('an active topology sync client is required for Webhook/HTTPS');
+      if (webhookActive && (!webhook?.webhookUrl || !webhook.signingSecretRef))
+        throw new BadRequestException('save the Webhook/HTTPS configuration before selecting it');
+      if (webhook) await client.query(
+        `update device_identity_integration_subscriptions
+         set enabled = $3, document = document || jsonb_build_object('enabled', $3::boolean, 'updatedAt', $4::text), updated_at = now()
+         where tenant_id = $1 and client_id = $2 and domain = 'topology'`,
+        [tenantId, clientId, webhookActive, document.updatedAt]);
       await client.query(
         'update device_identity_service_clients set document = $3::jsonb, updated_at = now() where tenant_id = $1 and client_id = $2',
         [tenantId, clientId, JSON.stringify(document)],
@@ -368,6 +386,36 @@ export class DeviceIdentityStore {
       await this.scheduleRuntimeProjection(client, tenantId, 'device_identity.topology_sync_binding_changed.v1');
       return document;
     });
+  }
+
+  async acquireTopologyWebhookDelivery(tenantId: string, clientId: string, expectedUpdatedAt: string) {
+    return this.db.transaction(async (client) => {
+      const found = await client.query<DocumentRow>(
+        'select document from device_identity_service_clients where tenant_id = $1 and client_id = $2 for update', [tenantId, clientId]);
+      const row = found.rows[0]?.document;
+      if (!row || row.adminStatus !== 'active' ||
+          !Array.isArray(row.requestedPurposes) || !row.requestedPurposes.includes('topology_sync') ||
+          row.topologySyncTransport === 'mqtt' || (!row.topologySyncTransport && row.topologySyncBinding)) return null;
+      const activeLease = row.topologyWebhookDeliveryLease as JsonRecord | undefined;
+      if (activeLease && Date.parse(String(activeLease.expiresAt)) > Date.now()) return null;
+      const subscriptions = await client.query<DocumentRow>(
+        `select document from device_identity_integration_subscriptions where tenant_id = $1 and client_id = $2
+         and domain = 'topology' and enabled = true for update`, [tenantId, clientId]);
+      if (subscriptions.rows[0]?.document.updatedAt !== expectedUpdatedAt) return null;
+      const lease = { id: randomUUID(), expiresAt: new Date(Date.now() + 120000).toISOString() };
+      await client.query(
+        `update device_identity_service_clients set document = document || jsonb_build_object('topologyWebhookDeliveryLease', $3::jsonb)
+         where tenant_id = $1 and client_id = $2`, [tenantId, clientId, JSON.stringify(lease)]);
+      return lease;
+    });
+  }
+
+  async releaseTopologyWebhookDelivery(tenantId: string, clientId: string, leaseId: string) {
+    await this.db.query(
+      `update device_identity_service_clients set document = document - 'topologyWebhookDeliveryLease'
+       where tenant_id = $1 and client_id = $2 and document->'topologyWebhookDeliveryLease'->>'id' = $3`,
+      [tenantId, clientId, leaseId]);
+    return { released: true };
   }
 
   async listAiAssignmentCandidateIdsForRequest(request: AiRequestAssignmentResolve) {

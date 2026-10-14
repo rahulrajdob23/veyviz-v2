@@ -3,6 +3,11 @@ name: veyviz-integration-intake
 description: Scope a Veyviz product feature, external integration, migration, or architectural change before implementation. Use when a request can affect business workflows, services, tenants, APIs, workers, providers, media, or deployment behavior.
 ---
 
+## Required execution location
+
+Server builds, unit/contract checks and server product acceptance run in Cloud Build and against veyviz-staging. The laptop is only cloud-command control and the connected-phone host. Do not create, run, restore or expand a Windows product-test harness or service stack, local owner/database recovery, or compiler/dependency bridge. Generic test requirements in skills do not authorize local execution. Historical local evidence proves only its original scope and is never an instruction to resume local testing.
+
+
 # Veyviz Integration Intake
 
 Turn a request into an implementable, tenant-safe product brief before editing code.

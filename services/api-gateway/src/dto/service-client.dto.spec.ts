@@ -5,6 +5,17 @@ import {
 } from './service-client.dto';
 
 describe('service-client registry schemas', () => {
+  it('accepts exactly one transport with a current owner epoch and rejects simultaneous selection', () => {
+    for (const transport of ['mqtt', 'webhook']) {
+      const topologySyncBinding = { action: 'select-transport', transport, expectedAssociationVersion: 12 };
+      expect(ServiceClientRegistryUpdateSchema.parse({ topologySyncBinding }).topologySyncBinding).toEqual(topologySyncBinding);
+    }
+    for (const transport of ['both', ['mqtt', 'webhook']]) {
+      expect(ServiceClientRegistryUpdateSchema.safeParse({ topologySyncBinding: {
+        action: 'select-transport', transport, expectedAssociationVersion: 12,
+      } }).success).toBe(false);
+    }
+  });
   it('preserves topology binding changes and refuses a raw assignment grant', () => {
     const topologySyncBinding = { action: 'enable', expectedAssociationVersion: 12,
       connectorDeviceId: 'device-a', connectorAgentId: 'agent-a', cameraRefs: ['camera-a'] };

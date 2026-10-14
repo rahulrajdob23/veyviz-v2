@@ -5,6 +5,7 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -21,6 +22,7 @@ import { RecordingIngestInput } from '../dto/media.dto';
 import { normalizeId, normalizeString } from '../utils/normalize';
 import { parseGcsUrl, sanitizeObjectKey } from '../utils/storage';
 import { RecordingsMediaOwnerService } from './media-owner.service';
+import { RecordingSiteWriteBarrierService } from './recording-site-write-barrier.service';
 import { recordingsReportSummarySchema, type ReportOwnerScope } from '@veyviz/contracts';
 
 type ScopedRecordingListQuery = RecordingListQuery & {
@@ -55,6 +57,7 @@ export class RecordingsService {
     private readonly vaultService: VaultService,
     private readonly storage: StorageService,
     private readonly mediaOwner?: RecordingsMediaOwnerService,
+    @Optional() private readonly siteWrites?: RecordingSiteWriteBarrierService,
   ) {}
 
   async summarizeReportScope(scope: ReportOwnerScope, cameraKeys: string[], canonicalByKey: Record<string, string>) {
@@ -139,6 +142,9 @@ export class RecordingsService {
       throw new BadRequestException('camera.id, floor.id and zone.id are required');
     }
     const cameraId = this.requireCanonicalCameraResourceId(rawCameraId);
+    const siteId = normalizeId(dto.site?.id);
+    if (!siteId) throw new BadRequestException('Canonical recording site.id is required');
+    if (!this.siteWrites) throw new ServiceUnavailableException('Recording site write authority is unavailable');
     if (dto.time?.start === undefined || dto.time?.end === undefined) {
       throw new BadRequestException('recording time start/end are required');
     }
@@ -161,9 +167,9 @@ export class RecordingsService {
       dto.media.publicUrl,
     );
 
-    const doc = await this.recordingModel
+    const doc = await this.siteWrites.withActiveWrite(normalizedTenantId, siteId, (session) => this.recordingModel
       .findOneAndUpdate(
-        { id: recordingId, tenantId: normalizedTenantId, identityVersion: 1 },
+        { id: recordingId, tenantId: normalizedTenantId, identityVersion: 1, cameraId, siteId },
         {
           $setOnInsert: { identityVersion: 1 },
           $set: {
@@ -171,7 +177,7 @@ export class RecordingsService {
             id: recordingId,
             cameraId,
             cameraName: normalizeString(dto.camera?.name) ?? dto.camera.id,
-            siteId: normalizeId(dto.site?.id),
+            siteId,
             siteName: normalizeString(dto.site?.name),
             floorId,
             floorName: normalizeString(dto.floor?.name) ?? dto.floor.id,
@@ -187,16 +193,16 @@ export class RecordingsService {
             meta: dto.metadata,
           },
         },
-        { upsert: true, new: true, setDefaultsOnInsert: true },
+        { upsert: true, new: true, setDefaultsOnInsert: true, session },
       )
       .lean()
       .exec()
       .catch((error: unknown) => {
         if (error && typeof error === 'object' && (error as { code?: number }).code === 11000) {
-          throw new ConflictException('recording identity is already bound to an unverified historical recording');
+          throw new ConflictException('recording identity is already bound to another scope or an unverified historical recording');
         }
         throw error;
-      });
+      }));
 
     return { id: doc?.id ?? recordingId };
   }
@@ -634,6 +640,8 @@ export class RecordingsService {
       tenantId: record.tenantId,
       cameraId: record.cameraId,
       cameraName: record.cameraName,
+      siteId: record.siteId,
+      siteName: record.siteName,
       floorId: record.floorId,
       floorName: record.floorName,
       zoneId: record.zoneId,

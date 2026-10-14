@@ -203,6 +203,19 @@ async function runOnce(db, redis) {
       status,
       watchlistChangeStream,
       topologySyncChanges: (payload) => topologyRpc.send('topology.sync.changes', payload),
+      acquireTopologyWebhookDelivery: async (selected) => {
+        if (requestTimeoutMs > 60000) throw new Error('topology webhook timeout exceeds transport lease window');
+        const lease = await deviceIdentityRpc.send('integration.subscriptions.topology-delivery.acquire', {
+          tenantId: selected.tenantId, clientId: selected.clientId, body: { updatedAt: selected.updatedAt },
+        });
+        if (!lease) return null;
+        if (typeof lease.id !== 'string' || typeof lease.expiresAt !== 'string')
+          throw new Error('topology transport lease is unavailable');
+        return { expiresAt: lease.expiresAt, release: () =>
+          deviceIdentityRpc.send('integration.subscriptions.topology-delivery.release', {
+            tenantId: selected.tenantId, clientId: selected.clientId, body: { leaseId: lease.id },
+          }) };
+      },
       reportDeliveryState: (subscriptionRow, deliveryState) =>
         deviceIdentityRpc.send('integration.subscriptions.report-delivery-state', {
           tenantId: subscriptionRow.tenantId,

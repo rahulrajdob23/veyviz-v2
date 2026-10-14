@@ -1,0 +1,1055 @@
+{
+  "schema": 1,
+  "updatedUtc": "2026-10-11T15:19:18Z",
+  "verified": 111,
+  "total": 133,
+  "policy": "Latest authorization: continue entire existing programme. Root sole Cloud mutator; direct staging browser for visible acceptance; Cloud server unit/contracts and necessary machine/load/private-state only. Original Cloud Build to Helm30m. No newcontroller or Cloudbrowser/localproductharness. Historical111 retainoriginalscope; B01native149 onlyfreshfamily. Currentcandidate threechangedimages,10reused.",
+  "activeDirection": {
+    "updatedUtc": "2026-10-11T15:19:18Z",
+    "order": "Continue authorized existing17packets/133actualacceptance/performance. QualifycorrectedGatewayc5fc012d, reuseWeb/Reportsbuiltimages, originalnarrowHelmrelease thenactualaffectedstagingchecks. No freshwindowdeadlineinlatestinstruction.",
+    "browser": "Direct actual staging browser for visible UI journeys.",
+    "cloud": "Cloud Build for server builds, unit/contracts, and necessary controlled machine/load/private-state checks.",
+    "authority": "Root is sole Cloud mutator, release operator, and coverage-ledger writer.",
+    "constraints": "No test or acceptance pass is inferred from readiness or historical evidence. Expired leases and past execution windows do not block this work; obtain fresh admission only for effects whose current procedure requires it.",
+    "workItems": [
+      {
+        "id": "B01",
+        "status": "completed",
+        "acceptance": "passed-native149",
+        "dependency": "Rebind if a new candidate is deployed; other21 remain uncompleted."
+      },
+      {
+        "id": "B03",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "B04",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "B05",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "LP10",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "N09",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "V02",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "V05",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "V08",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "R18",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "P01",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "P02",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "P03",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "P05",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "P06",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "C01",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "C02",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "C03",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "C05",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "C06",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "C07",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      },
+      {
+        "id": "C08",
+        "status": "uncompleted",
+        "acceptance": "not-passed",
+        "dependency": "Keep the original procedure prerequisites; if a concrete prerequisite is unavailable, mark dependent and name it."
+      }
+    ],
+    "result": "B01 actual native149 proof complete; 1/22 newly completed. Historical111 remain original scope, not fresh staging awards."
+  },
+  "lanes": [
+    {
+      "id": "local-cross-feature",
+      "status": "writer-held-original-fixture-consistency",
+      "actualRun": "C08-20261007-fresh-isolate-parent05",
+      "nativeSession": 6604,
+      "result": "Shared writer root fix passed native concurrency+7unit cases, exact3files committed/pushed reviewbranch53a and ROOT integrated/CASpushed release-v2 53a; primaryHEAD/index preserved, receipt a4f6d245. No staging deployment or acceptance count change.",
+      "next": "No execution; preserve recorded evidence; explicit human resume required",
+      "previousExecutionBeforeStagingHandoff": {
+        "agent": "/root/cross_feature_completion_high",
+        "status": "source67-complete-runtime-held",
+        "result": "543registry1629references+2migrations exactsource PASS; native67sourcecontrols10PASS; twohistoricalReports/LPRselectors proved stale. Noownerruntime.",
+        "next": "CurrentWeb+native childpreloads, reviewedproducer/scheduler+allowneroracles/cleanup then boundedC08 actual2repetitions under3072/1536.",
+        "updatedUtc": "2026-10-09T22:39:52.3228351+05:30"
+      },
+      "agent": "/root/performance_execution_20261011",
+      "currentExecution": {
+        "agent": "/root/performance_execution_20261011",
+        "status": "writer-held-original-fixture-consistency",
+        "updatedUtc": "2026-10-11T11:19:13.915026+05:30",
+        "wholeFamilyPassedIds": [],
+        "evidence": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\resume-20261011\\acceptance-orchestration-r01\\original133-execution-map.actual.json",
+        "next": "Priority now: sample historical111 in direct staging browser, then advance the 22 listed work items during 13:20–13:50 UTC (18:50–19:20 IST), then verify historical111. Start each ready item; mark dependent only on its named original prerequisite. B02 does not gate unrelated work. Root alone mutates Cloud/releases and writes coverage. Browser UI checks stay in the real staging browser; Cloud is for server builds/unit/contracts and necessary controlled machine/load/private checks.",
+        "basis": "Current root status message and retained originals; no submission or acceptance inferred"
+      },
+      "previousExecutionBefore20261011Planning": {
+        "agent": "/root/performance",
+        "status": "owner_read_completed_performance_incomplete",
+        "updatedUtc": "2026-10-10T11:05:04.3526974Z",
+        "job": null,
+        "wholeFamilyPassedIds": [],
+        "evidence": "context/CURRENT_TASK.md",
+        "source": null,
+        "next": "Current one-hour resume; root owns rollout; consume new job receipts before effects",
+        "cloudBuildId": "cacbd19d-2f25-4c37-af6f-624418fd9220",
+        "result": "7steps passed; scoped Analytics6collections empty; history16989/46300; pair/campaign unrun"
+      }
+    },
+    {
+      "id": "canonical-release",
+      "status": "recovery147-deployed-qualified-batch-pending",
+      "nativeSession": 41992,
+      "planSha256": "4d9c286ba37560ac2e3d2b1a488ceff24b517f1aaac3bfcea34a07f17fbaf610",
+      "result": "publicationd1c normalhooks/primarypreserved; exactsource4877/nativepositive15negativePASS; AstraHOLD33workload effects, noRuntime",
+      "next": "Use current direct-browser/22-item priority; no expired lease or prior deadline gates this work.",
+      "sourceCommit": "0dd8124a9500d7247e47feaff7797519b32fc5da",
+      "cloudBuildId": "f01d0efd-5d11-4854-80ec-ff26410d17dc",
+      "signerBuildId": "02230c21-c636-404f-815c-4e9f6f2f9d61",
+      "activeReadOnlySession": null,
+      "previousExecutionBeforeStagingHandoff": {
+        "agent": "/root",
+        "status": "root-signing72-active",
+        "result": "Actualissue71PASS/372files/3journals/31history/fresh19:10:17Zexpiry/r52budget2, independent12closure56964527. RootnativeSigning72session64847 active; retainedreadbacks underway, no result/newproviderID yet. Original64loss/69failure preserved.",
+        "next": "Root retains native session until terminal, capture actual pair IDs/core result, independently close observed vector; freshnextpairs75 candidate and Cloudcompiler76 source prepared separately.",
+        "updatedUtc": "2026-10-09T23:04:05.8615078+05:30"
+      },
+      "agent": "/root",
+      "currentExecution": {
+        "agent": "/root",
+        "status": "recovery147-deployed-qualified-batch-pending",
+        "updatedUtc": "2026-10-11T11:19:13.915026+05:30",
+        "wholeFamilyPassedIds": [],
+        "evidence": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\resume-20261011\\acceptance-orchestration-r01\\original133-execution-map.actual.json",
+        "next": "Priority now: sample historical111 in direct staging browser, then advance the 22 listed work items during 13:20–13:50 UTC (18:50–19:20 IST), then verify historical111. Start each ready item; mark dependent only on its named original prerequisite. B02 does not gate unrelated work. Root alone mutates Cloud/releases and writes coverage. Browser UI checks stay in the real staging browser; Cloud is for server builds/unit/contracts and necessary controlled machine/load/private checks.",
+        "basis": "Current root status message and retained originals; no submission or acceptance inferred"
+      },
+      "previousExecutionBefore20261011Planning": {
+        "agent": "/root",
+        "status": "cloud_execution_port_in_progress_no_helm_effect",
+        "updatedUtc": "2026-10-10T11:05:04.3593165Z",
+        "job": "c0ca3650-795f-4767-b5fb-c9decba563f7",
+        "wholeFamilyPassedIds": [],
+        "evidence": "context/CURRENT_TASK.md",
+        "source": "c1a3e91ad8d8f09de440200727efa0491fece669",
+        "next": "Use current direct-browser/22-item priority; no expired lease or prior deadline gates this work.",
+        "nativeSession": 83581,
+        "attempt": "stg133-20261010-5b361077-a63d-419a-a2c2-354a02e79992",
+        "cloudBuildId": "772f55a0-3b4b-4e54-97c9-6276ec08c0c9",
+        "result": "6af controlsSUCCESS; d4b602d8 supervisor exit-1 childClosed11:22:50Z after native low-memory beforeHubadmission. NoHelmeffect/nofamilyaward. Cloudport notyetqualified"
+      }
+    },
+    {
+      "id": "reports-pdf",
+      "threadId": "01a11736-fe4d-7a20-a013-558d52715792",
+      "cursor": "25843104-a82b-4b78-8930-fd46b921845c:166",
+      "status": "source-image-qualified-awaiting-staging-preview-pdf",
+      "result": "00997 source/digest8021 qualified handoffd59f; no PDF containment/sign/rollout",
+      "next": "No new execution authorized. Restore monitoring only to verify/stop live chat after transport recovery; do not assume recorded stop equals confirmed live stop.",
+      "lastCheckedUtc": "2026-10-08T08:54:55.6655757Z",
+      "releaseCondition": "Cloudbuildremote independent; no localheavyowners.",
+      "cloudBuildId": "4d684e0d-c877-47cd-baa2-859c0e75872c",
+      "previousExecutionBeforeStagingHandoff": {
+        "agent": "/root",
+        "status": "staging-capability-proposal-preparation",
+        "result": "Exact a00 cloud diagnostic50e9 SUCCESS; authenticated original12-body readback16/103-resource closure. Ordinary execution passed; two namespace attempts denied. Not staging containment qualification",
+        "next": "Canonical Reports security/signing; root-reviewed opt-in same-image staging capability Job after release prerequisites; actual capability decides minimal R2 implementation/nativePDF",
+        "updatedUtc": "2026-10-09T16:04:30.0609361+05:30"
+      },
+      "agent": "/root",
+      "currentExecution": {
+        "agent": "/root",
+        "status": "source-image-qualified-awaiting-staging-preview-pdf",
+        "updatedUtc": "2026-10-11T11:19:13.915026+05:30",
+        "wholeFamilyPassedIds": [],
+        "evidence": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\resume-20261011\\acceptance-orchestration-r01\\original133-execution-map.actual.json",
+        "next": "Priority now: sample historical111 in direct staging browser, then advance the 22 listed work items during 13:20–13:50 UTC (18:50–19:20 IST), then verify historical111. Start each ready item; mark dependent only on its named original prerequisite. B02 does not gate unrelated work. Root alone mutates Cloud/releases and writes coverage. Browser UI checks stay in the real staging browser; Cloud is for server builds/unit/contracts and necessary controlled machine/load/private checks.",
+        "basis": "Current root status message and retained originals; no submission or acceptance inferred"
+      },
+      "previousExecutionBefore20261011Planning": {
+        "agent": "/root/reports",
+        "status": "scoped_diagnostic_cloud_running",
+        "updatedUtc": "2026-10-10T11:05:04.3599494Z",
+        "job": "6e00ec59-bd4e-4682-8496-6d13b9b64270",
+        "wholeFamilyPassedIds": [],
+        "evidence": "context/CURRENT_TASK.md",
+        "source": null,
+        "next": "Current one-hour resume; root owns rollout; consume new job receipts before effects",
+        "cloudBuildId": "cc365c83-c9b0-450d-990e-cb9f01422985",
+        "result": "r08 controls10steps passed; effect expiry11:17, inverse proof mandatory"
+      }
+    },
+    {
+      "id": "recordings-registry",
+      "threadId": "01a11720-1850-77e1-ba30-48cecca714fa",
+      "cursor": "cb0aefbe-e53a-42aa-82d6-14526ee4b034:163",
+      "status": "qualified-policy-media-agent-completed-restart-required",
+      "result": "86f523sealedPSvalidation0parsererrors8controls; authorized0to3flowsboundexactauthority; maincold/gatesunchanged; actual3318hostdrawNode666+unmeasured7ChromeJava",
+      "next": "No new execution authorized. Restore monitoring only to verify/stop live chat after transport recovery; do not assume recorded stop equals confirmed live stop.",
+      "lastCheckedUtc": "2026-10-08T08:54:55.6655757Z",
+      "releaseCondition": "NativeSolproductfix+ROOTlease/nativewholefreshpreimage; noflooronlyretry",
+      "nativeSession": 58408,
+      "previousExecutionBeforeStagingHandoff": {
+        "agent": "/root",
+        "status": "held",
+        "result": "Side chat freshly completed/notLoaded; no executor or message launched.",
+        "next": "Fresh source/session/preimages and cleanup admission;3830host/1536VM.",
+        "updatedUtc": "2026-10-08T13:06:08.134Z"
+      },
+      "agent": "/root/media_acceptance_20261011",
+      "currentExecution": {
+        "agent": "/root/media_acceptance_20261011",
+        "status": "qualified-policy-media-agent-completed-restart-required",
+        "updatedUtc": "2026-10-11T11:19:13.915026+05:30",
+        "wholeFamilyPassedIds": [],
+        "evidence": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\resume-20261011\\acceptance-orchestration-r01\\original133-execution-map.actual.json",
+        "next": "Priority now: sample historical111 in direct staging browser, then advance the 22 listed work items during 13:20–13:50 UTC (18:50–19:20 IST), then verify historical111. Start each ready item; mark dependent only on its named original prerequisite. B02 does not gate unrelated work. Root alone mutates Cloud/releases and writes coverage. Browser UI checks stay in the real staging browser; Cloud is for server builds/unit/contracts and necessary controlled machine/load/private checks.",
+        "basis": "Current root status message and retained originals; no submission or acceptance inferred"
+      },
+      "previousExecutionBefore20261011Planning": {
+        "agent": "/root/media_notifications",
+        "status": "reconciled_current_human_resume",
+        "updatedUtc": "2026-10-10T10:33:40.6503704Z",
+        "job": null,
+        "wholeFamilyPassedIds": [],
+        "evidence": "context/CURRENT_TASK.md",
+        "source": null,
+        "next": "Current one-hour resume; root owns rollout; consume new job receipts before effects"
+      }
+    },
+    {
+      "id": "native-playback-accessibility",
+      "status": "deferred-until-non-mobile-complete",
+      "dependency": "CurrentrolledbackKCnative-directabsent; actualrepairedservicesneededforgenuine appauth/playback. Screenshots0bytes; no visualproof.",
+      "next": "No execution; preserve recorded evidence; explicit human resume required",
+      "previousExecutionBeforeStagingHandoff": {
+        "agent": "/root/permissions_fix",
+        "status": "diagnostic47-qualified-successor-preparation",
+        "result": "Diagnostic47 startup refusal PASS; original24 refusal49 FAIL preserved; both independently closed; no device calls",
+        "next": "Exact provenance-separated minimal metadata/prerequisite successor, then genuine phone read-only inventory",
+        "updatedUtc": "2026-10-09T18:39:36.202422+05:30"
+      },
+      "agent": "/root",
+      "currentExecution": {
+        "agent": "/root",
+        "status": "deferred-until-non-mobile-complete",
+        "updatedUtc": "2026-10-11T11:19:13.915026+05:30",
+        "wholeFamilyPassedIds": [],
+        "evidence": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\resume-20261011\\acceptance-orchestration-r01\\original133-execution-map.actual.json",
+        "next": "Priority now: sample historical111 in direct staging browser, then advance the 22 listed work items during 13:20–13:50 UTC (18:50–19:20 IST), then verify historical111. Start each ready item; mark dependent only on its named original prerequisite. B02 does not gate unrelated work. Root alone mutates Cloud/releases and writes coverage. Browser UI checks stay in the real staging browser; Cloud is for server builds/unit/contracts and necessary controlled machine/load/private checks.",
+        "basis": "Current root status message and retained originals; no submission or acceptance inferred"
+      },
+      "previousExecutionBefore20261011Planning": {
+        "agent": "/root/mobile_review",
+        "status": "reconciled_current_human_resume",
+        "updatedUtc": "2026-10-10T10:33:40.6503704Z",
+        "job": null,
+        "wholeFamilyPassedIds": [],
+        "evidence": "context/CURRENT_TASK.md",
+        "source": null,
+        "next": "Current one-hour resume; root owns rollout; consume new job receipts before effects"
+      }
+    },
+    {
+      "id": "notifications-N09",
+      "status": "blocked-settings-recipient-absent-no-send",
+      "dependency": "FreshRuntime/authentry/protectedroutes/genuinesession/deployedguard/retention/rootcustodyrequired.",
+      "next": "No execution; preserve recorded evidence; explicit human resume required",
+      "previousExecutionBeforeStagingHandoff": {
+        "agent": "/root",
+        "status": "held",
+        "result": "Exact retained approval exists; zero send/provider retry this resume.",
+        "next": "Corrected runtime/auth route/session/retention/source guard gates and fresh event-time substitution.",
+        "updatedUtc": "2026-10-08T13:06:08.134Z"
+      },
+      "agent": "/root",
+      "currentExecution": {
+        "agent": "/root",
+        "status": "blocked-settings-recipient-absent-no-send",
+        "updatedUtc": "2026-10-11T11:19:13.915026+05:30",
+        "wholeFamilyPassedIds": [],
+        "evidence": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\resume-20261011\\acceptance-orchestration-r01\\original133-execution-map.actual.json",
+        "next": "Priority now: sample historical111 in direct staging browser, then advance the 22 listed work items during 13:20–13:50 UTC (18:50–19:20 IST), then verify historical111. Start each ready item; mark dependent only on its named original prerequisite. B02 does not gate unrelated work. Root alone mutates Cloud/releases and writes coverage. Browser UI checks stay in the real staging browser; Cloud is for server builds/unit/contracts and necessary controlled machine/load/private checks.",
+        "basis": "Current root status message and retained originals; no submission or acceptance inferred"
+      },
+      "previousExecutionBefore20261011Planning": {
+        "agent": "/root/media_notifications",
+        "status": "reconciled_current_human_resume",
+        "updatedUtc": "2026-10-10T10:33:40.6503704Z",
+        "job": null,
+        "wholeFamilyPassedIds": [],
+        "evidence": "context/CURRENT_TASK.md",
+        "source": null,
+        "next": "Current one-hour resume; root owns rollout; consume new job receipts before effects"
+      }
+    },
+    {
+      "id": "incremental-preservation",
+      "status": "preserve-current-settings-certificates",
+      "result": "5d4533816dfad5f6ace5db88b4b1ec16fa4529e1 remoteexact receipt9e09",
+      "next": "No execution; preserve recorded evidence; explicit human resume required",
+      "previousExecutionBeforeStagingHandoff": {
+        "agent": "/root",
+        "status": "held",
+        "result": "Release400 pushed, one reviewed Reports Dockerfile dirty. Primary index preserved; other prepared successors remain ignored artifacts.",
+        "next": "Integrate only verified successors with normal hooks and exact source/component custody.",
+        "updatedUtc": "2026-10-09T14:06:50.6866206+05:30"
+      },
+      "agent": "/root",
+      "currentExecution": {
+        "agent": "/root",
+        "status": "preserve-current-settings-certificates",
+        "updatedUtc": "2026-10-11T11:19:13.915026+05:30",
+        "wholeFamilyPassedIds": [],
+        "evidence": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\resume-20261011\\acceptance-orchestration-r01\\original133-execution-map.actual.json",
+        "next": "Priority now: sample historical111 in direct staging browser, then advance the 22 listed work items during 13:20–13:50 UTC (18:50–19:20 IST), then verify historical111. Start each ready item; mark dependent only on its named original prerequisite. B02 does not gate unrelated work. Root alone mutates Cloud/releases and writes coverage. Browser UI checks stay in the real staging browser; Cloud is for server builds/unit/contracts and necessary controlled machine/load/private checks.",
+        "basis": "Current root status message and retained originals; no submission or acceptance inferred"
+      },
+      "previousExecutionBefore20261011Planning": {
+        "agent": "/root",
+        "status": "reconciled_current_human_resume",
+        "updatedUtc": "2026-10-10T10:33:40.6503704Z",
+        "job": null,
+        "wholeFamilyPassedIds": [],
+        "evidence": "context/CURRENT_TASK.md",
+        "source": null,
+        "next": "Current one-hour resume; root owns rollout; consume new job receipts before effects"
+      }
+    },
+    {
+      "id": "permissions-P01",
+      "status": "procedures-owned-auth-cloud-allocation-pending",
+      "readyPath": "artifacts/workflow-recovery-20261001/execution/permissions-p01-20261008/READY04.json",
+      "readySHA256": "ce600ab8d49e9ef84f9e786371f19ba061f02adf281e2ce7d07f08629f74fd4a",
+      "result": "21ba qualified originals/IAM exact/allincidents unchanged; audit4504prefix+25=4529; legacyVisitorAnalytics heading expected but maintainedtitleAnalyticsCommandCenter; API93 notstarted",
+      "next": "No execution; preserve recorded evidence; explicit human resume required",
+      "dependency": "ROOTexclusivehostheavy lease; originalgates preserved",
+      "nativeSession": 99180,
+      "previousExecutionBeforeStagingHandoff": {
+        "agent": "/root/permissions_route_execution_high",
+        "status": "native543-qualified-parent68-preparation-Web65-dependency",
+        "result": "Astra native05 PASS542/542/all11outputs/zero forbiddenIO, independent2closure5b4f6fa1. Partialparent62 remainsunqualified; Highsuccessor68 ownsrouteassembly.",
+        "next": "Web65/66 image/compiler3contracts/dependencies then parent68 controls, currentpreimages/auth and full31/93+expanded/cold/cleanup.",
+        "updatedUtc": "2026-10-09T22:00:06.7625711+05:30"
+      },
+      "agent": "/root/acceptance_resume",
+      "currentExecution": {
+        "agent": "/root/acceptance_resume",
+        "status": "procedures-owned-auth-cloud-allocation-pending",
+        "updatedUtc": "2026-10-11T11:19:13.915026+05:30",
+        "wholeFamilyPassedIds": [],
+        "evidence": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\resume-20261011\\acceptance-orchestration-r01\\original133-execution-map.actual.json",
+        "next": "Root direct functional Chrome; acceptance coordinates exact P01-P06 real-principal/private owner sequences; no duplicate identity recovery jobs",
+        "basis": "Current root status message and retained originals; no submission or acceptance inferred"
+      },
+      "previousExecutionBefore20261011Planning": {
+        "agent": "/root/permissions",
+        "status": "reconciled_current_human_resume",
+        "updatedUtc": "2026-10-10T10:33:40.6503704Z",
+        "job": null,
+        "wholeFamilyPassedIds": [],
+        "evidence": "context/CURRENT_TASK.md",
+        "source": null,
+        "next": "Current one-hour resume; root owns rollout; consume new job receipts before effects"
+      }
+    },
+    {
+      "id": "cross-feature-c07-c08",
+      "status": "campaign-held-b02-and-original-fixture-consistency",
+      "next": "No execution; preserve recorded evidence; explicit human resume required",
+      "dependency": "ROOTlease/fresh3072hostVM1536; nomanualMQTTpublish/mockedproductresponse",
+      "result": "42P01 assignment audit table; independent8d21 originals exact/5DB absent/archives readable/physical0",
+      "agent": "/root/performance_execution_20261011",
+      "currentExecution": {
+        "agent": "/root/performance_execution_20261011",
+        "status": "campaign-held-b02-and-original-fixture-consistency",
+        "updatedUtc": "2026-10-11T11:19:13.915026+05:30",
+        "wholeFamilyPassedIds": [],
+        "evidence": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\resume-20261011\\acceptance-orchestration-r01\\original133-execution-map.actual.json",
+        "next": "Priority now: sample historical111 in direct staging browser, then advance the 22 listed work items during 13:20–13:50 UTC (18:50–19:20 IST), then verify historical111. Start each ready item; mark dependent only on its named original prerequisite. B02 does not gate unrelated work. Root alone mutates Cloud/releases and writes coverage. Browser UI checks stay in the real staging browser; Cloud is for server builds/unit/contracts and necessary controlled machine/load/private checks.",
+        "basis": "Current root status message and retained originals; no submission or acceptance inferred"
+      },
+      "previousExecutionBefore20261011Planning": {
+        "agent": "/root/cross_acceptance",
+        "status": "transport_lifecycle_fixed_business_held",
+        "updatedUtc": "2026-10-10T11:05:04.3606404Z",
+        "job": null,
+        "wholeFamilyPassedIds": [],
+        "evidence": "context/CURRENT_TASK.md",
+        "source": null,
+        "next": "Current one-hour resume; root owns rollout; consume new job receipts before effects",
+        "cloudBuildId": "f7368e96-7222-4592-8d1a-baa1db951056",
+        "result": "5steps passed and original process absent; business timeout18ab under unchanged ingress; no replay before rollout"
+      }
+    }
+  ],
+  "subagents": [
+    {
+      "actualStatus": "interrupted",
+      "agent": "/root/n09_actual_delivery",
+      "next": "Userstop/noresume"
+    },
+    {
+      "actualStatus": "interrupted",
+      "agent": "/root/native_actual_auth",
+      "next": "Userstop/noresume"
+    },
+    {
+      "actualStatus": "completed",
+      "agent": "/root/cross_feature_fixed_leaf",
+      "next": "Userstop/noresume"
+    }
+  ],
+  "userStop": {
+    "sideChatTransportAvailable": false,
+    "scope": "All implementation/tests/deployments/sends/dispatch stopped; technical handover only",
+    "automationPauseConfirmed": false,
+    "at": "2026-10-08T09:41:47.3564568Z",
+    "savedAutomationStatus": "PAUSED (actual saved TOML read; live scheduler unavailable)",
+    "handover": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/HANDOVER.md",
+    "appendix": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/ACCEPTANCE-133-APPENDIX.md",
+    "expandedTransfer": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/START-HERE.md",
+    "currentSourceRefs": {
+      "primaryHead": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+      "integrationBranch": "codex/acceptance-integration",
+      "integrationHead": "0dd8124a9500d7247e47feaff7797519b32fc5da",
+      "freshRemoteRelease": "0dd8124a9500d7247e47feaff7797519b32fc5da",
+      "localReleaseRef": "aa74300825e893a9f659ffea354c91db386b7c6a"
+    }
+  },
+  "currentResume": {
+    "authorized": true,
+    "automation": "PAUSED",
+    "actualCapacity": 4,
+    "verified": 111,
+    "total": 133,
+    "newClosures": 0,
+    "releaseWorktree": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2",
+    "releaseBase": "df89822a430d249d01a855f364cfca6d1cf5d2f9",
+    "incidentLane": {
+      "agent": "/root/incident_fix",
+      "status": "release-candidate06-preparation",
+      "result": "Alerts9PASS; real Mongo baseline46300docs/473ms explain vs candidate50docs/4ms; ten-queryp95 440.1408â†’2.6812ms, correctness/cold checks4PASS. Full BFF API load acceptance pending."
+    },
+    "priorRegistrySHA256": "e20747f1909102e6d151b758e2deca31771c434388b2f4ca23b6438eac2eaaf8",
+    "atUtc": "2026-10-09T15:20:37.3881353+05:30",
+    "releaseCommit": "e5626dad2e816b6472c4824b217e11e905fed481",
+    "sourcePushed": true,
+    "canonicalBuildRun": "acceptance-20261009-400a92a6-r01",
+    "canonicalBuildStatus": "terminal-failure-reports-security-scan",
+    "canonicalBuildIds": {
+      "preflight": "e608e7d4-2dc9-437c-b476-4f8467e62528",
+      "firstParty": "7118523c-7483-417e-83eb-1bf3ba469145"
+    },
+    "status": "reports-build-success-candidate08-full15-source-verification",
+    "signing": {
+      "expected": 38,
+      "submitted": 30,
+      "nativeSuccess": 29,
+      "nativeFailure": 1,
+      "unsubmitted": 8,
+      "failedBuild": "a09eb9bb-1ccf-4705-aa5b-21e1fdd4bfec",
+      "failedStep": "scan-image-vulnerabilities",
+      "rollout": false,
+      "hostHandback": "artifacts/workflow-recovery-20261001/execution/resume-20261008/canonical-builds02.failed-cleanup.actual.json"
+    },
+    "lastBuildObservation": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\resume-20261008\\build-progress02.actual.json",
+      "atUtc": "2026-10-09T05:41:04.746Z"
+    },
+    "lastPreparationObservation": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\resume-20261008\\preparation-progress04.actual.json",
+      "atUtc": "2026-10-09T06:55:32.384Z"
+    },
+    "releaseSelection": {
+      "frozenSource": "400a92a6420b3aa30bbd863b5aca9210836048e7",
+      "rollout": false,
+      "baselineCopies": 305,
+      "baselineIdentities": 304,
+      "historicalCandidateCopies": 295,
+      "unintendedRetirements": 11,
+      "unintendedAdditions": 1,
+      "correction": "candidate05 focused17/17 passed; candidate06 separately binds initialized-owner observation. Typed7 hook retirements and complete305-copy comparison remain held for fresh native proof. Frozen400 unchanged."
+    },
+    "nativeProjectStatus": "project-verified",
+    "reportsReplacement": {
+      "buildId": "da7e7c9a-5c6b-495d-82d2-9fcfafa4eb88",
+      "nativeStatus": "SUCCESS",
+      "digest": "sha256:a00dea60d49ac397ebdf40e25772445a5d67e4a4db4bbacc0fb2a6917dfae40d",
+      "rollout": false,
+      "source": "e5626dad2e816b6472c4824b217e11e905fed481",
+      "nativeReceipt": "artifacts/workflow-recovery-20261001/execution/resume-20261008/reports-native-build-read02.native.json",
+      "nativeReceiptSHA256": "b0e429e113df4d1c1a6663d3fe1a805c2ef4fa0d61d8cd8c237954d59240bd20",
+      "securitySigningQualified": false
+    },
+    "releaseControls": {
+      "full14": {
+        "fail": 19,
+        "pass": 98,
+        "cause": "Copied fixture omitted35 root Cloud Build config files",
+        "skip": 1,
+        "closure": "component-controller-full14.root-closure01.actual.json"
+      },
+      "candidate": "release-slice01-candidate08",
+      "full15": "running-fresh-complete-fixture",
+      "focused10Passed": true
+    },
+    "phoneRunner": {
+      "retainedSourceChecks": 60,
+      "next": "Explicit auxiliary lifecycle custody candidate13",
+      "echoQualified": false,
+      "sourceBindingChecks": 54,
+      "phoneCommands": 0,
+      "diagnostic": "Exact current System32 conhost.exe auxiliary observed after wrapper birth; all known and unadmitted observed identities independently absent"
+    }
+  },
+  "handoff": "docs/operations/handover-20261010-staging/HANDOFF.md",
+  "currentExecution": {
+    "source": "d3dc564bea1c7b8f81064169937a41fc6899bfb4",
+    "runtimeDeployments": 0,
+    "imageBuilds": 0,
+    "newFamilyPasses": [],
+    "historicalVerified": 111,
+    "total": 133,
+    "ledgerSHA256": "92297fa0c63e6e2d953db62c68c3809e721eb61d917568574e3fe384af57fa3a",
+    "historicalDeploymentProvenance": {
+      "audit": "artifacts/workflow-recovery-20261001/execution/resume-20261010/historical111-staging-provenance-audit.actual.json",
+      "auditSha256": "bc97a8fc6ae2e973860efddae41cbde01358ab4fa5774ffdcfc902e90d3b6a6e",
+      "historicalPassesAreCurrentStagingPasses": false,
+      "explicitLocalHistoricalPasses": 107,
+      "unknownEnvironmentIds": [
+        "MR07",
+        "R11"
+      ],
+      "limitedProxyIds": [
+        "LP09"
+      ],
+      "retainedStagingImageIds": [
+        "V01"
+      ],
+      "historicalMainMergedIntoSelectedCandidate": true,
+      "historicalMain": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+      "mergeCommit": "e11243fa48ca05e5b1571213adb743891100898d",
+      "selectedCandidate": "400a92a6420b3aa30bbd863b5aca9210836048e7",
+      "savedRuntimeObservedAt": "2026-10-10T16:43:07.2724021+05:30",
+      "savedHelmRevision": 143,
+      "rollbackChain": [
+        143,
+        141,
+        139
+      ],
+      "baselineApplicationSource": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineCloudBuild": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "baselineFirstPartyImagesMatched": 27,
+      "freshReadOnlyInventoryPrepared": true,
+      "freshReadOnlyInventoryConfig": "artifacts/workflow-recovery-20261001/execution/resume-20261010/cloud-application-image-inventory-r01.json",
+      "freshReadOnlyInventoryConfigSha256": "4f91b51e3de169c476debdf474f4f3a2d70f6655953aed2bb53b8af0d27f5e39",
+      "familyLedgerChanges": 0,
+      "implementationCounterReset": false
+    }
+  },
+  "iterationOrder": "docs/operations/handover-20261010-staging/STAGING-COMPLETION-PLAN.md",
+  "deferredReleaseChecks": {
+    "scope": "Dedicated dependency vulnerability scanning and container-image signing",
+    "until": "All133 acceptance families including applicable historical regressions and expanded cases are proved",
+    "final": "Scan/sign exact tested digests, then final whole-product staging deployment verification; changed findings require affected rechecks",
+    "productSecurityTests": "Retained",
+    "audits": "Written each iteration with scan/sign status deferred"
+  },
+  "activeDeadline": {
+    "startedUtc": "2026-10-11T14:09:51Z",
+    "deadlineUtc": "2026-10-11T14:39:51Z",
+    "scope": "Web+Gateway release preparation; root sole Cloud mutator"
+  },
+  "supersededActiveDeadlineHistory": {
+    "startedUtc": "2026-10-09T20:26:54Z",
+    "deadlineUtc": "2026-10-10T02:26:54Z",
+    "deadlineIST": "2026-10-10T07:56:54+05:30",
+    "runId": "stg133-20261010-r01",
+    "dedicatedDependencyScanning": "deferred-until-all-133",
+    "containerImageSigning": "deferred-until-all-133",
+    "routineApprovalRequired": false
+  },
+  "currentHumanDeadlineUtc": "2026-10-11T14:39:51Z",
+  "twoHourExecution20261010": {
+    "updatedUtc": "2026-10-10T23:51:10.598684+05:30",
+    "deadlineUtc": "2026-10-10T18:23:00Z",
+    "deadlineIST": "2026-10-10T23:53:00+05:30",
+    "authority": "Current user explicit two-hour resume; conservative deadline",
+    "source": "f02e87048dcf8fba8d7d23d7c6b32b406ffe8da5",
+    "releaseJob": "e000435b-2382-466e-b11e-eb82c0b2d57a",
+    "helmLastFresh": 144,
+    "candidateReusedImages": 25,
+    "forensicsBuild": "d5a4304b-1d1a-4a6b-ac52-7044d40c8dc2",
+    "forensicsTest": "e7bc109f-358f-4093-883d-fde6be70f1bc",
+    "forensicsDigest": "sha256:7fdb49ef7cd03d214d7ab84990cae20d027c4e7f7bb0038f8ca8c2ec1b412843",
+    "currentStagingWholeFamilyPass": 0,
+    "historicalPass": 111,
+    "newAwards": [],
+    "performance": {
+      "independentSavedCount": 16989,
+      "target": 46300,
+      "producerStarted": false,
+      "pairedBenchmarkStarted": false,
+      "cap": "Synthetic fixture guard minimum100ms <=10dispatches/s; current mountedGateway enabled12000requests/60000ms, compiledmiddleware+main registration bound; capacity above10 syntheticevents/s unproved; cap unchanged",
+      "blocker": "B02 not closed before immutable producer settlement reserve cutoff18:02:45UTC; full46300/four-camera/two-site campaign unrun"
+    },
+    "owners": [
+      "acceptance_resume",
+      "performance_resume",
+      "chains_media_resume",
+      "reports_resume"
+    ],
+    "jobs": {
+      "baseline": "3e05170e-8115-449a-a526-b9236e935ae6",
+      "ownerBaseline": "b1e33b2c-6340-44f1-8d0f-cbb56cf4a72e",
+      "chainsSource": "04f5bb28-2884-4172-aa0a-2cf8a90592fe",
+      "reportsNative": "1a893b33-1080-4542-86dc-6b7c266d63e7",
+      "identityActual": "f090fa3f-450c-4c89-8e7e-f463816bb34d",
+      "chainsSourceCurrent": "1abf3431-1973-4d14-bee6-c0b284459d63",
+      "bindingSource": "fed6f505-3a7d-419a-879b-21e5211fa718",
+      "postdeployCurrent": "0d41777f-9fc1-480e-a06d-720643143e28",
+      "b02Current": "5a17fe5f-f5e6-4968-b5d3-ce57837bd2e8",
+      "lprCompiledCurrent": "3a59613f-3dd5-4df7-99c3-2c6f4dcae724",
+      "recordingOwner": "ec4c9f9c-0877-4e01-a2ce-9dbc342f3057",
+      "recordingTlsReadiness": "8570f4a8-2202-40b0-8617-b86cbaff3ac7",
+      "rateSettingsActual": "a5ff4901-0864-4dfb-8666-4345b13856e3",
+      "postdeployClassifier": "05c6bd2b-26a5-47da-a894-23df92231cc9"
+    },
+    "releaseStatus": "Helm144-deployed; CloudFAIL-after-Helm-bad-image-status-check",
+    "webBuild": "9aa05ac7-affb-4192-afc8-7d41a5df27f8",
+    "webTest": "c06bf0ea-8544-4863-b680-0797aa7622f2",
+    "webDigest": "sha256:36a25a85486a7dd373ae2d2780156292b17498950d17b0354c7b46dfe85ad774",
+    "manifest": "artifacts/workflow-recovery-20261001/execution/resume-20261010/release-inputs-f02e870-r03/manifest.actual.json",
+    "priorFailedReleaseJobs": [
+      "8bb8a0b3-a43f-4c24-82f4-c9e14d0617af",
+      "9345264e-f4ba-49a0-ab42-c37c3b60e63d"
+    ],
+    "enabledCandidateImageDigestsVerified": 26,
+    "disabledCandidate": "cloud-processor",
+    "freshBindingCapture": "d975b8d9-2a0e-4844-a94b-d36122cb505c",
+    "freshWebGeneration": 395,
+    "convergenceReceipt": "artifacts/workflow-recovery-20261001/execution/resume-20261010/current-staging-acceptance-r01/post-deploy-r01/helm-convergence-1806.actual.json",
+    "identityDiagnostic": {
+      "plannedCases": 93,
+      "observed": 28,
+      "oraclePassed": 23,
+      "failures": 5,
+      "blocked": 65,
+      "familyAccepted": false
+    },
+    "recordingTls": {
+      "clientFlag": false,
+      "serverFlag": false,
+      "mountedCertValidNow": true,
+      "mountedCertSANMatches": true,
+      "certVerifiedByMountedCA": true,
+      "privateKeyPairMatchChecked": false,
+      "liveHandshakeProved": false,
+      "typed404Proved": false
+    },
+    "browserDiagnostic": {
+      "cases": 8,
+      "passed": 6,
+      "failed": 2,
+      "failedTitles": [
+        "admin can sign in and traverse the protected product matrix",
+        "viewer can sign in and traverse the permitted product matrix"
+      ],
+      "postWindowFailed": "Web generation changed after actualbrowser execution",
+      "allCasesPassed": false,
+      "diagnosis": {
+        "admin": "HTTP500 /web-api/reports/template-data at /reports/template",
+        "viewer": "HTTP403 /web-api/ws-ticket alerts scope, /web-api/agents and /web-api/zones",
+        "classification": "artifacts/workflow-recovery-20261001/execution/resume-20261010/postdeploy05c6.classification.actual.json"
+      }
+    },
+    "reportsNative": {
+      "job": "1a893b33-1080-4542-86dc-6b7c266d63e7",
+      "status": "FAILURE",
+      "nativeCompletionWait": "failed",
+      "encryptedOriginals": 33,
+      "retention": "failedBUILD_IDunbound; underlyingprobeerrorunavailable",
+      "familyAccepted": false
+    },
+    "b02Diagnostic": {
+      "job": "5a17fe5f-f5e6-4968-b5d3-ce57837bd2e8",
+      "status": "FAILURE",
+      "reason": "Web generation changed before bound assertion; ownerbefore original unavailable; productoracles unrun",
+      "familyAccepted": false
+    },
+    "nonMobileComplete": false,
+    "mobileDeviceRequested": false,
+    "executionStoppedUtc": "2026-10-10T23:53:04.459642+05:30",
+    "status": "window-execution-stopped-incomplete"
+  },
+  "currentApplicationExecution20261011": {
+    "updatedUtc": "2026-10-11T07:23:00Z",
+    "authority": "Current human direction: sample historical111 in the actual browser, prioritize 22 open work items 13:20–13:50 UTC (18:50–19:20 IST), then verify historical111; 0/133 whole-family awards currently recorded.",
+    "historicalVerified": 111,
+    "currentStagingWholeFamilyAwards": [],
+    "packetInventory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\resume-20261011\\acceptance-orchestration-r01\\original17-packet-inventory.actual.json",
+    "familyExecutionMap": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\resume-20261011\\acceptance-orchestration-r01\\original133-execution-map.actual.json",
+    "currentRelease": "Helm149 deployed and runtime bindings verified; current whole-family awards remain 0/133. Fresh user-journey proof must use the real staging browser.",
+    "rootSoleHelmSubmitter": true,
+    "rootCurrentBrowserOwner": true,
+    "b02BeforeProducerWrites": true,
+    "submissionsByThisOwner": [
+      "4afd4cee-59a6-49d8-a271-2ab308632d31",
+      "56bce3b8-b799-4040-88ef-5017668dd2fe",
+      "d0638fea-0549-4118-a4d0-de503633a5ea"
+    ],
+    "fixtureWritesByThisOwner": 0,
+    "next": "Execute the 22 listed items in priority order. Use the direct staging browser for UI journeys; Cloud Build only for server builds/unit/contracts and necessary controlled machine/load/private-state checks. Root owns Cloud mutation, release, and coverage writes. Keep each acceptance unverified until its original oracle is complete.",
+    "astraReview": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\resume-20261011\\astra-completion-review.actual.md",
+    "runtimeRecovery": {
+      "job": "4f45f147-1c9a-4a5f-8a9a-3349b4cefd58",
+      "nativeCloudStatus": "SUCCESS",
+      "nativeFinishTime": "2026-10-11T05:59:27.303501Z",
+      "providerVerification": "Exact global gcloud builds describe performed at06:11UTC; stale rollback-r02-provider.native.json retained separately",
+      "helm": {
+        "revision": 147,
+        "updated": "2026-10-11T05:54:52.077995054Z",
+        "status": "deployed",
+        "chart": "veyviz-hub-0.1.0",
+        "app_version": "1.0.0",
+        "description": "Rollback to 145"
+      },
+      "observedUtc": "2026-10-11T05:59:06.678Z",
+      "readyBindings": 33,
+      "hashComparison": "prior145 exact per root release review",
+      "evidence": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\resume-20261011\\reports-recovery\\recovered-baseline.actual.json",
+      "classification": "Recovery observation; not affected candidate deployment or family proof"
+    },
+    "procedureMappingCompleted": 133,
+    "unresolvedProcedureMappings": 0,
+    "automatedStagingExecutorQualificationCompleted": false,
+    "nextFiveExecutableProcedures": [
+      {
+        "id": "B01",
+        "owner": "/root/acceptance_resume",
+        "executor": "/root direct Chrome; root/identity retained actual metadata",
+        "readiness": "Ready to sample deployed149 in the actual staging browser; acceptance remains unverified until its full oracle completes.",
+        "steps": [
+          "Read root147 actual receipt and manifest without secrets",
+          "Sign in real admin, cold-open each affected menu route and reload",
+          "Capture actual UI/API revision/image linkage and any failures"
+        ],
+        "oracle": "Exact manifest-to-running-image-to-route version linkage; no dirty/prepared source called deployed; fullB01 after final candidate."
+      },
+      {
+        "id": "B02",
+        "owner": "/root/acceptance_resume",
+        "executor": "/root direct Chrome",
+        "readiness": "Ready for desktop checks in the actual staging browser; mobile/native portion is dependent on the later connected-device stage.",
+        "steps": [
+          "At1366 then1536 expand sidebar",
+          "Open Alerts, then Analytics",
+          "Immediately activate primary page control and Back",
+          "Inspect backdrop/focus/navigation; browser375 drawer trap/return/close separately"
+        ],
+        "oracle": "No invisible intercept; navigation/focus correct; complete mobile drawer behavior required before award."
+      },
+      {
+        "id": "DA02",
+        "owner": "/root/chains_acceptance_20261011",
+        "executor": "/root direct Chrome; Chains precise request/owner comparisons",
+        "readiness": "Candidate-specific assertions require final shared-site Web/Gateway build/deploy; prior behavior may be diagnosed read-only now",
+        "steps": [
+          "Use known allowed fixture, set category/severity/site/camera/type/fixed-time/search/sort/page",
+          "Navigate Analytics, return sidebar",
+          "Reload then Back/Forward; capture URL and visible controls plus actual query"
+        ],
+        "oracle": "Every control agrees with URL; same scoped IDs; memory restores only without explicit incoming scope."
+      },
+      {
+        "id": "DA03",
+        "owner": "/root/chains_acceptance_20261011",
+        "executor": "/root direct Chrome",
+        "readiness": "Final shared-site candidate required for acceptance; ready readonly diagnosis now",
+        "steps": [
+          "Remember scopeA including pagination",
+          "Open explicit Dashboard/Analytics link for scopeB",
+          "Compare header and request to incoming scopeB",
+          "Reset; return/reload then inspect URL/memory/pagination"
+        ],
+        "oracle": "Incoming link wins and synchronizes header; Reset clears URL+stored state+pagination, no stale response replaces new scope."
+      },
+      {
+        "id": "B04",
+        "owner": "/root/acceptance_resume",
+        "executor": "/root direct browser on actual staging",
+        "readiness": "Ready for actual staging browser journey; keep acceptance unverified until all original variants pass.",
+        "steps": [
+          "Record current Helm149 source/images and affected service generations",
+          "Use the real staging browser for sign-in and protected routes",
+          "Retain literal failures and exact route/status/generation",
+          "Retain literal failures and exact route/status/release; do not infer a pass from runtime health"
+        ],
+        "oracle": "Existing journeys functional before/after; failures tied exact revision/cause; health alone never feature acceptance."
+      }
+    ],
+    "sourceOwnership": {
+      "chains": "Shared filters/topbar/central hooks/DTO/Alerts/Analytics/Dashboard and summary opt-in",
+      "reports": "Eight othermodule pages including Recording/Forensics/LPR/Watchlist/Inventory/Drawings; R1-R5 functions",
+      "performance": "Alerts source4c4ef gateb662 running, bounded slowstage log; original fixture campaign separateowner performance_resume",
+      "media": "Qualified RecordingTopology TCP7001 policy0c608SUCCESS and retained clip; agent completed needs followup",
+      "identity": "Current release binding and B02 existing capsules; Cloud-only canonical failure decoder sole907155bf"
+    },
+    "foreignReadOnlyAllocation": {
+      "buildId": "4afd4cee-59a6-49d8-a271-2ab308632d31",
+      "nativeStatus": "SUCCESS",
+      "finishedUtc": "2026-10-11T06:25:38.731164Z",
+      "tenant": "test-an",
+      "principalId": "4c7c42a1-5558-47e4-856d-e5bf742fce55",
+      "writes": 0,
+      "reads200": 5,
+      "contextClosed": true,
+      "originalSparemateFailuresPreserved": true,
+      "transparentPreviouslyAuthorizedAlternateTenant": true,
+      "familyAwarded": false,
+      "publicReceipt": "artifacts/workflow-recovery-20261001/execution/resume-20261011/acceptance-orchestration-r01/foreign.4afd4cee.actual.json"
+    },
+    "permissionSourceDiagnosis": "artifacts/workflow-recovery-20261001/execution/resume-20261011/acceptance-orchestration-r01/P01-P02-SOURCE-DIAGNOSIS.md",
+    "canonicalEightSubmissionOwner": "Root uses the direct staging browser for visible journeys.",
+    "canonicalEightActualSubmission": {
+      "buildId": "d0638fea-0549-4118-a4d0-de503633a5ea",
+      "state": "FAILURE",
+      "createTime": "2026-10-11T06:54:04.035620680Z",
+      "releaseBuildId": "f90bf237-814e-470a-872e-997286cf4d92",
+      "helmRevision": 148,
+      "bindingExpiresUtc": "2026-10-11T07:08:38.763Z",
+      "denominator": 8,
+      "familyAwarded": false,
+      "correctedConfigSHA256": "dc57e5bef142948262a0bce56cc9ff01589856c286fcd3e49b2aa06205683455",
+      "change": "Only frozen hash-identical transitive menu-config source supplied; original8/qualifiedoracle unchanged",
+      "priorAttempt": {
+        "buildId": "56bce3b8-b799-4040-88ef-5017668dd2fe",
+        "state": "FAILURE",
+        "observedSubmissionUtc": "2026-10-11T06:40:50.215508105Z",
+        "releaseBuildId": "f90bf237-814e-470a-872e-997286cf4d92",
+        "helmRevision": 148,
+        "bindingObservedUtc": "2026-10-11T06:38:38.763Z",
+        "bindingExpiresUtc": "2026-10-11T07:08:38.763Z",
+        "denominator": 8,
+        "familyAwarded": false,
+        "nativeDecoder": "Retained06:15historical inventory, never freshpostrelease ownerread",
+        "receipt": "artifacts/workflow-recovery-20261001/execution/resume-20261011/acceptance-orchestration-r01/canonical56bce3b8.submission.actual.json",
+        "classification": {
+          "kind": "actual-canonical-eight-execution-classification",
+          "buildId": "56bce3b8-b799-4040-88ef-5017668dd2fe",
+          "nativeStatus": "FAILURE",
+          "nativeFinishedUtc": "2026-10-11T06:43:58.169464Z",
+          "originalDenominator": 8,
+          "observedCases": 0,
+          "runnerExitCode": 1,
+          "childClosed": true,
+          "menuWindowStable": true,
+          "classification": "Runner failed before collecting any cases; no product assertion outcome observed",
+          "actualLoaderError": "Confirmed by soleCloud41647ac6 decoder: Cannot find module @/lib/menu-config from denied-route-oracle.ts; zero cases; repaired only qualified hash-identical transitive source in successor",
+          "nativeMembershipDecodeCompleted": true,
+          "nativeMembershipSnapshotUtc": "2026-10-11T06:15:20.455Z",
+          "nativeMembershipFreshPostrelease": false,
+          "familyAwarded": false,
+          "originalSourcesAndQualifiedOracleUnchanged": true
+        }
+      },
+      "receipt": "artifacts/workflow-recovery-20261001/execution/resume-20261011/acceptance-orchestration-r01/canonicald0638fea.submission.actual.json",
+      "classification": {
+        "kind": "actual-canonical-eight-successor-result-classification",
+        "buildId": "d0638fea-0549-4118-a4d0-de503633a5ea",
+        "nativeStatus": "FAILURE",
+        "nativeFinishedUtc": "2026-10-11T06:58:39.049126Z",
+        "originalDenominator": 8,
+        "observedCases": 8,
+        "passed": 6,
+        "failed": 2,
+        "skipped": 0,
+        "flaky": 0,
+        "childClosed": true,
+        "runnerExitCode": 1,
+        "afterMenuReceiptPresent": false,
+        "stableProcessWindowQualified": false,
+        "afterProbeFailure": "ActualcurrentnativeStep2 web-menu-probe.py:54 StopIteration: actualpodUID absentfromcapturedWebPods",
+        "failedCases": [
+          {
+            "title": "admin can sign in and traverse the protected product matrix",
+            "status": "unexpected",
+            "expectedStatus": "passed",
+            "resultStatuses": [
+              "failed"
+            ],
+            "errorMessageHashes": [
+              "742d7e94a57d35971155d83da91f3739eb8b4efcad4cdc36c95b693e2855c638"
+            ]
+          },
+          {
+            "title": "viewer can sign in and traverse the permitted product matrix",
+            "status": "unexpected",
+            "expectedStatus": "passed",
+            "resultStatuses": [
+              "failed"
+            ],
+            "errorMessageHashes": [
+              "f422529e47ead142305dcb96b08338bfb66c350cb5f7bd93d021fca4b9ddf139"
+            ]
+          }
+        ],
+        "exactCaseFailureMessages": "Sole907155SUCCESS safe decoder original retained in canonicald0638fea.product-errors.actual.json",
+        "originalEightAndSeparateOracleUnchanged": true,
+        "familyAwarded": false,
+        "permanentReplacementProven": false,
+        "currentPodObservation": "07:06:13 retained capturedWeb/Alerts/Analytics UID/RSUID/containerID/zeroRestarts still present; transient additionalPod/selection remains possible. After guard failure retained, stable window still false.",
+        "actualAdminFailure": "reports.template.unavailable(en) MISSING_MESSAGE on /reports/template",
+        "actualViewerFailure": "Canonicalpositive prerequisite camera.streams.read absent; frozen runner allocated originalP01negative subject2d70753c whose baseline expects403. Root preserves denial subject and directs distinct genuine positive actor."
+      },
+      "successorBindingRequired": "Previous captured binding expired07:08:38 and actual after-pod UID did not match captured list; require root refreshed actual convergence receipt, preserve existing strict guard"
+    },
+    "p03PreparedOwnedSidProcedure": "artifacts/workflow-recovery-20261001/execution/resume-20261011/acceptance-orchestration-r01/P03-OWNED-SID-PROCEDURE.md; no revoke/write before root actual Drawing+Report fixture admission",
+    "earlierReleasePlan": "147 deployed recovery; final Reports d8b737 plus sole Media qualified policy and sharedsite/summary changes pending root batch review",
+    "b02ActualWriterHold": "Root released business writer hold after20bf9b49 before/browser/after FAILURE; no B02 award and no global IAM/cache quiet claim",
+    "canonicalFailureDecoder": {
+      "buildId": "907155bf-9343-4c2b-a11e-3b67b17cf1aa",
+      "owner": "identity_fix_and_acceptance_20261011",
+      "state": "SUCCESS independently described07:12UTC",
+      "scope": "Exact two actual Playwright errors and current whitelist workload metadata; no test rerun or localdecrypt"
+    },
+    "canonicalViewerActorContract": "artifacts/workflow-recovery-20261001/execution/resume-20261011/acceptance-orchestration-r01/CANONICAL-VIEWER-ACTOR-CONTRACT.md",
+    "currentCanonicalPositiveViewerQualification": {
+      "kind": "current-positive-canonical-viewer-actor-qualification",
+      "buildId": "df15a242-ea42-47f3-a20a-7488d0766047",
+      "receipt": "artifacts/workflow-recovery-20261001/execution/resume-20261011/identity/supplied-viewer-r01.actual.json",
+      "receiptSHA256": "cd4b58354631ac3d0c318b67836c94407a4c34d7e57b7b4ccf9b958ad7407c3e",
+      "principalId": "adc6749a-97ea-4bf9-a7df-67e2b361e9a5",
+      "realm": "gated-community",
+      "roles": [
+        "viewer",
+        "default-roles-gated-community",
+        "offline_access",
+        "uma_authorization"
+      ],
+      "authenticated": true,
+      "currentEffectiveGlobalCount": 51,
+      "currentEffectiveScopedCount": 0,
+      "streamReadGlobal": true,
+      "bindingGrantGlobal": false,
+      "bindingGrantScoped": false,
+      "topologyFeatureWriteCurrentSelectedBoolean": "Not emitted by this original safe whitelist; original8 assertion unchanged and completecurrentIAMprivate remainssealedCloudonly",
+      "currentNativeRoleBindingCatalogueQualified": false,
+      "negativeP01PrincipalUnchanged": "2d70753c-c579-4cd3-9859-0103c1a548dc",
+      "fixtureWrites": 0,
+      "contextClosed": true,
+      "actualObservationUtc": "2026-10-11T07:19:25.736Z",
+      "nativeProviderFinishUtc": "2026-10-11T07:19:59.660449Z",
+      "familyAward": false,
+      "nativeStatus": "SUCCESS independentlydescribed07:22UTC",
+      "receiptHashIndependentlyVerified": true
+    }
+  },
+  "freshStagingWholeFamiliesPassed": 0,
+  "historicalWholeFamiliesPassed": 111,
+  "latestWindowResult": {
+    "gatewayCorrection": "84f461d9d735ae6f981ff4563fdb26d7a2c6b713",
+    "activeCloudJobs": [
+      "dc13b79e-3f8e-40da-b313-510352d74659",
+      "080a6033-72d2-41ad-86d4-fa26df679760",
+      "18433ab1-efd6-4e80-a007-53f4d92203f5"
+    ],
+    "remaining22WholeFamiliesPassed": 1,
+    "historical111Retained": 111,
+    "fresh133WholeFamiliesPassed": 1,
+    "minimum11Achieved": false,
+    "currentRelease": 149,
+    "endedUtc": "2026-10-11T14:39:51Z",
+    "newHelmReleases": 0
+  }
+}

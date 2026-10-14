@@ -2,6 +2,7 @@ import { Controller, UseFilters } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { RecordingsDomainService } from './recordings.service';
 import { HttpRpcExceptionFilter } from '../../http-rpc-exception.filter';
+import { RECORDING_SITE_ARCHIVE_COMMAND } from '@veyviz/contracts';
 
 type RecordingsControllerPayload<TMethod extends keyof RecordingsDomainService> =
   RecordingsDomainService[TMethod] extends (payload: infer TPayload) => unknown ? TPayload : never;
@@ -48,6 +49,11 @@ export class RecordingsDomainController {
   @MessagePattern({ cmd: 'recordings.ingest' })
   ingest(@Payload() payload: RecordingsControllerPayload<'ingest'>) {
     return this.recordingsService.ingest(payload);
+  }
+
+  @MessagePattern({ cmd: RECORDING_SITE_ARCHIVE_COMMAND })
+  archiveSite(@Payload() payload: RecordingsControllerPayload<'archiveSite'>) {
+    return this.recordingsService.archiveSite(payload);
   }
 
   @MessagePattern({ cmd: 'recordings.tenant.purge' })

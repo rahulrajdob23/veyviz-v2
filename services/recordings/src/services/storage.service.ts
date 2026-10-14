@@ -137,12 +137,13 @@ export class StorageService {
   async createSignedUploadUrl(
     bucketName: string,
     key: string,
-    options: { contentType: string; ttlSeconds: number },
+    options: { contentType: string; expiresAt: number },
   ) {
     if (!this.storage) {
       throw new Error('Storage not configured');
     }
-    const expires = Date.now() + options.ttlSeconds * 1000;
+    const expires = options.expiresAt;
+    if (!Number.isSafeInteger(expires) || expires <= Date.now()) throw new Error('Recording upload reservation has expired');
     const [url] = await this.storage.bucket(bucketName).file(key).getSignedUrl({
       action: 'write',
       expires,

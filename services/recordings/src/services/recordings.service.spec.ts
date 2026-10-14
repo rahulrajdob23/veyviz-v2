@@ -43,6 +43,8 @@ describe('RecordingsService tenant safety', () => {
       assertIngestAllowed: jest.fn(),
       assertReadAllowed: jest.fn(),
     };
+    const session = {};
+    const siteWrites = { withActiveWrite: jest.fn(async (_tenant, _site, write) => write(session)) };
 
     return {
       service: new RecordingsService(
@@ -50,11 +52,14 @@ describe('RecordingsService tenant safety', () => {
         vaultService as never,
         storage as never,
         mediaOwner as never,
+        siteWrites as never,
       ),
       recordingModel,
       storage,
       vaultService,
       mediaOwner,
+      siteWrites,
+      session,
     };
   };
 
@@ -65,7 +70,7 @@ describe('RecordingsService tenant safety', () => {
       time: { start: 1, end: 2 }, media: { bucket: 'bucket', objectKey: 'tenants/tenant-A/recordings/rec-A.mp4' },
       metadata: { identityVersion: 99 } }, ' tenant-A ');
     const [filter, update] = recordingModel.findOneAndUpdate.mock.calls[0];
-    expect(filter).toEqual({ tenantId: 'tenant-A', id: 'rec-A', identityVersion: 1 });
+    expect(filter).toEqual({ tenantId: 'tenant-A', id: 'rec-A', identityVersion: 1, cameraId: 'resource-A', siteId: 'site-A' });
     expect(update).toEqual(expect.objectContaining({ $setOnInsert: { identityVersion: 1 },
       $set: expect.objectContaining({ cameraId: 'resource-A', siteId: 'site-A', floorId: 'floor-A', zoneId: 'zone-A',
         id: 'rec-A', meta: { identityVersion: 99 } }) }));
@@ -76,15 +81,15 @@ describe('RecordingsService tenant safety', () => {
     const { service, recordingModel } = makeService();
     const legacy = { tenantId: 'tenant-A', id: 'rec-A', cameraId: 'resource-a', meta: { identityVersion: 1 } };
     const before = JSON.stringify(legacy);
-    const input = { recordingId: 'rec-A', camera: { id: 'resource-A' }, floor: { id: 'floor-A' },
+    const input = { recordingId: 'rec-A', camera: { id: 'resource-A' }, site: { id: 'site-A' }, floor: { id: 'floor-A' },
       zone: { id: 'zone-A' }, time: { start: 1, end: 2 },
       media: { bucket: 'bucket', objectKey: 'tenants/tenant-A/recordings/rec-A.mp4' } };
     recordingModel.findOneAndUpdate.mockReturnValue({ lean: () => ({ exec: jest.fn().mockRejectedValue({ code: 11000 }) }) });
     await expect(service.ingest(input, 'tenant-A')).rejects.toThrow('unverified historical recording');
-    expect(recordingModel.findOneAndUpdate.mock.calls[0][0]).toEqual({ tenantId: 'tenant-A', id: 'rec-A', identityVersion: 1 });
+    expect(recordingModel.findOneAndUpdate.mock.calls[0][0]).toEqual({ tenantId: 'tenant-A', id: 'rec-A', identityVersion: 1, cameraId: 'resource-A', siteId: 'site-A' });
     expect(JSON.stringify(legacy)).toBe(before);
     expect(recordingModel.updateOne).not.toHaveBeenCalled();
-    recordingModel.findOneAndUpdate.mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue({ ...legacy, identityVersion: 1 }) }) });
+    recordingModel.findOneAndUpdate.mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue({ ...legacy, cameraId: 'resource-A', siteId: 'site-A', identityVersion: 1 }) }) });
     await expect(service.ingest(input, 'tenant-A')).resolves.toEqual({ id: 'rec-A' });
   });
 
@@ -150,12 +155,13 @@ describe('RecordingsService tenant safety', () => {
   });
 
   it('stores recording media only when the object key is tenant-scoped', async () => {
-    const { service, recordingModel } = makeService({ id: 'rec-1' });
+    const { service, recordingModel, session, siteWrites } = makeService({ id: 'rec-1' });
 
     await service.ingest(
       {
         recordingId: 'rec-1',
         camera: { id: 'floor-1-cam-1' },
+        site: { id: 'site-a' },
         floor: { id: 'floor-1' },
         zone: { id: 'zone-1' },
         time: { start: 1, end: 2 },
@@ -170,7 +176,7 @@ describe('RecordingsService tenant safety', () => {
     );
 
     expect(recordingModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { id: 'rec-1', tenantId: 'tenant-a', identityVersion: 1 },
+      { id: 'rec-1', tenantId: 'tenant-a', identityVersion: 1, cameraId: 'floor-1-cam-1', siteId: 'site-a' },
       expect.objectContaining({
         $setOnInsert: { identityVersion: 1 },
         $set: expect.objectContaining({
@@ -180,8 +186,9 @@ describe('RecordingsService tenant safety', () => {
           'https://storage.googleapis.com/recordings-bucket/tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
         }),
       }),
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, new: true, setDefaultsOnInsert: true, session },
     );
+    expect(siteWrites.withActiveWrite).toHaveBeenCalledWith('tenant-a', 'site-a', expect.any(Function));
   });
 
   it('rejects short camera ids instead of constructing a canonical identity', async () => {
@@ -216,6 +223,7 @@ describe('RecordingsService tenant safety', () => {
         {
           recordingId: 'rec-1',
           camera: { id: 'floor-1-cam-1' },
+          site: { id: 'site-a' },
           floor: { id: 'floor-1' },
           zone: { id: 'zone-1' },
           time: { start: 1, end: 2 },
@@ -238,6 +246,7 @@ describe('RecordingsService tenant safety', () => {
         {
           recordingId: 'rec-1',
           camera: { id: 'floor-1-cam-1' },
+          site: { id: 'site-a' },
           floor: { id: 'floor-1' },
           zone: { id: 'zone-1' },
           time: { start: 1, end: 2 },

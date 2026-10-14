@@ -1,0 +1,36 @@
+{
+  "kind": "Explicit human staging-iteration ordering applied directly to handoff and plan",
+  "atUtc": "2026-10-09T19:32:00.5171529Z",
+  "files": [
+    {
+      "path": "HANDOFF.md",
+      "sha256": "daed35e6ecedf8b54cad6a72f709c15a45e3b8f13300e0455bf2c0c7ed51dcbe"
+    },
+    {
+      "path": "STAGING-COMPLETION-PLAN.md",
+      "sha256": "d93af7d9dc7b6b089cb2e9b3a91371ba6bcb99e6ceef5ae80eac5ed0c0cc21c3"
+    },
+    {
+      "path": "REQUIREMENTS-CROSSWALK.md",
+      "sha256": "b65d2354b8dd6f6db1ab532aec4a8190af7db429a4cf989d485c68cf779f50be"
+    },
+    {
+      "path": "EVIDENCE-MANIFEST.json",
+      "sha256": "c6e5b03046949bf04071a2198260d296dba0a658457c41b22d046c615afa40bb"
+    }
+  ],
+  "checks": {
+    "exactOpenContractsUnchanged": 22,
+    "historicalFamilyRowsUnchanged": 133,
+    "packetsUnchanged": 17,
+    "signingFirstActiveOrderRetired": true,
+    "priorReviewBytesPreserved": true,
+    "newModelReviewClaimed": false
+  },
+  "scope": "Documentation and existing project state only; no new build/deployment/test/cloud or phone operation",
+  "historicalAcceptance": 111,
+  "totalFamilies": 133,
+  "newClosures": 0,
+  "finalOrdering": "All133 product acceptance, then final dependency scan/container signing, then final whole-product deployment verification; affected changes rechecked",
+  "globalRulesChanged": false
+}

@@ -1185,6 +1185,8 @@ mediaProofPublisher:
 analyticsExactCrossing:
   config: {}
 
+topologySyncMqttEnabled: false
+
 runtimePlaceholders:
   analytics-exact-crossing-enabled: 'false'
   dashboard-stats-stream-enabled: '0'

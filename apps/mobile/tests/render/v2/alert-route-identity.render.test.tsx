@@ -1,0 +1,135 @@
+import React from 'react';
+import { Alert } from 'react-native';
+import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+
+jest.mock('@react-native-community/netinfo', () => ({
+  __esModule: true,
+  addEventListener: () => () => undefined,
+  fetch: () => Promise.resolve({ isConnected: true, isInternetReachable: true }),
+}));
+
+jest.mock('../../../src/native/media/NativeAlertEvidenceVideoSurface', () => {
+  const ReactLib = require('react');
+  const { View } = require('react-native');
+  return {
+    NativeAlertEvidenceVideoSurface: () =>
+      ReactLib.createElement(View, { testID: 'protected-alert-video' }),
+  };
+});
+
+import AlertsNavigator, { type AlertsStackParamList } from '../../../src/redesign-v2/alerts/AlertsNavigator';
+import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
+import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
+import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
+import { resolveAccess } from '../../../src/redesign-v2/state/accessResolution';
+
+function apiResult<T>(data: T) {
+  return Promise.resolve({ ok: true as const, data, meta: {} });
+}
+
+function buildServices() {
+  return {
+    api: {
+      getAlertDetail: jest.fn((_session: unknown, alertId: string) =>
+        apiResult({
+          alert: {
+            id: alertId,
+            title: `Incident ${alertId}`,
+            severity: 'critical',
+            status: 'new',
+            cameraId: 'camera-1',
+            siteId: 'site-1',
+            occurredAt: '2026-10-13T01:00:00.000Z',
+            hasPreview: false,
+            hasClip: false,
+          },
+          evidence: { previewPath: '', clipPath: '', downloadPath: '' },
+        }),
+      ),
+    },
+    session: { accessToken: 'token', tenantId: 'tenant-a', principalId: 'principal-a' },
+    access: resolveAccess({ permissions: ['alerts.alerts.read', 'alerts.alerts.write'] }),
+    names: {
+      camera: new Map([['camera-1', 'Main Gate']]),
+      site: new Map([['site-1', 'HQ']]),
+      zone: new Map(),
+    },
+    sites: [],
+    onOpenAccount: jest.fn(),
+    onRequestReauth: jest.fn(() => Promise.resolve(false)),
+    acknowledgement: {
+      acknowledge: jest.fn(() => Promise.resolve({ status: 'acknowledged', alertId: 'a', terminalStatus: 'acknowledged' })),
+      confirmTerminalReceipt: jest.fn(() => Promise.resolve({ status: 'acknowledged', alertId: 'a', terminalStatus: 'acknowledged' })),
+    },
+    evidenceRuntime: {
+      loadPreview: jest.fn(({ alertId }: { alertId: string }) =>
+        apiResult({ alertId, kind: 'preview', uri: `file:///${alertId}.jpg`, expiresAt: '' }),
+      ),
+      prepareClipPlayback: jest.fn(({ alertId }: { alertId: string }) =>
+        apiResult({ alertId, kind: 'clip', source: { uri: `file:///${alertId}.mp4` }, expiresAt: '' }),
+      ),
+      handleNavigationAway: jest.fn(() => Promise.resolve(undefined)),
+    },
+  };
+}
+
+function wrap(services: unknown, name: 'AlertDetail' | 'EvidenceViewer', params: unknown) {
+  const navigation = createNavigationContainerRef<AlertsStackParamList>();
+  const view = render(
+    <ThemeProvider scheme="dark">
+      <ServicesProvider value={services as never}>
+        <CapabilityProvider granted={['live']}>
+          <ScopeProvider>
+            <NavigationContainer ref={navigation} initialState={{ index: 0, routes: [{ name, params: params as object }] }}>
+              <AlertsNavigator />
+            </NavigationContainer>
+          </ScopeProvider>
+        </CapabilityProvider>
+      </ServicesProvider>
+    </ThemeProvider>,
+  );
+  return { ...view, navigation };
+}
+
+describe('changing the alert within an existing route', () => {
+  it('does not carry a local acknowledgement from alert A into alert B', async () => {
+    const dialog = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    try {
+      const view = wrap(buildServices(), 'AlertDetail', { alertId: 'a' });
+      await waitFor(() => expect(view.getByText('Incident a')).toBeTruthy());
+      const routeKey = view.navigation.getCurrentRoute()?.key;
+      fireEvent.press(view.getByLabelText('Acknowledge'));
+      const buttons = dialog.mock.calls[0][2] as Array<{ text: string; onPress?: () => void }>;
+      await act(async () => { buttons.find((button) => button.text === 'Acknowledge')?.onPress?.(); });
+      await waitFor(() => expect(view.getByText('Alert acknowledged.')).toBeTruthy());
+
+      act(() => view.navigation.setParams({ alertId: 'b' }));
+      await waitFor(() => expect(view.getByText('Incident b')).toBeTruthy());
+      expect(view.navigation.getCurrentRoute()?.key).toBe(routeKey);
+      expect(view.getByLabelText('Acknowledge')).toBeTruthy();
+      expect(view.queryByText('Alert acknowledged.')).toBeNull();
+    } finally {
+      dialog.mockRestore();
+    }
+  });
+
+  it('clears the previous clip and starts the next alert with its own still image', async () => {
+    const services = buildServices();
+    const evidence = { alertId: 'a', cameraName: 'Main Gate', hasPreview: true, hasClip: true };
+    const view = wrap(services, 'EvidenceViewer', { evidence });
+    await waitFor(() => expect(view.getByTestId('evidence-viewer.still')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Play video'));
+    await waitFor(() => expect(view.getByTestId('protected-alert-video')).toBeTruthy());
+    const routeKey = view.navigation.getCurrentRoute()?.key;
+
+    act(() => view.navigation.setParams({ evidence: { ...evidence, alertId: 'b' } }));
+    await waitFor(() => expect(view.getByTestId('evidence-viewer.still').props.source.uri).toBe('file:///b.jpg'));
+    expect(view.navigation.getCurrentRoute()?.key).toBe(routeKey);
+    expect(view.queryByTestId('protected-alert-video')).toBeNull();
+    fireEvent.press(view.getByLabelText('Play video'));
+    await waitFor(() => expect(services.evidenceRuntime.prepareClipPlayback).toHaveBeenCalledTimes(2));
+    expect(services.evidenceRuntime.prepareClipPlayback.mock.calls[1][0].alertId).toBe('b');
+  });
+});

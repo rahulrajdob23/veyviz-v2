@@ -36,8 +36,10 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     const runtime = { requestRefresh: jest.fn().mockResolvedValue({ generation: 8 }), waitForAppliedGeneration: jest.fn().mockResolvedValue({ appliedGeneration: 8, targetStates: { acl: { state: 'Applied' }, processor: { state: 'Applied' }, transcoder: { state: 'Applied' } } }), confirmCameraWithdrawal: jest.fn().mockResolvedValue(false) };
     const ai = { upsert: jest.fn().mockResolvedValue(undefined) };
     const service = new SitesService(sites, agents, cameras, zones, outbox, ai as unknown as AiCameraRegistryService, runtime as unknown as RuntimeConfigRefreshService);
+    const recordingsArchive = jest.spyOn(service as unknown as { archiveRecordings(tenantId: string, siteId: string): Promise<{ state: 'pending' | 'applied'; uploadsExpireAt: number }> }, 'archiveRecordings')
+      .mockResolvedValue({ state: 'applied', uploadsExpireAt: 0 });
     const actor = { id: 'admin-a', tenantId: 'tenant-a', principalType: 'user' as const };
-    return { connection, sites, cameras, agents, zones, events, outbox, service, runtime, ai, actor };
+    return { connection, sites, cameras, agents, zones, events, outbox, service, runtime, ai, actor, recordingsArchive };
   }
 
   it('retains identities and historical membership, disables new activity, and does not call pending publication applied', async () => {
@@ -87,6 +89,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       expect(await f.events.countDocuments()).toBe(0);
       expect(f.ai.upsert).not.toHaveBeenCalled();
       expect(f.runtime.requestRefresh).not.toHaveBeenCalled();
+      expect(f.recordingsArchive).not.toHaveBeenCalled();
     } finally { await f.connection.dropDatabase(); await f.connection.close(); }
   });
 
@@ -102,5 +105,67 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       await expect(f.service.assertActive('site-a', 'tenant-a')).rejects.toBeInstanceOf(ConflictException);
       expect(await f.cameras.findOne({ tenantId: 'tenant-a' }).lean().exec()).toHaveProperty('permitted', false);
     } finally { if (session.inTransaction()) await session.abortTransaction(); await session.endSession(); await f.connection.dropDatabase(); await f.connection.close(); }
+  });
+
+  it('keeps runtime withdrawal independent of media outage and waits for upload expiry', async () => {
+    const f = await fixture();
+    try {
+      f.runtime.confirmCameraWithdrawal.mockResolvedValue(true);
+      f.recordingsArchive.mockRejectedValueOnce(new Error('owner unavailable'))
+        .mockResolvedValue({ state: 'pending', uploadsExpireAt: Date.now() + 60_000 });
+      const unavailable = await f.service.delete('site-a', 'tenant-a', f.actor);
+      expect(unavailable.archiveRuntime).toMatchObject({ state: 'pending', runtimeApplied: true });
+      expect(unavailable.archiveRuntime?.recordings).toBeUndefined();
+      const pending = await f.service.delete('site-a', 'tenant-a', f.actor);
+      expect(pending.archiveRuntime).toMatchObject({ state: 'pending', runtimeApplied: true, recordings: { state: 'pending' } });
+      f.recordingsArchive.mockResolvedValue({ state: 'applied', uploadsExpireAt: 0 });
+      const settled = await f.service.delete('site-a', 'tenant-a', f.actor);
+      expect(settled.archiveRuntime).toMatchObject({ state: 'applied', runtimeApplied: true, recordings: { state: 'applied', uploadsExpireAt: 0 } });
+      expect(settled.archivedAt).toBe(pending.archivedAt);
+      expect(f.runtime.requestRefresh).toHaveBeenCalledTimes(1);
+      expect(await f.events.countDocuments()).toBe(2);
+      await f.service.delete('site-a', 'tenant-a', f.actor);
+      expect(f.recordingsArchive).toHaveBeenCalledTimes(3);
+    } finally { await f.connection.dropDatabase(); await f.connection.close(); }
+  });
+
+  it('downgrades legacy applied truth on media outage and retries only the missing barrier', async () => {
+    const f = await fixture();
+    try {
+      f.runtime.confirmCameraWithdrawal.mockResolvedValue(true);
+      await f.service.delete('site-a', 'tenant-a', f.actor);
+      await f.sites.updateOne({ tenantId: 'tenant-a', id: 'site-a' }, {
+        $unset: { 'archiveRuntime.recordings': '', 'archiveRuntime.runtimeApplied': '' },
+      }).exec();
+      f.recordingsArchive.mockRejectedValueOnce(new Error('owner unavailable'));
+      const pending = await f.service.delete('site-a', 'tenant-a', f.actor);
+      expect(pending.archiveRuntime).toMatchObject({ state: 'pending', runtimeApplied: true });
+      expect(pending.archiveRuntime?.recordings).toBeUndefined();
+      const settled = await f.service.delete('site-a', 'tenant-a', f.actor);
+      expect(settled.archiveRuntime).toMatchObject({ state: 'applied', recordings: { state: 'applied' } });
+      expect(f.runtime.requestRefresh).toHaveBeenCalledTimes(1);
+      expect(await f.events.countDocuments()).toBe(2);
+    } finally { await f.connection.dropDatabase(); await f.connection.close(); }
+  });
+
+  it('keeps a concurrently confirmed archive applied after a late pending reply', async () => {
+    const f = await fixture();
+    let release!: () => void;
+    let entered!: () => void;
+    const started = new Promise<void>(resolve => { entered = resolve; });
+    const wait = new Promise<void>(resolve => { release = resolve; });
+    try {
+      f.runtime.confirmCameraWithdrawal.mockResolvedValue(true);
+      f.recordingsArchive.mockImplementationOnce(async () => {
+        entered(); await wait;
+        return { state: 'pending', uploadsExpireAt: Date.now() + 60_000 };
+      });
+      const delayed = f.service.delete('site-a', 'tenant-a', f.actor);
+      await started;
+      expect((await f.service.delete('site-a', 'tenant-a', f.actor)).archiveRuntime?.state).toBe('applied');
+      release();
+      expect((await delayed).archiveRuntime?.state).toBe('applied');
+      expect(await f.events.countDocuments()).toBe(2);
+    } finally { release(); await f.connection.dropDatabase(); await f.connection.close(); }
   });
 });

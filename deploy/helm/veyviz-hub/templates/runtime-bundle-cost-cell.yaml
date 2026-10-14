@@ -1658,7 +1658,7 @@ data:
   MQTT_USERNAME: veyviz-bridge
   SECRET_MOUNT_PATH: /run/secrets/veyviz/live-video
   SECRETS_DELIVERY_MODE: csi-file-mount-and-secret-sync-placeholder
-  TOPOLOGY_SYNC_MQTT_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-sync-mqtt-enabled") | quote }}
+  TOPOLOGY_SYNC_MQTT_ENABLED: {{ if (.Values.topologySyncMqttEnabled | default false) }}"true"{{ else }}{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-sync-mqtt-enabled") | quote }}{{ end }}
   WORKLOAD_IDENTITY_REQUIRED: 'true'
   WS_QUEUE_MAX: '5'
 kind: ConfigMap
@@ -2006,6 +2006,7 @@ data:
 {{- end }}
 {{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "topologyAlerts")) "true" }}
   ALERTS_SERVICE_PORT: '7001'
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
 {{- end }}
   CAMERA_COUNT_STREAM_RUNTIME_AS_ONLINE: 'false'
   CAMERA_HEALTH_TTL_MS: '60000'
@@ -2057,7 +2058,7 @@ data:
   TOPOLOGY_MONGO_DB: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-mongodb-database") | quote }}
   TOPOLOGY_PORT: '7001'
   TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-sync-allowed-webhook-base-urls") | quote }}
-  TOPOLOGY_SYNC_MQTT_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-sync-mqtt-enabled") | quote }}
+  TOPOLOGY_SYNC_MQTT_ENABLED: {{ if (.Values.topologySyncMqttEnabled | default false) }}"true"{{ else }}{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-sync-mqtt-enabled") | quote }}{{ end }}
   WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-sync-allowed-webhook-base-urls") | quote }}
   WORKLOAD_IDENTITY_REQUIRED: 'true'
 kind: ConfigMap
@@ -9290,6 +9291,7 @@ spec:
         veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+        rollout.veyviz.com/nonce: '{{ .Values.mobileApi.rolloutNonce | default "" }}'
         checksum.veyviz.com/configmap-mobile-experience-service-config: sha256:88e797cf38a6e61807a36662355135fb8035668917cdb31dfd6289a53e771a0e
         checksum.veyviz.com/secretproviderclass-mobile-experience-secret-manag-f876e01224da: sha256:249bf5526aa16f91c79cdb9c3f10e41049d7252ff958ab667eeae96b3736fd8e
       labels:
@@ -9422,6 +9424,9 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+{{- if (.Values.topologySyncMqttEnabled | default false) }}
+        checksum.veyviz.com/topology-sync-mqtt-enabled: '{{ "true" | sha256sum }}'
+{{- end }}
         checksum.veyviz.com/configmap-mqtt-bridge-config: sha256:3ba7a374f43983664d0d421f9086f6f33b40ade018632075b9c3ae6585be3285
         checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
         checksum.veyviz.com/secretproviderclass-mqtt-bridge-inbound-secret-man-1269f0330f4f: sha256:71c365166cb028a0bcf893204e1938118a4c25cead5aee06b86c95d4d7e2b0ae
@@ -10501,6 +10506,10 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+{{- if (.Values.topologySyncMqttEnabled | default false) }}
+        checksum.veyviz.com/topology-sync-mqtt-enabled: '{{ "true" | sha256sum }}'
+{{- end }}
+        checksum.veyviz.com/alerts-service-tls-enabled: '{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | sha256sum }}'
         checksum.veyviz.com/configmap-topology-service-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "topologyAlerts")) "true" }}sha256:2619ccded3e575b7baae9eff624f592559a33aee85c49508309f11af6f42cf05{{ else }}sha256:17f349eb91741d3763e76ae58e92d309fe15053b7bfc875f2e02c61394282807{{ end }}'
 {{- if $measurementV2Enabled }}
         checksum.veyviz.com/measurement-v2: '{{ toJson (dict "ingestEnabled" $measurementV2Enabled "ruleEngineMode" $measurementV2Mode "tenantAllowlist" $measurementV2Tenants "analyticsServiceTlsEnabled" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled"))) | sha256sum }}'
@@ -10530,6 +10539,8 @@ spec:
               value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN
             - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
+            - name: MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
             - name: RUNTIME_CONFIG_INTERNAL_TOKEN_FILE
               value: /run/secrets/veyviz/RUNTIME_CONFIG_INTERNAL_SERVICE_TOKEN
             - name: SERVICE_CLIENT_CA_CERT_PATH

@@ -570,11 +570,18 @@ export async function processSubscription(db, redis, subscription, options = {})
     return;
   }
 
-  const delivery = await deliverWebhook(subscription, event, {
+  // A cached topology subscription cannot authorize delivery after a transport switch.
+  const lease = subscription.domain === 'topology' && options.acquireTopologyWebhookDelivery
+    ? await options.acquireTopologyWebhookDelivery(subscription) : undefined;
+  if (lease === null) return;
+  let delivery;
+  try {
+    if (lease && Date.parse(lease.expiresAt) - Date.now() <= parseNumber(options.requestTimeoutMs, 5000) + 5000) return;
+    delivery = await deliverWebhook(subscription, event, {
     fetchImpl: options.fetchImpl,
     now: options.now,
     requestTimeoutMs: options.requestTimeoutMs,
-  });
+    });
   const applied = delivery.ok
     ? await markSuccess(states, subscription, event.cursor, event.eventId, options.status)
     : await markFailure(
@@ -587,6 +594,12 @@ export async function processSubscription(db, redis, subscription, options = {})
         options,
       );
   await reportDeliveryState(states, subscription, state, { ...state, ...applied }, options);
+  } finally {
+    if (lease) {
+      try { await lease.release(); }
+      catch { if (options.status) options.status.topologyLeaseReleaseFailed = true; }
+    }
+  }
 }
 
 // Keep parity with the shared contracts resolver without expanding this service's dependency graph.

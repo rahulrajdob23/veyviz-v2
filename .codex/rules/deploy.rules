@@ -1,19 +1,4 @@
 prefix_rule(
-    pattern = ["powershell", "-File", "tools/release/deploy-verify.ps1"],
-    decision = "allow",
-    justification = "Trusted local release verification workflow for the Veyviz VM profile.",
-)
-
-prefix_rule(
-    pattern = ["powershell", "-File", "vm-setup/deploy-code.ps1"],
-    decision = "allow",
-    justification = "Trusted code-transfer step for the GCP VM deployment workflow.",
-    match = [
-        "powershell -File vm-setup/deploy-code.ps1 -PROJECT_ID veyviz-phase-3 -ZONE asia-south1-b -VM_NAME veyviz-hub-vm-b",
-    ],
-)
-
-prefix_rule(
     pattern = ["pnpm", "run", "check:runtime-slo-security"],
     decision = "allow",
     justification = "Trusted runtime smoke check used after deployment.",
@@ -27,10 +12,4 @@ prefix_rule(
         "pnpm --filter @veyviz/web exec playwright test tests/e2e/auth-entry.spec.ts --project=chromium",
         "pnpm --filter @veyviz/web exec playwright test tests/e2e/prod-matrix.spec.ts --project=chromium",
     ],
-)
-
-prefix_rule(
-    pattern = ["cmd", "/c", "tmp\\ssh-vm.cmd"],
-    decision = "prompt",
-    justification = "Remote VM commands can restart production services and should stay explicitly approved.",
 )

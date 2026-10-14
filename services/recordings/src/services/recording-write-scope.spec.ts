@@ -23,10 +23,11 @@ describe('Recording writes respect Site archive without blocking history', () =>
   it.each(['active', undefined])('resolves camera-owned Site with status %s when the caller omits site', async (status) => {
     const topology = setup(status);
     expect(await resolveRecordingWriteCamera('t', 'local', undefined, (cmd, payload) =>
-      Promise.resolve(cmd === 'cameras.list' ? { data: [camera], meta: { page: 1, limit: 2 } } : { data: [{ tenantId: 't', id: 's', status }] }))).toBe('registered-camera');
+      Promise.resolve(cmd === 'cameras.list' ? { data: [camera], meta: { page: 1, limit: 2 } } : { data: [{ tenantId: 't', id: 's', status }] }))).toEqual({ cameraId: 'registered-camera', siteId: 's' });
     const ingest = jest.fn().mockResolvedValue({ id: 'r' });
     await new RecordingsDomainService({ ingest } as never, topology as never).ingest({ tenantId: 't', internalToken: 'archive-test', body });
     expect(ingest).toHaveBeenCalledTimes(1);
+    expect(ingest).toHaveBeenCalledWith({ ...body, site: { id: 's' } }, 't');
   });
   it.each([undefined, { id: 's' }])('blocks archived ingest with site=%s before persistence', async (site) => {
     const ingest = jest.fn(); const topology = setup('archived');

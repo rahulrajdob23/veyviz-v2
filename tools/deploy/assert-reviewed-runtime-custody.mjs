@@ -230,8 +230,11 @@ function assertProtectedRuntimeFile(target) {
 }
 
 const selectedKeys = ['alerts-service', 'watchlist-service'];
+import {HOME_KEYS,HOME_KIND,homeNativeOrigins,resolveHomeComponentBuild} from './home-component-reuse.mjs';
 const selectedKeysFor = (packet) =>
-  packet.selectedImages?.identityComponentReuse
+  packet.selectedImages?.homeComponentReuse
+    ? HOME_KEYS
+    : packet.selectedImages?.identityComponentReuse
     ? IDENTITY_KEYS
     : packet.selectedImages?.ordinaryComponentReuse
     ? ORDINARY_KEYS
@@ -1386,6 +1389,7 @@ export function assertGatewayFollowupBaseline(
   component = packet.selectedImages.gatewayComponentReuse,
 ) {
   const selection = packet.selectedImages;
+  const rowsForHomeBaseline=packet=>resources(readPin(packet.hub.manifest)+'\n---\n'+readPin(packet.hub.hooks));
   assert(
     component &&
       selection.unsignedIteration &&
@@ -1475,7 +1479,9 @@ export function assertGatewayFollowupBaseline(
   }
   const baseline = reviewedBaselineCopies(packet);
   assert(
-    packet.hub.revision >= 142 && baseline.total === 298 && baseline.identities === 297,
+    packet.selectedImages.homeComponentReuse
+      ? packet.hub.revision>=163 && baseline.total===rowsForHomeBaseline(packet).length && baseline.identities===new Set(rowsForHomeBaseline(packet).map(([key])=>key)).size
+      : packet.hub.revision >= 142 && baseline.total === 298 && baseline.identities === 297,
     'Gateway post-initial 298-copy baseline required',
   );
   const rows = resources(readPin(packet.hub.manifest) + '\n---\n' + readPin(packet.hub.hooks));
@@ -1540,7 +1546,7 @@ export function assertGatewayFollowupBaseline(
 }
 
 export function assertGatewayHookRuns(packet, status) {
-  const component = packet.selectedImages.identityComponentReuse ?? packet.selectedImages.gatewayComponentReuse;
+  const component = packet.selectedImages.homeComponentReuse ?? packet.selectedImages.identityComponentReuse ?? packet.selectedImages.gatewayComponentReuse;
   const observation = parsePinJSON(component.baselineObservation);
   assert(Array.isArray(status.hooks), 'Gateway actual Helm hook execution readback required');
   for (const admitted of component.hookExecution.jobs) {
@@ -1570,10 +1576,11 @@ export function checkSelectedCustody(packet) {
   const gateway = selection?.gatewayComponentReuse;
   const owner = selection?.topologyAnalyticsComponentReuse;
   const reportsHold = selection?.reportsContainmentHold;
+  const home = selection?.homeComponentReuse;
   assert(
     selection?.schema === 1 &&
       selection.kind ===
-        (identity
+        (home ? HOME_KIND : identity
           ? 'iam-tenancy-durable-native-runtime-follow-up'
           : ordinary
           ? ORDINARY_KIND
@@ -1608,7 +1615,9 @@ export function checkSelectedCustody(packet) {
   }
   if(selection.reviewedSourceIntegration)assertReviewedReleaseSource(selection,gitReader(path.resolve(packet.chart.path,'../../..')));
   const component = selection.reportsComponentReuse;
-  const build = identity
+  const build = home
+    ? resolveHomeComponentBuild(selection,readPin,gitReader(path.resolve(packet.chart.path,'../../..')))
+    : identity
     ? resolveIdentityComponentBuild(selection,readPin,gitReader(path.resolve(packet.chart.path,'../../..')))
     : owner
     ? resolveOwnerComponentBuild(
@@ -1631,7 +1640,7 @@ export function checkSelectedCustody(packet) {
             gitReader(path.resolve(packet.chart.path, '../../..')),
           )
         : JSON.parse(readPin(selection.firstPartyBuild));
-  if (!ordinary && !component && !gateway && !owner && !identity)
+  if (!home && !ordinary && !component && !gateway && !owner && !identity)
     assert(
       build.status === 'SUCCESS' &&
         build.projectId === 'veyviz-staging' &&
@@ -1681,6 +1690,7 @@ export function checkSelectedCustody(packet) {
   );
   reviewedBaselineCopies(packet);
   if (gateway) assertGatewayFollowupBaseline(packet);
+  if (home) assertGatewayFollowupBaseline(packet, home);
   if (identity) assertGatewayFollowupBaseline(packet, identity);
   if (owner) assertGatewayFollowupBaseline(packet, owner);
   if (reportsHold)
@@ -1791,6 +1801,9 @@ export function unsignedNativeOrigins(iteration) {
     }
   }
   if (iteration.gatewayComponentReuse) qualifyGatewayNativeOrigin(iteration, qualified);
+  if (iteration.homeComponentReuse) for(const record of homeNativeOrigins(iteration.homeComponentReuse,parsePinJSON(iteration.homeComponentReuse.nativeBuild),readPin)){
+    assert(!qualified.has(record.imageRef),'Home requires genuinely new selected digests');qualified.set(record.imageRef,record);
+  }
   if (iteration.identityComponentReuse) {
     for (const record of identityNativeOrigins(iteration.identityComponentReuse,
       parsePinJSON(iteration.identityComponentReuse.nativeBuild))) {
@@ -1889,6 +1902,8 @@ export function assertUnsignedIteration(packet, iteration) {
   );
   requireEqual(iteration.identityComponentReuse, packet.selectedImages.identityComponentReuse,
     'Unsigned identity source/digest custody changed');
+  requireEqual(iteration.homeComponentReuse,packet.selectedImages.homeComponentReuse,'Unsigned Home source/digest custody changed');
+  if(packet.selectedImages.homeComponentReuse)assertHeldReportsOperationBudget({...packet.selectedImages,reportsContainmentHold:packet.selectedImages.homeComponentReuse},{iteration:{...iteration,reportsContainmentHold:iteration.homeComponentReuse}});
   assertIdentityOperationBudget(packet.selectedImages, { iteration });
   requireEqual(
     iteration.operationsBootstrapAddition,
@@ -2001,7 +2016,9 @@ export function unsignedSelectedImageValues(packet, manifest, iteration) {
     assert(
       record.classification === 'first-party' &&
         origin.sourceRevision ===
-          (packet.selectedImages.ordinaryComponentReuse
+          (packet.selectedImages.homeComponentReuse
+            ? packet.selectedImages.homeComponentReuse.homeSourceCommit
+            : packet.selectedImages.ordinaryComponentReuse
             ? packet.selectedImages.ordinaryComponentReuse.imageOrigins[key].sourceRevision
             : packet.selectedImages.identityComponentReuse
               ? IDENTITY_SOURCE
@@ -2023,8 +2040,8 @@ export function unsignedSelectedImageValues(packet, manifest, iteration) {
   }
   for (const [key, image] of Object.entries(values.images))
     assert(qualified.get(imageRef(image))?.key === key, 'Held image lacks actual native origin');
-  if (packet.selectedImages.gatewayComponentReuse || packet.selectedImages.identityComponentReuse) {
-    const followup = packet.selectedImages.identityComponentReuse ?? packet.selectedImages.gatewayComponentReuse;
+  if (packet.selectedImages.homeComponentReuse || packet.selectedImages.gatewayComponentReuse || packet.selectedImages.identityComponentReuse) {
+    const followup = packet.selectedImages.homeComponentReuse ?? packet.selectedImages.identityComponentReuse ?? packet.selectedImages.gatewayComponentReuse;
     const mergeSelection = parsePinJSON(followup.mergeSelection);
     const inventory = parsePinJSON(mergeSelection.liveInventory);
     const natives = iteration.originSets.flatMap((set) => set.nativeBuilds.map(parsePinJSON));
@@ -2492,7 +2509,7 @@ export function assertSelectedResourceCopies(options) {
     reviewedBaselineCopies(options.packet, options.beforeText);
     return assertOwnerResourceCopies({ ...options, resources });
   }
-  const gatewayOnly = Boolean(options.packet.selectedImages.gatewayComponentReuse || options.packet.selectedImages.identityComponentReuse);
+  const gatewayOnly = Boolean(options.packet.selectedImages.homeComponentReuse || options.packet.selectedImages.gatewayComponentReuse || options.packet.selectedImages.identityComponentReuse);
   assert(
     !gatewayOnly || !options.packet.selectedImages.bootstrapRetirement,
     'Gateway follow-up cannot retire resources',
@@ -3167,7 +3184,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       };
       const deployedStatus = status();
       if (postAdmission) assertAdmittedHookRuns(postAdmission.receipt, deployedStatus);
-      if (packet.selectedImages.gatewayComponentReuse || packet.selectedImages.identityComponentReuse)
+      if (packet.selectedImages.homeComponentReuse || packet.selectedImages.gatewayComponentReuse || packet.selectedImages.identityComponentReuse)
         assertGatewayHookRuns(packet, deployedStatus);
       const actual =
         helm(['get', 'manifest', packet.release, '--namespace', packet.namespace]) +
@@ -3364,6 +3381,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           'Protected receipt must belong to current attempt',
         );
         assertHeldReportsOperationBudget(packet.selectedImages, { atFirstEffect: true, iteration });
+        if(packet.selectedImages.homeComponentReuse)assertHeldReportsOperationBudget({...packet.selectedImages,reportsContainmentHold:packet.selectedImages.homeComponentReuse},{atFirstEffect:true,iteration:{...iteration,reportsContainmentHold:iteration.homeComponentReuse}});
         assertIdentityOperationBudget(packet.selectedImages, { atFirstEffect: true, iteration });
         if(packet.selectedImages.ordinaryComponentReuse){
           assertOrdinaryOperationBudget(packet.selectedImages,{atFirstEffect:true,iteration});

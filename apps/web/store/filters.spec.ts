@@ -11,6 +11,7 @@ it('carries URL-first site scope in ordinary navigation and cold/new-tab destina
   expect(buildGlobalSiteHref('/recordings?site=site-c&cameraId=cam-c', siteId))
     .toBe('/recordings?site=site-c&cameraId=cam-c');
   expect(buildGlobalSiteHref('/analytics', 'site / b')).toBe('/analytics?siteId=site%20%2F%20b');
+  expect(buildGlobalSiteHref('/alerts', siteId)).toBe('/alerts');
 });
 
 it.each(['/login', '/register?next=%2Frecordings', '/logout', '/ar/login', '/auth/callback',

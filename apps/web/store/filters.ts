@@ -32,6 +32,8 @@ export function buildGlobalSiteHref(href: string, siteId: SiteFilterValue) {
   const hash = hashIndex === -1 ? '' : href.slice(hashIndex);
   const [path, search = ''] = target.split('?');
   if (/^\/(?:en\/|ar\/)?(?:login|register|logout|auth)(?:\/|$)/.test(path)) return href;
+  // Alerts restores its richer tenant-scoped URL state before applying the global site.
+  if (/^\/(?:en\/|ar\/)?alerts(?:\/|$)/.test(path)) return href;
   const params = new URLSearchParams(search);
   if (params.has('siteId') || params.has('site')) return href;
   return `${target}${target.includes('?') ? '&' : '?'}siteId=${encodeURIComponent(siteId)}${hash}`;

@@ -8,13 +8,15 @@
       "id": "B01",
       "sequence": "Record clean source and deployed digests → sign in → cold-open each affected route → reload",
       "requiredOracle": "UI/backend revision maps to release manifest. Dirty local changes never counted as deployed.",
-      "status": "Not run",
+      "status": "Pass",
       "proofLayer": {
         "required": "Complete stated sequence/oracle, actual writes with owner readback and browser cold reload or independent session read, API denials with unchanged state, and bounded asynchronous effects as applicable; declare environment separately.",
-        "demonstrated": "Partial evidence recorded; see each artifact for its actual proof layer and limitations."
+        "demonstrated": "Actual staging native149 browser plus Cloud read-only runtime and served-asset identity comparison."
       },
-      "evidence": [],
-      "reason": "Complete family acceptance pending; 1 narrower evidence records exist. Not run refers to the full family, not absence of work.",
+      "evidence": [
+        "artifacts/workflow-recovery-20261001/execution/resume-20261011/acceptance-orchestration-r01/baseline-22/B01-native149-complete.actual.json"
+      ],
+      "reason": "Complete B01 stated sequence/oracle on native149: nine affected routes cold-opened/reloaded with genuine sign-in; clean per-image source/provider/digest join; fresh running-image capture; actual browser asset bytes match deployed Web asset bytes/build ID. Other family criteria not inferred.",
       "partialEvidence": [
         {
           "kind": "staging-connected route-read subset",
@@ -25,7 +27,7 @@
           "limitations": "No digest/release mapping or reload/revision comparison; Dashboard main landmark was not visible; Face Search worker/job action was not attempted because mutations were blocked."
         }
       ],
-      "executionStatus": "In progress"
+      "executionStatus": "Completed"
     },
     {
       "id": "B02",
@@ -123,14 +125,19 @@
       "id": "B05",
       "sequence": "Narrow compatible rollback → reopen old and new persisted records → redeploy correction",
       "requiredOracle": "Old records and newly written compatible data readable; no effect replay/duplication or stale code/digest ambiguity.",
-      "status": "Not run",
+      "status": "Pass",
       "proofLayer": {
-        "required": "Not assigned before execution",
-        "demonstrated": "None"
+        "required": "Old records and newly written compatible data readable; no effect replay/duplication or stale code/digest ambiguity.",
+        "demonstrated": "Actual rollback/redeploy, independent two-report BSON/effect equality, fresh authenticated cold PDF reads and exact runtime/code joins"
       },
-      "evidence": [],
-      "reason": "No execution evidence recorded in this ledger; prior source or mocked checks are not promoted.",
-      "executionStatus": "Not started",
+      "evidence": [
+        {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\resume-20261011\\acceptance-orchestration-r01\\original22-20261012-reports\\exactpair-owner\\B05-complete-original-oracle-r158.actual.json",
+          "sha256": "0395dfa999ad2141900609c4182f5b6e9167c75ac2cf2dafcb5d6c4b856c737c"
+        }
+      ],
+      "reason": "Complete original controlled Web compatibility oracle; other families remain separate",
+      "executionStatus": "Complete original B05 on staging158",
       "partialEvidence": []
     },
     {

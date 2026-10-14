@@ -42,6 +42,8 @@ export const TopologySyncBindingChangeSchema = z.discriminatedUnion('action', [
     expectedAssociationVersion: revision,
   }).strict(),
   z.object({ action: z.literal('unlink'), expectedAssociationVersion: revision }).strict(),
+  z.object({ action: z.literal('select-transport'), transport: z.enum(['webhook', 'mqtt']),
+    expectedAssociationVersion: revision }).strict(),
 ]);
 /** Current owner-validated ACL projection; never accept raw service-client assignments here. */
 export const AiWakeRuntimeAssociationSchema = z

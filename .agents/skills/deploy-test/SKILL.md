@@ -1,111 +1,73 @@
 ---
 name: deploy-test
-description: Deploy, release, roll out, smoke-test, or validate Veyviz on the local VM profile or the sole approved GKE staging environment, including native mobile artifact delivery. Use for any request to deploy, ship, release, smoke-test a rollout, or prove staging behavior.
+description: Release or verify Veyviz on the sole approved staging target using the authorized established Cloud Build and Helm flow; prove visible product behavior directly in the staging browser.
 ---
 
 # Deploy And Prove Veyviz
 
-Use the repository's current deployment authority and the Veyviz runtime-proof
-skill. Do not rely on an environment remembered from an older task.
+## Authority and priority
 
-## Read First
+Latest explicit user directions override this skill, old runbooks, handoffs and archived queues. The current programme is all17 implementation packets, all133 actual staging acceptance families and full application-path performance. Every worker assignment must advance a named original family or evidenced product defect. Independent acceptance runs during necessary builds/releases; only affected checks wait for their required fix. Do not start a new planning, deployment-tooling or test-setup project.
 
-1. Read root `AGENTS.md`, `context/PROJECT.md`, `context/CURRENT_TASK.md`,
-   `context/RUNBOOK.md`, and `context/DECISIONS.md`.
-2. Read and follow the installed
-   `veyviz-product-integration:veyviz-product-runtime-proof` wrapper and its
-   canonical repository skill. For multi-domain changes, also use the Veyviz
-   integration orchestrator.
-3. Read the current hard-gate artifact and applicable RCA. Treat old revisions
-   and PASS records as historical only.
-4. If stable instructions disagree, stop before mutation and resolve the
-   target from the current project/runbook/decision sources. Update stale
-   guidance in the same reviewed change.
+Use the previously successful Cloud Build → digest-pinned Helm flow and its original scripts. Do not use, improve or replace the newly expanded deployment controller, including `tools/deploy/invoke-veyviz-staging-deploy.ps1`, for this programme. Preserve the original **30-minute Helm timeout**, waited convergence, rollback behavior and sufficient Cloud job timeout. No instruction in this skill makes preparation a substitute for product acceptance.
 
-## Classify The Delivery Surface
+## Execution location
 
-- Native-only mobile code does not deploy to GKE. Build and prove the Android
-  or iOS artifact through the repository's signing/EAS/store workflow; never
-  claim a Helm rollout delivered native UI bytes.
-- Backend or web changes deploy as affected first-party images plus a
-  digest-pinned Helm rollout.
-- Cloud resources, IAM, networking, Secret Manager references, or Terraform
-  inputs require a reviewed Terraform plan and an approved apply.
-- Image-only rollouts still require Terraform init/validate/plan to prove that
-  no infrastructure apply is needed.
+Server builds and unit/contract checks run in Cloud Build. Perform visible sign-in, navigation, forms, filters, playback and report/PDF journeys directly in the real browser against veyviz-staging. Use Cloud Build only for required controlled machine, sustained/concurrent load or independent private-owner-state acceptance checks. Do not create or run Cloud browser jobs, a Windows product-test harness, local service/database stack, owner recovery or compiler/dependency bridge. The laptop hosts cloud commands, the direct staging browser and the connected phone. Historical local results prove only their original scope.
 
-## Current Staging Target
+## Read first
+
+1. Read root `AGENTS.md`, `context/PROJECT.md`, `context/CURRENT_TASK.md`, `context/RUNBOOK.md` and relevant `context/DECISIONS.md` entries. Current user instructions are the authority when older text conflicts.
+2. Use the relevant runtime-proof and product-boundary instructions for the changed application area. Do not turn an optional skill workflow into an unrelated prerequisite.
+3. Read the original acceptance oracle and relevant existing release/incident evidence. Old PASS records, hard-gate artifacts, archived task queues, source snapshots and deadlines are historical unless independently verified as current. Do not load or resume old execution tasks merely because a file links them.
+4. Resolve a conflict from the latest explicit user directions and actual evidence. Do not ask again for already granted release authorization. Escalate only a genuine unresolved permission or destructive action.
+
+## Current staging target
 
 - Project: `veyviz-staging`
-- Region: `asia-south1`
-- Cluster: `veyviz-staging-gke-asia-south1`
+- GKE cluster: `veyviz-staging-gke-asia-south1`; use its actual location for cluster commands.
 - Namespace and Helm release: `veyviz-staging`
 - Terraform backend: `deploy/terraform/envs/prod/backend-veyviz-staging.hcl`
-- Terraform inputs:
-  `deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json`
-- Helm values:
-  `deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml`
+- Terraform inputs: `deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json`
+- Helm values: `deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml`
 - Registry: `asia-south1-docker.pkg.dev/veyviz-staging/veyviz`
+- Browser: `https://staging.veyviz.com`
 
-Reject every other project as a rollout target. The local Docker profile is a
-verification mirror, not a deployment target.
+Reject other rollout targets. Cloud Build location belongs to the build receipt: current completion jobs are `global`, while historical jobs may be `asia-south1`. The cluster/registry region does not determine a build's location. Query the provider with the recorded location and ID; a failed local watcher does not prove a failed build.
 
-## Staging Workflow
+## Classify the change
 
-1. Confirm the exact branch and pushed commit. Require no tracked or staged
-   changes. Review unrelated untracked files and ensure `.gcloudignore`
-   excludes them; never delete or silently include user assets.
-2. Inventory changed paths since the deployed source and map them to the
-   smallest complete service set. Record actor, expected outcome, wrong-tenant
-   behavior, rollback condition, current Helm revision, and current digests.
-3. Run focused tests/builds, configuration validation, `git diff --check`, and
-   scoped secret/signed-URL scans.
-4. Build only affected images with their repository
-   `cloudbuild.<service>.yaml` files. Pass the staging registry, immutable
-   source tag, release service account, source revision, and configuration
-   digest explicitly where supported. Record Cloud Build IDs and Artifact
-   Registry digests. Never build or push staging images locally.
-5. Initialize and validate Terraform against the staging backend and input
-   file. Save and review the plan outside Git. Apply only when the reviewed
-   plan contains an authorized infrastructure change.
-6. Generate a values overlay containing only the new image digests and any
-   reviewed runtime configuration. Run Helm lint, template, and server dry-run.
-7. Run atomic, waited Helm upgrade/install with the explicit release,
-   namespace, base values, staging values, runtime overlays, and digest
-   overlay. Do not use direct Kubernetes mutation.
-8. Wait for convergence and verify the deployed digests, dependency contract,
-   affected API/UI behavior, tenant-negative behavior, and cleanup/rollback
-   behavior.
-9. Run the required wider checks:
-   - `node tools/quality/runtime-slo-security-check.mjs`
-   - `pnpm --filter @veyviz/web exec playwright test tests/e2e/auth-entry.spec.ts --project=chromium`
-   - `pnpm --filter @veyviz/web exec playwright test tests/e2e/prod-matrix.spec.ts --project=chromium`
-10. Update the current hard-gate evidence with separate `source-fixed`,
-    `test-proven`, `deployed`, `runtime-proven`, and `UI/API-proven` states.
+- Web/server changes need affected first-party images and an authorized digest-pinned Helm release.
+- Reuse qualified unchanged images, existing source archives and valid source/configuration evidence. Build only newly changed application inputs. A docs-only change does not invalidate unchanged image inputs.
+- Preserve architecture, premium shared infrastructure, working settings, certificate setup and machine/user identity boundaries.
+- Infrastructure changes require the exact reviewed plan and explicit authorization. Reuse valid Terraform validation/plan/apply evidence when those inputs are unchanged; do not repeat infrastructure work or apply speculative changes for an image-only release.
+- Native UI is delivered through the existing native artifact workflow, not Helm. Mobile remains lowest priority; notify the user only when all non-mobile work is complete and retain genuine device requirements.
 
-Use `tools/deploy/invoke-veyviz-staging-deploy.ps1` for every live rollout; it
-pins the sole target and wraps the historical orchestrator. For an established
-image-only release, keep the same Cloud
-Build, Terraform validation, digest overlay, and Helm rules while limiting the
-build set to affected services.
+## Established release workflow
+
+Before submission, inspect the exact final command/configuration and every downstream consumed input together. Preserve substitutions consumed through Cloud metadata, including `_SOURCE_REVISION`, and bind matching step environment settings; a configuration storage source uses `--no-source`. Verify the actual baseline preconditions: the original148→149 first-install validator cannot run unchanged against installed149. For this image-only update, retain the original flow and require exact full manifest/hook document multiset, settings, secrets, inventory and duplicate preservation after normalizing only the three reviewed image changes. Keep the original failed scripts as historical evidence; do not disable validation or repeat installed additions.
+
+
+1. Check actual existing agents/jobs and reuse completed work. Bind the changed source inputs, successful corresponding Cloud checks, configuration and final image digests. Preserve failed aggregates as failed; passed subchecks prove only their stated scope.
+2. Map affected images and all runtime aliases, including Gateway core/alerts and the Reports owner/printer where applicable. Review the concrete product change with the requested bounded Jev/Astra guidance; no invented release-tooling project.
+3. Preserve the previous release revision, source, image digests, full settings, chart, manifest and hooks. Reuse a valid baseline when unchanged; do not create repetitive capture jobs for an imaginary expiry.
+4. Run appropriate focused server checks/builds in Cloud Build, plus source/configuration checks. Never build or push staging images locally. Use the established pinned source archive or repository source with exact provenance; do not impose expanded-controller source-only, trunk-freeze, RunId or resume rules.
+5. Reuse the original Helm flow's reviewed digest overlay and required existing validation. Run the authorized waited Helm upgrade with explicit project, namespace/release and settings, preserving its30-minute timeout and rollback behavior. Do not directly mutate Kubernetes.
+6. Wait for convergence, verify actual ready Pod image IDs against the expected digests and record the release revision. A successful image build or Helm job is not acceptance.
+7. Continue independent actual acceptance during steps1–6. Once affected services converge, rerun the invalidated cases directly against staging with genuine identities, original negative cases and required independent owner readbacks.
+8. Verify runtime API/security behavior with the existing necessary Cloud checks. Verify the complete `auth-entry.spec.ts` and `prod-matrix.spec.ts` sign-in/protected-route oracles directly in the staging browser and save actual observations; do not require a Cloud browser runner. These checks complement the original133 assertions.
+9. Update existing evidence/ledger states separately: source-fixed, Cloud-test-proven, deployed, runtime-proven and actual product-acceptance-proven. Award a whole family only when every original assertion/variant is proved. Samples, smoke, fixtures and partial journeys never increase the acceptance count.
 
 ## Guardrails
 
-- Staging mutations use Cloud Build, Terraform, and Helm only.
-- Never use VM transfer, Docker Compose, local image push, `kubectl apply`,
-  `edit`, `patch`, or `delete` for staging.
-- Do not mutate DNS, traffic, Secret Manager payloads, databases, backups, or
-  restore state unless the user explicitly authorizes that separate action.
-- Do not print credentials, tokens, Redis URLs, signed URLs, private keys, or
-  provider payloads. Use operator environment/private files outside Git.
-- Helm success is deployment evidence, not business-function proof.
-- If verification fails, preserve evidence, inspect convergence, and use the
-  recorded prior revision/digests for rollback. Never conceal a partial
-  rollout.
+- Staging deployment/runtime infrastructure mutations use the authorized Cloud Build, Terraform and Helm paths. Product journeys use their supported staging UI/API paths.
+- Never use VM transfer, Compose restart, local image push or direct `kubectl apply`, `edit`, `patch` or `delete` for release.
+- Do not change DNS, traffic, Secret Manager payloads, certificate architecture, restore state or purge retained data without explicit authorization for that exact action.
+- Never print credentials, session tokens, private keys, Redis URLs or signed URLs. Keep secrets outside Git and use the existing secure credential channels.
+- Keep the latest selected-site, archive/retention and MQTT notice-and-HTTPS-fetch product decisions intact. Do not bypass service-client authentication or substitute a human credential for a machine certificate.
+- Fix actual product failures narrowly, rebuild/redeploy only affected inputs and rerun affected original checks. An authorized release may deliver a fix for a failing acceptance case; do not report that case as passed before actual verification.
+- Keep historical original logs and evidence. Mark obsolete process notes as historical instead of treating their commands as current instructions. Do not silently renew an expired execution window.
 
 ## Report
 
-Report the target, source commit, services, build IDs/digests, Terraform plan
-result, Helm revisions, URLs and tenant paths verified, test results, rollback
-command, native artifact status, and residual blockers. Do not claim product
-release `GO` while an applicable hard gate remains red.
+Report actual whole-family counts and IDs, packet implementation/deployment/acceptance states, full-path performance results, target, changed services, source/build IDs, running digests, release revision and rollback references. Describe real remaining dependencies plainly. Do not claim133/133 from build, smoke, preparation or historical evidence.

@@ -79,6 +79,16 @@ import {
 } from '@/lib/service-clients';
 import { OpsConsoleRequestError, requestJson } from '@/lib/ops-console-request';
 import { cn } from '@/lib/utils';
+import {
+  canSaveTopologyScope,
+  readTopologyScope,
+  topologyTransportUpdate,
+  type ScopeConnector,
+  type ScopeCameraMapping,
+  type TopologyScopeSelection,
+  type TopologyScopeSnapshot,
+  type TopologySyncTransport,
+} from './topology-scope';
 
 const DEFAULT_BOOTSTRAP_TTL_MINUTES = 10;
 const PLATFORM_DISPATCHER_SIGNING_SECRET_REF = 'env:DISPATCHER_SIGNING_SECRET';
@@ -309,6 +319,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
   const [error, setError] = React.useState<string | null>(null);
   const [serviceClients, setServiceClients] = React.useState<ServiceClientSummary[]>([]);
   const [detail, setDetail] = React.useState<ServiceClientDetail | null>(null);
+  const [topologyTransport, setTopologyTransport] = React.useState<TopologySyncTransport | null>(null);
   const [webhookPolicy, setWebhookPolicy] = React.useState<WebhookPolicyStatus | null>(null);
   const [editorOpen, setEditorOpen] = React.useState(false);
   const [editorMode, setEditorMode] = React.useState<'create' | 'edit'>('create');
@@ -396,6 +407,8 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
           if (!normalizedDetail) {
             throw new Error(t('errors.detailEmpty'));
           }
+          setTopologyTransport(normalizedDetail.requestedPurposes.includes('topology_sync')
+            ? readTopologyScope(detailPayload).transport : null);
           setWebhookPolicy(normalizeWebhookPolicy(policyPayload));
           normalizedDetail.certificates = normalizeServiceClientCertificates(certificatesPayload);
           normalizedDetail.watchlistSync = normalizeWatchlistSync(watchlistPayload);
@@ -635,7 +648,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
       await requestJson(`/web-api/service-clients/${currentClient.clientId}/topology-sync`, {
         method: 'PUT',
         body: JSON.stringify({
-          enabled: topologyForm.enabled,
+          enabled: topologyTransport === 'webhook' && topologyForm.enabled,
           webhookUrl: topologyForm.webhookUrl,
           subscribedEvents,
           replayWindowSeconds: topologyForm.replayWindowMinutes
@@ -875,38 +888,45 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
           <OnboardingStepsPanel />
         </div>
       ) : currentClient ? (
-        <ServiceClientDetailTabs
-          client={currentClient}
-          watchlistForm={watchlistForm}
-          topologyForm={topologyForm}
-          forensicsForm={forensicsForm}
-          watchlistSaving={watchlistSaving}
-          topologySaving={topologySaving}
-          forensicsSaving={forensicsSaving}
-          forensicsAiConfig={forensicsAiConfig}
-          forensicsAiForm={forensicsAiForm}
-          forensicsAiSaving={forensicsAiSaving}
-          forensicsAiRevoking={forensicsAiRevoking}
-          forensicsAiRevokeOpen={forensicsAiRevokeOpen}
-          forensicsAiFormError={forensicsAiFormError}
-          webhookPolicy={webhookPolicy}
-          onWatchlistFormChange={setWatchlistForm}
-          onTopologyFormChange={setTopologyForm}
-          onForensicsFormChange={setForensicsForm}
-          onSaveWatchlist={saveWatchlistSync}
-          onSaveTopology={saveTopologySync}
-          onSaveForensics={saveForensicsProcessor}
-          onForensicsAiFormChange={(next) => {
-            setForensicsAiForm(next);
-            setForensicsAiFormError(null);
-          }}
-          onSaveForensicsAi={saveForensicsAiConfig}
-          onForensicsAiRevokeOpenChange={setForensicsAiRevokeOpen}
-          onRevokeForensicsAi={revokeForensicsAiConfig}
-          onEdit={openEditDialog}
-          onIssueBootstrap={openBootstrapDialog}
-          onRevokeActiveCertificate={revokeActiveCertificate}
-        />
+        <>
+          {currentClient.requestedPurposes.includes('topology_sync') ? (
+            <TopologyScopePanel client={currentClient} onTransportLoaded={setTopologyTransport}
+              onSaved={() => { void load({ quiet: true }); }} />
+          ) : null}
+          <ServiceClientDetailTabs
+            client={currentClient}
+            watchlistForm={watchlistForm}
+            topologyForm={topologyForm}
+            topologyTransport={topologyTransport}
+            forensicsForm={forensicsForm}
+            watchlistSaving={watchlistSaving}
+            topologySaving={topologySaving}
+            forensicsSaving={forensicsSaving}
+            forensicsAiConfig={forensicsAiConfig}
+            forensicsAiForm={forensicsAiForm}
+            forensicsAiSaving={forensicsAiSaving}
+            forensicsAiRevoking={forensicsAiRevoking}
+            forensicsAiRevokeOpen={forensicsAiRevokeOpen}
+            forensicsAiFormError={forensicsAiFormError}
+            webhookPolicy={webhookPolicy}
+            onWatchlistFormChange={setWatchlistForm}
+            onTopologyFormChange={setTopologyForm}
+            onForensicsFormChange={setForensicsForm}
+            onSaveWatchlist={saveWatchlistSync}
+            onSaveTopology={saveTopologySync}
+            onSaveForensics={saveForensicsProcessor}
+            onForensicsAiFormChange={(next) => {
+              setForensicsAiForm(next);
+              setForensicsAiFormError(null);
+            }}
+            onSaveForensicsAi={saveForensicsAiConfig}
+            onForensicsAiRevokeOpenChange={setForensicsAiRevokeOpen}
+            onRevokeForensicsAi={revokeForensicsAiConfig}
+            onEdit={openEditDialog}
+            onIssueBootstrap={openBootstrapDialog}
+            onRevokeActiveCertificate={revokeActiveCertificate}
+          />
+        </>
       ) : null}
 
       <ClientFormDialog
@@ -1175,6 +1195,7 @@ function ServiceClientDetailTabs({
   client,
   watchlistForm,
   topologyForm,
+  topologyTransport,
   forensicsForm,
   watchlistSaving,
   topologySaving,
@@ -1203,6 +1224,7 @@ function ServiceClientDetailTabs({
   client: ServiceClientDetail;
   watchlistForm: IntegrationSyncFormState;
   topologyForm: IntegrationSyncFormState;
+  topologyTransport: TopologySyncTransport | null;
   forensicsForm: IntegrationSyncFormState;
   watchlistSaving: boolean;
   topologySaving: boolean;
@@ -1359,6 +1381,7 @@ function ServiceClientDetailTabs({
         <IntegrationSyncSection
           client={client}
           domain="topology"
+          topologyTransport={topologyTransport}
           title={t('webhooks.topologyTitle')}
           description={t('webhooks.topologyDescription')}
           form={topologyForm}
@@ -2267,9 +2290,229 @@ function BootstrapDialog({
   );
 }
 
+function TopologyScopePanel({ client, onTransportLoaded, onSaved }: {
+  client: ServiceClientDetail;
+  onTransportLoaded: (transport: TopologySyncTransport) => void;
+  onSaved: () => void;
+}) {
+  const t = useTranslations('settings.serviceClients.scope');
+  const [snapshot, setSnapshot] = React.useState<TopologyScopeSnapshot | null>(null);
+  const [transport, setTransport] = React.useState<TopologySyncTransport>('webhook');
+  const [selection, setSelection] = React.useState<TopologyScopeSelection>({
+    connectorDeviceId: '', connectorAgentId: '', cameraRefs: [],
+  });
+  const [connectors, setConnectors] = React.useState<ScopeConnector[]>([]);
+  const [cameras, setCameras] = React.useState<ScopeCameraMapping[]>([]);
+  const [mappingsDeviceId, setMappingsDeviceId] = React.useState('');
+  const [loading, setLoading] = React.useState(true);
+  const [mappingLoading, setMappingLoading] = React.useState(false);
+  const [saving, setSaving] = React.useState(false);
+  const [stale, setStale] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState<string | null>(null);
+  const eligible = client.adminStatus === 'active' && client.onboardingState === 'certificate_active';
+
+  const reload = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    setNotice(null);
+    setMappingsDeviceId('');
+    try {
+      const payload = await requestJson<unknown>(`/web-api/service-clients/${encodeURIComponent(client.clientId)}`);
+      const next = readTopologyScope(payload);
+      setSnapshot(next);
+      setTransport(next.transport);
+      onTransportLoaded(next.transport);
+      setSelection(next.binding ? { ...next.binding, cameraRefs: [...next.binding.cameraRefs] } : {
+        connectorDeviceId: '', connectorAgentId: '', cameraRefs: [],
+      });
+      const page = await requestJson<{ data?: ScopeConnector[]; page?: { hasMore?: boolean } }>(
+        '/web-api/device?limit=500',
+      ).catch(() => {
+        setNotice(t('connectorsFailed'));
+        return { data: [], page: { hasMore: false } };
+      });
+      const devices = Array.isArray(page.data) ? page.data : [];
+      if (page.page?.hasMore === true) setNotice(t('connectorLimit'));
+      setConnectors(devices.filter((row) => row.status === 'active' && row.mqttIdentityEnabled === true));
+      setStale(false);
+    } catch {
+      setError(t('loadFailed'));
+      setStale(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [client.clientId, onTransportLoaded, t]);
+
+  React.useEffect(() => { void reload(); }, [reload, client.updatedAt]);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    setMappingsDeviceId('');
+    setCameras([]);
+    setMappingLoading(false);
+    if (loading || !selection.connectorDeviceId) return;
+    setMappingLoading(true);
+    void requestJson<{ data?: { cameras?: ScopeCameraMapping[] } }>(
+      `/web-api/device/${encodeURIComponent(selection.connectorDeviceId)}/mappings`,
+    ).then((payload) => {
+      if (cancelled) return;
+      setCameras(Array.isArray(payload.data?.cameras) ? payload.data.cameras : []);
+      setMappingsDeviceId(selection.connectorDeviceId);
+    }).catch(() => {
+      if (!cancelled) setError(t('mappingsFailed'));
+    }).finally(() => {
+      if (!cancelled) setMappingLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [loading, selection.connectorDeviceId, t]);
+
+  const agents = [...new Set(cameras.map((row) => row.agentId).filter((id): id is string => Boolean(id)))];
+  const mappedCameras = [...new Set(cameras.filter((row) => row.agentId === selection.connectorAgentId).map((row) => row.cameraId))];
+  const missingCameras = selection.cameraRefs.filter((id) => !mappedCameras.includes(id));
+  const connectorMissing = Boolean(selection.connectorDeviceId) && !connectors.some((row) => row.deviceId === selection.connectorDeviceId);
+  const agentMissing = Boolean(selection.connectorAgentId) && !agents.includes(selection.connectorAgentId);
+  const busy = loading || saving;
+  const canSave = !busy && !stale && snapshot?.associationVersion != null &&
+    (transport === 'webhook'
+      ? client.adminStatus === 'active' && Boolean(client.topologySync?.webhookUrl && client.topologySync?.signingSecretRef)
+      : eligible && !mappingLoading && canSaveTopologyScope(selection, snapshot, connectors, mappingsDeviceId, cameras));
+
+  const save = async () => {
+    if (!snapshot || !canSave) return;
+    setSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const topologySyncBinding = topologyTransportUpdate(transport, selection, snapshot);
+      const payload = await requestJson<unknown>(`/web-api/service-clients/${encodeURIComponent(client.clientId)}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topologySyncBinding }),
+      });
+      const next = readTopologyScope(payload);
+      setSnapshot(next);
+      setTransport(next.transport);
+      onTransportLoaded(next.transport);
+      setSelection(next.binding ? { ...next.binding, cameraRefs: [...next.binding.cameraRefs] } : {
+        connectorDeviceId: '', connectorAgentId: '', cameraRefs: [],
+      });
+      setStale(next.associationVersion === null);
+      setNotice(t('transportSaved'));
+      onSaved();
+    } catch (cause) {
+      if (cause instanceof OpsConsoleRequestError && cause.status === 409) {
+        setStale(true);
+        setError(t('conflict'));
+      } else {
+        setStale(true);
+        setError(t('saveFailed'));
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card className="border-border/70">
+      <CardHeader>
+        <CardTitle>{t('title')}</CardTitle>
+        <CardDescription>{t('description')}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div role="status" aria-live="polite" className="text-sm">
+          {snapshot ? <p>{t('activeTransport', { transport: t(snapshot.transport === 'mqtt' ? 'mqttTransport' : 'webhookTransport') })}</p> : null}
+          {loading ? t('loading') : !snapshot ? t('unavailable') : snapshot.binding ? t(snapshot.enabled ? 'enabled' : 'disabled') : t('notBound')}
+          {' · '}{t('version', { version: snapshot?.associationVersion ?? t('unavailable') })}
+          {snapshot?.binding ? (
+            <p className="mt-1 break-all text-muted-foreground">
+              {t('current', { connector: snapshot.binding.connectorDeviceId, agent: snapshot.binding.connectorAgentId,
+                cameras: snapshot.binding.cameraRefs.join(', ') })}
+            </p>
+          ) : null}
+          {snapshot?.binding && !snapshot.enabled ? <p className="mt-1">{snapshot.disabledReason ?? t('disabledReason')}</p> : null}
+          {transport === 'mqtt' && !eligible ? <p className="mt-1">{t('onboardingRequired')}</p> : null}
+        </div>
+        {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+        {notice ? <p role="status" className="text-sm">{notice}</p> : null}
+        <div className="space-y-2">
+          <Label htmlFor="topologyTransport">{t('transport')}</Label>
+          <Select value={transport} disabled={busy || stale} onValueChange={(value) => setTransport(value as TopologySyncTransport)}>
+            <SelectTrigger id="topologyTransport"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="webhook">{t('webhookTransport')}</SelectItem>
+              <SelectItem value="mqtt">{t('mqttTransport')}</SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="text-muted-foreground text-sm">{t('transportHint')}</p>
+          {transport === 'webhook' && !(client.topologySync?.webhookUrl && client.topologySync?.signingSecretRef)
+            ? <p className="text-sm">{t('webhookSetupRequired')}</p> : null}
+        </div>
+        {transport === 'mqtt' ? <>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="topologyScopeConnector">{t('connector')}</Label>
+            <Select value={selection.connectorDeviceId} disabled={busy || !eligible || stale}
+              onValueChange={(connectorDeviceId) => {
+                setError(null);
+                setSelection({ connectorDeviceId, connectorAgentId: '', cameraRefs: [] });
+              }}>
+              <SelectTrigger id="topologyScopeConnector"><SelectValue placeholder={t('chooseConnector')} /></SelectTrigger>
+              <SelectContent>
+                {connectorMissing ? <SelectItem value={selection.connectorDeviceId} disabled>{selection.connectorDeviceId} — {t('unavailable')}</SelectItem> : null}
+                {connectors.map((row) => <SelectItem key={row.deviceId} value={row.deviceId}>{row.deviceId}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {!loading && !connectors.length ? <p className="text-sm text-muted-foreground">{t('noConnectors')}</p> : null}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="topologyScopeAgent">{t('agent')}</Label>
+            <Select value={selection.connectorAgentId} disabled={busy || !eligible || stale || mappingLoading || !mappingsDeviceId || connectorMissing}
+              onValueChange={(connectorAgentId) => setSelection({ ...selection, connectorAgentId, cameraRefs: [] })}>
+              <SelectTrigger id="topologyScopeAgent"><SelectValue placeholder={t('chooseAgent')} /></SelectTrigger>
+              <SelectContent>
+                {agentMissing ? <SelectItem value={selection.connectorAgentId} disabled>{selection.connectorAgentId} — {t('unavailable')}</SelectItem> : null}
+                {agents.map((id) => <SelectItem key={id} value={id}>{id}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <fieldset disabled={busy || !eligible || stale || mappingLoading || connectorMissing || agentMissing || !mappingsDeviceId} className="space-y-2">
+          <legend className="text-sm font-medium">{t('cameras')}</legend>
+          {mappingLoading ? <p role="status" className="text-sm">{t('loadingMappings')}</p> : null}
+          {mappedCameras.map((id) => (
+            <label key={id} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={selection.cameraRefs.includes(id)} onChange={(event) =>
+                setSelection({ ...selection, cameraRefs: event.target.checked
+                  ? [...selection.cameraRefs, id] : selection.cameraRefs.filter((ref) => ref !== id) })} />
+              {id}
+            </label>
+          ))}
+          {!mappingLoading && selection.connectorAgentId && !mappedCameras.length ? <p className="text-sm text-muted-foreground">{t('noCameras')}</p> : null}
+        </fieldset>
+        {!loading && !mappingLoading && (connectorMissing || agentMissing || missingCameras.length > 0) ? (
+          <div className="space-y-2 text-sm">
+            <p>{t('unavailableSelection')}</p>
+            {missingCameras.map((id) => <label key={id} className="flex items-center gap-2">
+              <input type="checkbox" checked disabled={busy || stale} onChange={() =>
+                setSelection({ ...selection, cameraRefs: selection.cameraRefs.filter((ref) => ref !== id) })} />
+              {id} — {t('unavailable')}
+            </label>)}
+          </div>
+        ) : null}
+        </> : null}
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" onClick={() => void save()} disabled={!canSave}>{saving ? t('saving') : t('saveTransport')}</Button>
+          <Button type="button" variant="outline" onClick={() => void reload()} disabled={busy}>{t('reload')}</Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function IntegrationSyncSection({
   client,
   domain,
+  topologyTransport,
   title,
   description,
   form,
@@ -2282,6 +2525,7 @@ function IntegrationSyncSection({
 }: {
   client: ServiceClientDetail;
   domain: 'watchlist' | 'topology' | 'forensics';
+  topologyTransport?: TopologySyncTransport | null;
   title: string;
   description: string;
   form: IntegrationSyncFormState;
@@ -2303,6 +2547,8 @@ function IntegrationSyncSection({
   if (!shouldShow) return null;
 
   const fieldPrefix = `${domain}Sync`;
+  const webhookDisabledByTransport = domain === 'topology' && topologyTransport !== 'webhook';
+  const webhookEnabled = form.enabled && !webhookDisabledByTransport;
   const endpointLabel =
     domain === 'forensics' ? t('webhooks.processorEndpointUrl') : t('webhooks.exactWebhookUrl');
   const selectedBase = resolveAllowedBase(form.webhookUrl, allowedBaseUrls);
@@ -2313,7 +2559,7 @@ function IntegrationSyncSection({
     .filter(Boolean);
   const replayWindow = Number(form.replayWindowMinutes);
   const isSaveDisabled =
-    form.enabled &&
+    webhookEnabled &&
     (!form.webhookUrl.trim() ||
       !subscribedEvents.length ||
       !Number.isFinite(replayWindow) ||
@@ -2336,21 +2582,23 @@ function IntegrationSyncSection({
           <div className="text-primary text-sm font-semibold">{title}</div>
           <p className="text-muted-foreground mt-2 text-sm">{description}</p>
           <Badge
-            variant={form.enabled && selectedBase ? 'outline' : 'secondary'}
-            className={cn('mt-4', form.enabled && selectedBase ? 'text-emerald-500' : '')}
+            variant={webhookEnabled && selectedBase ? 'outline' : 'secondary'}
+            className={cn('mt-4', webhookEnabled && selectedBase ? 'text-emerald-500' : '')}
           >
-            {form.enabled
+            {webhookEnabled
               ? selectedBase
                 ? t('states.configured')
                 : t('states.invalidBase')
               : t('states.disabled')}
           </Badge>
+          {webhookDisabledByTransport ? <p className="mt-2 text-sm">{t('scope.webhookInactive')}</p> : null}
         </div>
         <div className="grid gap-4 xl:grid-cols-[5rem_minmax(0,1.5fr)_10rem_minmax(0,1.15fr)]">
           <div className="space-y-2">
             <Label>{t('fields.enabled')}</Label>
             <Switch
-              checked={form.enabled}
+              checked={webhookEnabled}
+              disabled={webhookDisabledByTransport}
               onCheckedChange={(checked) => onChange({ ...form, enabled: checked })}
             />
           </div>

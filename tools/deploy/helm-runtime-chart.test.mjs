@@ -132,6 +132,38 @@ test('topology MQTT wake notices stay opt-in and reach topology plus the bridge'
   }
 });
 
+test('topology uses the Alerts transport setting and rolls when it changes in both chart profiles', () => {
+  for (const options of [{}, { staging: true }]) {
+    const render = (enabled) => renderHelmChart({
+      ...options,
+      set: [`runtimePlaceholders.alerts-service-tls-enabled=${enabled}`],
+    });
+    const resources = (enabled) => {
+      const documents = render(enabled);
+      return {
+        config: documents.find(
+          (document) => document.kind === 'ConfigMap' && document.metadata?.name === 'topology-service-config',
+        ),
+        deployment: documents.find(
+          (document) => document.kind === 'Deployment' && document.metadata?.name === 'topology-service',
+        ),
+      };
+    };
+    const disabled = resources('false');
+    const enabled = resources('true');
+
+    assert.equal(disabled.config?.data?.ALERTS_SERVICE_TLS_ENABLED, 'false');
+    assert.equal(enabled.config?.data?.ALERTS_SERVICE_TLS_ENABLED, 'true');
+    const annotation = 'checksum.veyviz.com/alerts-service-tls-enabled';
+    assert.ok(disabled.deployment?.spec?.template?.metadata?.annotations?.[annotation]);
+    assert.notEqual(
+      disabled.deployment.spec.template.metadata.annotations[annotation],
+      enabled.deployment?.spec?.template?.metadata?.annotations?.[annotation],
+      'changing Alerts transport must change the Topology pod template',
+    );
+  }
+});
+
 test('reports can read analytics owner facts in the committed staging chart', () => {
   const documents = renderHelmChart({ staging: true });
   const reportsConfig = documents.find(
@@ -8970,6 +9002,33 @@ function renderedContainer(options, name) {
   assert.ok(container, `the ${name} Deployment must have a container named ${name}`);
   return container;
 }
+
+test('Topology MQTT publisher binds the existing API caller token in both chart profiles', () => {
+  for (const options of [{}, { staging: true }]) {
+    const documents = renderHelmChart(options);
+    const deployment = renderedDeployment(options, 'topology-service');
+    const container = renderedContainer(options, 'topology-service');
+    const bindings = container.env.filter(
+      (entry) => entry.name === 'MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE',
+    );
+    assert.deepEqual(bindings, [{
+      name: 'MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE',
+      value: '/run/secrets/veyviz/INTERNAL_SERVICE_TOKEN',
+    }]);
+    const mount = container.volumeMounts.find(
+      (entry) => entry.mountPath === '/run/secrets/veyviz',
+    );
+    assert.ok(mount?.readOnly, 'the existing caller secret mount must remain read-only');
+    const volume = deployment.spec.template.spec.volumes.find((entry) => entry.name === mount.name);
+    const provider = documents.find(
+      (entry) => entry?.kind === 'SecretProviderClass' &&
+        entry.metadata?.name === volume?.csi?.volumeAttributes?.secretProviderClass,
+    );
+    const secrets = yaml.load(provider.spec.parameters.secrets);
+    const caller = secrets.find((entry) => entry.path === 'INTERNAL_SERVICE_TOKEN');
+    assert.match(caller.resourceName, /-api-internal-service-token\/versions\//);
+  }
+});
 
 function iamServiceContainer(options) {
   return renderedContainer(options, 'iam-service');

@@ -30,5 +30,5 @@ export async function resolveRecordingWriteCamera(tenantId: string, cameraRef: s
   const status = matching[0].status;
   if (status === 'archived') throw new ForbiddenException('Site is archived; new recording activity is disabled');
   if (status !== undefined && status !== 'active') throw new BadRequestException('Invalid recording site lifecycle');
-  return cameraId;
+  return { cameraId, siteId: actualSiteId };
 }

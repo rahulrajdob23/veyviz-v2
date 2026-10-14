@@ -112,12 +112,14 @@ mobileApi:
     - kgf-studio
     - pukalakkatt-builders
     - bhive-workspace
+    - gated-community
   nativeCredentialClientEnabled: true
   nativeCredentialLoginEnabled: true
   nativeCredentialLoginAllowedTenants:
     - kgf-studio
     - pukalakkatt-builders
     - sparemate
+    - gated-community
   streamEnabled: true
   recordingExportEnabled: true
   lnprEnabled: true

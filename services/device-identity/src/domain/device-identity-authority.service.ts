@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { TopologySyncBindingChangeSchema } from '@veyviz/contracts';
-import { topologySyncVersion, validateTopologySyncBinding } from './topology-sync-binding';
+import { topologySyncVersion, topologySyncTransport, validateTopologySyncBinding } from './topology-sync-binding';
 import { CertificateAuthorityService } from './certificate-authority.service';
 import {
   DeviceIdentityStore,
@@ -391,6 +391,14 @@ export class DeviceIdentityAuthorityService {
     return { data: await this.serviceClientResponse(tenantId, row) };
   }
 
+  acquireTopologyWebhookDelivery(tenantId: string, clientId: string, body: JsonRecord) {
+    return this.store.acquireTopologyWebhookDelivery(tenantId, clientId, this.required(body.updatedAt, 'updatedAt'));
+  }
+
+  releaseTopologyWebhookDelivery(tenantId: string, clientId: string, body: JsonRecord) {
+    return this.store.releaseTopologyWebhookDelivery(tenantId, clientId, this.required(body.leaseId, 'leaseId'));
+  }
+
   async serviceClientCreate(tenantId: string, body: JsonRecord, actorId: string) {
     if (Object.prototype.hasOwnProperty.call(body, 'topologySyncBinding'))
       throw new BadRequestException('register and onboard the client before enabling topology sync binding');
@@ -452,12 +460,19 @@ export class DeviceIdentityAuthorityService {
       if (topologySyncVersion(current) !== change.data.expectedAssociationVersion)
         throw new ConflictException('topology sync binding changed; reload before saving');
       let binding: JsonRecord | null = null;
+      const transport = change.data.action === 'enable' ? 'mqtt'
+        : change.data.action === 'select-transport' ? change.data.transport : topologySyncTransport(current);
       if (change.data.action === 'enable') {
         const { action: _action, expectedAssociationVersion: _expected, ...selected } = change.data;
-        await validateTopologySyncBinding(tenantId, clientId, { ...current, ...patch }, selected, this.store, this.topology);
+        await validateTopologySyncBinding(tenantId, clientId, { ...current, ...patch }, selected, this.store, this.topology, false);
         binding = selected;
+      } else if (change.data.action === 'select-transport') {
+        binding = current.topologySyncBinding as JsonRecord | null ?? null;
+        if (transport === 'mqtt')
+          await validateTopologySyncBinding(tenantId, clientId, { ...current, ...patch }, binding, this.store, this.topology, false);
       }
-      await this.store.saveTopologySyncBinding(tenantId, clientId, patch, change.data.expectedAssociationVersion, binding);
+      await this.store.saveTopologySyncBinding(tenantId, clientId, { ...patch, topologySyncTransport: transport },
+        change.data.expectedAssociationVersion, binding);
     } else if (Object.prototype.hasOwnProperty.call(body, 'aiWorkerAssignment')) {
       await this.saveAiAssignment(
         tenantId,
@@ -816,7 +831,7 @@ export class DeviceIdentityAuthorityService {
         : row.lastBootstrapIssuedAt
           ? 'bootstrap_issued'
           : 'not_onboarded';
-    const { topologySyncAssociationVersion, ...publicRow } = row;
+    const { topologySyncAssociationVersion, topologyWebhookDeliveryLease: _lease, ...publicRow } = row;
     const version =
       Number.isSafeInteger(topologySyncAssociationVersion) &&
       Number(topologySyncAssociationVersion) > 0
@@ -835,6 +850,7 @@ export class DeviceIdentityAuthorityService {
     }
     return {
       ...publicRow,
+      topologySyncTransport: topologySyncTransport(row),
       requestedPurposes,
       requestedCapabilities,
       topologySyncAssociation: {

@@ -8,6 +8,11 @@ export function topologySyncVersion(client: JsonRecord): number {
   return Number.isSafeInteger(version) && Number(version) > 0 ? Number(version) : 1;
 }
 
+export function topologySyncTransport(client: JsonRecord): 'mqtt' | 'webhook' {
+  return client.topologySyncTransport === 'webhook' ? 'webhook'
+    : client.topologySyncTransport === 'mqtt' || client.topologySyncBinding ? 'mqtt' : 'webhook';
+}
+
 /** Always re-read current certificates and topology; a persisted route is not a grant. */
 export async function validateTopologySyncBinding(
   tenantId: string,
@@ -16,9 +21,11 @@ export async function validateTopologySyncBinding(
   binding: unknown,
   store: DeviceIdentityStore,
   topology: TopologyIdentityDependenciesClient,
+  requireActiveTransport = true,
 ) {
   const deny: () => never = () => { throw new ForbiddenException('Topology sync binding is unavailable or unauthorized'); };
   const parsed = TopologySyncBindingSchema.safeParse(binding);
+  if (requireActiveTransport && topologySyncTransport(client) !== 'mqtt') deny();
   if (!parsed.success || client.tenantId !== tenantId || client.clientId !== clientId ||
       client.adminStatus !== 'active' || !Array.isArray(client.requestedPurposes) ||
       !client.requestedPurposes.includes('topology_sync')) deny();
