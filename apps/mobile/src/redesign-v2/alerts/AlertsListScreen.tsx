@@ -106,6 +106,7 @@ export function AlertsListScreen({
   onLoadMore,
   onRetry,
   onViewIncidents,
+  scopeSubtitle,
 }: {
   // `refreshing` and `moreFailed` ride along on the object `useResource`
   // already returns, so the navigator passes nothing new. `refreshing` is
@@ -143,6 +144,7 @@ export function AlertsListScreen({
   onLoadMore?: () => void;
   onRetry: () => void;
   onViewIncidents?: () => void;
+  scopeSubtitle?: string;
 }) {
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRefresh ?? onRetry);
@@ -235,7 +237,7 @@ export function AlertsListScreen({
             <Text
               style={{ color: theme.color.text2, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.caption, paddingHorizontal: theme.spacing.md }}
             >
-              Active alert events · All time
+              {scopeSubtitle ?? 'Active alert events · All time'}
             </Text>
 
             {cameraScope ? (

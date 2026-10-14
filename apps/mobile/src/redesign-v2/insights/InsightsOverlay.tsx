@@ -12,7 +12,7 @@
 // being repeated per tab.
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { Modal, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { NavigationContext } from '@react-navigation/native';
 
 import type {
   MobileAnalyticsResponse,
@@ -34,7 +34,7 @@ import { analyticsMatchesRequest, analyticsAlertIntent } from './analyticsIntent
 import { navigateToTabScreen, type CrossTabNavigation } from '../navigation/crossTabNavigation';
 import { useCapability } from '../state/CapabilityContext';
 
-const InsightsOverlayContext = createContext<{ open: (navigation: CrossTabNavigation) => void }>({ open: () => undefined });
+const InsightsOverlayContext = createContext<{ open: (navigation: CrossTabNavigation | null) => void }>({ open: () => undefined });
 
 export function useInsightsOverlay() {
   return useContext(InsightsOverlayContext);
@@ -45,8 +45,8 @@ export function useInsightsOverlay() {
 // item 5) replaces every icon with the prototype's own paths.
 export function InsightsButton() {
   const { open } = useInsightsOverlay();
-  const navigation = useNavigation();
-  return <IconButton accessibilityLabel="Insights" icon="bar-chart" onPress={() => open(navigation)} />;
+  const navigation = useContext(NavigationContext);
+  return <IconButton accessibilityLabel="Insights" icon="bar-chart" onPress={() => open(navigation ?? null)} />;
 }
 
 function useAnalytics(siteId: string | null, window: AnalyticsWindow) {
@@ -86,7 +86,7 @@ function useOperatorFacts(siteId: string | null) {
   return useResource<MobileOperatorSiteFactSnapshot>(loader);
 }
 
-function InsightsOverlayBody({ onClose, navigation }: { onClose: () => void; navigation: CrossTabNavigation }) {
+function InsightsOverlayBody({ onClose, navigation }: { onClose: () => void; navigation: CrossTabNavigation | null }) {
   const insets = useScreenInsets();
   const theme = useTheme();
   const { scope, scopeNotice, setScope } = useScope();
@@ -136,14 +136,14 @@ function InsightsOverlayBody({ onClose, navigation }: { onClose: () => void; nav
       onRetry={retryAll}
       onSelectWindow={setWindow}
       onReauthenticate={services.onRequestReauth}
-      onReviewAlerts={site && state.data && state.data.sections.alerts.status !== 'unavailable' ? () => {
+      onReviewAlerts={navigation && site && state.data && state.data.sections.alerts.status !== 'unavailable' ? () => {
         const intent = analyticsAlertIntent(state.data!);
         if (!intent) return;
         setScope({ kind: 'site', siteId: site.siteId, siteName: site.siteName });
         onClose();
         navigateToTabScreen(navigation, 'Alerts', 'AlertsList', intent);
       } : undefined}
-      onViewPlates={platesEnabled && site ? () => {
+      onViewPlates={navigation && platesEnabled && site ? () => {
         setScope({ kind: 'site', siteId: site.siteId, siteName: site.siteName });
         onClose();
         navigateToTabScreen(navigation, 'Plates', 'PlatesList');
@@ -160,9 +160,9 @@ function InsightsOverlayBody({ onClose, navigation }: { onClose: () => void; nav
 }
 
 export function InsightsOverlayProvider({ children }: { children: React.ReactNode }) {
-  const [navigation, setNavigation] = useState<CrossTabNavigation | null>(null);
-  const value = useMemo(() => ({ open: (next: CrossTabNavigation) => setNavigation(() => next) }), []);
-  const close = useCallback(() => setNavigation(null), []);
+  const [opened, setOpened] = useState<{ navigation: CrossTabNavigation | null } | null>(null);
+  const value = useMemo(() => ({ open: (navigation: CrossTabNavigation | null) => setOpened({ navigation }) }), []);
+  const close = useCallback(() => setOpened(null), []);
 
   return (
     <InsightsOverlayContext.Provider value={value}>
@@ -170,8 +170,8 @@ export function InsightsOverlayProvider({ children }: { children: React.ReactNod
       {/* onRequestClose is what makes Android's hardware Back dismiss the
           overlay rather than leave the app. The body is only mounted while the
           overlay is open, so nothing fetches analytics until it is asked for. */}
-      <Modal animationType="slide" onRequestClose={close} visible={navigation !== null}>
-        {navigation ? <InsightsOverlayBody onClose={close} navigation={navigation} /> : null}
+      <Modal animationType="slide" onRequestClose={close} visible={opened !== null}>
+        {opened ? <InsightsOverlayBody onClose={close} navigation={opened.navigation} /> : null}
       </Modal>
     </InsightsOverlayContext.Provider>
   );

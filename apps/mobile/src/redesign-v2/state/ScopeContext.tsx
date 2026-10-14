@@ -167,7 +167,8 @@ export function ScopeProvider({
           ? { kind: 'site', siteId: next.siteId, lastKnownName: next.siteName }
           : RAW_ALL_SITES;
       setStored({ storageKey, raw: chosen });
-      primed.set(storageKey, chosen);
+      // Update an existing launch snapshot; an ordinary choice must not bypass the next storage read.
+      if (primed.has(storageKey)) primed.set(storageKey, chosen);
       // The switch the owner just made must not wait on, or be undone by, a
       // storage write that a device without a keystore will reject outright.
       void createBiometricFlagStorage()

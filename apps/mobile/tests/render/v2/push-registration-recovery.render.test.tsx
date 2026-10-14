@@ -44,6 +44,8 @@ async function mount() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue({ status: 'granted' } as Notifications.NotificationPermissionsStatus);
+  jest.mocked(Notifications.requestPermissionsAsync).mockResolvedValue({ status: 'granted' } as Notifications.NotificationPermissionsStatus);
   process.env.EXPO_PUBLIC_MOBILE_PUSH_ENABLED = 'true';
   process.env.EXPO_PUBLIC_EAS_PROJECT_ID = 'test-project';
 });
@@ -126,14 +128,26 @@ it('does not retry disabled push on foreground', async () => {
   env.view.unmount();
 });
 
-it('does not repeat refused permission prompts on foreground', async () => {
-  jest.mocked(Notifications.getPermissionsAsync).mockResolvedValueOnce({ status: 'denied' } as Notifications.NotificationPermissionsStatus);
+it('rechecks refused permission without prompting and recovers an external Settings grant on foreground', async () => {
+  let permission: 'undetermined' | 'denied' | 'granted' = 'undetermined';
+  jest.mocked(Notifications.getPermissionsAsync).mockImplementation(async () => ({ status: permission } as Notifications.NotificationPermissionsStatus));
   jest.mocked(Notifications.requestPermissionsAsync).mockResolvedValueOnce({ status: 'denied' } as Notifications.NotificationPermissionsStatus);
   const env = await mount();
+  permission = 'denied';
   await act(async () => { env.appState.emit('active'); env.appState.emit('active'); });
+  await act(async () => { env.appState.emit('active'); });
+  expect(Notifications.getPermissionsAsync).toHaveBeenCalledTimes(3);
   expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1);
   expect(Notifications.getExpoPushTokenAsync).not.toHaveBeenCalled();
   expect(env.registerDevice).not.toHaveBeenCalled();
+  permission = 'granted';
+  await act(async () => { env.appState.emit('active'); });
+  expect(env.registerDevice).toHaveBeenCalledTimes(1);
+  expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+  await act(async () => { env.appState.emit('active'); });
+  expect(env.registerDevice).toHaveBeenCalledTimes(1);
+  expect(env.api.signIn).not.toHaveBeenCalled();
+  expect(env.controller().session).not.toBeNull();
   env.view.unmount();
 });
 

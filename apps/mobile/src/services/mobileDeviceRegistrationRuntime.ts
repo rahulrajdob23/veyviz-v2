@@ -10,6 +10,7 @@ export type NativePushTokenProvider = () => Promise<string | undefined>;
 export type ExpoPushTokenProviderOptions = {
   enabled?: boolean;
   projectId?: string;
+  requestPermission?: boolean;
 };
 
 export type NativeMobileDeviceRegistrationRuntimeOptions = {
@@ -104,10 +105,14 @@ export function createOptionalExpoPushTokenProvider(
       });
     }
     let permission = await Notifications.getPermissionsAsync();
-    if (permission.status !== 'granted') {
+    if (permission.status !== 'granted' && options.requestPermission !== false) {
       permission = await Notifications.requestPermissionsAsync();
     }
-    if (permission.status !== 'granted') return undefined;
+    if (permission.status !== 'granted') {
+      throw Object.assign(new Error('Notification permission is not granted.'), {
+        code: 'NATIVE_PUSH_PERMISSION_DENIED', retryable: false,
+      });
+    }
 
     const token = await Notifications.getExpoPushTokenAsync({ projectId });
     return typeof token.data === 'string' && token.data.length > 0 ? token.data : undefined;

@@ -187,6 +187,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   // same session id, so this is what stops a registration call every time the token rolls.
   const registeredSessionId = useRef<string | null>(null);
   const pushRegistrationFlight = useRef<ReturnType<typeof registerDeviceForPush> | null>(null);
+  const pushPermissionRequested = useRef(false);
   const [destination, setDestination] = useState<LaunchDestination | null>(null);
   const [account, setAccount] = useState<SelectedAccount | null>(null);
   const [session, setSessionState] = useState<AuthSession | null>(null);
@@ -749,7 +750,9 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         // Serialize across identity changes; an already-sent request cannot be cancelled.
         await pushRegistrationFlight.current;
         if (!isCurrent()) return;
-        const registration = registerDeviceForPush(pushPorts, sessionRef.current!, isCurrent);
+        const requestPermission = !pushPermissionRequested.current;
+        pushPermissionRequested.current = true;
+        const registration = registerDeviceForPush(pushPorts, sessionRef.current!, isCurrent, requestPermission);
         pushRegistrationFlight.current = registration;
         const result = await registration;
         if (pushRegistrationFlight.current === registration) pushRegistrationFlight.current = null;

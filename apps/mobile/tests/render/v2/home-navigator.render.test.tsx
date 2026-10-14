@@ -25,7 +25,8 @@ jest.mock('expo-secure-store', () => ({
 }));
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
-import HomeNavigator, { todayIncidentWindow } from '../../../src/redesign-v2/home/HomeNavigator';
+import HomeNavigator, { todayIncidentWindow, siteIncidentDay } from '../../../src/redesign-v2/home/HomeNavigator';
+import { validSiteTimezone } from '../../../src/redesign-v2/home/homeProjection';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
 import { ScopeProvider, useScope } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
@@ -467,6 +468,29 @@ describe('HomeNavigator', () => {
     view.unmount();
   });
 
+  it('uses the selected site calendar for counts, links and DST-day rollover', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-03-09T03:59:30Z'));
+    api.listSites.mockImplementation(() => apiResult([{ id: 'site-1', name: 'Warehouse', timezone: 'America/New_York' }]));
+    api.getAlertAggregate.mockClear();
+    api.getAlertAggregate.mockImplementation(() => apiResult({ ...largeRollup(217), openTotal: 3 }));
+    const view = wrap(<HomeNavigator />);
+    try {
+      await view.findByText('217 incidents today.');
+      fireEvent.press(view.getByLabelText(/^Warehouse\./));
+      await view.findByLabelText('Incidents today: 217');
+      const first = api.getAlertAggregate.mock.calls.find((call) => call[1] === 'site-1')![2] as unknown as { from: number; to: number };
+      expect(first.from).toBe(Date.parse('2026-03-08T05:00:00Z'));
+      fireEvent.press(view.getByLabelText('Incidents today: 217'));
+      expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Alerts', 'AlertsList', {
+        view: 'incidents', from: first.from, to: first.to, siteId: 'site-1', timeBasis: 'detection_event_time', returnTab: 'Home',
+      });
+      await act(async () => { jest.advanceTimersByTime(30_001); });
+      await waitFor(() => expect(api.getAlertAggregate.mock.calls.some((call) =>
+        call[1] === 'site-1' && (call[2] as unknown as { from: number }).from === Date.parse('2026-03-09T04:00:00Z'),
+      )).toBe(true));
+    } finally { view.unmount(); jest.useRealTimers(); }
+  });
   afterEach(() => {
     jest.mocked(navigateToTabScreen).mockClear();
     mockStoredScope = null;
@@ -786,5 +810,27 @@ describe('HomeNavigator', () => {
 
     await waitFor(() => expect(view.getAllByRole('header', { name: 'Warehouse' })[0]).toBeTruthy());
     expect(view.getByLabelText('Go back')).toBeTruthy();
+  });
+});
+
+describe('site incident calendar bounds', () => {
+  it.each([
+    ['2026-03-08T16:00:00Z', '2026-03-08T05:00:00Z', '2026-03-09T04:00:00Z', 23],
+    ['2026-11-01T17:00:00Z', '2026-11-01T04:00:00Z', '2026-11-02T05:00:00Z', 25],
+  ])('resolves both New York boundaries on %s', (now, from, next, hours) => {
+    const day = siteIncidentDay(new Date(now as string), 'America/New_York', 'Asia/Kolkata')!;
+    expect(day.from).toBe(Date.parse(from as string));
+    expect(day.nextDayAt).toBe(Date.parse(next as string));
+    expect(day.nextDayAt - day.from).toBe((hours as number) * 3_600_000);
+  });
+  it('validates projected zones and falls back site to device to UTC', () => {
+    const now = new Date('2026-10-14T00:15:00Z');
+    expect(validSiteTimezone(' Asia/Kolkata ')).toBe('Asia/Kolkata');
+    expect(validSiteTimezone('bad/zone')).toBeUndefined();
+    expect(validSiteTimezone(42)).toBeUndefined();
+    expect(siteIncidentDay(now, 'Asia/Kolkata', 'UTC')?.from).toBe(Date.parse('2026-10-13T18:30:00Z'));
+    expect(siteIncidentDay(now, 'bad/zone', 'Asia/Kolkata')?.from).toBe(Date.parse('2026-10-13T18:30:00Z'));
+    expect(siteIncidentDay(now, undefined, 'bad/zone')?.from).toBe(Date.parse('2026-10-14T00:00:00Z'));
+    expect(siteIncidentDay(new Date(NaN), 'UTC')).toBeNull();
   });
 });

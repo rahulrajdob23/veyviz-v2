@@ -40,14 +40,14 @@ export function pushRegistrationEnabled(): boolean {
   );
 }
 
-function registrationRuntime(ports: PushRegistrationPorts) {
+function registrationRuntime(ports: PushRegistrationPorts, requestPermission = true) {
   const module = require('../../services/mobileDeviceRegistrationRuntime') as RegistrationModule;
   return new module.NativeMobileDeviceRegistrationRuntime({
     api: ports.api,
     secureStorage: ports.secureStorage,
     platform: ports.platform,
     appVersion: ports.appVersion,
-    pushTokenProvider: module.createOptionalExpoPushTokenProvider(),
+    pushTokenProvider: module.createOptionalExpoPushTokenProvider({ requestPermission }),
   });
 }
 
@@ -59,12 +59,14 @@ export async function registerDeviceForPush(
   ports: PushRegistrationPorts,
   session: AuthSession,
   isCurrent: () => boolean = () => true,
-): Promise<'registered' | 'retry' | 'stopped'> {
+  requestPermission = true,
+): Promise<'registered' | 'retry' | 'permission-required' | 'stopped'> {
   if (!pushRegistrationEnabled() || !isCurrent()) return 'stopped';
   try {
-    const result = await registrationRuntime(ports).registerCurrentDevice(session, isCurrent);
+    const result = await registrationRuntime(ports, requestPermission).registerCurrentDevice(session, isCurrent);
     return result.ok ? 'registered' : result.error.retryable ? 'retry' : 'stopped';
   } catch (error) {
+    if ((error as { code?: string } | null)?.code === 'NATIVE_PUSH_PERMISSION_DENIED') return 'permission-required';
     return (error as { retryable?: boolean } | null)?.retryable === false ? 'stopped' : 'retry';
   }
 }

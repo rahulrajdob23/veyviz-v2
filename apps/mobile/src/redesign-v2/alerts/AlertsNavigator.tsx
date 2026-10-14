@@ -54,14 +54,24 @@ function RawAlertsListRoute({
 }: {
   navigation: {
     navigate: (screen: 'AlertDetail', params: AlertDetailRouteParams) => void;
-    setParams: (params: { cameraId?: string }) => void;
+    setParams: (params: NonNullable<AlertsStackParamList['AlertsList']>) => void;
   };
-  route: { params?: { cameraId?: string } };
+  route: { params?: AlertsStackParamList['AlertsList'] };
   onViewIncidents?: () => void;
 }) {
   const services = useServices();
   const [filters, setFilters] = useState<AlertFilterState>(NO_ALERT_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
+  const params = route.params;
+  const windowed = typeof params?.from === 'number' && typeof params?.to === 'number';
+  const [lastWindowIntent, setLastWindowIntent] = useState(params);
+  // Consuming siteId after global alignment is not a new intent; a new explicit drilldown is.
+  if (windowed && params?.siteId && params !== lastWindowIntent) {
+    setLastWindowIntent(params);
+    setFilters(NO_ALERT_FILTERS);
+    setFilterOpen(false);
+  }
+  const windowQuery = windowed ? { from: params!.from, to: params!.to, status: params!.status } : {};
   // Held on the route rather than in state: arriving from a second camera has to
   // replace the first one's queue, and route params are what the Live tab can
   // actually reach across the tab bar.
@@ -76,9 +86,9 @@ function RawAlertsListRoute({
   // back to, so choosing "Reception" up top and touching nothing else actually
   // narrows the queue instead of being silently ignored.
   const { scope } = useScope();
-  const scopedSiteId = filters.siteId ?? (scope.kind === 'site' ? scope.siteId : undefined);
+  const scopedSiteId = (windowed ? params?.siteId : undefined) ?? filters.siteId ?? (scope.kind === 'site' ? scope.siteId : undefined);
 
-  const state = useAlerts({ ...toAlertQuery(filters), cameraId }, scopedSiteId);
+  const state = useAlerts({ ...toAlertQuery(filters), cameraId, ...windowQuery }, scopedSiteId);
 
   // Coming back from the alert detail has to show what happened there: an alert
   // acknowledged behind this screen still read "New" until the whole tab was
@@ -109,13 +119,13 @@ function RawAlertsListRoute({
   // Same fallback as the list query above: the rails must count the site the
   // owner is actually looking at, or a chosen site would narrow the cards but
   // leave the chip counts describing every site.
-  const placeFacets = useAlertFacets({ ...toCategoryFacetQuery(filters), cameraId }, scopedSiteId);
+  const placeFacets = useAlertFacets({ ...toCategoryFacetQuery(filters), cameraId, ...windowQuery }, scopedSiteId);
   // The severity rail alone follows the chosen category. With no category
   // chosen that is the same request as placeFacets, so it is skipped and
   // placeFacets is reused rather than asking the server twice for one answer.
   const categoryScoped = filters.category !== null;
   const severityFacets = useAlertFacets(
-    { ...toSeverityFacetQuery(filters), cameraId },
+    { ...toSeverityFacetQuery(filters), cameraId, ...windowQuery },
     scopedSiteId,
     categoryScoped,
   );
@@ -143,6 +153,7 @@ function RawAlertsListRoute({
   return (
     <>
       <AlertsListScreen
+        scopeSubtitle={windowed ? `${params?.status ? 'Active alert events' : 'Alert events'} · ${new Date(params!.from!).toLocaleString()} – ${new Date(params!.to!).toLocaleString()} · ${params?.status ? 'Active statuses' : 'All statuses'}` : undefined}
         onViewIncidents={onViewIncidents}
         cameraScope={
           cameraId

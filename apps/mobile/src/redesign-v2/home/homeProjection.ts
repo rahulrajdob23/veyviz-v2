@@ -13,6 +13,14 @@ import {
 import { readString, type CameraHealth, type NameMaps } from '../state/records';
 import { readCameraHealth } from './records';
 
+// Same fallback contract as the owner: unusable site zones defer to device, then UTC.
+export function validSiteTimezone(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !value.trim()) return undefined;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value.trim() }).format(0);
+    return value.trim();
+  } catch { return undefined; }
+}
 export type SiteTone = 'healthy' | 'warning' | 'danger' | 'unknown';
 
 // One camera as the Site overview lists it. A camera nobody could name is left out
@@ -26,6 +34,7 @@ export type SiteCamera = {
 export type SiteSummary = {
   id: string;
   name: string;
+  timezone?: string;
   camerasOnline: number | null;
   camerasKnownOnline?: number | null;
   camerasStatusNotReported?: number | null;
@@ -215,6 +224,7 @@ export function projectHome(input: {
     siteSummaries.push({
       id,
       name,
+      timezone: validSiteTimezone(readString(site, 'timezone')),
       // A capped camera page cannot be attributed per site: whatever share of the 50
       // rows landed here understates the site, so the counts are withheld rather than
       // stated as totals. The fault count above still stands, because a camera that did

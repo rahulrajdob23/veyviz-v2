@@ -1,9 +1,9 @@
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { NavigationContext } from '@react-navigation/native';
 const mockNavigate = jest.fn();
 const mockParent = { getState: () => ({ routeNames: ['Alerts', 'Plates'] }), navigate: mockNavigate };
-jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ getParent: () => mockParent }) }));
 jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, addEventListener: () => () => undefined, fetch: async () => ({ isConnected: true, isInternetReachable: true }) }));
 jest.mock('../../../src/redesign-v2/insights/InsightsHomeScreen', () => {
   const React = require('react');
@@ -22,11 +22,12 @@ import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
 
 const response = { scope: { tenantId: 'tenant-a', siteId: 'site-a', window: '7d', from: '2026-10-07T00:00:00Z', to: '2026-10-14T00:00:00Z' }, sections: { alerts: { status: 'available' } } };
-function setup(data = response) {
+function setup(data = response, withNavigator = true) {
   const services = { session: { tenantId: 'tenant-a', principalId: 'actor-a' }, activeWorkspaceId: 'tenant-a',
     sites: [{ id: 'site-a', name: 'Aluva' }], names: { site: new Map([['site-a', 'Aluva']]) },
     onRequestReauth: jest.fn(), api: { getAnalytics: jest.fn(async () => ({ ok: true, data })), getOperatorFacts: jest.fn(async () => ({ ok: false, error: { code: 'unavailable', retryable: false } })) } };
-  const view = render(<SafeAreaInsetsContext.Provider value={{ top: 0, bottom: 0, left: 0, right: 0 }}><ThemeProvider scheme="light"><ServicesProvider value={services as never}><CapabilityProvider granted={['analytics', 'lnpr']}><ScopeProvider><InsightsOverlayProvider><InsightsButton /></InsightsOverlayProvider></ScopeProvider></CapabilityProvider></ServicesProvider></ThemeProvider></SafeAreaInsetsContext.Provider>);
+  const content = <SafeAreaInsetsContext.Provider value={{ top: 0, bottom: 0, left: 0, right: 0 }}><ThemeProvider scheme="light"><ServicesProvider value={services as never}><CapabilityProvider granted={['analytics', 'lnpr']}><ScopeProvider><InsightsOverlayProvider><InsightsButton /></InsightsOverlayProvider></ScopeProvider></CapabilityProvider></ServicesProvider></ThemeProvider></SafeAreaInsetsContext.Provider>;
+  const view = render(withNavigator ? <NavigationContext.Provider value={{ getParent: () => mockParent } as never}>{content}</NavigationContext.Provider> : content);
   fireEvent.press(view.getByRole('button', { name: 'Insights' }));
   return { view, services };
 }
@@ -48,4 +49,14 @@ it('passes the existing reauthentication action through the overlay boundary', a
   const { view, services } = setup();
   fireEvent.press(view.getByRole('button', { name: 'Sign in again' }));
   expect(services.onRequestReauth).toHaveBeenCalledTimes(1);
+});
+it('opens standalone Insights without a navigator and withholds unsupported drilldowns', async () => {
+  const { view, services } = setup(response, false);
+  await waitFor(() => expect(view.getByText('ready')).toBeTruthy());
+  expect(view.getByTestId('insights-modal-content')).toBeTruthy();
+  expect(view.queryByRole('button', { name: 'Review alerts' })).toBeNull();
+  expect(view.queryByRole('button', { name: 'View plates' })).toBeNull();
+  fireEvent.press(view.getByRole('button', { name: 'Sign in again' }));
+  expect(services.onRequestReauth).toHaveBeenCalledTimes(1);
+  expect(mockNavigate).not.toHaveBeenCalled();
 });

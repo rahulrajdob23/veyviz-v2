@@ -51,6 +51,6 @@ export function localizedClock(date: Date, context: DateFormatting = {}): string
   return dateText(date, context, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
 
-export function localizedCalendarDate(date: Date, context: DateFormatting = {}): string | null {
-  return dateText(date, context, { day: 'numeric', month: 'short' });
+export function localizedCalendarDate(date: Date, context: DateFormatting = {}, includeYear = false): string | null {
+  return dateText(date, context, { day: 'numeric', month: 'short', ...(includeYear ? { year: 'numeric' } : {}) });
 }

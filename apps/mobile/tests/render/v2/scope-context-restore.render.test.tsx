@@ -152,6 +152,16 @@ describe('v2 ScopeContext restore', () => {
     expect(view.getByTestId('label').props.children).toBe('Warehouse');
   });
 
+  it('updates an already primed launch snapshot when the owner changes sites', async () => {
+    getItemAsync.mockResolvedValue(JSON.stringify({ kind: 'site', siteId: 'site-1', siteName: 'Warehouse' }));
+    await primeStoredScope('ws-current-choice');
+    const first = wrap({ workspaceId: 'ws-current-choice' });
+    fireEvent.press(first.getByTestId('pick-showroom'));
+    first.unmount();
+    const reopened = wrap({ workspaceId: 'ws-current-choice' });
+    expect(reopened.getByTestId('label').props.children).toBe('Showroom');
+  });
+
   it('gives up on a launch read that never answers, rather than holding the app on it', async () => {
     jest.useFakeTimers();
     try {
