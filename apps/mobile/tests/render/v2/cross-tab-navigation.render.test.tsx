@@ -2,6 +2,33 @@ import { CommonActions } from '@react-navigation/native';
 import { navigateFromRootToTabScreen, navigateToTabScreen } from '../../../src/redesign-v2/navigation/crossTabNavigation';
 
 describe('cross-tab destination intents', () => {
+  it('replaces omitted incident filters on direct parent crosslinks and preserves explicitly active intent', () => {
+    const tabs = { getState: () => ({ routeNames: ['Home', 'Alerts'] }), navigate: jest.fn() };
+    const navigation = { getParent: () => tabs };
+    const active = { status: 'active', cameraId: 'cam-1', siteId: 'site-1', from: 10, to: 20, timeBasis: 'detection_event_time', returnTab: 'Home' };
+    navigateToTabScreen(navigation, 'Alerts', 'AlertsList', active);
+    expect(tabs.navigate).toHaveBeenNthCalledWith(1, 'Alerts', { screen: 'AlertsList', initial: false, params: { view: 'incidents', ...active } });
+    navigateToTabScreen(navigation, 'Alerts', 'AlertsList');
+    expect(tabs.navigate).toHaveBeenNthCalledWith(2, 'Alerts', { screen: 'AlertsList', initial: false, params: {
+      view: 'incidents', status: undefined, cameraId: undefined, siteId: undefined, from: undefined, to: undefined, timeBasis: undefined, returnTab: undefined,
+    } });
+  });
+
+  it('replaces omitted incident filters in root dispatch and preserves new explicit window/status', () => {
+    const navigation = { isReady: () => true, getRootState: () => ({ key: 'tabs', type: 'tab', routeNames: ['Home', 'Alerts'], routes: [] }), dispatch: jest.fn() };
+    const params = { status: 'active', siteId: 'site-1', from: 10, to: 20, timeBasis: 'detection_event_time', returnTab: 'Home' };
+    navigateFromRootToTabScreen(navigation as never, 'Alerts', 'AlertsList', params);
+    expect(navigation.dispatch).toHaveBeenNthCalledWith(1, {
+      ...CommonActions.navigate({ name: 'Alerts', params: { screen: 'AlertsList', initial: false, params: { view: 'incidents', cameraId: undefined, ...params } } }), target: 'tabs',
+    });
+    navigateFromRootToTabScreen(navigation as never, 'Alerts', 'AlertsList', { siteId: 'site-2' });
+    expect(navigation.dispatch).toHaveBeenNthCalledWith(2, {
+      ...CommonActions.navigate({ name: 'Alerts', params: { screen: 'AlertsList', initial: false, params: {
+        view: 'incidents', status: undefined, cameraId: undefined, siteId: 'site-2', from: undefined, to: undefined, timeBasis: undefined, returnTab: undefined,
+      } } }), target: 'tabs',
+    });
+  });
+
   it('targets the parent tab router directly and preserves its initial root', () => {
     const tabs = { getState: () => ({ routeNames: ['Home', 'Live', 'Alerts', 'More'] }), navigate: jest.fn() };
     const root = { navigate: jest.fn() };

@@ -57,14 +57,9 @@ function reauthenticationCopy(reason: ReauthenticationReason): string {
   if (reason === 'enrollment-changed') {
     return 'Your device fingerprints changed. Sign in with your password to continue.';
   }
-  // Android throws this key away by design the moment the fingerprints on the
-  // phone change, and hands the app back nothing at all rather than a reason -
-  // so "the data could not be read" was the app describing its own storage
-  // while the owner had no idea what they had done or how to undo it. Named as
-  // the thing that actually causes it nearly every time, without claiming to
-  // be certain, since a reinstall lands here too.
+  // A missing or unreadable saved sign-in does not establish why secure unlock was lost.
   if (reason === 'storage-failure') {
-    return 'Fingerprint unlock is no longer saved on this phone. This usually happens after the fingerprints on the phone change. Sign in with your password to set it up again.';
+    return 'Fingerprint unlock needs to be set up again on this phone. Sign in with your password to restore secure unlock.';
   }
   return 'Fingerprint unlock could not be set up on this phone, so it is off for now. Sign in with your password and you can try turning it on again.';
 }

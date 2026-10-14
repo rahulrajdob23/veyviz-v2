@@ -3,7 +3,7 @@
 // Mount the real navigators and exercise cross-screen actions. Isolated screen
 // mocks cannot detect a dropped parent route or a tab retaining its old detail.
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 // useConnectivity loads this lazily and there is no native side under jest, so
 // it is stubbed to report "online" rather than throwing partway through a fetch.
@@ -75,7 +75,7 @@ async function launch() {
   const api = environment.api as unknown as Record<string, jest.Mock>;
   api.listIncidents = jest.fn(async () => ({
     ok: true,
-    data: [{ ...ALERT, id: 'incident-1', incidentId: 'incident-1', latestEventId: ALERT.id }],
+    data: [{ ...ALERT, summary: ALERT.title, firstSeenAt: Date.parse(ALERT.occurredAt), lastSeenAt: Date.parse(ALERT.occurredAt), id: 'incident-1', incidentId: 'incident-1', latestEventId: ALERT.id }],
     meta: { total: 1, hasMore: false },
   }));
   api.getAlerts = jest.fn(async () => ok([ALERT]));
@@ -111,10 +111,33 @@ async function launch() {
   // An unfocused tab is hidden from the accessibility tree, so every assertion
   // below is about the screen actually in front of the owner.
   await view.findByRole('header', { name: HOME_HEADER_NAME });
-  return view;
+  return Object.assign(view, { api });
 }
 
 describe('cross-tab navigation', () => {
+  it('replaces Open Today with Today on the same mounted site route and restores active status on the next Open Today', async () => {
+    const view = await launch();
+    fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
+    fireEvent.press(await view.findByRole('button', { name: /^Open incidents today:/ }));
+    expect(await view.findByRole('header', { name: 'Open incidents today' })).toBeTruthy();
+    await waitFor(() => expect(view.api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-a', status: 'active', timeBasis: 'detection_event_time', page: 1 })));
+    const window = view.api.listIncidents.mock.calls[view.api.listIncidents.mock.calls.length - 1][1] as { from: number; to: number };
+    expect(typeof window.from).toBe('number');
+    expect(window.to).toBeGreaterThan(window.from);
+
+    fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+    expect((await view.findAllByRole('header', { name: 'Head office' })).length).toBeGreaterThan(0);
+    fireEvent.press(await view.findByRole('button', { name: /^Incidents today:/ }));
+    expect(await view.findByRole('header', { name: 'Incidents today' })).toBeTruthy();
+    expect(view.queryByRole('header', { name: 'Open incidents today' })).toBeNull();
+    await waitFor(() => expect(view.api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-a', status: undefined, timeBasis: 'detection_event_time', from: window.from, to: window.to, page: 1 })));
+
+    fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+    fireEvent.press(await view.findByRole('button', { name: /^Open incidents today:/ }));
+    expect(await view.findByRole('header', { name: 'Open incidents today' })).toBeTruthy();
+    await waitFor(() => expect(view.api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-a', status: 'active', timeBasis: 'detection_event_time', from: window.from, to: window.to, page: 1 })));
+  });
+
   it('returns to the selected site grid when Live is pressed after Home site camera detail', async () => {
     const view = await launch();
     fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));

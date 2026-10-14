@@ -27,7 +27,7 @@ function apiResult<T>(data: T) {
 
 const GATE_ALERT = {
   id: 'alert-gate',
-  title: 'Main Gate motion',
+  summary: 'Main Gate motion',
   severity: 'high',
   status: 'new',
   cameraId: 'camera-1',
@@ -39,7 +39,7 @@ const GATE_ALERT = {
 
 const LOBBY_ALERT = {
   id: 'alert-lobby',
-  title: 'Lobby tailgating',
+  summary: 'Lobby tailgating',
   severity: 'medium',
   status: 'new',
   cameraId: 'camera-2',

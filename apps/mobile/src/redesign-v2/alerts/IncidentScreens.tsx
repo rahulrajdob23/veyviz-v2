@@ -8,7 +8,7 @@ import { useScope } from '../state/ScopeContext';
 import { readString } from '../state/records';
 import { usePagedVisits } from '../insights/usePagedVisits';
 import { useTheme } from '../design-system/theme';
-import { humanizeAlertTitle, projectAlert, formatOccurredAt } from './alertProjection';
+import { INCIDENT_EVIDENCE_HINT, projectIncident } from './incidentProjection';
 import { AlertCard } from './components/AlertCard';
 import { AlertChipRail } from './components/AlertChipRail';
 import { AlertFilterSheet } from './components/AlertFilterSheet';
@@ -46,8 +46,8 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
       <SecondaryButton label="Filter incidents" onPress={() => setFilterOpen(true)} />
       <ResourceBoundary state={state} onRetry={state.reload} onReauthenticate={services.onRequestReauth} emptyTitle="No matching incidents" emptyBody={windowed ? 'No grouped incidents match this scope and detection-time window.' : 'No grouped incidents match this view.'}>
         {rows => <View style={{ gap: theme.spacing.sm }}>{rows.map(incident => {
-          const card = projectAlert(incident, services.names);
-          return card ? <AlertCard key={incident.incidentId} alert={card} onPress={() => onOpen(incident.incidentId)} /> : null;
+          const projected = projectIncident(incident, services.names);
+          return projected ? <AlertCard key={incident.incidentId} alert={projected.alert} incident={projected} onPress={() => onOpen(incident.incidentId)} /> : null;
         })}</View>}
       </ResourceBoundary>
       <LoadMoreFooter hasMore={state.hasMore} moreFailed={state.moreFailed} loading={state.refreshing} label="Show older incidents" failureMessage="Older incidents could not be loaded." onPress={state.loadMore} />
@@ -64,12 +64,15 @@ export function IncidentDetailScreen({ incidentId, onBack, onOpenEvent }: { inci
   const state = useResource(loader, { key: incidentId });
   return <AppShell title="Incident" onBack={onBack}><ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
     <ResourceBoundary state={state} onRetry={state.reload} onReauthenticate={services.onRequestReauth} emptyTitle="Incident unavailable" emptyBody="This incident is outside the available scope.">
-      {incident => <View style={{ gap: theme.spacing.md }}>
-        <Text style={{ color: theme.color.text, fontSize: theme.fontSize.section }}>{humanizeAlertTitle(readString(incident, 'title'))}</Text>
-        <Text style={{ color: theme.color.text2 }}>{formatOccurredAt(incident.occurredAt ?? null)}</Text>
+      {incident => {
+        const projected = projectIncident(incident, services.names);
+        return <View style={{ gap: theme.spacing.md }}>
+        <Text style={{ color: theme.color.text, fontSize: theme.fontSize.section }}>{projected?.alert.title ?? 'Something needs review'}</Text>
+        <Text style={{ color: theme.color.text2 }}>{projected?.timeRange ?? 'Incident time unavailable'}</Text>
         <Text style={{ color: theme.color.text2 }}>{typeof incident.detectionCount === 'number' ? `${incident.detectionCount} detections` : 'Detection count unavailable'}</Text>
+        <Text style={{ color: theme.color.text2 }}>{INCIDENT_EVIDENCE_HINT}</Text>
         {incident.sourceEvents.map((event, index) => <SecondaryButton key={event.id} label={incident.sourceEvents.length > 1 ? `Open detection ${index + 1} and evidence` : 'Open detection and evidence'} onPress={() => onOpenEvent(event.id)} />)}
-      </View>}
+      </View>; }}
     </ResourceBoundary>
   </ScrollView></AppShell>;
 }

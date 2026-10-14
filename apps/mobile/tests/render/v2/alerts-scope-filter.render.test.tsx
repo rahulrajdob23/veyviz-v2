@@ -29,7 +29,7 @@ function apiResult<T>(data: T) {
 
 const HQ_ALERT = {
   id: 'alert-hq',
-  title: 'HQ perimeter breach',
+  summary: 'HQ perimeter breach',
   severity: 'critical',
   status: 'new',
   cameraId: 'camera-1',
@@ -42,7 +42,7 @@ const HQ_ALERT = {
 
 const RECEPTION_ALERT = {
   id: 'alert-reception',
-  title: 'Reception tailgating',
+  summary: 'Reception tailgating',
   severity: 'medium',
   status: 'new',
   cameraId: 'camera-2',

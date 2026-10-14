@@ -6,12 +6,22 @@ type ParentNavigation = {
 
 export type CrossTabNavigation = { getParent?: () => unknown };
 
+function destinationParams(tab: string, screen: string, params: Record<string, unknown>): Record<string, unknown> {
+  // Explicit crosslinks replace the previous incident intent, including omitted filters.
+  if (tab === 'Alerts' && screen === 'AlertsList') return {
+    view: 'incidents', status: undefined, cameraId: undefined, siteId: undefined,
+    from: undefined, to: undefined, timeBasis: undefined, returnTab: undefined, ...params,
+  };
+  return params;
+}
+
 export function navigateToTabScreen(
   navigation: CrossTabNavigation,
   tab: string,
   screen: string,
   params: Record<string, unknown> = {},
 ): void {
+  params = destinationParams(tab, screen, params);
   const firstParent = navigation.getParent?.() as ParentNavigation | undefined;
   let parent = firstParent;
   for (let depth = 0; parent && depth < 4; depth += 1) {
@@ -45,6 +55,7 @@ export function navigateFromRootToTabScreen(
   params: Record<string, unknown> = {},
 ): boolean {
   if (!navigation.isReady()) return false;
+  params = destinationParams(tab, screen, params);
   const findTabKey = (state: NestedState | undefined, depth = 0): string | undefined => {
     if (!state || depth > 8) return undefined;
     if (state.type === 'tab' && state.routeNames?.includes(tab)) return state.key;

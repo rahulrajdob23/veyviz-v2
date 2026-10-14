@@ -837,7 +837,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           limit: boundedInteger(query.limit, DEFAULT_PAGE_LIMIT, 1, MAX_PAGE_LIMIT),
           siteId: clean(query.siteId), from: query.from, to: query.to,
           status: query.status, severity: clean(query.severity), category: clean(query.category),
-          search: clean(query.search), cameraId: clean(query.cameraId), floorId: clean(query.floorId), zoneId: clean(query.zoneId),
+          query: clean(query.search), cameraId: clean(query.cameraId), floorId: clean(query.floorId), zoneId: clean(query.zoneId),
         }), { signal },
       ));
       if (!result.ok) return result;

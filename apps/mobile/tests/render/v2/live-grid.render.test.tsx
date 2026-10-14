@@ -105,7 +105,7 @@ function reportOnScreen(
 describe('v2 LiveGridScreen', () => {
   it('an online intent includes known online cameras only, and clearing returns offline and unknown rows', () => {
     const data = [
-      camera({ id: 'online', cameraId: 'online', name: 'Online gate', health: 'online' }),
+      camera({ id: 'online', cameraId: 'online', name: 'Online gate', health: 'online', healthState: 'status_unavailable' }),
       camera({ id: 'offline', cameraId: 'offline', name: 'Offline gate', health: 'offline' }),
       camera({ id: 'unknown', cameraId: 'unknown', name: 'Unreported gate', health: null }),
     ];
@@ -118,10 +118,14 @@ describe('v2 LiveGridScreen', () => {
     expect(view.getByText('Online gate')).toBeTruthy();
     expect(view.queryByText('Offline gate')).toBeNull();
     expect(view.queryByText('Unreported gate')).toBeNull();
+    expect(view.getByText('Site total: 3 cameras · 1 offline')).toBeTruthy();
+    expect(view.getByRole('button', { name: /Online gate.*Streaming status unavailable/ })).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: 'Show all cameras' }));
     expect(view.getByText('Online gate')).toBeTruthy();
     expect(view.getByText('Offline gate')).toBeTruthy();
     expect(view.getByText('Unreported gate')).toBeTruthy();
+    expect(view.getByText('3 cameras · 1 offline')).toBeTruthy();
+    expect(view.queryByText('Site total: 3 cameras · 1 offline')).toBeNull();
     expect(view.queryByRole('button', { name: 'Show all cameras' })).toBeNull();
   });
 

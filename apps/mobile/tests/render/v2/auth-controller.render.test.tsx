@@ -712,7 +712,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
 
     expect(
       await view.findByText(
-        'Fingerprint unlock is no longer saved on this phone. This usually happens after the fingerprints on the phone change. Sign in with your password to set it up again.',
+        'Fingerprint unlock needs to be set up again on this phone. Sign in with your password to restore secure unlock.',
       ),
     ).toBeTruthy();
     expect(
@@ -726,6 +726,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     fireEvent.changeText(view.getByLabelText('Password'), 'transient-password');
     fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
     expect(await view.findByText('Use fingerprint next time?')).toBeTruthy();
+    expect(view.getByText('Fingerprint unlock needs to be set up again on this phone. Turn it on below to restore secure unlock.')).toBeTruthy();
   });
 
   // The session used to be left to die where it stood: nothing ever renewed it, so about a

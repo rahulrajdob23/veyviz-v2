@@ -661,7 +661,7 @@ export function LiveGridScreen({
           // from, and a leading gap just pushes the tree away from the search box.
           <View style={{ marginTop: index === 0 ? 0 : SITE_GAP }} testID="live-row-site">
             <TreeRowButton
-              detail={verdict.text}
+              detail={narrowing ? `Site total: ${verdict.text}` : verdict.text}
               detailTone={verdict.tone}
               level="site"
               onToggle={rowToggle}
@@ -746,6 +746,7 @@ export function LiveGridScreen({
       appActive,
       columns,
       measured,
+      narrowing,
       onOpenCamera,
       rowOpen,
       rowToggle,

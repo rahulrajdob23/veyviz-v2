@@ -66,10 +66,19 @@ export type CanonicalAlertAggregate = {
 export type CanonicalIncident = CanonicalAlert & {
   incidentId: string;
   latestEventId?: string;
-  firstSeenAt?: string;
-  lastSeenAt?: string;
+  firstSeenAt?: number;
+  lastSeenAt?: number;
+  ts?: number;
+  type?: string;
+  ruleName?: string;
   detectionCount?: number;
   summary?: string;
+  latestEventAt?: number;
+  latestImageEventId?: string;
+  latestImageAt?: number;
+  latestImage?: { sourceEventId?: string; capturedAt?: number; url: string } | null;
+  snapshotUrl?: string;
+  alertRecordingUrl?: string;
 };
 
 export type CanonicalIncidentDetail = CanonicalIncident & {

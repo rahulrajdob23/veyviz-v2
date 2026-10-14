@@ -52,14 +52,11 @@ const MIN_REFRESH_DELAY_MS = 5_000;
 // or on a train is offline for minutes at a time, so the app keeps asking - a minute apart is
 // often enough to catch the connection coming back and rare enough to cost nothing.
 const MAX_REFRESH_RETRY_DELAY_MS = 60_000;
-// Both of these used to describe the app's own storage at the owner - "your protected
-// session" is not a thing anybody outside this file has heard of. They now say what the
-// owner can act on, and the second names the cause that is behind it nearly every time:
-// Android throws this key away by design the moment the fingerprints on the phone change.
+// Recovery needs a new secure setup; storage failure alone does not establish its cause.
 const BIOMETRIC_PROTECTION_LOST_MESSAGE =
   'Fingerprint unlock could not be set up on this phone, so it stays off for now. Try turning it on again below.';
 const BIOMETRIC_STORAGE_RECOVERY_MESSAGE =
-  'Fingerprint unlock is no longer saved on this phone, so it has been turned off. This usually happens after the fingerprints on the phone change. Turn it on again below.';
+  'Fingerprint unlock needs to be set up again on this phone. Turn it on below to restore secure unlock.';
 
 // The discovery response is meant to carry a business name. When it carries the tenant's own
 // identifier instead - "kgf-studio" - that is not a name, and printing it puts an internal

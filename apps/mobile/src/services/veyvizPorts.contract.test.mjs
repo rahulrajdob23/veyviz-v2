@@ -23,15 +23,26 @@ test('fresh complete empty inventory stays distinct from partial and missing own
 
 test('grouped incidents preserve genuine incident identity, window, active status and pagination', async () => {
   const { api, calls } = createHarness({ handler: (url) => url.pathname === '/api/alerts'
-    ? json({ data: [{ id: 'latest-event', incidentId: 'incident-1', detectionCount: 8 }],
+    ? json({ data: [{ id: 'latest-event', incidentId: 'incident-1', detectionCount: 8,
+        firstSeenAt: 1000, lastSeenAt: 1500, ts: 1500, type: 'motion', ruleName: 'Gate motion',
+        summary: 'Motion at the gate', latestImageEventId: 'image-event', latestImageAt: 1400,
+        latestImage: { sourceEventId: 'image-event', capturedAt: 1400, url: '/api/alerts/image-event/preview' },
+        snapshotUrl: '/api/alerts/image-event/preview' }],
         meta: { page: 2, limit: 10, total: 31 } }) : undefined });
   const result = await api.listIncidents(session, { siteId: 'site-1', from: 1000, to: 2000, timeBasis: 'detection_event_time',
-    status: 'active', page: 2, limit: 10 });
+    status: 'active', search: ' gate ', page: 2, limit: 10 });
   assert.equal(result.ok, true);
   assert.equal(result.data[0].id, 'incident-1');
   assert.equal(result.data[0].latestEventId, 'latest-event');
+  assert.equal(result.data[0].firstSeenAt, 1000);
+  assert.equal(result.data[0].lastSeenAt, 1500);
+  assert.equal(result.data[0].latestImageEventId, 'image-event');
+  assert.equal(result.data[0].snapshotUrl, '/api/alerts/image-event/preview');
+  assert.equal(result.data[0].latestImage.capturedAt, 1400);
   assert.equal(result.meta.hasMore, true);
   const query = new URL(calls[0].url).searchParams;
+  assert.equal(query.get('query'), 'gate', 'gateway DTO accepts query for incident searching');
+  assert.equal(query.has('search'), false);
   for (const [key, value] of Object.entries({ view: 'incidents', projection: 'summary',
     timeBasis: 'detection_event_time', status: 'active', from: '1000', to: '2000', page: '2', limit: '10' })) {
     assert.equal(query.get(key), value);
