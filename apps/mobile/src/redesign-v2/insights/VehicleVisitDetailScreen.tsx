@@ -213,6 +213,25 @@ function VehicleVisitDetailBody({
         ) : null}
       </View>
 
+      {/* Evidence is F6-only: getLnprVisits never attaches it (lnprProjection.ts),
+          so nothing about evidence is said until this detail fetch answers -
+          never a fabricated "no evidence" while it is still unknown. */}
+      {model.evidence ? (
+        model.evidence.available ? (
+          <SecondaryButton label="View evidence" onPress={onOpenEvidence} />
+        ) : (
+          <Text
+            style={{
+              color: theme.color.text3,
+              fontFamily: theme.fontFamily.regular,
+              fontSize: theme.fontSize.body,
+            }}
+          >
+            {model.evidence.message}
+          </Text>
+        )
+      ) : null}
+
       <View style={{ gap: theme.spacing.xs }}>
         <SectionHeader title="Visit history" />
         {model.historyUnavailable && model.history.length > 0 ? <Text style={{ color: theme.color.warning }}>Older visit history could not be loaded.</Text> : null}
@@ -278,25 +297,6 @@ function VehicleVisitDetailBody({
           </Text>
         ) : null}
       </View>
-
-      {/* Evidence is F6-only: getLnprVisits never attaches it (lnprProjection.ts),
-          so nothing about evidence is said until this detail fetch answers -
-          never a fabricated "no evidence" while it is still unknown. */}
-      {model.evidence ? (
-        model.evidence.available ? (
-          <SecondaryButton label="View evidence" onPress={onOpenEvidence} />
-        ) : (
-          <Text
-            style={{
-              color: theme.color.text3,
-              fontFamily: theme.fontFamily.regular,
-              fontSize: theme.fontSize.body,
-            }}
-          >
-            {model.evidence.message}
-          </Text>
-        )
-      ) : null}
 
       {alertRef ? (
         <SecondaryButton label="Related alert" onPress={() => onOpenRelatedAlert(alertRef)} />

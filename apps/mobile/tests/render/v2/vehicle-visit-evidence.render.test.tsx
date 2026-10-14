@@ -3,6 +3,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { VehicleVisitEvidenceScreen } from '../../../src/redesign-v2/insights/VehicleVisitEvidenceScreen';
+import { VehicleVisitDetailScreen } from '../../../src/redesign-v2/insights/VehicleVisitDetailScreen';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 
@@ -30,12 +31,17 @@ function wrap(
   visit: unknown,
   evidenceRuntime: Record<string, unknown>,
   alert: Record<string, unknown> = { id: 'alert-1', hasPreview: true, hasClip: false, occurredAt: '2026-10-13T00:00:00Z' },
+  screen: 'evidence' | 'detail' = 'evidence',
 ) {
   const api = {
     getLnprVisitDetail: jest.fn().mockResolvedValue({ ok: true, data: visit }),
     getAlertDetail: jest.fn().mockResolvedValue({ ok: true, data: {
       alert,
     } }),
+    listSites: jest.fn().mockResolvedValue({ ok: true, data: [] }),
+    listZones: jest.fn().mockResolvedValue({ ok: true, data: [] }),
+    getCameras: jest.fn().mockResolvedValue({ ok: true, data: [] }),
+    getVehicleHistory: jest.fn().mockResolvedValue({ ok: true, data: Array.from({ length: 50 }, (_, index) => ({ id: `history-${index}`, occurredAt: '2026-10-13T00:00:00Z' })), meta: { hasMore: true } }),
   };
   const services = {
     api, session, evidenceRuntime,
@@ -46,7 +52,9 @@ function wrap(
     <ThemeProvider scheme="dark">
       <ServicesProvider value={services as never}>
         <ScopeProvider>
-          <VehicleVisitEvidenceScreen visitId="visit-1" onBack={jest.fn()} />
+          {screen === 'detail'
+            ? <VehicleVisitDetailScreen visitId="visit-1" onBack={jest.fn()} onOpenEvidence={jest.fn()} onOpenRelatedAlert={jest.fn()} />
+            : <VehicleVisitEvidenceScreen visitId="visit-1" onBack={jest.fn()} />}
         </ScopeProvider>
       </ServicesProvider>
     </ThemeProvider>,
@@ -55,6 +63,21 @@ function wrap(
 }
 
 describe('vehicle visit evidence ownership', () => {
+  it.each([
+    { visit: plateVisit, marker: 'View evidence' },
+    { visit: { id: 'visit-1', entrySnapshot: { tag: 'entry', media: { state: 'missing' } } }, marker: 'No evidence is available for this visit.' },
+  ])('shows $marker before a full page of visit history', async ({ visit, marker }) => {
+    const evidenceRuntime = { loadPreview: jest.fn(), loadVisitSnapshot: jest.fn(), handleNavigationAway: jest.fn() };
+    const { view } = wrap(visit, evidenceRuntime, undefined, 'detail');
+    await view.findByText(marker);
+    expect(view.getByText('Visit history')).toBeTruthy();
+    expect(view.getAllByText('Direction unknown · —')).toHaveLength(50);
+    const tree = JSON.stringify(view.toJSON());
+    expect(tree.indexOf(marker)).toBeLessThan(tree.indexOf('Visit history'));
+    expect(evidenceRuntime.loadPreview).not.toHaveBeenCalled();
+    expect(evidenceRuntime.loadVisitSnapshot).not.toHaveBeenCalled();
+  });
+
   it('opens both available plate captures by the fixed visit identity and kind', async () => {
     const evidenceRuntime = {
       loadVisitSnapshot: jest.fn(({ kind }) => Promise.resolve({ ok: true, data: { uri: `file:///private/${kind}.jpg` } })),

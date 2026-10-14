@@ -2,7 +2,7 @@
 import React from 'react';
 import { useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { CommonActions, StackActions, getFocusedRouteNameFromRoute } from '@react-navigation/native';
+import { CommonActions, getFocusedRouteNameFromRoute } from '@react-navigation/native';
 
 import { Icon } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
@@ -98,15 +98,16 @@ export function AppTabs() {
                 event.preventDefault();
                 const state = navigation.getState();
                 const child = state.routes.find((tab) => tab.key === route.key)?.state;
-                const stackKey = child?.key;
-                const heldParams = child?.routes.find((screen) => screen.name === landing)?.params;
+                const landingRoute = child?.routes.find((screen) => screen.name === landing);
+                const heldParams = landingRoute?.params;
                 const params = name === 'Alerts'
                   ? { view: 'incidents', siteId: undefined, cameraId: undefined, from: undefined, to: undefined, timeBasis: undefined, status: undefined, returnTab: undefined }
                   : heldParams;
-                // Only a user tab press clears this stack; crosslinks still open their exact child.
-                if (stackKey) navigation.dispatch({ ...StackActions.popToTop(), target: stackKey });
+                // Select and reset together so stale crosslink params cannot reopen a detail.
                 navigation.dispatch({
-                  ...CommonActions.navigate({ name, params: { screen: landing, params, initial: false } }),
+                  ...CommonActions.navigate({ name, merge: false, params: {
+                    state: { index: 0, routes: [{ ...landingRoute, name: landing, params }] },
+                  } }),
                   target: state.key,
                 });
               },

@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { CommonActions, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
+import { CommonActions, StackActions, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { AppTabs } from '../../../src/redesign-v2/navigation/AppTabs';
 import type { TabParamList } from '../../../src/redesign-v2/navigation/routes';
@@ -43,20 +43,35 @@ jest.mock('../../../src/redesign-v2/navigation/tabs/MoreTab', () => {
     React.createElement(Stack.Screen, { name: 'Recordings', component: () => React.createElement(Text, null, 'Recording child') })) };
 });
 
-test('user Live and More presses clear old children; programmatic targets still open exact children', async () => {
+afterEach(() => { jest.restoreAllMocks(); });
+
+test('user tab presses atomically select existing landing routes, preserve manual filters and clear Alerts crosslink intent', async () => {
   const navigation = createNavigationContainerRef<TabParamList>();
   const view = render(<ThemeProvider scheme="light"><NavigationContainer ref={navigation}><AppTabs /></NavigationContainer></ThemeProvider>);
   await view.findByText('Home root');
   const open = async (name: string, screen: string, params?: Record<string, unknown>) => {
     await act(async () => { navigation.dispatch(CommonActions.navigate({ name, params: { screen, params, initial: false } })); });
   };
+  const liveFilters = { siteId: 'manual-site', cameraHealth: 'online' };
+  await open('Live', 'LiveGrid', liveFilters);
+  await view.findByText('Live grid root');
   await open('Live', 'CameraDetail');
   await view.findByText('Camera child');
+  const liveLanding = navigation.getRootState().routes.find(route => route.name === 'Live')?.state?.routes.find(route => route.name === 'LiveGrid');
+  const navigateIntent = jest.spyOn(CommonActions, 'navigate');
+  const popToTop = jest.spyOn(StackActions, 'popToTop');
   fireEvent.press(view.getByText('Live'));
   await view.findByText('Live grid root');
+  expect(navigateIntent.mock.calls.filter(([intent]) => typeof intent === 'object' && intent?.name === 'Live')).toHaveLength(1);
+  expect(navigateIntent).toHaveBeenCalledWith({ name: 'Live', merge: false, params: {
+    state: { index: 0, routes: [{ ...liveLanding, name: 'LiveGrid', params: liveFilters }] },
+  } });
+  expect(popToTop).not.toHaveBeenCalled();
   await waitFor(() => {
     const live = navigation.getRootState().routes.find((route) => route.name === 'Live')?.state;
     expect(live?.routes.map((route) => route.name)).toEqual(['LiveGrid']);
+    expect(live?.routes[0].key).toBe(liveLanding?.key);
+    expect(live?.routes[0].params).toEqual(liveFilters);
   });
   await open('More', 'Recordings');
   await view.findByText('Recording child');
@@ -65,12 +80,22 @@ test('user Live and More presses clear old children; programmatic targets still 
   await view.findByText('Alerts root');
   fireEvent.press(view.getByText('Home'));
   await view.findByText('Home root');
+  const moreLanding = navigation.getRootState().routes.find(route => route.name === 'More')?.state?.routes.find(route => route.name === 'MoreHub');
+  navigateIntent.mockClear();
   fireEvent.press(view.getByText('More'));
   await view.findByText('More hub root');
+  expect(navigateIntent.mock.calls.filter(([intent]) => typeof intent === 'object' && intent?.name === 'More')).toHaveLength(1);
+  expect(navigateIntent).toHaveBeenCalledWith({ name: 'More', merge: false, params: {
+    state: { index: 0, routes: [{ ...moreLanding, name: 'MoreHub', params: moreLanding?.params }] },
+  } });
+  expect(popToTop).not.toHaveBeenCalled();
   await waitFor(() => {
     const more = navigation.getRootState().routes.find((route) => route.name === 'More')?.state;
     expect(more?.routes.map((route) => route.name)).toEqual(['MoreHub']);
+    expect(more?.routes[0].key).toBe(moreLanding?.key);
   });
+  expect(navigation.getRootState().routes.find(route => route.name === 'Alerts')?.state?.routes[0].params)
+    .toMatchObject({ ...incidentFilters, view: 'events', siteId: 'old-site', returnTab: 'Home' });
   await open('More', 'Recordings');
   await view.findByText('Recording child');
   for (const [tab, child, childText, rootText] of [
@@ -85,7 +110,7 @@ test('user Live and More presses clear old children; programmatic targets still 
     expect(view.queryByText(childText)).toBeNull();
     if (tab === 'Alerts') {
       const alerts = navigation.getRootState().routes.find(route => route.name === 'Alerts')?.state;
-      expect(alerts?.routes[0].params).toMatchObject({ ...incidentFilters, view: 'incidents', siteId: undefined, returnTab: undefined });
+      expect(alerts?.routes[0].params).toEqual({ view: 'incidents', siteId: undefined, cameraId: undefined, from: undefined, to: undefined, timeBasis: undefined, status: undefined, returnTab: undefined });
     }
   }
 });

@@ -82,7 +82,7 @@ const VISIT = {
   occurredAt: '2030-01-01T10:00:00.000Z',
 };
 
-async function launch(withPreview = false) {
+async function launch(withPreview = false, additionalAlert?: typeof ALERT) {
   const environment = await createEnvironment({ storedSession: true });
   // createApi() only defines what Home needs; the target tabs each fetch their
   // own data, and an undefined port is a TypeError rather than an empty screen.
@@ -92,7 +92,8 @@ async function launch(withPreview = false) {
     data: [{ ...ALERT, summary: ALERT.title, firstSeenAt: Date.parse(ALERT.occurredAt), lastSeenAt: Date.parse(ALERT.occurredAt), id: 'incident-1', incidentId: 'incident-1', latestEventId: ALERT.id }],
     meta: { total: 1, hasMore: false },
   }));
-  api.getAlerts = jest.fn(async () => ok([ALERT]));
+  const alerts = additionalAlert ? [ALERT, additionalAlert] : [ALERT];
+  api.getAlerts = jest.fn(async () => ok(alerts));
   api.getAlertAggregate = jest.fn(async () =>
     ok({
       total: 1,
@@ -105,8 +106,8 @@ async function launch(withPreview = false) {
       completeness: 'complete' as const,
     }),
   );
-  api.getAlertDetail = jest.fn(async () =>
-    ok({ alert: { ...ALERT, hasPreview: withPreview }, evidence: { previewPath: '', clipPath: '', downloadPath: '' } }),
+  api.getAlertDetail = jest.fn(async (_session: unknown, alertId: string) =>
+    ok({ alert: { ...(alerts.find(alert => alert.id === alertId) ?? ALERT), hasPreview: withPreview }, evidence: { previewPath: '', clipPath: '', downloadPath: '' } }),
   );
   api.getLiveGroups = jest.fn(async () => ok([LIVE_CAMERA]));
   api.getCameraDetail = jest.fn(async () => ok(LIVE_CAMERA));
@@ -129,6 +130,75 @@ async function launch(withPreview = false) {
 }
 
 describe('cross-tab navigation', () => {
+  it('one Home press clears prior site and Open Today history, then attention cards open their exact alert IDs', async () => {
+    const secondAlert = { ...ALERT, id: 'alert-2', title: 'Loading bay motion' };
+    const view = await launch(false, secondAlert);
+    fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
+    fireEvent.press(await view.findByRole('button', { name: /^Open incidents today:/ }));
+    expect(await view.findByRole('header', { name: 'Open incidents today' })).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+    expect((await view.findAllByRole('header', { name: 'Head office' })).length).toBeGreaterThan(0);
+    fireEvent.press(view.getByRole('button', { name: /^Plates, tab/ }));
+    fireEvent.press(await view.findByRole('button', { name: /Plate ending 01/ }));
+    expect(await view.findByRole('header', { name: 'Vehicle visit' })).toBeTruthy();
+
+    fireEvent.press(view.getByRole('button', { name: /^Home, tab/ }));
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    expect(view.queryByRole('header', { name: 'Head office' })).toBeNull();
+    fireEvent.press(await view.findByRole('button', { name: /Perimeter breach/ }));
+    expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
+    await waitFor(() => expect(view.api.getAlertDetail).toHaveBeenLastCalledWith(expect.anything(), ALERT.id));
+    expect(view.queryByRole('header', { name: 'Open incidents today' })).toBeNull();
+    expect(view.queryByRole('header', { name: 'Incidents today' })).toBeNull();
+    expect(view.queryByText('Grouped incidents · All time · All statuses')).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'Open live' }));
+    expect(await view.findByRole('button', { name: 'Exit fullscreen' })).toBeTruthy();
+    expect(view.getAllByText(LIVE_CAMERA.name).length).toBeGreaterThan(0);
+    fireEvent.press(view.getByRole('button', { name: 'Exit fullscreen' }));
+    expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
+    expect(view.api.getAlertDetail).toHaveBeenLastCalledWith(expect.anything(), ALERT.id);
+    fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    expect(view.queryByRole('header', { name: 'Head office' })).toBeNull();
+    fireEvent.press(await view.findByRole('button', { name: /Loading bay motion/ }));
+    expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
+    await waitFor(() => expect(view.api.getAlertDetail).toHaveBeenLastCalledWith(expect.anything(), secondAlert.id));
+    expect(view.getByText(secondAlert.title)).toBeTruthy();
+    expect(view.queryByRole('header', { name: 'Open incidents today' })).toBeNull();
+  });
+
+  it('lands on MoreHub on the first More press after a recordings crosslink, stays stable on reselect, and accepts a fresh crosslink', async () => {
+    const view = await launch();
+    fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
+    fireEvent.press(await view.findByRole('button', { name: 'View recordings' }));
+    expect(await view.findByRole('header', { name: 'Recordings' })).toBeTruthy();
+    expect(await view.findByText('Showing recordings at Head office only.')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Go back' })).toBeTruthy();
+
+    fireEvent.press(view.getByRole('button', { name: /^Live, tab/ }));
+    expect(await view.findByText('Search cameras or sites')).toBeTruthy();
+    expect(view.getByLabelText('Change scope. Currently Head office')).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: /^More, tab/ }));
+    expect(await view.findByRole('header', { name: 'More' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+    expect(view.queryByRole('header', { name: 'Recordings' })).toBeNull();
+    expect(view.queryByRole('button', { name: /back|navigate up/i })).toBeNull();
+
+    fireEvent.press(view.getByRole('button', { name: /^More, tab/ }));
+    expect(await view.findByRole('header', { name: 'More' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+    expect(view.queryByRole('button', { name: /back|navigate up/i })).toBeNull();
+
+    fireEvent.press(view.getByRole('button', { name: /^Home, tab/ }));
+    fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
+    fireEvent.press(await view.findByRole('button', { name: 'View recordings' }));
+    expect(await view.findByRole('header', { name: 'Recordings' })).toBeTruthy();
+    expect(view.getByText('Showing recordings at Head office only.')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Go back' })).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+    expect((await view.findAllByRole('header', { name: 'Head office' })).length).toBeGreaterThan(0);
+  });
+
   it('opens ordinary grouped Alerts after a Home Open Today crosslink without carrying its window or status', async () => {
     const view = await launch();
     fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
