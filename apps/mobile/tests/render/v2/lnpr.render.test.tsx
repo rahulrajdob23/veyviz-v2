@@ -1,7 +1,7 @@
 // apps/mobile/tests/render/v2/lnpr.render.test.tsx
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
@@ -322,12 +322,21 @@ describe('v2 VehicleVisitDetailScreen (F6)', () => {
     expect(view.getByText('Entry · Main Gate')).toBeTruthy();
     expect(view.getByText('Exit · Main Gate')).toBeTruthy();
     expect(view.getByText('Visit status not reported')).toBeTruthy();
-    const description = view.getByText('Entry · Main Gate');
-    const row = description.parent;
-    expect(StyleSheet.flatten(row?.props.style).flexDirection).not.toBe('row');
-    expect(row?.children).toHaveLength(2);
-    expect(row?.children[0]).toBe(description);
-    expect(StyleSheet.flatten(row?.findAllByType(Text)[1].props.style).fontSize).toBe(StyleSheet.flatten(description.props.style).fontSize);
+    for (const [label, occurredAt] of [
+      ['Entry · Main Gate', '2026-07-27T21:04:00.000Z'],
+      ['Exit · Main Gate', '2026-07-26T18:22:00.000Z'],
+    ]) {
+      const description = view.getByText(label);
+      const timestamp = view.getByText(new Date(occurredAt).toLocaleString());
+      // getByText returns a host Text inside the native Text component wrapper.
+      let row = description.parent;
+      while (row && row.type !== 'View') row = row.parent;
+      expect(row).not.toBeNull();
+      expect(StyleSheet.flatten(row?.props.style).flexDirection).not.toBe('row');
+      const lines = row?.findAll((node) => node.type === 'Text');
+      expect(lines).toEqual([description, timestamp]);
+      expect(StyleSheet.flatten(timestamp.props.style).fontSize).toBe(StyleSheet.flatten(description.props.style).fontSize);
+    }
   });
 
   it('never invents an evidence claim: no evidence field means nothing is said about it', async () => {

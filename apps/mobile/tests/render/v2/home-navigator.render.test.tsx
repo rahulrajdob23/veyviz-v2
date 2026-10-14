@@ -407,7 +407,7 @@ describe('HomeNavigator', () => {
     const view = wrap(<HomeNavigator />);
     await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
-    expect(await view.findByText(status === 403 ? 'Not available to you' : "Could not load today's incident counts")).toBeTruthy();
+    expect(await view.findByText(status === 403 ? 'Not available to you' : "We couldn’t load today’s incident count")).toBeTruthy();
     expect(view.queryByLabelText(/^Incidents today: 50(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeNull();
     if (status === 503) {
       api.getAlertAggregate.mockImplementation((...args: unknown[]) => apiResult(largeRollup(args[1] ? 0 : 71658)));
@@ -483,7 +483,7 @@ describe('HomeNavigator', () => {
     const view = wrap(<HomeNavigator />);
     await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
-    expect(await view.findByText("Could not load today's incident counts")).toBeTruthy();
+    expect(await view.findByText("We couldn’t load today’s incident count")).toBeTruthy();
     expect(view.queryByLabelText(/^Incidents today: 0(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeNull();
     view.unmount();
   });
