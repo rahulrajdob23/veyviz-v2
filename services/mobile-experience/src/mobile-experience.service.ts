@@ -2,8 +2,6 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import {
   MobileV1AnalyticsResponseSchema,
-  type MobileV1AnalyticsResponse,
-  MobileAnalyticsResponseSchema,
   MobileAlertDetailSchema,
   MobileAlertListItemSchema,
   MobileCameraSummarySchema,
@@ -860,7 +858,7 @@ export class MobileExperienceService {
           ]),
         ),
       });
-      return { ...legacy, contractVersion: 'mobile.v1.p0', p0: p0Analytics(legacy) };
+      return legacy;
     }
 
     const analyticsCameraIds = cameraIdsForPermissionInResolvedScope(
@@ -974,7 +972,7 @@ export class MobileExperienceService {
         lpr: lprSection,
       },
     });
-    return { ...legacy, contractVersion: 'mobile.v1.p0', p0: p0Analytics(legacy) };
+    return legacy;
   }
 
   ingestNotification(request: MobileNotificationIngestRequest) {
@@ -1899,47 +1897,6 @@ function p0Dashboard(legacy: P0DashboardSource, tenantId: string) {
       activeIncidents === undefined ? 'owner_unavailable' : undefined,
       activeIncidents === undefined ? 'unavailable' : 'complete',
     ),
-  });
-}
-function p0Analytics(legacy: MobileV1AnalyticsResponse) {
-  const section = (value: MobileV1AnalyticsResponse['sections']['overview']) => ({
-    availability: value.status,
-    completeness: value.status === 'available' ? ('complete' as const) : value.status,
-    metrics: value.metrics.map((metric) => ({
-      key: metric.key,
-      value: typeof metric.value === 'number' ? metric.value : null,
-      unit: metric.unit,
-    })),
-    ...(value.reason
-      ? {
-          reasonCode:
-            value.reason === 'forbidden'
-              ? 'permission_denied'
-              : value.reason === 'disabled'
-                ? 'capability_disabled'
-                : value.reason,
-        }
-      : {}),
-  });
-  return MobileAnalyticsResponseSchema.parse({
-    contractVersion: 'mobile.v1.p0',
-    scope: { tenantId: legacy.scope.tenantId, siteId: legacy.scope.siteId ?? undefined },
-    freshness: {
-      generatedAt: legacy.generatedAt,
-      completeness: Object.values(legacy.sections).every((value) => value.status === 'available')
-        ? 'complete'
-        : 'partial',
-      reasonCode: Object.values(legacy.sections).every((value) => value.status === 'available')
-        ? undefined
-        : 'section_incomplete',
-    },
-    sections: {
-      overview: section(legacy.sections.overview),
-      alerts: section(legacy.sections.alerts),
-      cameras: section(legacy.sections.cameras),
-      occupancy: section(legacy.sections.occupancy),
-      lpr: section(legacy.sections.lpr),
-    },
   });
 }
 function p0Freshness(
