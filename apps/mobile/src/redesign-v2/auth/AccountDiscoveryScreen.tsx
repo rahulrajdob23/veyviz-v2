@@ -18,6 +18,7 @@ import { horizontalLogo, horizontalLogoHeight } from '../design-system/brand';
 import { Avatar, PrimaryButton, TextField } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 
+const INCOMPLETE_DISCOVERY = 'Some businesses could not be checked. You can choose a listed business or try again.';
 const DISCOVERY_FAILURE = 'We could not find an account for that address.';
 // The two honest things that can be said when the lookup itself never got an answer. The
 // screen used to print whatever text came back instead, and what comes back is written for
@@ -51,10 +52,9 @@ export function AccountDiscoveryScreen({
   const [email, setEmail] = useState(initialEmail ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
-  // Whether pressing something again is actually a way forward. Only a dropped, timed-out or
-  // overloaded request is - a refusal and a wrong address are not, and offering "Try again"
-  // for those promises the owner an action that cannot work.
+  // Transport failures and incomplete scans can be retried; definitive refusals or no-match answers cannot.
   const [canRetry, setCanRetry] = useState(false);
+  const [incomplete, setIncomplete] = useState(false);
   const [tenants, setTenants] = useState<MobileTenantDiscovery['tenants']>([]);
   const discoveryRequest = useRef(0);
 
@@ -70,6 +70,7 @@ export function AccountDiscoveryScreen({
     setEmail(value);
     setBusy(false);
     setTenants([]);
+    setIncomplete(false);
     setError(undefined);
     setCanRetry(false);
   }
@@ -84,6 +85,8 @@ export function AccountDiscoveryScreen({
     // Dismissing here clears that hiding place before the results ever draw.
     Keyboard.dismiss();
     setBusy(true);
+    setIncomplete(false);
+    setCanRetry(false);
     setError(undefined);
     const result = await onDiscover(address);
     if (request !== discoveryRequest.current) return;
@@ -107,16 +110,16 @@ export function AccountDiscoveryScreen({
     // silently authenticates against the wrong realm - so it is filtered out here
     // rather than ever reaching a pressable choice.
     const usable = result.data.tenants.filter((tenant) => tenant.tenantId.trim().length > 0);
+    const partial = Array.isArray(result.meta.warnings) && result.meta.warnings.some(warning => warning === 'discovery_incomplete' || warning === 'catalog_unavailable');
     if (usable.length === 0) {
       setTenants([]);
-      // The server answered, and its answer was "nobody uses that address". Asking it the
-      // same question again gets the same answer; the address is the thing to change, and
-      // the field holding it is directly above.
-      setCanRetry(false);
-      setError(DISCOVERY_FAILURE);
+      // Only a complete empty answer establishes that no business matches.
+      setCanRetry(partial);
+      setError(partial ? 'We could not finish checking businesses for this login. Try again.' : DISCOVERY_FAILURE);
       return;
     }
-    setCanRetry(false);
+    setIncomplete(partial);
+    setCanRetry(partial);
     setTenants(usable);
   }
 
@@ -180,7 +183,8 @@ export function AccountDiscoveryScreen({
             was the problem, and only then. Drawn for every error, it promised
             a way forward after a refusal and after an address nobody uses,
             where pressing it can only bring back the very same answer. */}
-        {error && canRetry ? (
+        {incomplete ? <Text accessibilityRole="alert" style={{ color: theme.color.warning, fontSize: theme.fontSize.body, fontFamily: theme.fontFamily.regular }}>{INCOMPLETE_DISCOVERY}</Text> : null}
+        {(error || incomplete) && canRetry ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Try again"

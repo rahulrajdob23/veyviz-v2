@@ -434,3 +434,86 @@ describe('v2 auth screens', () => {
     errorSpy.mockRestore();
   });
 });
+
+
+describe('partial account discovery', () => {
+  type Discovery = MobileApiResult<MobileTenantDiscovery>;
+  const warning = 'Some businesses could not be checked. You can choose a listed business or try again.';
+  const partial: Discovery = { ok: true, data: { tenants: [{ tenantId: 'known-id', displayLabel: 'Known business' }] }, meta: { warnings: ['discovery_incomplete'] } };
+  const complete: Discovery = { ok: true, data: { tenants: [{ tenantId: 'new-id', displayLabel: 'New business' }] }, meta: {} };
+
+  it.each([{ warnings: ['discovery_incomplete'] }, { warnings: ['catalog_unavailable', 'discovery_incomplete'] }, { warnings: ['catalog_unavailable'] }])('retains known choices and offers an honest warning and retry for $warnings', async ({ warnings }) => {
+    const onDiscover = jest.fn<Promise<Discovery>, [string]>().mockResolvedValue({ ...partial, meta: { warnings } });
+    const onSelectTenant = jest.fn();
+    const view = wrap(<AccountDiscoveryScreen onDiscover={onDiscover} onSelectTenant={onSelectTenant} />);
+    fireEvent.changeText(view.getByLabelText('Email or username'), 'owner-user');
+    fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+    expect(await view.findByRole('button', { name: 'Known business' })).toBeTruthy();
+    expect(view.getByText(warning)).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(view.queryByText('We could not find an account for that address.')).toBeNull();
+    expect(view.queryByText(LOOKUP_ERROR)).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'Known business' }));
+    expect(onSelectTenant).toHaveBeenCalledWith({ tenantId: 'known-id', tenantLabel: 'Known business', email: 'owner-user' });
+    view.unmount();
+  });
+
+  it.each([{ warnings: ['discovery_incomplete'] }, { warnings: ['catalog_unavailable'] }, { warnings: ['catalog_unavailable', 'discovery_incomplete'] }])('an empty incomplete answer offers a retryable lookup error rather than account-not-found for $warnings', async ({ warnings }) => {
+    const incomplete: Discovery = { ok: true, data: { tenants: [] }, meta: { warnings } };
+    const onDiscover = jest.fn<Promise<Discovery>, [string]>().mockResolvedValueOnce(incomplete).mockResolvedValueOnce(complete);
+    const view = wrap(<AccountDiscoveryScreen onDiscover={onDiscover} onSelectTenant={jest.fn()} />);
+    fireEvent.changeText(view.getByLabelText('Email or username'), 'owner-user');
+    fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+    expect(await view.findByText('We could not finish checking businesses for this login. Try again.')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(view.queryByText('We could not find an account for that address.')).toBeNull();
+    expect(view.queryByText(warning)).toBeNull();
+    expect(view.queryByText(LOOKUP_ERROR)).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'Try again' }));
+    expect(await view.findByRole('button', { name: 'New business' })).toBeTruthy();
+    expect(view.queryByText('We could not finish checking businesses for this login. Try again.')).toBeNull();
+    expect(view.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(onDiscover.mock.calls).toEqual([['owner-user'], ['owner-user']]);
+    view.unmount();
+  });
+
+  it('retries the same edited username through guarded discovery, retaining choices and clearing the warning while loading', async () => {
+    let finish!: (result: Discovery) => void;
+    const onDiscover = jest.fn<Promise<Discovery>, [string]>().mockResolvedValueOnce(partial).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    const view = wrap(<AccountDiscoveryScreen initialEmail="edited-user" onDiscover={onDiscover} onSelectTenant={jest.fn()} />);
+    await view.findByText(warning);
+    fireEvent.press(view.getByRole('button', { name: 'Try again' }));
+    expect(view.queryByText(warning)).toBeNull();
+    expect(view.getByRole('button', { name: 'Known business' })).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(view.getByRole('button', { name: 'Continue' }).props.accessibilityState.busy).toBe(true);
+    await act(async () => { finish(complete); });
+    expect(view.getByRole('button', { name: 'New business' })).toBeTruthy();
+    expect(view.queryByText(warning)).toBeNull();
+    expect(view.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(onDiscover.mock.calls).toEqual([['edited-user'], ['edited-user']]);
+    view.unmount();
+  });
+
+  it('editing during a partial retry clears the warning and choices, and an old partial reply cannot revive them', async () => {
+    let finishOld!: (result: Discovery) => void;
+    const onDiscover = jest.fn<Promise<Discovery>, [string]>().mockResolvedValueOnce(partial).mockImplementationOnce(() => new Promise(resolve => { finishOld = resolve; })).mockResolvedValueOnce(complete);
+    const view = wrap(<AccountDiscoveryScreen onDiscover={onDiscover} onSelectTenant={jest.fn()} />);
+    fireEvent.changeText(view.getByLabelText('Email or username'), 'old-user');
+    fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+    await view.findByText(warning);
+    fireEvent.press(view.getByRole('button', { name: 'Try again' }));
+    fireEvent.changeText(view.getByLabelText('Email or username'), 'new-user');
+    expect(view.queryByText(warning)).toBeNull();
+    expect(view.queryByText('Known business')).toBeNull();
+    expect(view.queryByRole('button', { name: 'Try again' })).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+    await view.findByRole('button', { name: 'New business' });
+    await act(async () => { finishOld(partial); });
+    expect(view.getByRole('button', { name: 'New business' })).toBeTruthy();
+    expect(view.queryByText(warning)).toBeNull();
+    expect(view.queryByText('Known business')).toBeNull();
+    expect(onDiscover.mock.calls).toEqual([['old-user'], ['old-user'], ['new-user']]);
+    view.unmount();
+  });
+});
