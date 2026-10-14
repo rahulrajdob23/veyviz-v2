@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, fireEventAsync, render, renderAsync, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { Alert, Linking, Text } from 'react-native';
 import { BaseNavigationContainer } from '@react-navigation/native';
@@ -408,10 +408,15 @@ describe('v2 auth controller bootstrap and unlock', () => {
       if (phaseTransitions[phaseTransitions.length - 1] !== phase) phaseTransitions.push(phase);
       return controller;
     });
-    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    const view = await renderAsync(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
     try {
       try {
-        await waitFor(() => expect(observed).toMatchObject({ destination: { route: 'Unlock' }, unlockState: { phase: 'session-unavailable' } }));
+        await waitFor(() => {
+          expect(view.UNSAFE_queryAllByType(BaseNavigationContainer).length).toBeGreaterThan(0);
+          expect(view.UNSAFE_queryAllByType(AuthNavigator).length).toBe(1);
+          expect(view.UNSAFE_queryAllByType(FingerprintUnlockScreen).length).toBe(1);
+          expect(observed).toMatchObject({ destination: { route: 'Unlock' }, unlockState: { phase: 'session-unavailable' } });
+        });
       } catch (error) {
         const diagnostic = {
           destination: observed?.destination?.route,
@@ -432,19 +437,17 @@ describe('v2 auth controller bootstrap and unlock', () => {
         throw new Error(`${String(error)}\nAUTH_RECOVERY_DIAGNOSTIC ${JSON.stringify(diagnostic)}`);
       }
       expect(environment.api.refreshSession).toHaveBeenCalledTimes(1);
-      await waitFor(() => expect(view.UNSAFE_queryAllByType(BaseNavigationContainer).length).toBeGreaterThan(0));
-      await waitFor(() => expect(view.UNSAFE_queryAllByType(AuthNavigator).length).toBe(1));
       expect(await view.findByText('Your fingerprint worked. Check your connection and try again to resume Veyviz.')).toBeTruthy();
       expect(view.queryByLabelText('Password')).toBeNull();
       const completedGestures = reads();
       expect(completedGestures).toBe(1);
-      fireEvent.press(view.getByRole('button', { name: 'Try again' }));
+      await fireEventAsync.press(view.getByRole('button', { name: 'Try again' }));
       expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
       expect(reads()).toBe(completedGestures);
       expect(environment.api.signIn).not.toHaveBeenCalled();
       expect(environment.api.refreshSession).toHaveBeenCalledTimes(2);
     } finally {
-      view.unmount();
+      await view.unmountAsync();
       controllerSpy.mockRestore();
       biometricReadSpy.mockRestore();
       biometricCancelSpy.mockRestore();
