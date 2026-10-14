@@ -75,7 +75,8 @@ export async function handleAiWakePublish(
     const message = buildAiWakePublish(JSON.parse(text), input.nowMs);
     if (
       input.topologyOnly &&
-      (message.notice.kind !== 'ai.sync.changed' || message.notice.family !== 'topology')
+      (message.notice.kind !== 'ai.sync.changed' ||
+        !['topology', 'watchlist'].includes(message.notice.family))
     ) {
       reply(503, { error: 'AI wake family disabled' });
       return;

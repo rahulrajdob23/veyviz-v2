@@ -2209,6 +2209,7 @@ apiVersion: v1
 data:
   ALERTS_SERVICE_HOST: alerts-service
   ALERTS_SERVICE_PORT: '7001'
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
   CLAMAV_HOST: clamav
   CLAMAV_PORT: '3310'
   CLAMAV_REQUIRED: 'true'
@@ -10901,6 +10902,7 @@ spec:
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
         checksum.veyviz.com/configmap-watchlist-service-config: sha256:1e49188a6fdf45a46a97c7ddf15c303174cc5bd637fcc6bc776a9bb191389d0e
+        checksum.veyviz.com/watchlist-alerts-transport: '{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | sha256sum }}'
         checksum.veyviz.com/secretproviderclass-watchlist-service-secret-manag-c9f844a53cab: sha256:efd53a91e8aa1682b4ace7d0fa2f82bffa4a78430a020e58ff179eb069e1d5fa
       labels:
         app.kubernetes.io/component: watchlist

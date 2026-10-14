@@ -89,11 +89,34 @@ async function main() {
     for (let i = 0; i < 100 && !release; i++) await new Promise((r) => setTimeout(r, 5));
     release!();
     assert.equal((await topologyPost).status, 200);
+    expectedNotice = { ...notice, kind: 'ai.sync.changed', ...{ family: 'watchlist' } };
+    const watchlistBody = JSON.stringify({ ...envelope, notice: expectedNotice });
+    assert.equal((await post(watchlistBody, 'invalid')).status, 403);
+    assert.equal(publishes, 2);
+    release = undefined;
+    let watchlistAcknowledged = false;
+    const watchlistPost = post(watchlistBody).then((response) => {
+      watchlistAcknowledged = true;
+      return response;
+    });
+    for (let i = 0; i < 100 && !release; i++) await new Promise((r) => setTimeout(r, 5));
+    assert.equal(publishes, 3);
+    assert.equal(watchlistAcknowledged, false);
+    release!();
+    assert.equal((await watchlistPost).status, 200);
+    assert.equal((await post(JSON.stringify({ ...envelope, notice: {
+      ...expectedNotice, family: 'observation_configuration',
+    } }))).status, 503);
+    assert.equal((await post(JSON.stringify({ ...envelope, tenantId: 'foreign-tenant', notice: expectedNotice }))).status, 400);
+    assert.equal((await post(JSON.stringify({ ...envelope, notice: {
+      ...expectedNotice, expiresAt: new Date(now - 1).toISOString(),
+    } }))).status, 400);
+    assert.equal(publishes, 3);
     expectedNotice = notice;
     topologyOnly = false;
     assert.equal((await post('{')).status, 400);
     assert.equal((await post('x'.repeat(4097))).status, 413);
-    assert.equal(publishes, 2);
+    assert.equal(publishes, 3);
     fail = true;
     const failure = await post();
     assert.equal(failure.status, 503);
