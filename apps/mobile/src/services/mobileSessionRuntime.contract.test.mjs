@@ -645,7 +645,7 @@ test('offline metadata requires a held authenticated scope and disappears after 
   await runtime.saveSession(sessionOne);
   assert.equal(await runtime.cacheMetadata('/sites', [{ id: 'site-a' }]), true);
   await secureStorage.deleteItemAsync('veyviz.mobile.session.v1');
-  assert.deepEqual((await runtime.readCachedMetadata('/sites')).data, [{ id: 'site-a' }]);
+  assert.deepEqual(plain((await runtime.readCachedMetadata('/sites')).data), [{ id: 'site-a' }]);
   await runtime.clearLocalState();
   assert.equal(await runtime.readCachedMetadata('/sites'), null);
 });

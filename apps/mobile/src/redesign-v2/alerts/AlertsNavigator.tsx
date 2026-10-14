@@ -192,9 +192,12 @@ function AlertsListRoute({ navigation, route }: {
     if (!params?.siteId) return;
     const site = services.sites.find(candidate => candidate.id === params.siteId);
     if (!site) return;
+    if (scope.kind === 'site' && scope.siteId === site.id) {
+      navigation.setParams({ siteId: undefined });
+      return;
+    }
     setScope({ kind: 'site', siteId: site.id, siteName: site.name });
-    navigation.setParams({ siteId: undefined });
-  }, [params?.siteId, services.sites, setScope, navigation]);
+  }, [params?.siteId, services.sites, scope, setScope, navigation]);
   // A new scope or incoming Home window starts a fresh filter/search intent.
   const intentKey = JSON.stringify([params?.siteId ?? (scope.kind === 'site' ? scope.siteId : null), params?.cameraId, params?.from, params?.to, params?.timeBasis, params?.status]);
   const onBack = useCallback(() => {

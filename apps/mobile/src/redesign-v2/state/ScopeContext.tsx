@@ -133,7 +133,7 @@ export function ScopeProvider({
   // storage read already in flight for that same launch - without this, the
   // read resolves a moment later and silently overwrites the choice the
   // owner just made with whatever (or nothing) was saved last time.
-  const chosenRef = useRef(false);
+  const chosenRef = useRef({ storageKey, chosen: false });
 
   // The choice used to be forgotten on every relaunch, so the owner re-picked
   // their site each time the app opened. Device-local only - the server has no
@@ -144,11 +144,12 @@ export function ScopeProvider({
     // would only replace the value with itself.
     if (primed.has(storageKey)) return undefined;
     let cancelled = false;
-    chosenRef.current = false;
+    // Child mount effects may already have supplied an explicit choice for this workspace.
+    if (chosenRef.current.storageKey !== storageKey) chosenRef.current = { storageKey, chosen: false };
     void createBiometricFlagStorage()
       .getItemAsync(storageKey)
       .then((value) => {
-        if (cancelled || chosenRef.current) return;
+        if (cancelled || chosenRef.current.storageKey !== storageKey || chosenRef.current.chosen) return;
         setRaw(storedScope(value) ?? RAW_ALL_SITES);
       })
       .catch(() => undefined);
@@ -159,7 +160,7 @@ export function ScopeProvider({
 
   const setScope = useCallback(
     (next: Scope) => {
-      chosenRef.current = true;
+      chosenRef.current = { storageKey, chosen: true };
       const chosen: RawScope =
         next.kind === 'site'
           ? { kind: 'site', siteId: next.siteId, lastKnownName: next.siteName }

@@ -6,6 +6,7 @@ import ts from 'typescript';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const nodeRequire = createRequire(import.meta.url);
@@ -465,7 +466,12 @@ test('queued intent refusals block server change, attempt both stores and still 
       },
     };
     const ack = new (load('mobileAlertAcknowledgementRuntime.ts').NativeMobileAlertAcknowledgementRuntime)({ api: {}, secureStorage: intentStorage });
-    const triage = new (load('mobileLnprTriageRuntime.ts').NativeMobileLnprTriageRuntime)({ api: {}, secureStorage: intentStorage });
+    const triageModule = loadServiceModule('mobileLnprTriageRuntime.ts', {
+      requireOverrides: {
+        'expo-crypto': { getRandomBytesAsync: async () => { throw new Error('Purge must not generate an idempotency key.'); } },
+      },
+    });
+    const triage = new triageModule.NativeMobileLnprTriageRuntime({ api: {}, secureStorage: intentStorage });
     let signedOut = false;
     endpoints.registerMobileServerSessionClear(async () => {
       try {

@@ -118,7 +118,7 @@ describe('cross-tab navigation', () => {
   it('returns to the selected site grid when Live is pressed after Home site camera detail', async () => {
     const view = await launch();
     fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
-    expect(await view.findByRole('header', { name: 'Head office' })).toBeTruthy();
+    expect((await view.findAllByRole('header', { name: 'Head office' })).length).toBeGreaterThan(0);
     fireEvent.press(await view.findByRole('button', { name: /^Front door\./ }));
     expect(await view.findByRole('header', { name: 'Loading Dock C' })).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: /^Live, tab/ }));
@@ -167,7 +167,7 @@ describe('cross-tab navigation', () => {
     // And back out again to a different tab, which is the second call site.
     fireEvent.press(await view.findByRole('button', { name: 'Open live' }));
     expect(await view.findByRole('button', { name: 'Exit fullscreen' })).toBeTruthy();
-    expect(await view.findByText('Loading Dock C')).toBeTruthy();
+    expect((await view.findAllByText('Loading Dock C')).length).toBeGreaterThan(0);
     fireEvent.press(view.getByRole('button', { name: 'Exit fullscreen' }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
   });

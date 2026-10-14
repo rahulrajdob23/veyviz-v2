@@ -4,10 +4,14 @@ import { createProtectedStorage } from '../../../src/redesign-v2/auth/protectedS
 
 jest.mock('react-native', () => {
   const actual = jest.requireActual('react-native');
-  return { ...actual, Platform: { ...actual.Platform, OS: 'android' }, NativeModules: {
-    ...actual.NativeModules,
-    VeyvizSecureSession: { read: jest.fn(), write: jest.fn(), delete: jest.fn(), cancel: jest.fn(), canUseBiometrics: jest.fn(), hasSession: jest.fn() },
-  } };
+  // Preserve lazy exports without loading every native module during mock setup.
+  return Object.defineProperties({}, {
+    ...Object.getOwnPropertyDescriptors(actual),
+    Platform: { value: { ...actual.Platform, OS: 'android' }, enumerable: true },
+    NativeModules: { value: Object.assign(Object.create(actual.NativeModules), {
+      VeyvizSecureSession: { read: jest.fn(), write: jest.fn(), delete: jest.fn(), cancel: jest.fn(), canUseBiometrics: jest.fn(), hasSession: jest.fn() },
+    }), enumerable: true },
+  });
 });
 jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn(), setItemAsync: jest.fn(), deleteItemAsync: jest.fn() }));
 
