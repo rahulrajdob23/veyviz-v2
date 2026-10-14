@@ -220,7 +220,16 @@ mobileApi:
   pushProviderMode: no-send
   alertFactConsumerEnabled: false
   pushKeySecretEnabled: false
+  # Full Secret Manager resource pinned to a numeric version; never a key payload.
+  pushKeySecretResource: ''
+  # Cipher version must match retained canonical encrypted registrations.
+  pushKeyVersion: ''
+  pushTrialPolicySecretEnabled: false
+  pushTrialPolicySecretResource: ''
   pushRegistrationMigrationEnabled: false
+  pushRegistrationMigrationEmptyOnly: false
+  # Temporary pinned Alerts URI secret resource; remove after canonical cutover.
+  pushRegistrationMigrationSourceSecretResource: ''
   # Alerts remains authoritative until copy/readback proof and an explicit
   # reviewed cutover select mobile-experience.
   pushRegistrationAuthority: alerts

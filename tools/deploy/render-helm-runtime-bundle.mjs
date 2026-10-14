@@ -1688,6 +1688,33 @@ function materializeReportsPrinter(dumped, document, profile) {
   return preamble + '{{- if and $reportsPrinter.enabled (not .Values.reportsSeccomp.enabled) }}{{ fail "Reports printer requires qualified Reports seccomp" }}{{- end }}\n' + dumped;
 }
 
+const MOBILE_PUSH_KEY_HELM_PREAMBLE = "{{- $pushKeyEnabled := .Values.mobileApi.pushKeySecretEnabled | default false -}}\n{{- $pushKeyResource := .Values.mobileApi.pushKeySecretResource | default \"\" -}}\n{{- $pushKeyVersion := .Values.mobileApi.pushKeyVersion | default \"\" -}}\n{{- if not (kindIs \"bool\" $pushKeyEnabled) -}}{{ fail \"mobileApi.pushKeySecretEnabled must be boolean\" }}{{- end -}}\n{{- if $pushKeyEnabled -}}\n{{- if or (not (kindIs \"string\" $pushKeyResource)) (not (regexMatch \"^projects/[a-z0-9-]+/secrets/[a-zA-Z0-9_-]+/versions/[1-9][0-9]*$\" $pushKeyResource)) -}}{{ fail \"mobileApi.pushKeySecretResource must pin a numeric Secret Manager version\" }}{{- end -}}\n{{- if or (not (kindIs \"string\" $pushKeyVersion)) (not (regexMatch \"^[a-zA-Z0-9_-]+$\" $pushKeyVersion)) -}}{{ fail \"mobileApi.pushKeyVersion is required\" }}{{- end -}}\n{{- end }}\n{{- $pushTrialPolicyEnabled := .Values.mobileApi.pushTrialPolicySecretEnabled | default false -}}\n{{- $pushTrialPolicyResource := .Values.mobileApi.pushTrialPolicySecretResource | default \"\" -}}\n{{- if not (kindIs \"bool\" $pushTrialPolicyEnabled) -}}{{ fail \"mobileApi.pushTrialPolicySecretEnabled must be boolean\" }}{{- end -}}\n{{- if $pushTrialPolicyEnabled -}}\n{{- if or (not (kindIs \"string\" $pushTrialPolicyResource)) (not (regexMatch \"^projects/[a-z0-9-]+/secrets/[a-zA-Z0-9_-]+/versions/[1-9][0-9]*$\" $pushTrialPolicyResource)) -}}{{ fail \"mobileApi.pushTrialPolicySecretResource must pin a numeric Secret Manager version\" }}{{- end -}}\n{{- end }}\n{{- $pushEmptyOnly := .Values.mobileApi.pushRegistrationMigrationEmptyOnly | default false -}}\n{{- $pushMigrationSource := .Values.mobileApi.pushRegistrationMigrationSourceSecretResource | default \"\" -}}\n{{- if not (kindIs \"bool\" $pushEmptyOnly) -}}{{ fail \"mobileApi.pushRegistrationMigrationEmptyOnly must be boolean\" }}{{- end -}}\n{{- if $pushEmptyOnly -}}\n{{- $pushHpa := index .Values.autoscaling.hpa.workloads \"mobile-experience-service\" | default dict -}}\n{{- $pushHpaMin := $pushHpa.minReplicas | default (.Values.autoscaling.hpa.defaults.minReplicas | default 1) -}}\n{{- $pushHpaMax := $pushHpa.maxReplicas | default (.Values.autoscaling.hpa.defaults.maxReplicas | default 3) -}}\n{{- if or (not .Values.autoscaling.hpa.enabled) (eq (toString $pushHpa.enabled) \"false\") (ne (toString $pushHpaMin) \"1\") (ne (toString $pushHpaMax) \"1\") (ne ($pushHpa.targetName | default \"mobile-experience-service\") \"mobile-experience-service\") (ne ($pushHpa.targetKind | default \"Deployment\") \"Deployment\") (ne ($pushHpa.targetApiVersion | default \"apps/v1\") \"apps/v1\") -}}{{ fail \"Empty-only push initialization requires the existing ME Deployment HPA enabled with minReplicas=maxReplicas=1\" }}{{- end -}}\n{{- if or (ne .Values.mobileApi.pushRegistrationMigrationEnabled true) (ne (.Values.mobileApi.pushRegistrationAuthority | default \"alerts\") \"mobile-experience\") (.Values.mobileApi.pushEnabled | default false) (ne (.Values.mobileApi.pushProviderMode | default \"no-send\") \"no-send\") -}}{{ fail \"Empty-only push initialization requires migration enabled, ME authority and disabled/no-send push\" }}{{- end -}}\n{{- if or (not (kindIs \"string\" $pushMigrationSource)) (not (regexMatch \"^projects/[a-z0-9-]+/secrets/[a-zA-Z0-9_-]+/versions/[1-9][0-9]*$\" $pushMigrationSource)) -}}{{ fail \"mobileApi.pushRegistrationMigrationSourceSecretResource must pin a numeric Secret Manager version\" }}{{- end -}}\n{{- else -}}\n{{- if $pushMigrationSource -}}{{ fail \"Remove temporary push migration source resource after empty-only initialization\" }}{{- end -}}\n{{- end }}";
+const MOBILE_PUSH_KEY_ENV = "            {{- if $pushKeyEnabled }}\n            - name: MOBILE_PUSH_TOKEN_ENCRYPTION_KEY_FILE\n              value: /run/secrets/veyviz/MOBILE_PUSH_TOKEN_ENCRYPTION_KEY\n            - name: MOBILE_PUSH_TOKEN_ENCRYPTION_KEY_VERSION\n              value: {{ $pushKeyVersion | quote }}\n            {{- end }}\n            {{- if $pushTrialPolicyEnabled }}\n            - name: MOBILE_PUSH_TRIAL_POLICY_FILE\n              value: /run/secrets/veyviz/MOBILE_PUSH_TRIAL_POLICY\n            {{- end }}\n            {{- if $pushEmptyOnly }}\n            - name: MOBILE_PUSH_REGISTRATION_MIGRATION_EMPTY_ONLY\n              value: \"true\"\n            - name: MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI_FILE\n              value: /run/secrets/veyviz/MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI\n            {{- end }}";
+const MOBILE_PUSH_KEY_SECRET = "      {{- if $pushKeyEnabled }}\n      - resourceName: {{ $pushKeyResource | quote }}\n        path: \"MOBILE_PUSH_TOKEN_ENCRYPTION_KEY\"\n      {{- end }}\n      {{- if $pushTrialPolicyEnabled }}\n      - resourceName: {{ $pushTrialPolicyResource | quote }}\n        path: \"MOBILE_PUSH_TRIAL_POLICY\"\n      {{- end }}\n      {{- if $pushEmptyOnly }}\n      - resourceName: {{ $pushMigrationSource | quote }}\n        path: \"MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI\"\n      {{- end }}";
+const MOBILE_PUSH_KEY_CHECKSUM = "{{- if or $pushKeyEnabled $pushTrialPolicyEnabled $pushEmptyOnly (eq (.Values.mobileApi.pushRegistrationAuthority | default \"alerts\") \"mobile-experience\") }}\n        checksum.veyviz.com/mobile-push-key: '{{ toJson (dict \"enabled\" $pushKeyEnabled \"resource\" $pushKeyResource \"version\" $pushKeyVersion \"trialPolicyEnabled\" $pushTrialPolicyEnabled \"trialPolicyResource\" $pushTrialPolicyResource \"emptyOnly\" $pushEmptyOnly \"migrationSource\" $pushMigrationSource \"migrationEnabled\" .Values.mobileApi.pushRegistrationMigrationEnabled \"authority\" .Values.mobileApi.pushRegistrationAuthority) | sha256sum }}'\n{{- end }}";
+const MOBILE_PUSH_FIRST_USE_DEPLOYMENT = "{{- if $pushEmptyOnly }}\n  replicas: 1\n  strategy:\n    type: Recreate\n{{- end }}";
+
+function materializeMobilePushKey(dumped, document) {
+  const name = document?.metadata?.name;
+  if (document?.kind === 'Deployment' && name === 'mobile-experience-service') {
+    const specMarker = '\nspec:\n';
+    if (!dumped.includes(specMarker)) throw new Error('mobile push first-use Deployment spec missing');
+    dumped = dumped.replace(specMarker, specMarker + MOBILE_PUSH_FIRST_USE_DEPLOYMENT + '\n');
+    const marker = '            - name: MOBILE_EXPERIENCE_MONGO_URI_FILE\n              value: /run/secrets/veyviz/MOBILE_EXPERIENCE_MONGO_URI';
+    if (!dumped.includes(marker)) throw new Error('mobile push key env marker missing');
+    dumped = dumped.replace(marker, marker + '\n' + MOBILE_PUSH_KEY_ENV);
+    const checksumMarker = "        checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'";
+    if (!dumped.includes(checksumMarker)) throw new Error('mobile push key checksum marker missing');
+    dumped = dumped.replace(checksumMarker, checksumMarker + '\n' + MOBILE_PUSH_KEY_CHECKSUM);
+  }
+  if (document?.kind === 'SecretProviderClass' && name === 'mobile-experience-secret-manager-placeholder') {
+    const marker = '        path: "MOBILE_EXPERIENCE_MONGO_URI"';
+    if (!dumped.includes(marker)) throw new Error('mobile push key CSI marker missing');
+    dumped = dumped.replace(marker, marker + '\n' + MOBILE_PUSH_KEY_SECRET);
+  }
+  return dumped;
+}
+
 function wrapMobileNotificationSubscriberToken(dumped, document) {
   const name = document?.metadata?.name;
   const lines = dumped.split('\n');
@@ -2106,6 +2133,7 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
       dumped = materializeReportsSeccomp(dumped, document);
       dumped = materializeReportsPrinter(dumped, document, profile);
       dumped = wrapMobileNotificationSubscriberToken(dumped, document);
+      if (profile === 'cost-cell') dumped = materializeMobilePushKey(dumped, document);
       dumped = materializeProfileOwnedWorkloadPolicy(dumped, document);
       dumped = wrapOptionalProviderBindings(dumped, document);
       dumped = wrapRuntimeFeatureBindings(dumped, document);
@@ -2142,6 +2170,7 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
       ? ['{{- $reviewedKC := .Values.reviewedKeycloakRuntime | default dict }}']
       : []),
     MEASUREMENT_V2_HELM_PREAMBLE,
+    ...(profile === 'cost-cell' ? [MOBILE_PUSH_KEY_HELM_PREAMBLE] : []),
     '# Generated by tools/deploy/render-helm-runtime-bundle.mjs.',
     `# Source: ${source}. Regenerate instead of editing by hand.`,
     materializeRuntimePlaceholders(body).trimEnd(),

@@ -590,7 +590,13 @@ test('mobile API and Keycloak public client stay disabled by default', () => {
     pushProviderMode: 'no-send',
     alertFactConsumerEnabled: false,
     pushKeySecretEnabled: false,
+    pushKeySecretResource: '',
+    pushKeyVersion: '',
+    pushTrialPolicySecretEnabled: false,
+    pushTrialPolicySecretResource: '',
     pushRegistrationMigrationEnabled: false,
+    pushRegistrationMigrationEmptyOnly: false,
+    pushRegistrationMigrationSourceSecretResource: '',
     pushRegistrationAuthority: 'alerts',
   });
 
@@ -9229,5 +9235,131 @@ test('setting platformOperator.realm rolls every pod that reads it', () => {
         `${label}/${workload}: two different operator realms produce the same pod template, so the marker is a constant and re-pointing the realm would not roll the pod`,
       );
     }
+  }
+});
+
+test('mobile push encryption key stays private and limited to its owner', () => {
+  const defaults = renderHelmChart({ staging: true });
+  const resource = 'projects/veyviz-staging/secrets/render-only-mobile-push-key/versions/7';
+  const documents = renderHelmChart({ staging: true, set: [
+    'mobileApi.pushKeySecretEnabled=true',
+    `mobileApi.pushKeySecretResource=${resource}`,
+    'mobileApi.pushKeyVersion=v1',
+    'mobileApi.pushTrialPolicySecretEnabled=true',
+    'mobileApi.pushTrialPolicySecretResource=projects/veyviz-staging/secrets/render-only-mobile-push-trial/versions/8',
+  ] });
+  const owner = documents.find((d) => d.kind === 'Deployment' && d.metadata.name === 'mobile-experience-service');
+  const container = owner.spec.template.spec.containers[0];
+  assert.equal(container.env.find((e) => e.name === 'MOBILE_PUSH_TOKEN_ENCRYPTION_KEY_FILE').value,
+    '/run/secrets/veyviz/MOBILE_PUSH_TOKEN_ENCRYPTION_KEY');
+  assert.equal(container.env.find((e) => e.name === 'MOBILE_PUSH_TOKEN_ENCRYPTION_KEY_VERSION').value, 'v1');
+  assert.equal(container.env.some((e) => e.name === 'MOBILE_PUSH_TOKEN_ENCRYPTION_KEY'), false);
+  assert.equal(container.env.find((e) => e.name === 'MOBILE_PUSH_TRIAL_POLICY_FILE').value,
+    '/run/secrets/veyviz/MOBILE_PUSH_TRIAL_POLICY');
+  assert.equal(container.env.some((e) => e.name === 'MOBILE_PUSH_TRIAL_POLICY'), false);
+  assert.equal(owner.spec.template.spec.serviceAccountName, 'mobile-experience-service');
+  const mount = container.volumeMounts.find((m) => m.mountPath === '/run/secrets/veyviz');
+  assert.equal(mount.readOnly, true);
+  const volume = owner.spec.template.spec.volumes.find((v) => v.name === mount.name);
+  assert.equal(volume.csi.readOnly, true);
+  assert.equal(volume.csi.volumeAttributes.secretProviderClass, 'mobile-experience-secret-manager-placeholder');
+  const provider = documents.find((d) => d.kind === 'SecretProviderClass' && d.metadata.name === volume.csi.volumeAttributes.secretProviderClass);
+  assert.equal(provider.spec.secretObjects, undefined);
+  assert.deepEqual(yaml.load(provider.spec.parameters.secrets).find((e) => e.path === 'MOBILE_PUSH_TOKEN_ENCRYPTION_KEY'),
+    { resourceName: resource, path: 'MOBILE_PUSH_TOKEN_ENCRYPTION_KEY' });
+  assert.deepEqual(yaml.load(provider.spec.parameters.secrets).find((e) => e.path === 'MOBILE_PUSH_TRIAL_POLICY'),
+    { resourceName: 'projects/veyviz-staging/secrets/render-only-mobile-push-trial/versions/8', path: 'MOBILE_PUSH_TRIAL_POLICY' });
+  const config = documents.find((d) => d.kind === 'ConfigMap' && d.metadata.name === 'mobile-experience-service-config');
+  assert.equal(config.data.MOBILE_PUSH_ENABLED, 'false');
+  assert.equal(config.data.MOBILE_PUSH_PROVIDER_MODE, 'no-send');
+  assert.equal(config.data.MOBILE_PUSH_REGISTRATION_AUTHORITY, 'alerts');
+  assert.equal(config.data.MOBILE_PUSH_REGISTRATION_MIGRATION_ENABLED, 'false');
+  for (const doc of defaults) assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_TOKEN_ENCRYPTION_KEY'), false);
+  for (const doc of defaults) assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_TRIAL_POLICY'), false);
+  for (const doc of documents) {
+    if (doc.metadata?.name !== 'mobile-experience-service' && doc.metadata?.name !== 'mobile-experience-secret-manager-placeholder') {
+      assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_TOKEN_ENCRYPTION_KEY'), false);
+      assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_TRIAL_POLICY'), false);
+      assert.deepEqual(doc, defaults.find((d) => d.kind === doc.kind && d.metadata?.name === doc.metadata?.name));
+    }
+  }
+});
+
+test('mobile push key rendering refuses missing or unpinned key configuration', () => {
+  for (const extra of [[], ['mobileApi.pushKeySecretResource=projects/veyviz-staging/secrets/render-only-mobile-push-key/versions/7'],
+    ['mobileApi.pushKeyVersion=v1'], ['mobileApi.pushKeyVersion=v1', 'mobileApi.pushKeySecretResource=projects/veyviz-staging/secrets/render-only-mobile-push-key/versions/latest']]) {
+    assert.throws(() => renderHelmChart({ staging: true, set: ['mobileApi.pushKeySecretEnabled=true', ...extra] }),
+      /mobileApi.pushKey(SecretResource|Version)/);
+  }
+});
+
+test('mobile push trial policy rendering refuses missing or unpinned private configuration', () => {
+  for (const extra of [[], ['mobileApi.pushTrialPolicySecretResource=projects/veyviz-staging/secrets/render-only-mobile-push-trial/versions/latest']]) {
+    assert.throws(() => renderHelmChart({ staging: true, set: ['mobileApi.pushTrialPolicySecretEnabled=true', ...extra] }),
+      /mobileApi.pushTrialPolicySecretResource/);
+  }
+});
+
+test('empty-only first use mounts temporary source URI only into ME and removes it after cutover', () => {
+  const source = 'projects/veyviz-staging/secrets/render-only-alerts-uri/versions/3';
+  const set = ['mobileApi.pushRegistrationMigrationEmptyOnly=true',
+    'autoscaling.hpa.workloads.mobile-experience-service.minReplicas=1',
+    'autoscaling.hpa.workloads.mobile-experience-service.maxReplicas=1',
+    'mobileApi.pushRegistrationMigrationEnabled=true',
+    'mobileApi.pushRegistrationAuthority=mobile-experience',
+    `mobileApi.pushRegistrationMigrationSourceSecretResource=${source}`];
+  const firstUse = renderHelmChart({ staging: true, set });
+  const postCutover = renderHelmChart({ staging: true, set: ['mobileApi.pushRegistrationAuthority=mobile-experience'] });
+  const deployment = (docs) => docs.find((d) => d.kind === 'Deployment' && d.metadata.name === 'mobile-experience-service');
+  const provider = (docs) => docs.find((d) => d.kind === 'SecretProviderClass' && d.metadata.name === 'mobile-experience-secret-manager-placeholder');
+  const env = deployment(firstUse).spec.template.spec.containers[0].env;
+  assert.equal(deployment(firstUse).spec.replicas, 1);
+  assert.deepEqual(deployment(firstUse).spec.strategy, { type: 'Recreate' });
+  const hpa = (docs) => docs.find((d) => d.kind === 'HorizontalPodAutoscaler' && d.metadata.name === 'mobile-experience-service-hpa');
+  assert.equal(hpa(firstUse).spec.minReplicas, 1);
+  assert.equal(hpa(firstUse).spec.maxReplicas, 1);
+  const defaults = renderHelmChart({ staging: true });
+  assert.deepEqual(deployment(postCutover).spec.strategy, deployment(defaults).spec.strategy);
+  assert.deepEqual(deployment(postCutover).spec.replicas, deployment(defaults).spec.replicas);
+  assert.deepEqual(hpa(postCutover), hpa(defaults));
+  assert.equal(env.find((e) => e.name === 'MOBILE_PUSH_REGISTRATION_MIGRATION_EMPTY_ONLY').value, 'true');
+  assert.equal(env.find((e) => e.name === 'MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI_FILE').value,
+    '/run/secrets/veyviz/MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI');
+  assert.equal(env.some((e) => e.name === 'MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI'), false);
+  assert.deepEqual(yaml.load(provider(firstUse).spec.parameters.secrets).find((e) => e.path === 'MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI'),
+    { resourceName: source, path: 'MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI' });
+  assert.equal(deployment(postCutover).spec.template.spec.containers[0].env.some((e) => e.name === 'MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI_FILE'), false);
+  assert.equal(yaml.load(provider(postCutover).spec.parameters.secrets).some((e) => e.path === 'MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI'), false);
+  const config = firstUse.find((d) => d.kind === 'ConfigMap' && d.metadata.name === 'mobile-experience-service-config');
+  assert.equal(config.data.MOBILE_PUSH_ENABLED, 'false');
+  assert.equal(config.data.MOBILE_PUSH_PROVIDER_MODE, 'no-send');
+  assert.equal(config.data.MOBILE_PUSH_REGISTRATION_AUTHORITY, 'mobile-experience');
+  assert.equal(config.data.MOBILE_PUSH_REGISTRATION_MIGRATION_ENABLED, 'true');
+  for (const doc of firstUse) {
+    if (!['mobile-experience-service', 'mobile-experience-secret-manager-placeholder', 'mobile-experience-service-config', 'mobile-experience-service-hpa'].includes(doc.metadata?.name)) {
+      assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI'), false);
+      assert.deepEqual(doc, postCutover.find((d) => d.kind === doc.kind && d.metadata?.name === doc.metadata?.name));
+    }
+  }
+});
+
+test('empty-only first use rejects missing source, wrong authority, migration off, sending and retained temporary source', () => {
+  const valid = ['mobileApi.pushRegistrationMigrationEmptyOnly=true',
+    'autoscaling.hpa.workloads.mobile-experience-service.minReplicas=1',
+    'autoscaling.hpa.workloads.mobile-experience-service.maxReplicas=1',
+    'mobileApi.pushRegistrationMigrationEnabled=true', 'mobileApi.pushRegistrationAuthority=mobile-experience',
+    'mobileApi.pushRegistrationMigrationSourceSecretResource=projects/veyviz-staging/secrets/render-only-alerts-uri/versions/3'];
+  for (const extra of ['mobileApi.pushRegistrationMigrationSourceSecretResource=',
+    'mobileApi.pushRegistrationAuthority=alerts', 'mobileApi.pushRegistrationMigrationEnabled=false',
+    'mobileApi.pushEnabled=true', 'mobileApi.pushProviderMode=expo']) {
+    assert.throws(() => renderHelmChart({ staging: true, set: [...valid, extra] }),
+      /Empty-only push initialization|mobileApi.pushRegistrationMigrationSourceSecretResource/);
+  }
+  assert.throws(() => renderHelmChart({ staging: true, set: [...valid, 'mobileApi.pushRegistrationMigrationEmptyOnly=false'] }),
+    /Remove temporary push migration source resource/);
+  for (const extra of ['autoscaling.hpa.workloads.mobile-experience-service.minReplicas=2',
+    'autoscaling.hpa.workloads.mobile-experience-service.maxReplicas=4', 'autoscaling.hpa.enabled=false']) {
+    assert.throws(() => renderHelmChart({ staging: true, set: [...valid, extra] }),
+      /existing ME Deployment HPA enabled with minReplicas=maxReplicas=1/);
   }
 });
