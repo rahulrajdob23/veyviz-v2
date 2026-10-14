@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Alert } from 'react-native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, BackHandler } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import type { AuthStackParamList } from '../navigation/routes';
 import { AccountDiscoveryScreen } from './AccountDiscoveryScreen';
@@ -12,6 +13,54 @@ import { signOutConsequence } from './signOutCopy';
 import type { AuthController } from './useAuthController';
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
+
+function PasswordRoute({ controller, navigation, route }: NativeStackScreenProps<AuthStackParamList, 'Password'> & { controller: AuthController }) {
+  const submissionGeneration = useRef(0);
+  const leaving = useRef(false);
+  const invalidateBack = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
+    submissionGeneration.current += 1;
+    controller.usePassword();
+  }, [controller.usePassword]);
+  const onBack = useCallback(() => {
+    invalidateBack();
+    navigation.goBack();
+  }, [invalidateBack, navigation]);
+  useFocusEffect(useCallback(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => { onBack(); return true; });
+    return () => subscription.remove();
+  }, [onBack]));
+  useEffect(() => navigation.addListener('beforeRemove', ({ data }) => {
+    // Native/programmatic pops invalidate only; legitimate Enrollment/Tabs transitions must finish.
+    if (['GO_BACK', 'POP', 'POP_TO', 'POP_TO_TOP'].includes(data.action.type)) invalidateBack();
+  }), [invalidateBack, navigation]);
+
+  return <PasswordLoginScreen
+    email={route.params.email}
+    tenantLabel={route.params.tenantLabel}
+    onBack={onBack}
+    onSwitchAccount={() => {
+      leaving.current = true;
+      submissionGeneration.current += 1;
+      void controller.switchAccount();
+      navigation.navigate('Discovery');
+    }}
+    onSubmit={async (password, username) => {
+      leaving.current = false;
+      const generation = ++submissionGeneration.current;
+      const current = () => !leaving.current && generation === submissionGeneration.current;
+      const result = await controller.signIn(password, username);
+      if (!current()) return { ok: false };
+      if (result.discoveryEmail) { navigation.navigate('Discovery', { email: result.discoveryEmail }); return result; }
+      if (!result.ok) return result;
+      const completed = await controller.completePasswordFallback();
+      if (!current()) return { ok: false };
+      if (!completed) navigation.navigate('Enrollment');
+      return result;
+    }}
+  />;
+}
 
 export function AuthNavigator({ controller }: { controller: AuthController }) {
   const [enrollmentBusy, setEnrollmentBusy] = useState(false);
@@ -34,32 +83,8 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
         )}
       </Stack.Screen>
 
-      <Stack.Screen name={'Password'}>
-        {({ navigation, route }) => (
-          <PasswordLoginScreen
-            email={route.params.email}
-            tenantLabel={route.params.tenantLabel}
-            onSwitchAccount={() => {
-              void controller.switchAccount();
-              navigation.navigate('Discovery');
-            }}
-            onSubmit={async (password, username) => {
-              const result = await controller.signIn(password, username);
-              if (result.discoveryEmail) { navigation.navigate('Discovery', { email: result.discoveryEmail }); return result; }
-              if (!result.ok) return result;
-              // Only offer enrolment to someone who is not already enrolled. This used to
-              // navigate here unconditionally, so every password sign-in ended on "turn on
-              // fingerprint" - which is the second fingerprint prompt the owner reported,
-              // and it appeared even when their fingerprint was already set up.
-              // completePasswordFallback re-seals the new session into protected storage and
-              // goes straight to the app when biometrics is already on.
-              if (!(await controller.completePasswordFallback())) {
-                navigation.navigate('Enrollment');
-              }
-              return result;
-            }}
-          />
-        )}
+      <Stack.Screen name={'Password'} options={{ gestureEnabled: false }}>
+        {(props) => <PasswordRoute {...props} controller={controller} />}
       </Stack.Screen>
 
       <Stack.Screen name={'Enrollment'}>

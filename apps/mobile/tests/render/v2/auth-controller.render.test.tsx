@@ -1,8 +1,10 @@
 import { act, fireEvent, fireEventAsync, render, renderAsync, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Alert, Linking, Text } from 'react-native';
-import { BaseNavigationContainer } from '@react-navigation/native';
+import { Alert, BackHandler, Linking, Text } from 'react-native';
+import { BaseNavigationContainer, createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
 import * as authControllerModule from '../../../src/redesign-v2/auth/useAuthController';
+import type { AuthStackParamList } from '../../../src/redesign-v2/navigation/routes';
+import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { AuthNavigator } from '../../../src/redesign-v2/auth/AuthNavigator';
 import { FingerprintUnlockScreen } from '../../../src/redesign-v2/auth/screens/FingerprintUnlockScreen';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -1538,4 +1540,148 @@ describe('edited login username workspace handoff', () => {
     expect(controller.account?.email).toBe('owner@example.com');
     view.unmount();
   });
+});
+
+
+it.each([false, true])('password Back preserves the discovery email and both businesses, then requires a new explicit choice (edited-username entry: %s)', async (editedEntry) => {
+  const environment = await createEnvironment(editedEntry ? { storedSession: true, biometricEnabled: true, backgroundedAt: NOW - GRACE_PERIOD_MS - 1 } : { selectedAccount: false });
+  environment.api.discoverTenants.mockResolvedValue({ ok: true as const, data: { tenants: [{ tenantId: 'realmtesting', displayLabel: 'realmtesting' }, { tenantId: 'test-an', displayLabel: 'test-an' }] }, meta: {} });
+  environment.api.signIn.mockResolvedValue(REFUSED);
+  if (editedEntry) environment.secureStore.failNextProtectedRead.message = 'Could not Authenticate the user: User canceled the authentication';
+  const view = await renderAsync(<RedesignV2App auth={environment.dependencies} scheme="dark" />);
+  if (editedEntry) {
+    fireEvent.changeText(await view.findByLabelText('Email or username'), 'shared@example.com');
+    fireEvent.changeText(view.getByLabelText('Password'), 'discarded-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+  } else {
+    fireEvent.changeText(await view.findByLabelText('Email or username'), 'shared@example.com');
+    fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+  }
+  fireEvent.press(await view.findByRole('button', { name: 'realmtesting' }));
+  await view.findByLabelText('Password');
+  fireEvent.changeText(view.getByLabelText('Password'), 'unsent-password');
+  const discoveryCalls = environment.api.discoverTenants.mock.calls.length;
+  fireEvent.press(view.getByRole('button', { name: 'Back' }));
+  expect(await view.findByRole('button', { name: 'realmtesting' })).toBeTruthy();
+  expect(view.getByRole('button', { name: 'test-an' })).toBeTruthy();
+  expect(view.getByLabelText('Email or username').props.value).toBe('shared@example.com');
+  expect(view.queryByLabelText('Password')).toBeNull();
+  expect(environment.api.discoverTenants).toHaveBeenCalledTimes(discoveryCalls);
+  expect(environment.api.signIn).not.toHaveBeenCalled();
+  expect(JSON.parse(environment.secureStore.values.get(ACCOUNT_CONTEXT_KEY) ?? '{}')).toMatchObject({ tenantId: 'realmtesting', email: 'shared@example.com' });
+  fireEvent.press(view.getByRole('button', { name: 'test-an' }));
+  expect((await view.findByLabelText('Password')).props.value).toBe('');
+  fireEvent.changeText(view.getByLabelText('Password'), 'chosen-workspace-password');
+  fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+  expect(environment.api.signIn).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'test-an', email: 'shared@example.com', password: 'chosen-workspace-password' }));
+  await view.unmountAsync();
+});
+
+it('password Back cancels a late sign-in result without clearing the selected account or business choices', async () => {
+  const environment = await createEnvironment({ selectedAccount: false });
+  environment.api.discoverTenants.mockResolvedValue({ ok: true as const, data: { tenants: [{ tenantId: 'realmtesting', displayLabel: 'realmtesting' }, { tenantId: 'test-an', displayLabel: 'test-an' }] }, meta: {} });
+  let finish!: (result: Awaited<ReturnType<typeof environment.api.signIn>>) => void;
+  environment.api.signIn.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const view = await renderAsync(<RedesignV2App auth={environment.dependencies} scheme="dark" />);
+  fireEvent.changeText(await view.findByLabelText('Email or username'), 'shared@example.com');
+  fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+  fireEvent.press(await view.findByRole('button', { name: 'realmtesting' }));
+  fireEvent.changeText(await view.findByLabelText('Password'), 'pending-password');
+  fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+  fireEvent.press(view.getByRole('button', { name: 'Back' }));
+  await view.findByRole('button', { name: 'realmtesting' });
+  await act(async () => { finish({ ok: true, data: { ...SESSION, tenantId: 'realmtesting' }, meta: {} }); });
+  expect(view.getByRole('button', { name: 'realmtesting' })).toBeTruthy();
+  expect(view.getByRole('button', { name: 'test-an' })).toBeTruthy();
+  expect(view.getByLabelText('Email or username').props.value).toBe('shared@example.com');
+  expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+  expect(view.queryByLabelText('Password')).toBeNull();
+  expect(JSON.parse(environment.secureStore.values.get(ACCOUNT_CONTEXT_KEY) ?? '{}')).toMatchObject({ tenantId: 'realmtesting', email: 'shared@example.com' });
+  expect(environment.api.signIn).toHaveBeenCalledTimes(1);
+  await view.unmountAsync();
+});
+
+
+it('focused Android Back cancels a late password response and preserves the original business choices', async () => {
+  const handlers = new Set<() => boolean | null | undefined>();
+  const subscription = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => { handlers.add(handler); return { remove: () => { handlers.delete(handler); } }; });
+  let view: Awaited<ReturnType<typeof renderAsync>> | undefined;
+  try {
+    const environment = await createEnvironment({ selectedAccount: false });
+    environment.api.discoverTenants.mockResolvedValue({ ok: true as const, data: { tenants: [{ tenantId: 'realmtesting', displayLabel: 'realmtesting' }, { tenantId: 'test-an', displayLabel: 'test-an' }] }, meta: {} });
+    let finish!: (result: Awaited<ReturnType<typeof environment.api.signIn>>) => void;
+    environment.api.signIn.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    view = await renderAsync(<RedesignV2App auth={environment.dependencies} scheme="dark" />);
+    fireEvent.changeText(await view.findByLabelText('Email or username'), 'shared@example.com');
+    fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+    fireEvent.press(await view.findByRole('button', { name: 'realmtesting' }));
+    fireEvent.changeText(await view.findByLabelText('Password'), 'pending-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+    await act(async () => { expect(Array.from(handlers).reverse().some(handler => handler() === true)).toBe(true); });
+    await view.findByRole('button', { name: 'realmtesting' });
+    await act(async () => { finish({ ok: true, data: { ...SESSION, tenantId: 'realmtesting' }, meta: {} }); });
+    expect(view.getByRole('button', { name: 'realmtesting' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'test-an' })).toBeTruthy();
+    expect(view.getByLabelText('Email or username').props.value).toBe('shared@example.com');
+    expect(view.queryByRole('button', { name: 'Not now' })).toBeNull();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+  } finally { await view?.unmountAsync(); subscription.mockRestore(); }
+});
+
+it('Back during pending password fallback completion cannot navigate to Enrollment after leaving Password', async () => {
+  const environment = await createEnvironment({ selectedAccount: false });
+  environment.api.discoverTenants.mockResolvedValue({ ok: true as const, data: { tenants: [{ tenantId: 'realmtesting', displayLabel: 'realmtesting' }, { tenantId: 'test-an', displayLabel: 'test-an' }] }, meta: {} });
+  environment.api.signIn.mockResolvedValueOnce({ ok: true, data: { ...SESSION, tenantId: 'realmtesting' }, meta: {} });
+  const view = await renderAsync(<RedesignV2App auth={environment.dependencies} scheme="dark" />);
+  fireEvent.changeText(await view.findByLabelText('Email or username'), 'shared@example.com');
+  fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+  fireEvent.press(await view.findByRole('button', { name: 'realmtesting' }));
+  await view.findByLabelText('Password');
+  let finish!: (enabled: boolean) => void;
+  const enabled = jest.spyOn(environment.biometric, 'isEnabled').mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  fireEvent.changeText(view.getByLabelText('Password'), 'accepted-password');
+  fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => expect(enabled).toHaveBeenCalledTimes(1));
+  fireEvent.press(view.getByRole('button', { name: 'Back' }));
+  await view.findByRole('button', { name: 'realmtesting' });
+  await act(async () => { finish(false); });
+  expect(view.getByRole('button', { name: 'realmtesting' })).toBeTruthy();
+  expect(view.getByRole('button', { name: 'test-an' })).toBeTruthy();
+  expect(view.getByLabelText('Email or username').props.value).toBe('shared@example.com');
+  expect(view.queryByRole('button', { name: 'Not now' })).toBeNull();
+  expect(view.queryByLabelText('Password')).toBeNull();
+  await view.unmountAsync();
+});
+
+it('a native navigation pop preserves the existing discovery state and invalidates the pending Password route', async () => {
+  const environment = await createEnvironment({ selectedAccount: false });
+  environment.api.discoverTenants.mockResolvedValue({ ok: true as const, data: { tenants: [{ tenantId: 'realmtesting', displayLabel: 'realmtesting' }, { tenantId: 'test-an', displayLabel: 'test-an' }] }, meta: {} });
+  let finish!: (result: Awaited<ReturnType<typeof environment.api.signIn>>) => void;
+  environment.api.signIn.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const navigation = createNavigationContainerRef<AuthStackParamList>();
+  let controller!: AuthController;
+  function MountedAuth() {
+    controller = useAuthController(environment.dependencies);
+    return <ThemeProvider scheme="dark"><NavigationContainer ref={navigation}><AuthNavigator controller={controller} /></NavigationContainer></ThemeProvider>;
+  }
+  const view = await renderAsync(<MountedAuth />);
+  await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+  fireEvent.changeText(view.getByLabelText('Email or username'), 'shared@example.com');
+  fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+  fireEvent.press(await view.findByRole('button', { name: 'realmtesting' }));
+  fireEvent.changeText(await view.findByLabelText('Password'), 'pending-password');
+  fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+  await act(async () => { navigation.goBack(); });
+  await view.findByRole('button', { name: 'realmtesting' });
+  await act(async () => { finish({ ok: true, data: { ...SESSION, tenantId: 'realmtesting' }, meta: {} }); });
+  expect(navigation.getCurrentRoute()?.name).toBe('Discovery');
+  expect(view.getByRole('button', { name: 'test-an' })).toBeTruthy();
+  expect(view.getByLabelText('Email or username').props.value).toBe('shared@example.com');
+  expect(controller.session).toBeNull();
+  expect(controller.account).toMatchObject({ tenantId: 'realmtesting', email: 'shared@example.com' });
+  await view.unmountAsync();
 });

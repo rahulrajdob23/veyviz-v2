@@ -517,3 +517,17 @@ describe('partial account discovery', () => {
     view.unmount();
   });
 });
+
+
+it('password Back uses its own navigation callback while Switch account keeps its deliberate action', () => {
+  const onBack = jest.fn();
+  const onSwitchAccount = jest.fn();
+  const view = wrap(<PasswordLoginScreen tenantLabel="Workspace A" email="shared@example.com" onSubmit={jest.fn(async () => ({ ok: false }))} onBack={onBack} onSwitchAccount={onSwitchAccount} />);
+  fireEvent.press(view.getByRole('button', { name: 'Back' }));
+  expect(onBack).toHaveBeenCalledTimes(1);
+  expect(onSwitchAccount).not.toHaveBeenCalled();
+  fireEvent.press(view.getByRole('button', { name: 'Switch account' }));
+  expect(onSwitchAccount).toHaveBeenCalledTimes(1);
+  expect(onBack).toHaveBeenCalledTimes(1);
+  view.unmount();
+});

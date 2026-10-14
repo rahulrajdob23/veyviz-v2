@@ -11,12 +11,14 @@ export function PasswordLoginScreen({
   tenantLabel,
   email,
   onSubmit,
+  onBack,
   onSwitchAccount,
   onForgotPassword,
 }: {
   tenantLabel: string;
   email: string;
   onSubmit: (password: string, username?: string) => Promise<{ ok: boolean; message?: string }>;
+  onBack?: () => void;
   onSwitchAccount: () => void;
   // Optional: the reference design shows a "Forgot password?" link on this
   // screen. There is no reset flow to wire it to yet, so the link is only drawn
@@ -58,7 +60,7 @@ export function PasswordLoginScreen({
           accessibilityRole="button"
           accessibilityLabel="Back"
           hitSlop={12}
-          onPress={onSwitchAccount}
+          onPress={onBack ?? onSwitchAccount}
           style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
         >
           <Text
