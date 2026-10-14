@@ -106,7 +106,7 @@ export function AppTabs() {
                 const params = name === 'Alerts'
                   ? { view: 'incidents', siteId: undefined, cameraId: undefined, from: undefined, to: undefined, timeBasis: undefined, status: undefined, returnTab: undefined }
                   : heldParams;
-                const tabParams: Record<string, unknown> = { ...selectedTab.params };
+                const tabParams: Record<string, unknown> = { ...(selectedTab.params as Record<string, unknown> | undefined) };
                 for (const key of ['state', 'screen', 'params', 'initial', 'pop', 'merge', 'path']) delete tabParams[key];
                 // Reset actual state; a command stored in params would replay after session restoration.
                 navigation.dispatch({

@@ -115,9 +115,10 @@ const COPY: Record<InsightsLanguage, InsightsPeopleCopy> = {
 
 export function resolveInsightsLanguage(
   locale = Intl.DateTimeFormat().resolvedOptions().locale,
-  isRtl = false,
+  _isRtl = false,
 ): InsightsLanguage {
-  return isRtl || locale.toLowerCase().startsWith('ar') ? 'ar' : 'en';
+  // Layout direction does not identify a language: Hebrew and Persian are RTL too.
+  return /^ar(?:-|$)/i.test(locale.trim()) ? 'ar' : 'en';
 }
 
 export function insightsPeopleCopy(language: InsightsLanguage): InsightsPeopleCopy {

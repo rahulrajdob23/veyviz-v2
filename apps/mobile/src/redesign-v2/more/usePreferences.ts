@@ -35,6 +35,7 @@ export function useNotificationPreferences() {
 
   const setPreference = useCallback(
     async (key: NotificationPrefKey, next: boolean) => {
+      const previous = values[key];
       setChanged((current) => ({ ...current, [key]: next }));
       setSaving(true);
       try {
@@ -54,7 +55,9 @@ export function useNotificationPreferences() {
       } catch {
         setChanged((current) => {
           const rest = { ...current };
-          delete rest[key];
+          // A prior save may be newer than the original fetched preferences.
+          if (typeof previous === 'boolean') rest[key] = previous;
+          else delete rest[key];
           return rest;
         });
         Alert.alert(
@@ -65,7 +68,7 @@ export function useNotificationPreferences() {
         setSaving(false);
       }
     },
-    [services],
+    [services, values],
   );
 
   return { ...state, values, saving, setPreference };

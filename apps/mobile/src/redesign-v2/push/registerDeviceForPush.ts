@@ -58,12 +58,14 @@ function registrationRuntime(ports: PushRegistrationPorts) {
 export async function registerDeviceForPush(
   ports: PushRegistrationPorts,
   session: AuthSession,
-): Promise<void> {
-  if (!pushRegistrationEnabled()) return;
+  isCurrent: () => boolean = () => true,
+): Promise<'registered' | 'retry' | 'stopped'> {
+  if (!pushRegistrationEnabled() || !isCurrent()) return 'stopped';
   try {
-    await registrationRuntime(ports).registerCurrentDevice(session);
-  } catch {
-    // Nothing to say to the owner: they did not ask for this and it changes nothing on screen.
+    const result = await registrationRuntime(ports).registerCurrentDevice(session, isCurrent);
+    return result.ok ? 'registered' : result.error.retryable ? 'retry' : 'stopped';
+  } catch (error) {
+    return (error as { retryable?: boolean } | null)?.retryable === false ? 'stopped' : 'retry';
   }
 }
 

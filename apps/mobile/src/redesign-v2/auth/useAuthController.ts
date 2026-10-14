@@ -186,6 +186,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   // The last session this handset was registered for push against. Renewing a token keeps the
   // same session id, so this is what stops a registration call every time the token rolls.
   const registeredSessionId = useRef<string | null>(null);
+  const pushRegistrationFlight = useRef<ReturnType<typeof registerDeviceForPush> | null>(null);
   const [destination, setDestination] = useState<LaunchDestination | null>(null);
   const [account, setAccount] = useState<SelectedAccount | null>(null);
   const [session, setSessionState] = useState<AuthSession | null>(null);
@@ -733,11 +734,38 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   // forget on purpose: a phone with notifications refused, or a build with no push
   // credentials, must still sign in and work normally.
   useEffect(() => {
-    const sessionId = session?.sessionId?.trim();
-    if (!session || !sessionId || registeredSessionId.current === sessionId) return;
-    registeredSessionId.current = sessionId;
-    void registerDeviceForPush(pushPorts, session);
-  }, [pushPorts, session]);
+    if (!session?.sessionId?.trim()) return;
+    const identity = JSON.stringify([session.tenantId, session.principalId, session.sessionId]);
+    let cancelled = false;
+    let inFlight = false;
+    let stopped = false;
+    const isCurrent = () => !cancelled && Boolean(sessionRef.current) &&
+      JSON.stringify([sessionRef.current?.tenantId, sessionRef.current?.principalId, sessionRef.current?.sessionId]) === identity &&
+      accountRef.current?.tenantId === sessionRef.current?.tenantId;
+    const register = async () => {
+      if (inFlight || stopped || registeredSessionId.current === identity || !isCurrent()) return;
+      inFlight = true;
+      try {
+        // Serialize across identity changes; an already-sent request cannot be cancelled.
+        await pushRegistrationFlight.current;
+        if (!isCurrent()) return;
+        const registration = registerDeviceForPush(pushPorts, sessionRef.current!, isCurrent);
+        pushRegistrationFlight.current = registration;
+        const result = await registration;
+        if (pushRegistrationFlight.current === registration) pushRegistrationFlight.current = null;
+        if (!isCurrent()) return;
+        if (result === 'registered') registeredSessionId.current = identity;
+        if (result === 'stopped') stopped = true;
+      } finally {
+        inFlight = false;
+      }
+    };
+    void register();
+    const unsubscribe = subscribeToAppState((status) => {
+      if (status === 'active') void register();
+    });
+    return () => { cancelled = true; unsubscribe(); };
+  }, [pushPorts, session?.tenantId, session?.principalId, session?.sessionId, subscribeToAppState]);
 
   const selectAccount = useCallback(
     async (input: {

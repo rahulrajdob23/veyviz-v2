@@ -70,9 +70,11 @@ test('user tab presses atomically select existing landing routes, preserve manua
   expect(liveReset?.routes?.find(route => route.name === 'Live')).toMatchObject({ key: liveTab?.key, params: {}, state: {
     index: 0, routes: [{ ...liveLanding, name: 'LiveGrid', params: liveFilters }],
   } });
-  expect(liveReset?.routes?.filter(route => route.name !== 'Live')).toEqual(liveBefore.routes.filter(route => route.name !== 'Live'));
   expect(popToTop).not.toHaveBeenCalled();
   await waitFor(() => {
+    // getRootState hydrates child navigators; the dispatched tab state need not embed them.
+    expect(navigation.getRootState().routes.filter(route => route.name !== 'Live'))
+      .toEqual(liveBefore.routes.filter(route => route.name !== 'Live'));
     const live = navigation.getRootState().routes.find((route) => route.name === 'Live')?.state;
     expect(live?.routes.map((route) => route.name)).toEqual(['LiveGrid']);
     expect(live?.routes[0].key).toBe(liveLanding?.key);
@@ -99,9 +101,10 @@ test('user tab presses atomically select existing landing routes, preserve manua
   expect(moreReset?.routes?.find(route => route.name === 'More')).toMatchObject({ key: moreTab?.key, params: {}, state: {
     index: 0, routes: [{ ...moreLanding, name: 'MoreHub', params: moreLanding?.params }],
   } });
-  expect(moreReset?.routes?.filter(route => route.name !== 'More')).toEqual(moreBefore.routes.filter(route => route.name !== 'More'));
   expect(popToTop).not.toHaveBeenCalled();
   await waitFor(() => {
+    expect(navigation.getRootState().routes.filter(route => route.name !== 'More'))
+      .toEqual(moreBefore.routes.filter(route => route.name !== 'More'));
     const more = navigation.getRootState().routes.find((route) => route.name === 'More')?.state;
     expect(more?.routes.map((route) => route.name)).toEqual(['MoreHub']);
     expect(more?.routes[0].key).toBe(moreLanding?.key);

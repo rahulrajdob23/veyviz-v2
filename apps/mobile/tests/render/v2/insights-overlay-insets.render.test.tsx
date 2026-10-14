@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
+jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ getParent: () => undefined }) }));
 jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, addEventListener: () => () => undefined, fetch: () => Promise.resolve({ isConnected: true, isInternetReachable: true }) }));
 import { InsightsButton, InsightsOverlayProvider } from '../../../src/redesign-v2/insights/InsightsOverlay';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';

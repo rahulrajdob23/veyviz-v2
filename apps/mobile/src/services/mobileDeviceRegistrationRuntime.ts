@@ -50,10 +50,13 @@ export class NativeMobileDeviceRegistrationRuntime {
     return device;
   }
 
-  async registerCurrentDevice(session: AuthSession): Promise<RegisterDeviceResult> {
+  async registerCurrentDevice(session: AuthSession, isCurrent: () => boolean = () => true): Promise<RegisterDeviceResult> {
+    if (!isCurrent()) return staleRegistration();
     const pushToken = await this.pushTokenProvider?.();
+    if (!isCurrent()) return staleRegistration();
     if (!pushToken) return unavailableRegistration();
     const device = await this.buildDeviceInfo();
+    if (!isCurrent()) return staleRegistration();
     return this.api.registerDevice(session, { ...device, pushToken });
   }
 
@@ -94,24 +97,28 @@ export function createOptionalExpoPushTokenProvider(
   return async () => {
     if (!enabled || !projectId) return undefined;
 
-    try {
-      if (Platform.OS === 'android') {
-        await Notifications.setNotificationChannelAsync('veyviz-alerts', {
-          name: 'Veyviz alerts',
-          importance: Notifications.AndroidImportance.DEFAULT,
-        });
-      }
-      let permission = await Notifications.getPermissionsAsync();
-      if (permission.status !== 'granted') {
-        permission = await Notifications.requestPermissionsAsync();
-      }
-      if (permission.status !== 'granted') return undefined;
-
-      const token = await Notifications.getExpoPushTokenAsync({ projectId });
-      return typeof token.data === 'string' && token.data.length > 0 ? token.data : undefined;
-    } catch {
-      return undefined;
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('veyviz-alerts', {
+        name: 'Veyviz alerts',
+        importance: Notifications.AndroidImportance.DEFAULT,
+      });
     }
+    let permission = await Notifications.getPermissionsAsync();
+    if (permission.status !== 'granted') {
+      permission = await Notifications.requestPermissionsAsync();
+    }
+    if (permission.status !== 'granted') return undefined;
+
+    const token = await Notifications.getExpoPushTokenAsync({ projectId });
+    return typeof token.data === 'string' && token.data.length > 0 ? token.data : undefined;
+  };
+}
+
+function staleRegistration(): RegisterDeviceResult {
+  return {
+    ok: false,
+    error: { code: 'MOBILE_CONTEXT_CHANGED', message: 'Push registration was superseded.', retryable: false },
+    meta: {},
   };
 }
 

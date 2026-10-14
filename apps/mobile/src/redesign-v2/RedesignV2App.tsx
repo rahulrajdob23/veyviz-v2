@@ -540,6 +540,12 @@ function AuthenticatedApp({
     [controller.api, controller.secureStorage],
   );
 
+  // An identity remount must stop old media even if no account-switch callback ran.
+  useEffect(() => () => {
+    sessionRef.current = null;
+    void runtimes.livePool.stopAll().catch(() => undefined);
+  }, [runtimes]);
+
   // Deleting the stored copies of the session is not enough: this tree is holding one in
   // memory, and the API client resolves its address per request (createVeyvizApiFromEnv
   // reads the resolver from a getter), so after a switch the pool would renew a lease at
@@ -639,7 +645,7 @@ function AuthenticatedApp({
         // the four requests above, so the first screen they see is filtered to
         // it. Read after the tabs had mounted, it showed the whole business's
         // figures for a moment first.
-        primeStoredScope(session.tenantId?.trim() || null),
+        primeStoredScope(session.tenantId?.trim() || null, session.principalId?.trim() || null),
       ]);
       if (cancelled) return;
       const results = [access, sites, cameras, zones];
@@ -718,6 +724,18 @@ function AuthenticatedApp({
             'This account has no mobile capabilities. Ask an administrator to review its permissions.'
           }
         />
+        <SecondaryButton label={'Check access again'} onPress={() => setRevision((value) => value + 1)} />
+        <SecondaryButton label={'Switch account'} onPress={() => {
+          void controller.biometric.isEnabledOrAssumed().then((enrolled) => {
+            if (sessionRef.current !== session) return;
+            Alert.alert('Switch account?', signOutConsequence(enrolled), [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Switch', onPress: () => {
+                if (sessionRef.current === session) void authorityController.switchAccount();
+              } },
+            ]);
+          });
+        }} />
       </View>
     );
   }
@@ -854,7 +872,7 @@ function ResolvedApp({ controller }: { controller: AuthController }) {
     }}
   />;
   if (controller.destination?.route === 'Tabs' && controller.session) {
-    return <AuthenticatedApp controller={controller} session={controller.session} onCleanupBlocked={() => setCleanupBlocked(true)} />;
+    return <AuthenticatedApp key={navigationAuthority(controller.session) ?? 'unverified-authority'} controller={controller} session={controller.session} onCleanupBlocked={() => setCleanupBlocked(true)} />;
   }
   return <RootNavigator controller={controller} />;
 }

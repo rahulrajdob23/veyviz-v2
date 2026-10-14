@@ -1,4 +1,5 @@
 import type { MobileApiError } from '../../services/mobileApiClient';
+import { localizedNumber } from './localizedFormatting';
 
 export type ResourceStatus =
   | 'loading'
@@ -122,6 +123,6 @@ export function resolveResourceState<T>(input: ResolveResourceInput<T>): Resourc
   return { ...base, status: 'ready', data };
 }
 
-export function formatCountLabel(value: number | null | undefined): string {
-  return typeof value === 'number' && Number.isFinite(value) ? String(value) : '\u2014';
+export function formatCountLabel(value: number | null | undefined, locale?: string): string {
+  return localizedNumber(value, locale);
 }
