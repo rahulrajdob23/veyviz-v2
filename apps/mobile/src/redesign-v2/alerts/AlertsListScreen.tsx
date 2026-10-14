@@ -107,6 +107,9 @@ export function AlertsListScreen({
   onRetry,
   onViewIncidents,
   scopeSubtitle,
+  searchValue,
+  onSearchChange,
+  overviewSubtitle,
 }: {
   // `refreshing` and `moreFailed` ride along on the object `useResource`
   // already returns, so the navigator passes nothing new. `refreshing` is
@@ -145,10 +148,15 @@ export function AlertsListScreen({
   onRetry: () => void;
   onViewIncidents?: () => void;
   scopeSubtitle?: string;
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+  overviewSubtitle?: string;
 }) {
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRefresh ?? onRetry);
-  const [search, setSearch] = useState('');
+  const [localSearch, setLocalSearch] = useState('');
+  const search = searchValue ?? localSearch;
+  const setSearch = onSearchChange ?? setLocalSearch;
 
   // Narrows the page already loaded - see matchesAlertSearch's own note. Never a
   // second fetch, and the truncation banner below (ResourceBoundary's own
@@ -157,9 +165,10 @@ export function AlertsListScreen({
   const isStale = state.status === 'stale' || state.stale === true;
   const alerts = state.data ?? [];
   const filtered = useMemo(() => {
+    if (onSearchChange) return alerts;
     const query = search.trim().toLowerCase();
     return alerts.filter((alert) => matchesAlertSearch(alert, query));
-  }, [alerts, search]);
+  }, [alerts, search, onSearchChange]);
 
   // Held stable so FlatList keeps the same component type between renders. An
   // inline arrow here makes a brand new type on every keystroke, which remounts
@@ -232,7 +241,7 @@ export function AlertsListScreen({
                 paddingHorizontal: theme.spacing.md,
               }}
             >
-              {formatAlertsSubtitle(categoryChips, criticalCount)}
+              {overviewSubtitle ?? formatAlertsSubtitle(categoryChips, criticalCount)}
             </Text>
             <Text
               style={{ color: theme.color.text2, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.caption, paddingHorizontal: theme.spacing.md }}
@@ -299,8 +308,8 @@ export function AlertsListScreen({
             <View style={{ paddingHorizontal: theme.spacing.md }}>
               <ResourceBoundary
                 state={state}
-                emptyTitle="No alerts right now"
-                emptyBody="Nothing needs reviewing for the places you can see."
+                emptyTitle={onSearchChange ? 'No matching alert events' : 'No alerts right now'}
+                emptyBody={onSearchChange ? 'No alert events match this scope, time range and filters.' : 'Nothing needs reviewing for the places you can see.'}
                 onRetry={onRetry}
                 // Said once already, pinned above the list - see the render
                 // just below AppShell's opening tag.

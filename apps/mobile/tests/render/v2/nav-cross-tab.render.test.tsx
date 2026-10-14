@@ -5,6 +5,12 @@
 import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
+import { NavigationContainer, type NavigationContainerRef, type ParamListBase } from '@react-navigation/native';
+import AlertsNavigator from '../../../src/redesign-v2/alerts/AlertsNavigator';
+import { siteIncidentDay } from '../../../src/redesign-v2/home/incidentDay';
+import { IncidentListScreen } from '../../../src/redesign-v2/alerts/IncidentScreens';
+import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 
 // useConnectivity loads this lazily and there is no native side under jest, so
 // it is stubbed to report "online" rather than throwing partway through a fetch.
@@ -82,11 +88,12 @@ const VISIT = {
   occurredAt: '2030-01-01T10:00:00.000Z',
 };
 
-async function launch(withPreview = false, additionalAlert?: typeof ALERT) {
+async function launch(withPreview = false, additionalAlert?: typeof ALERT, sites?: Array<{ id: string; name: string; timezone?: string }>) {
   const environment = await createEnvironment({ storedSession: true });
   // createApi() only defines what Home needs; the target tabs each fetch their
   // own data, and an undefined port is a TypeError rather than an empty screen.
   const api = environment.api as unknown as Record<string, jest.Mock>;
+  if (sites) api.listSites.mockImplementation(() => ok(sites));
   api.listIncidents = jest.fn(async () => ({
     ok: true,
     data: [{ ...ALERT, summary: ALERT.title, firstSeenAt: Date.parse(ALERT.occurredAt), lastSeenAt: Date.parse(ALERT.occurredAt), id: 'incident-1', incidentId: 'incident-1', latestEventId: ALERT.id }],
@@ -406,4 +413,163 @@ describe('cross-tab navigation', () => {
     fireEvent.press(await view.findByRole('button', { name: 'Related alert' }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
   });
+});
+
+it('Open Today keeps its counted NY window, shares supported facets across all-status raw mode, changes site atomically and ignores a late old page', async () => {
+  jest.useFakeTimers();
+  jest.setSystemTime(new Date('2026-03-09T03:59:30Z'));
+  let view: Awaited<ReturnType<typeof launch>> | undefined;
+  try {
+    view = await launch(false, undefined, [{ id: 'site-a', name: 'Head office', timezone: 'America/New_York' }, { id: 'site-b', name: 'Depot', timezone: 'Asia/Tokyo' }]);
+    const incident = { ...ALERT, id: 'incident-a', incidentId: 'incident-a', latestEventId: ALERT.id, summary: ALERT.title, category: 'operational', firstSeenAt: Date.parse(ALERT.occurredAt), lastSeenAt: Date.parse(ALERT.occurredAt) };
+    let finishOld!: (value: unknown) => void;
+    view.api.listIncidents.mockImplementation((_session: unknown, query: { siteId?: string; page?: number }) => {
+      if (query.page === 2 && query.siteId === 'site-a') return new Promise(resolve => { finishOld = resolve; });
+      return Promise.resolve({ ok: true, data: [incident], meta: { total: 2, hasMore: query.siteId === 'site-a' } });
+    });
+    fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
+    await view.findAllByRole('header', { name: 'Head office' });
+    await waitFor(() => expect(view!.api.getAlertAggregate.mock.calls.some(call => call[1] === 'site-a' && call[2]?.view === 'incidents')).toBe(true));
+    const count = view.api.getAlertAggregate.mock.calls.filter(call => call[1] === 'site-a' && call[2]?.view === 'incidents').slice(-1)[0][2] as { from: number; to: number };
+    fireEvent.press(await view.findByRole('button', { name: /^Open incidents today:/ }));
+    await view.findByRole('header', { name: 'Open incidents today' });
+    await waitFor(() => expect(view!.api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-a', from: count.from, to: count.to, status: 'active', timeBasis: 'detection_event_time', page: 1 })));
+    fireEvent.press(view.getByRole('tab', { name: 'High' }));
+    fireEvent.press(await view.findByRole('tab', { name: 'Operational' }));
+    fireEvent.changeText(view.getByLabelText('Search incidents'), 'Perimeter');
+    await act(async () => { await jest.advanceTimersByTimeAsync(300); });
+    view.api.getAlerts.mockImplementation(() => ok(['new', 'ack', 'closed'].map((status, index) => ({ ...ALERT, status, id: `raw-${status}`, title: `Raw event ${index}` }))));
+    fireEvent.press(view.getByRole('button', { name: 'View raw alert events' }));
+    await waitFor(() => expect(view!.api.getAlerts).toHaveBeenLastCalledWith(expect.anything(), 'site-a', 1, expect.objectContaining({ status: undefined, severity: 'high', category: 'operational', search: 'Perimeter', from: count.from, to: count.to }), expect.anything()));
+    expect(view.getByText(/^All alert events in this time range/)).toBeTruthy();
+    for (const index of [0, 1, 2]) expect(await view.findByRole('button', { name: new RegExp(`Raw event ${index}`) })).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'View grouped incidents' }));
+    await view.findByRole('header', { name: 'Open incidents today' });
+    await waitFor(() => expect(view!.api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-a', from: count.from, to: count.to, status: 'active', severity: 'high', category: 'operational', search: 'Perimeter', page: 1 })));
+    fireEvent.press(view.getByRole('button', { name: 'Show older incidents' }));
+    await waitFor(() => expect(finishOld).toBeDefined());
+    fireEvent.press(view.getByRole('button', { name: 'Filter incidents' }));
+    fireEvent.press(view.getByText('Depot'));
+    fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
+    const tokyo = siteIncidentDay(new Date(), 'Asia/Tokyo')!;
+    await waitFor(() => expect(view!.api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-b', from: tokyo.from, to: tokyo.to, status: 'active', severity: 'high', category: 'operational', search: 'Perimeter', page: 1 })));
+    expect(tokyo.from).not.toBe(count.from);
+    await act(async () => { finishOld({ ok: true, data: [{ ...incident, id: 'late-old', incidentId: 'late-old', summary: 'Late old site data' }], meta: { total: 999, hasMore: false } }); });
+    expect(view.queryByText('Late old site data')).toBeNull();
+    expect(view.queryByText('999 grouped incidents match this view')).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+    expect((await view.findAllByRole('header', { name: 'Head office' })).length).toBeGreaterThan(0);
+    fireEvent.press(await view.findByRole('button', { name: /^Open incidents today:/ }));
+    await view.findByRole('header', { name: 'Open incidents today' });
+    fireEvent.press(view.getByRole('button', { name: 'View raw alert events' }));
+    fireEvent.press(await view.findByRole('button', { name: /^Filter(?: · narrowed)?$/ }));
+    fireEvent.press(view.getByText('Depot'));
+    fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
+    fireEvent.changeText(view.getByLabelText('Search alerts'), 'Old raw search');
+    await act(async () => { await jest.advanceTimersByTimeAsync(300); });
+    await waitFor(() => expect(view!.api.getAlerts).toHaveBeenLastCalledWith(expect.anything(), 'site-b', 1, expect.objectContaining({ status: undefined, from: tokyo.from, to: tokyo.to, search: 'Old raw search' }), expect.anything()));
+    fireEvent.press(view.getByRole('button', { name: 'View grouped incidents' }));
+    await waitFor(() => expect(view!.api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-b', from: tokyo.from, to: tokyo.to, status: 'active', search: 'Old raw search', page: 1 })));
+    fireEvent.press(view.getByRole('button', { name: 'View raw alert events' }));
+    await waitFor(() => expect(view!.api.getAlerts).toHaveBeenLastCalledWith(expect.anything(), 'site-b', 1, expect.objectContaining({ status: undefined, from: tokyo.from, to: tokyo.to, search: 'Old raw search' }), expect.anything()));
+    fireEvent.press(view.getByRole('button', { name: /^Home, tab/ }));
+    fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
+    await view.findAllByRole('header', { name: 'Head office' });
+    fireEvent.press(await view.findByRole('button', { name: /^Open incidents today:/ }));
+    await view.findByRole('header', { name: 'Open incidents today' });
+    await waitFor(() => expect(view!.api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-a', from: count.from, to: count.to, status: 'active', severity: undefined, category: undefined, zoneId: undefined, search: undefined, page: 1 })));
+    expect(view.getByLabelText('Search incidents').props.value).toBe('');
+  } finally { view?.unmount(); jest.useRealTimers(); }
+});
+
+it('a custom absolute range stays dated rather than Today when the site changes', async () => {
+  const listIncidents = jest.fn(async () => ({ ok: true, data: [], meta: { total: 0, hasMore: false } }));
+  const services = { api: { listIncidents }, session: { tenantId: 'tenant', principalId: 'actor' }, activeWorkspaceId: 'tenant', sites: [{ id: 'site-a', name: 'Head office', timezone: 'America/New_York' }, { id: 'site-b', name: 'Depot', timezone: 'Asia/Tokyo' }], names: { camera: new Map(), site: new Map(), zone: new Map() }, workspaces: [], onOpenAccount: jest.fn() };
+  const view = render(<ThemeProvider scheme="dark"><ServicesProvider value={services as never}><IncidentListScreen params={{ view: 'incidents', windowIntent: 'absolute', from: 100, to: 200, siteId: 'site-a' }} onOpen={jest.fn()} /></ServicesProvider></ThemeProvider>);
+  expect(await view.findByRole('header', { name: 'Incidents in this time range' })).toBeTruthy();
+  expect(view.queryByRole('header', { name: 'Incidents today' })).toBeNull();
+  fireEvent.press(view.getByRole('button', { name: 'Filter incidents' }));
+  fireEvent.press(view.getByText('Depot'));
+  fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
+  await waitFor(() => expect(listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-b', from: 100, to: 200, page: 1 })));
+  view.unmount();
+});
+
+
+it.each([
+  [{ from: 100, to: 200, windowIntent: 'today', status: 'active' }, 'No open incidents today', 'There are no open incidents today across your sites.'],
+  [{ from: 100, to: 200, windowIntent: 'today' }, 'No incidents today', 'There are no incidents today across your sites.'],
+  [{ from: 100, to: 200, windowIntent: 'absolute', status: 'active' }, 'No open incidents in this time range', 'There are no open incidents in the selected time range.'],
+  [{ from: 100, to: 200, windowIntent: 'absolute' }, 'No incidents in this time range', 'There are no incidents in the selected time range.'],
+  [{ status: 'active' }, 'No open incidents', 'There are no open incidents across your sites.'],
+  [{}, 'No incidents', 'There are no incidents across your sites.'],
+] as const)('a successful empty incident response uses ordinary contextual copy (%j)', async (params, title, body) => {
+  const listIncidents = jest.fn(async () => ({ ok: true, data: [], meta: { total: 0, hasMore: false } }));
+  const services = { api: { listIncidents }, session: { tenantId: 'tenant', principalId: 'actor' }, activeWorkspaceId: 'tenant', sites: [], names: { camera: new Map(), site: new Map(), zone: new Map() }, workspaces: [], onOpenAccount: jest.fn() };
+  const view = render(<ThemeProvider scheme="dark"><ServicesProvider value={services as never}><IncidentListScreen params={{ view: 'incidents', ...params }} onOpen={jest.fn()} /></ServicesProvider></ThemeProvider>);
+  expect(await view.findByText(title)).toBeTruthy();
+  expect(view.getByText(body)).toBeTruthy();
+  expect(view.queryByText(/scope and detection-time window/)).toBeNull();
+  view.unmount();
+});
+
+it('empty incident copy reflects active filters and does not infer a zero total from missing count metadata', async () => {
+  const listIncidents = jest.fn(async () => ({ ok: true, data: [], meta: { hasMore: false } }));
+  const services = { api: { listIncidents }, session: { tenantId: 'tenant', principalId: 'actor' }, activeWorkspaceId: 'tenant', sites: [], names: { camera: new Map(), site: new Map(), zone: new Map() }, workspaces: [], onOpenAccount: jest.fn() };
+  const view = render(<ThemeProvider scheme="dark"><ServicesProvider value={services as never}><IncidentListScreen params={{ view: 'incidents', windowIntent: 'today', from: 100, to: 200 }} onOpen={jest.fn()} /></ServicesProvider></ThemeProvider>);
+  expect(await view.findByText('No incidents to show')).toBeTruthy();
+  expect(view.queryByText('There are no incidents today across your sites.')).toBeNull();
+  fireEvent.changeText(view.getByLabelText('Search incidents'), 'Perimeter');
+  expect(await view.findByText('No incidents match your filters. Try changing or clearing them.')).toBeTruthy();
+  view.unmount();
+});
+
+
+it('changing the incident site clears old camera and zone before any new-site list, raw, facet or page query', async () => {
+  const bIncident = { ...ALERT, id: 'incident-b', incidentId: 'incident-b', latestEventId: 'event-b', siteId: 'site-b', summary: 'Incident at Depot', category: 'operational', firstSeenAt: 100, lastSeenAt: 200 };
+  const api = {
+    listIncidents: jest.fn(async (_session: unknown, query: Record<string, unknown>) => ({ ok: true, data: [query.siteId === 'site-b' ? bIncident : { ...bIncident, id: 'incident-a', incidentId: 'incident-a', siteId: 'site-a', summary: 'Incident at Head office' }], meta: { total: 2, hasMore: query.page === 1 } })),
+    getAlerts: jest.fn(async (_session: unknown, _siteId: string | undefined, _page: number, _query: Record<string, unknown>, _signal?: AbortSignal) => ({ ok: true, data: Array.from({ length: _page === 1 ? 50 : 1 }, (_, index) => ({ ...ALERT, id: `event-b-${_page}-${index}`, title: index === 0 ? 'Alert at Depot' : `Older alert event ${index}`, siteId: 'site-b' })), meta: { total: 51 } })),
+    getAlertAggregate: jest.fn(async (_session: unknown, _siteId: string | undefined, _query: Record<string, unknown>, _signal?: AbortSignal) => ({ ok: true, data: { total: 2, byStatus: [], bySeverity: [], byCategory: [], completeness: 'complete' }, meta: {} })),
+  };
+  const services = { api, session: { tenantId: 'tenant', principalId: 'actor' }, activeWorkspaceId: 'tenant', sites: [{ id: 'site-a', name: 'Head office' }, { id: 'site-b', name: 'Depot' }], names: { camera: new Map([['camera-a', 'Front door']]), site: new Map(), zone: new Map([['zone-a', 'Loading bay']]) }, workspaces: [], onOpenAccount: jest.fn() };
+  const navigation = React.createRef<NavigationContainerRef<ParamListBase>>();
+  const view = render(<ThemeProvider scheme="dark"><ServicesProvider value={services as never}><NavigationContainer ref={navigation} initialState={{ routes: [{ name: 'AlertsList', params: { view: 'incidents', entryRevision: 1, siteId: 'site-a', cameraId: 'camera-a', status: 'active', from: 100, to: 200, windowIntent: 'absolute' } }] }}><AlertsNavigator /></NavigationContainer></ServicesProvider></ThemeProvider>);
+  await view.findByRole('header', { name: 'Open incidents in this time range' });
+  fireEvent.press(view.getByRole('tab', { name: 'High' }));
+  fireEvent.press(await view.findByRole('tab', { name: 'Operational' }));
+  fireEvent.press(view.getByRole('button', { name: 'Filter incidents' }));
+  fireEvent.press(view.getByText('Head office'));
+  fireEvent.press(view.getByText('Loading bay'));
+  fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
+  await waitFor(() => expect(api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-a', cameraId: 'camera-a', zoneId: 'zone-a', severity: 'high', category: 'operational' })));
+  fireEvent.changeText(view.getByLabelText('Search incidents'), 'Perimeter');
+  await waitFor(() => expect(api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ search: 'Perimeter' })));
+  fireEvent.press(view.getByRole('button', { name: 'Filter incidents' }));
+  fireEvent.press(view.getByText('Depot'));
+  fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
+  expect(await view.findByRole('button', { name: /Incident at Depot/ })).toBeTruthy();
+  await waitFor(() => expect(api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-b', cameraId: undefined, zoneId: undefined, severity: 'high', category: 'operational', search: 'Perimeter', from: 100, to: 200, page: 1 })));
+  fireEvent.press(view.getByRole('button', { name: 'Show older incidents' }));
+  await waitFor(() => expect(api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-b', cameraId: undefined, zoneId: undefined, page: 2 })));
+  fireEvent.press(view.getByRole('button', { name: 'View raw alert events' }));
+  expect(await view.findByRole('button', { name: /Alert at Depot/ })).toBeTruthy();
+  await waitFor(() => expect(api.getAlerts).toHaveBeenLastCalledWith(expect.anything(), 'site-b', 1, expect.objectContaining({ cameraId: undefined, zoneId: undefined, status: undefined, severity: 'high', category: 'operational', search: 'Perimeter', from: 100, to: 200 }), expect.anything()));
+  await waitFor(() => expect(api.getAlertAggregate.mock.calls.some(call => call[1] === 'site-b')).toBe(true));
+  fireEvent.press(view.getByRole('button', { name: 'Show older' }));
+  await waitFor(() => expect(api.getAlerts).toHaveBeenLastCalledWith(expect.anything(), 'site-b', 2, expect.objectContaining({ cameraId: undefined, zoneId: undefined, status: undefined, search: 'Perimeter' }), expect.anything()));
+  fireEvent.press(view.getByRole('button', { name: 'View grouped incidents' }));
+  await view.findByRole('header', { name: 'Open incidents in this time range' });
+  for (const call of api.listIncidents.mock.calls.filter(call => call[1].siteId === 'site-b')) expect(call[1]).toEqual(expect.objectContaining({ cameraId: undefined, zoneId: undefined }));
+  for (const call of api.getAlerts.mock.calls.filter(call => call[1] === 'site-b')) expect(call[3]).toEqual(expect.objectContaining({ cameraId: undefined, zoneId: undefined }));
+  for (const call of api.getAlertAggregate.mock.calls.filter(call => call[1] === 'site-b')) expect(call[2]).toEqual(expect.objectContaining({ cameraId: undefined, zoneId: undefined }));
+  fireEvent.press(view.getByRole('button', { name: 'Filter incidents' }));
+  fireEvent.press(view.getByText('Head office'));
+  fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
+  await waitFor(() => expect(api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-a', cameraId: undefined, zoneId: undefined, severity: 'high', category: 'operational', search: 'Perimeter', page: 1 })));
+  fireEvent.press(view.getByRole('button', { name: 'View raw alert events' }));
+  await waitFor(() => expect(api.getAlerts).toHaveBeenLastCalledWith(expect.anything(), 'site-a', 1, expect.objectContaining({ cameraId: undefined, zoneId: undefined, search: 'Perimeter' }), expect.anything()));
+  await act(async () => { navigation.current!.navigate('AlertsList', { view: 'incidents', entryRevision: 2, siteId: 'site-b', cameraId: 'camera-b', from: 100, to: 200, windowIntent: 'absolute' }); });
+  await waitFor(() => expect(api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-b', cameraId: 'camera-b', zoneId: undefined, page: 1 })));
+  view.unmount();
 });
