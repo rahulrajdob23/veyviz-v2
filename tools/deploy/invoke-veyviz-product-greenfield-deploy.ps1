@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-  [ValidateSet('All', 'BootstrapProject', 'BootstrapState', 'Foundation', 'Builds', 'Signing', 'Runtime', 'Edge', 'Dns', 'Certificates', 'Proof')]
+  [ValidateSet('All', 'BootstrapProject', 'BootstrapState', 'Foundation', 'Builds', 'Signing', 'Runtime', 'Edge', 'Dns', 'Certificates', 'Proof', 'ReportsSandboxDiagnostic')]
   [string[]]$Phase = @('All'),
   [ValidateSet('Plan', 'ApplyApprovedPlan')]
   [string]$TerraformAction = 'Plan',
@@ -14,6 +14,8 @@ param(
   # Opt-in native chart/custody; the existing signing continuation still admits all images.
   [string]$ReviewedRuntimeCustodyPath = '',
   [string]$ReviewedRuntimeCustodySha256 = '',
+  [string]$ReportsSandboxAdmissionPath = '',
+  [string]$ReportsSandboxAdmissionSha256 = '',
   [switch]$PreserveAdminRuntime,
   # Ordinary hub upgrades may request 10m; existing callers retain 30m.
   [ValidateSet('10m', '30m')]
@@ -166,6 +168,75 @@ if ($TargetProfilePath -and $EnvironmentName) {
 
 $preview = -not $Execute
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+# This isolated Cloud phase cannot enter the serving Runtime/Signing phase.
+# The staging wrapper remains the only entry point; it supplies the fixed target.
+if ($Phase -contains 'ReportsSandboxDiagnostic' -or $ReportsSandboxAdmissionPath -or $ReportsSandboxAdmissionSha256) {
+  $diagnosticArguments = @('Phase','EnvironmentName','ReportsSandboxAdmissionPath','ReportsSandboxAdmissionSha256','Execute','DryRun','SourceRepositoryResource')
+  foreach ($key in $PSBoundParameters.Keys) {
+    if ($key -notin $diagnosticArguments) { throw 'ReportsSandboxDiagnostic refuses unrelated deployment parameters.' }
+  }
+  if ($Phase.Count -ne 1 -or $Phase[0] -cne 'ReportsSandboxDiagnostic' -or $EnvironmentName -cne 'veyviz-staging' -or
+      -not $ReportsSandboxAdmissionPath -or $ReportsSandboxAdmissionSha256 -cnotmatch '^[a-f0-9]{64}$' -or
+      $SourceRepositoryResource -cne 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2') {
+    throw 'An exclusive staging ReportsSandboxDiagnostic phase and exact reviewed admission are required.'
+  }
+  $admissionBytes = [IO.File]::ReadAllBytes($ReportsSandboxAdmissionPath)
+  $digest = [Security.Cryptography.SHA256]::Create()
+  try { $actualSha = ([BitConverter]::ToString($digest.ComputeHash($admissionBytes))).Replace('-','').ToLowerInvariant() }
+  finally { $digest.Dispose() }
+  if ($actualSha -cne $ReportsSandboxAdmissionSha256) { throw 'Reports sandbox admission bytes changed.' }
+  $admission = [Text.Encoding]::UTF8.GetString($admissionBytes) | ConvertFrom-Json -DateKind String
+  if ($admission.kind -cne 'reports-native-userns-diagnostic-v1' -or -not $admission.rootReviewed -or
+      $admission.project -cne 'veyviz-staging' -or $admission.namespace -cne 'veyviz-staging' -or
+      $admission.canonicalEntryPoint -cne 'tools/deploy/invoke-veyviz-staging-deploy.ps1') {
+    throw 'Exact source-bound staging diagnostic admission required.'
+  }
+  if (-not $Execute) { Write-Output 'Reviewed Reports sandbox phase preview; no diagnostic or deployment command launched.'; exit 0 }
+  if ([Environment]::OSVersion.Platform -ne [PlatformID]::Unix -or -not $env:BUILD_ID -or
+      [IO.Path]::GetFullPath($ReportsSandboxAdmissionPath) -cne '/workspace/admission.json' -or
+      -not $admission.executionAuthorized) { throw 'Actual Reports sandbox execution is Cloud-only.' }
+  $expires = [DateTimeOffset]::Parse($admission.expiresAt)
+  if ($expires -le [DateTimeOffset]::UtcNow.AddSeconds(180) -or $expires -gt [DateTimeOffset]::UtcNow.AddMinutes(15)) {
+    throw 'Fresh finite diagnostic lease and complete inverse reserve required before the phase starts.'
+  }
+  if ($admission.sourcePacket.path -cne '/workspace/source-effects-capsule.prepared.json' -or $admission.sourcePacket.sha256 -cnotmatch '^[a-f0-9]{64}$') {
+    throw 'Exact diagnostic source packet required.'
+  }
+  $packetBytes = [IO.File]::ReadAllBytes($admission.sourcePacket.path)
+  $digest = [Security.Cryptography.SHA256]::Create()
+  try { $packetSha = ([BitConverter]::ToString($digest.ComputeHash($packetBytes))).Replace('-','').ToLowerInvariant() }
+  finally { $digest.Dispose() }
+  if ($packetSha -cne $admission.sourcePacket.sha256) { throw 'Reviewed diagnostic source packet changed.' }
+  $packet = [Text.Encoding]::UTF8.GetString($packetBytes) | ConvertFrom-Json -DateKind String
+  if ($packet.kind -cne 'reports-native-userns-diagnostic-source-and-effects-v1' -or @($packet.sourcePins).Count -ne 6) { throw 'Exact six-file diagnostic source packet required.' }
+  foreach ($pin in $packet.sourcePins) {
+    if ([IO.Path]::IsPathRooted([string]$pin.path) -or $pin.path.Contains('..') -or $pin.sha256 -cnotmatch '^[a-f0-9]{64}$') { throw 'Diagnostic source pin escaped its fixed workspace.' }
+    $digest = [Security.Cryptography.SHA256]::Create()
+    try { $pinSha = ([BitConverter]::ToString($digest.ComputeHash([IO.File]::ReadAllBytes((Join-Path '/workspace' $pin.path))))).Replace('-','').ToLowerInvariant() }
+    finally { $digest.Dispose() }
+    if ($pinSha -cne $pin.sha256) { throw 'Reviewed diagnostic source bytes changed.' }
+  }
+  if (@($packet.sourcePins | Where-Object { $_.path -ceq 'run-diagnostic.mjs' }).Count -ne 1) { throw 'Exactly one reviewed diagnostic implementation required.' }
+  # Root must bind these bytes from its qualified Linux tool receipt. A tool name
+  # or the mere presence of Node in an unrelated builder is not qualification.
+  $node = $admission.nativeNode
+  if (-not $node -or -not [IO.Path]::IsPathRooted([string]$node.path) -or $node.sha256 -cnotmatch '^[a-f0-9]{64}$') {
+    throw 'Qualified native Cloud Node executable pin required.'
+  }
+  $digest = [Security.Cryptography.SHA256]::Create()
+  try { $nodeSha = ([BitConverter]::ToString($digest.ComputeHash([IO.File]::ReadAllBytes($node.path)))).Replace('-','').ToLowerInvariant() }
+  finally { $digest.Dispose() }
+  if ($nodeSha -cne $node.sha256) { throw 'Qualified native Cloud Node executable changed.' }
+  $priorAdmissionSha = $env:R18_ADMISSION_SHA
+  try {
+    $env:R18_ADMISSION_SHA = $ReportsSandboxAdmissionSha256
+    # The exact frozen helper verifies all six source pins, Terraform no-op
+    # plan, qualified Helm/kubectl/gcloud bytes and live Node UID before effects.
+    & $node.path '/workspace/run-diagnostic.mjs'
+    $diagnosticExitCode = $LASTEXITCODE
+  } finally { $env:R18_ADMISSION_SHA = $priorAdmissionSha }
+  exit $diagnosticExitCode
+}
 $runtimeValuesArguments = @()
 $runtimeChartArguments = @()
 if (-not [string]::IsNullOrWhiteSpace($RuntimeValuesPath)) {

@@ -2605,6 +2605,52 @@ test('held Reports operation budget rejects stale future overlong and cross-atte
   assert.throws(() => assertHeldReportsOperationBudget({ ...selection, reportsContainmentHold: { operationBudget: short } }, { iteration: { ...iteration, reportsContainmentHold: { operationBudget: short } }, now, atFirstEffect: true }), /remaining upgrade rollback/);
 });
 
+test('Reports isolated native sandbox phase admits only exact Cloud source and refuses unrelated effects', (t) => {
+  if (process.platform !== 'linux') return t.skip('Cloud Linux source check only');
+  const root = '/workspace';
+  const filenames = ['admission.json', 'source-effects-capsule.prepared.json', 'run-diagnostic.mjs', 'sandbox-unit-1', 'sandbox-unit-2', 'sandbox-unit-3', 'sandbox-unit-4', 'sandbox-unit-5', 'sandbox-unit-marker'];
+  for (const name of filenames) assert(!existsSync(path.join(root, name)), 'unit fixture would replace existing file');
+  t.after(() => { for (const name of filenames) rmSync(path.join(root, name), { force: true }); });
+  const hash = (file) => crypto.createHash('sha256').update(readFileSync(file)).digest('hex');
+  writeFileSync(path.join(root, 'run-diagnostic.mjs'), 'import fs from "node:fs";fs.writeFileSync("/workspace/sandbox-unit-marker",process.env.R18_ADMISSION_SHA);');
+  for (const name of filenames.slice(3, 8)) writeFileSync(path.join(root, name), 'source-check-only');
+  const packet = { kind: 'reports-native-userns-diagnostic-source-and-effects-v1', sourcePins: ['run-diagnostic.mjs', ...filenames.slice(3, 8)].map((name) => ({ path: name, sha256: hash(path.join(root, name)) })) };
+  writeFileSync(path.join(root, 'source-effects-capsule.prepared.json'), JSON.stringify(packet));
+  const admission = {
+    kind: 'reports-native-userns-diagnostic-v1', rootReviewed: true, executionAuthorized: true,
+    project: 'veyviz-staging', namespace: 'veyviz-staging', canonicalEntryPoint: 'tools/deploy/invoke-veyviz-staging-deploy.ps1',
+    expiresAt: new Date(Date.now() + 11 * 60000).toISOString(),
+    sourcePacket: { path: '/workspace/source-effects-capsule.prepared.json', sha256: hash(path.join(root, 'source-effects-capsule.prepared.json')) },
+    nativeNode: { path: process.execPath, sha256: hash(process.execPath) },
+  };
+  const run = (value = admission, extras = []) => {
+    writeFileSync('/workspace/admission.json', JSON.stringify(value));
+    const pin = hash('/workspace/admission.json');
+    const result = spawnSync('pwsh', ['-NoProfile', '-File', stagingWrapperPath, '-Phase', 'ReportsSandboxDiagnostic', '-ReportsSandboxAdmissionPath', '/workspace/admission.json', '-ReportsSandboxAdmissionSha256', pin, '-Execute', ...extras], { encoding: 'utf8', timeout: 30000, env: { ...process.env, BUILD_ID: 'unit-source-check-no-product-effects' } });
+    return { ...result, pin };
+  };
+  const valid = run();
+  assert.equal(valid.status, 0, valid.stdout + valid.stderr);
+  assert.equal(readFileSync('/workspace/sandbox-unit-marker', 'utf8'), valid.pin);
+  rmSync('/workspace/sandbox-unit-marker');
+  for (const change of [
+    (a) => { a.executionAuthorized = false; },
+    (a) => { a.namespace = 'other'; },
+    (a) => { a.expiresAt = new Date(Date.now() + 60000).toISOString(); },
+    (a) => { a.sourcePacket.sha256 = '0'.repeat(64); },
+    (a) => { a.nativeNode.sha256 = '0'.repeat(64); },
+  ]) {
+    const altered = structuredClone(admission); change(altered);
+    const result = run(altered); assert.notEqual(result.status, 0);
+    assert(!existsSync('/workspace/sandbox-unit-marker'), 'rejected admission launched a command');
+  }
+  const extra = run(admission, ['-PrivateConfigPath', '/workspace/unrelated']);
+  assert.notEqual(extra.status, 0);
+  assert.match(extra.stderr, /refuses unrelated deployment parameters/u);
+  assert(!existsSync('/workspace/sandbox-unit-marker'));
+  assert(!valid.stdout.includes('PHASE Runtime'));
+});
+
 test('unsigned retained selection uses original native paths and isolates current executor outputs', (t) => {
   const directory = mkdtempSync(path.join(tmpdir(), 'unsigned-retained-selection-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
