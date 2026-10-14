@@ -211,7 +211,11 @@ const FORBIDDEN_NAME =
   /^(?:google-services\.json|googleservice-info\.plist|credentials\.json)$|\.(?:keystore|jks|p8|p12)$/i;
 
 function trackedFiles(cwd) {
-  return execFileSync('git', ['ls-files', '-z'], { cwd, encoding: 'utf8' })
+  return execFileSync('git', ['ls-files', '-z'], {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  })
     .split('\0')
     .filter(Boolean);
 }
@@ -289,7 +293,7 @@ test('no credential path is declared in eas.json', () => {
   );
   // The first customer release uses the owner's approved key supplied out of band.
   for (const [name, profile] of Object.entries(eas.build)) {
-    if (name === 'release-apk') {
+    if (name === 'release-apk' || name === 'native-proof') {
       assert.equal(profile.android?.credentialsSource, 'local', 'release-apk uses the approved release key');
       assert.notEqual(profile.credentialsSource, 'local', 'release signing is Android only');
       continue;
