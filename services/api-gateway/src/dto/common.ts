@@ -83,6 +83,7 @@ export const AlertsListQuerySchema = withTimeRangeRefinement(
     siteId: IdSchema.optional(),
     type: z.string().optional(),
     severity: z.string().optional(),
+    status: z.string().trim().min(1).max(500).optional(),
     category: z.string().optional(),
     floorId: IdSchema.optional(),
     zoneId: IdSchema.optional(),

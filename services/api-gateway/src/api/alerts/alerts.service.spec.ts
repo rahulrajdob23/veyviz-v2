@@ -36,6 +36,8 @@ describe('AlertsService taxonomy catalog', () => {
       const user = { sub: 'reader', principalIds: ['reader'], principalType: 'user' };
       const query = AlertsListQuerySchema.parse({
         view: 'incidents', ...(projection ? { projection } : {}),
+        status: 'active', siteId: 'site-a', timeBasis: 'detection_event_time',
+        from: 1000, to: 2000,
       });
       await expect(service.list(query, 'tenant-a', user as never, '10.0.0.8', 'audit-id-1'))
         .resolves.toEqual(response);
@@ -45,7 +47,9 @@ describe('AlertsService taxonomy catalog', () => {
       expect(send).toHaveBeenCalledWith({ cmd: 'alerts.list' }, {
         tenantId: 'tenant-a',
         requestId: 'audit-id-1',
-        query: { ...query, cameraIds: ['cam-allowed'] },
+        query: { ...query, status: 'active', siteId: 'site-a',
+          timeBasis: 'detection_event_time', from: 1000, to: 2000,
+          cameraIds: ['cam-allowed'] },
         locale: 'en', internalToken: 'test-internal-token',
       });
       if (projection === undefined) {

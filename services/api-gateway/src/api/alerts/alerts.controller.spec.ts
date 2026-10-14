@@ -6,6 +6,18 @@ import { ROLES_KEY } from '../../auth/roles.decorator';
 import { AlertsListQuerySchema } from '../../dto/common';
 
 describe('AlertsController incident list projection', () => {
+  it('preserves the active incident filter and exact drilldown window', () => {
+    expect(AlertsListQuerySchema.parse({
+      view: 'incidents', projection: 'summary', timeBasis: 'detection_event_time',
+      siteId: 'site-a', from: '1000', to: '2000', status: 'active', page: '2', limit: '50',
+    })).toEqual({
+      view: 'incidents', projection: 'summary', timeBasis: 'detection_event_time',
+      siteId: 'site-a', from: 1000, to: 2000, status: 'active', page: 2, limit: 50,
+    });
+    expect(AlertsListQuerySchema.safeParse({ status: ' ' }).success).toBe(false);
+    expect(AlertsListQuerySchema.safeParse({ status: 'x'.repeat(501) }).success).toBe(false);
+  });
+
   it('accepts summary only for the incident view and preserves legacy defaults', () => {
     expect(AlertsListQuerySchema.parse({})).toEqual({ page: 1, limit: 50 });
     expect(AlertsListQuerySchema.parse({ view: 'incidents' })).toEqual({
