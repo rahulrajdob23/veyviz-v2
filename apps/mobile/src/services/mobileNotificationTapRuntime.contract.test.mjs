@@ -189,6 +189,14 @@ test('requires explicit site switch and re-authorizes after the handoff', async 
   assert.equal(harness.storage.values.size, 0);
 });
 
+test('all-sites scope opens an authorized target without narrowing the saved scope', async () => {
+  const harness = runtimeHarness({ session, currentSiteId: '' });
+  const result = await harness.runtime.handleWarmTap({ notificationId: 'notification-all-sites' });
+  assert.equal(result.status, 'resolved');
+  assert.equal(result.target.siteId, 'site-a');
+  assert.equal(harness.calls.length, 1);
+});
+
 test('rejects cross-tenant and mismatched target responses', async () => {
   const crossTenant = runtimeHarness({
     session,
