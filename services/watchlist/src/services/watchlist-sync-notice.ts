@@ -14,7 +14,7 @@ export async function loadWatchlistSyncAssociations(tenantId: string, client: Cl
   if (!internalToken) throw new Error('watchlist notice identity credential is unavailable');
   const response = await firstValueFrom(client.send<{ data?: unknown }>(
     { cmd: DEVICE_IDENTITY_COMMANDS.aiAssociationsRuntimeSnapshot },
-    { tenantId, internalToken },
+    { tenantId, family: 'watchlist', internalToken },
   ).pipe(timeout(3000)));
   const snapshot = AiWakeRuntimeSnapshotSchema.parse(response?.data);
   if (snapshot.aiWakeAssociations.some((row) => row.tenantId !== tenantId))

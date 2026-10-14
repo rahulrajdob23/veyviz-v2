@@ -1,4 +1,5 @@
-import { Controller, Optional } from '@nestjs/common';
+import { Controller, Optional, UseFilters } from '@nestjs/common';
+import { HttpRpcExceptionFilter } from '../../http-rpc-exception.filter';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { AnalyticsDomainService } from '../analytics/analytics.service';
 import { DASHBOARD_READ_MODEL_COMMANDS } from './dashboard-read-model.commands';
@@ -117,6 +118,7 @@ export class AnalyticsCoreController {
   }
 
   @MessagePattern({ cmd: 'analytics.ai_rule_measurements.ingest' })
+  @UseFilters(HttpRpcExceptionFilter)
   analyticsIngestAiRuleMeasurement(
     @Payload() payload: AnalyticsControllerPayload<'analyticsIngestAiRuleMeasurement'>,
   ) {

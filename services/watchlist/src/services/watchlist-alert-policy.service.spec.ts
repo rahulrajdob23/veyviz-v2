@@ -333,6 +333,66 @@ describe('WatchlistAlertPolicyService', () => {
     });
   };
 
+  it.each([false, true])('toggles enabled to %s with legacy null optional fields', async (enabled) => {
+    let policy = {
+      ...basePolicy({ whatsapp: [], email: ['soc@example.com'] }),
+      enabled: !enabled,
+      description: null,
+      thresholds: null,
+      scope: null,
+      schedule: null,
+      alertTags: null,
+    } as Record<string, unknown>;
+    const store = {
+      listSubscribers: jest.fn().mockResolvedValue([]),
+      getPolicy: jest.fn().mockImplementation(async () => policy),
+      upsertPolicy: jest.fn().mockImplementation(async (_tenant, next) => { policy = next; }),
+      claimPolicyProjection: jest.fn().mockResolvedValue(null),
+      getPolicyProjectionState: jest.fn().mockResolvedValue(undefined),
+    };
+    const service = new WatchlistAlertPolicyService(store as never);
+    clientWithBook(service, []);
+
+    const result = await service.update('tenant-a', { enabled });
+
+    expect(result.data.enabled).toBe(enabled);
+    expect(result.data.notifications).toEqual({ whatsapp: [], email: ['soc@example.com'] });
+    for (const field of ['description', 'thresholds', 'scope', 'schedule', 'alertTags']) {
+      expect(policy[field]).toBeUndefined();
+    }
+    expect(store.upsertPolicy).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves valid settings on toggle and refuses malformed new optional fields', async () => {
+    const current = {
+      ...basePolicy({ whatsapp: [], email: ['soc@example.com'] }),
+      description: 'Keep this policy',
+      thresholds: { low: 0, medium: 50, high: 80 },
+      scope: { cameraIds: ['canonical-camera'] },
+      schedule: { timezone: 'UTC', windows: [{ start: '09:00', end: '17:00' }] },
+      alertTags: ['restricted'],
+    };
+    const store = {
+      listSubscribers: jest.fn().mockResolvedValue([]),
+      getPolicy: jest.fn().mockResolvedValue(current),
+      upsertPolicy: jest.fn(),
+      claimPolicyProjection: jest.fn().mockResolvedValue(null),
+      getPolicyProjectionState: jest.fn().mockResolvedValue(undefined),
+    };
+    const service = new WatchlistAlertPolicyService(store as never);
+    clientWithBook(service, []);
+
+    await service.update('tenant-a', { enabled: false });
+    expect(store.upsertPolicy).toHaveBeenCalledWith('tenant-a', expect.objectContaining({
+      ...current, enabled: false,
+    }));
+    store.upsertPolicy.mockClear();
+    for (const field of ['description', 'thresholds', 'scope', 'schedule', 'alertTags']) {
+      await expect(service.update('tenant-a', { [field]: null } as never)).rejects.toThrow();
+    }
+    expect(store.upsertPolicy).not.toHaveBeenCalled();
+  });
+
   it('rejects a recipient that is not in the Settings address book at write time', async () => {
     const store = {
       listSubscribers: jest.fn().mockResolvedValue([]),

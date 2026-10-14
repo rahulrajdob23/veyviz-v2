@@ -90,8 +90,31 @@ function cameraSiteId(camera: AlertScopeCameraOption) {
   return camera.site?.trim() || camera.siteId?.trim() || '';
 }
 
-function cameraIdentity(camera: AlertScopeCameraOption) {
-  return camera.cameraId?.trim() || camera.id;
+export function cameraIdentity(camera: AlertScopeCameraOption) {
+  return camera.id.trim();
+}
+
+// The supplied inventory is tenant-scoped. A legacy cameraId is only safe to
+// migrate when its saved hierarchy identifies exactly one registry row.
+export function resolveAlertScopeCameraIds(
+  scope: AlertTypeScope | undefined,
+  cameras: AlertScopeCameraOption[],
+) {
+  if (!scope?.cameraIds?.length) return { scope, unresolved: false };
+  let unresolved = false;
+  const ids = scope.cameraIds.map((id) => {
+    const exact = cameras.filter((camera) => cameraIdentity(camera) === id);
+    const candidates = exact.length ? exact : cameras.filter((camera) => camera.cameraId?.trim() === id);
+    const matches = candidates.filter((camera) =>
+      scopeAllowsCamera(camera, new Set(scope.siteIds ?? []),
+        new Set(scope.agentIds ?? scope.floorIds ?? []), new Set(scope.zoneIds ?? [])),
+    );
+    const identities = new Set(matches.map(cameraIdentity).filter(Boolean));
+    if (identities.size === 1) return [...identities][0];
+    unresolved = true;
+    return id; // Keep the restriction; removing it would broaden the scope.
+  });
+  return { scope: { ...scope, cameraIds: [...new Set(ids)] }, unresolved };
 }
 
 function scopeAllowsCamera(
@@ -114,8 +137,10 @@ function pruneScopeToHierarchy(
   agents: AlertScopeAgentOption[],
   cameras: AlertScopeCameraOption[],
 ) {
-  const normalized = normalizeScope(scope);
+  const resolved = resolveAlertScopeCameraIds(scope, cameras);
+  const normalized = normalizeScope(resolved.scope);
   if (!normalized) return undefined;
+  if (resolved.unresolved) return normalized;
 
   const selectedSites = new Set(normalized.siteIds ?? []);
 
@@ -148,7 +173,7 @@ function pruneScopeToHierarchy(
           const camera = cameras.find((candidate) => cameraIdentity(candidate) === cameraId);
           return camera
             ? scopeAllowsCamera(camera, selectedSites, allowedFloors, allowedZones)
-            : false;
+            : true; // An unresolved legacy restriction must not become all cameras.
         })
       : normalized.cameraIds;
 
@@ -182,7 +207,8 @@ export function AlertScopePicker({
   const selectedSites = tempScope?.siteIds ?? [];
   const selectedFloors = tempScope?.agentIds ?? tempScope?.floorIds ?? [];
   const selectedZones = tempScope?.zoneIds ?? [];
-  const selectedCameras = tempScope?.cameraIds ?? [];
+  const resolvedCameraScope = resolveAlertScopeCameraIds(tempScope, cameras);
+  const selectedCameras = resolvedCameraScope.scope?.cameraIds ?? [];
 
   const siteOptions = sites.map((site) => ({ id: site.id, label: site.name || site.id }));
   const floorOptions = agents
@@ -247,11 +273,12 @@ export function AlertScopePicker({
   const toggleIds = React.useCallback(
     (key: keyof AlertTypeScope, value: string) => {
       setTempScope((prev) => {
-        const current = new Set(((prev?.[key] as string[] | undefined) ?? []).filter(Boolean));
+        const currentScope = resolveAlertScopeCameraIds(prev, cameras).scope;
+        const current = new Set(((currentScope?.[key] as string[] | undefined) ?? []).filter(Boolean));
         if (current.has(value)) current.delete(value);
         else current.add(value);
         return pruneScopeToHierarchy(
-          { ...(prev ?? {}), [key]: Array.from(current) },
+          { ...(currentScope ?? {}), [key]: Array.from(current) },
           agents,
           cameras,
         );
@@ -264,6 +291,7 @@ export function AlertScopePicker({
   const summary = summarizeAlertScope(scope, t);
 
   const saveScope = () => {
+    if (resolvedCameraScope.unresolved) return;
     onChange(pruneScopeToHierarchy(tempScope, agents, cameras));
     setOpen(false);
   };
@@ -398,7 +426,7 @@ export function AlertScopePicker({
             <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
               {t('cancel')}
             </Button>
-            <Button type="button" onClick={saveScope}>
+            <Button type="button" onClick={saveScope} disabled={resolvedCameraScope.unresolved}>
               {t('saveScope')}
             </Button>
           </DialogFooter>

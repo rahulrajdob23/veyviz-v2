@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AiWorkerAuthorityService } from './ai-worker-authority.service';
+import { AiWakeRuntimeSnapshotSchema } from '@veyviz/contracts';
 
 function topologyFixture() {
   const f = fixture();
@@ -64,8 +65,70 @@ test('dual-purpose client retains separate topology and job epochs and notice au
   assert.equal(topology[0].associationVersion, 17);
   assert.equal(topology[0].family, 'topology');
   assert.equal((await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: f.notice })).data.authorized, true);
+  assert.equal((await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: {
+    ...f.notice, kind: 'ai.sync.changed', family: 'observation_configuration',
+  } })).data.authorized, true);
   assert.equal((await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: { ...f.notice, kind: 'ai.sync.changed', family: 'topology' } })).data.authorized, false);
-  await assert.rejects(f.service.runtimeSnapshot({ tenantId: 'tenant-a', family: 'watchlist' }), /invalid AI association/);
+  assert.deepEqual((await f.service.runtimeSnapshot({ tenantId: 'tenant-a', family: 'watchlist' })).data.aiWakeAssociations, []);
+  await assert.rejects(f.service.runtimeSnapshot({ tenantId: 'tenant-a', family: 'observation_configuration' }), /invalid AI association/);
+});
+
+function watchlistFixture() {
+  const f = topologyFixture();
+  f.client.requestedPurposes.push('watchlist_sync');
+  return { ...f, watchlistNotice: { ...f.topologyNotice, family: 'watchlist' } };
+}
+
+test('Watchlist uses the current MQTT binding and independent sync permission without AI jobs', async () => {
+  const f = watchlistFixture();
+  const snapshot = (await f.service.runtimeSnapshot({ tenantId: 'tenant-a', family: 'watchlist' })).data;
+  assert.deepEqual(AiWakeRuntimeSnapshotSchema.parse(snapshot).aiWakeAssociations, [{
+    tenantId: 'tenant-a', serviceClientId: 'ai-1', connectorAgentId: 'agent-1', connectorDeviceId: 'device-1',
+    associationVersion: 17, enabled: true, family: 'watchlist',
+  }]);
+  assert.equal((await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: f.watchlistNotice })).data.authorized, true);
+  assert.equal((await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: f.notice })).data.authorized, false);
+  assert.equal((await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: {
+    ...f.watchlistNotice, family: 'observation_configuration',
+  } })).data.authorized, false);
+  await assert.rejects(f.service.resolve({ tenantId: 'tenant-a', identity: f.identity }), /unauthorized/);
+  await assert.rejects(f.service.authorizeRequest({ tenantId: 'tenant-a', request: f.request }), /unauthorized/);
+  assert.deepEqual((await f.service.runtimeSnapshot({ tenantId: 'tenant-a' })).data.aiWakeAssociations, []);
+});
+
+test('Watchlist refuses withdrawn permission, invalid identities, certificates, transport and mappings', async () => {
+  for (const mutate of [
+    (f: ReturnType<typeof watchlistFixture>) => { f.client.requestedPurposes = ['topology_sync']; },
+    (f: ReturnType<typeof watchlistFixture>) => { f.client.requestedPurposes = ['watchlist_sync']; },
+    (f: ReturnType<typeof watchlistFixture>) => { f.client.adminStatus = 'bootstrap_blocked'; },
+    (f: ReturnType<typeof watchlistFixture>) => { f.client.clientId = 'foreign-client'; },
+    (f: ReturnType<typeof watchlistFixture>) => { f.client.tenantId = 'foreign-tenant'; },
+    (f: ReturnType<typeof watchlistFixture>) => { f.client.topologySyncTransport = 'webhook'; },
+    (f: ReturnType<typeof watchlistFixture>) => { delete f.client.topologySyncBinding; },
+    (f: ReturnType<typeof watchlistFixture>) => { f.client.topologySyncBinding.cameraRefs = ['unknown-camera']; },
+    (f: ReturnType<typeof watchlistFixture>) => { f.connector.cameras = []; },
+    (f: ReturnType<typeof watchlistFixture>) => { f.connector.status = 'revoked'; },
+    (f: ReturnType<typeof watchlistFixture>) => { f.cert.revokedAt = new Date().toISOString(); },
+    (f: ReturnType<typeof watchlistFixture>) => { f.cert.clientId = 'foreign-client'; },
+    (f: ReturnType<typeof watchlistFixture>) => { f.cert.validTo = new Date(Date.now() - 1000).toISOString(); },
+    (f: ReturnType<typeof watchlistFixture>) => { f.deviceCert.revokedAt = new Date().toISOString(); },
+    (f: ReturnType<typeof watchlistFixture>) => { f.deviceCert.tenantId = 'foreign-tenant'; },
+    (f: ReturnType<typeof watchlistFixture>) => { f.connector.mqttIdentityEnabled = false; },
+  ]) {
+    const f = watchlistFixture(); mutate(f);
+    assert.equal((await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: f.watchlistNotice })).data.authorized, false);
+    // Foreign candidate ownership is an error rather than a silently accepted row.
+    if (f.client.tenantId === 'tenant-a')
+      assert.deepEqual((await f.service.runtimeSnapshot({ tenantId: 'tenant-a', family: 'watchlist' })).data.aiWakeAssociations, []);
+  }
+  for (const patch of [{ associationVersion: 16 }, { serviceClientId: 'foreign-client' }, { connectorAgentId: 'foreign-agent' }]) {
+    const f = watchlistFixture();
+    assert.equal((await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: { ...f.watchlistNotice, ...patch } })).data.authorized, false);
+  }
+  const f = watchlistFixture();
+  await assert.rejects(f.service.authorizeNotice({ tenantId: 'foreign-tenant', notice: f.watchlistNotice }), /invalid AI wake/);
+  const invalidOwner = new AiWorkerAuthorityService(f.store as never, { validateMappings: async () => ({ valid: false }) } as never);
+  assert.deepEqual((await invalidOwner.runtimeSnapshot({ tenantId: 'tenant-a', family: 'watchlist' })).data.aiWakeAssociations, []);
 });
 
 function fixture() {

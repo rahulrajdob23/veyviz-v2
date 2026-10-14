@@ -128,8 +128,9 @@ export class AiWorkerAuthorityService {
     if (!parsed.success) throw new BadRequestException('invalid AI wake notice');
     const { tenantId, notice } = parsed.data;
     try {
-      const { grant, connector } = notice.kind === 'ai.sync.changed' && notice.family === 'topology'
-        ? await this.currentTopologyGrant(tenantId, notice.serviceClientId)
+      const { grant, connector } = notice.kind === 'ai.sync.changed' &&
+        (notice.family === 'topology' || notice.family === 'watchlist')
+        ? await this.currentSyncGrant(tenantId, notice.serviceClientId, notice.family)
         : await this.currentGrant(tenantId, notice.serviceClientId);
       if (!(await this.mqttConnectorReady(tenantId, connector)))
         return { data: { authorized: false } };
@@ -155,13 +156,13 @@ export class AiWorkerAuthorityService {
     if (
       !record(input) ||
       Object.keys(input).some((key) => !['tenantId', 'family'].includes(key)) ||
-      (input.family !== undefined && input.family !== 'topology') ||
+      (input.family !== undefined && input.family !== 'topology' && input.family !== 'watchlist') ||
       !AiRouteIdSchema.safeParse(input.tenantId).success
     )
       throw new BadRequestException('invalid AI association tenant');
     const tenantId = String(input.tenantId);
-    const topologyFamily = input.family === 'topology';
-    const candidates = topologyFamily
+    const syncFamily = input.family === 'topology' || input.family === 'watchlist' ? input.family : undefined;
+    const candidates = syncFamily
       ? await this.store.listTopologySyncCandidates(tenantId)
       : await this.store.listAiAssignmentCandidates(tenantId);
     if (candidates.length > 10000)
@@ -171,15 +172,15 @@ export class AiWorkerAuthorityService {
       if (candidate.tenantId !== tenantId || typeof candidate.clientId !== 'string')
         throw new ServiceUnavailableException('AI association snapshot owner mismatch');
       try {
-        const { grant, connector } = topologyFamily
-          ? await this.currentTopologyGrant(tenantId, candidate.clientId)
+        const { grant, connector } = syncFamily
+          ? await this.currentSyncGrant(tenantId, candidate.clientId, syncFamily)
           : await this.currentGrant(tenantId, candidate.clientId);
         if (!(await this.mqttConnectorReady(tenantId, connector))) continue;
         aiWakeAssociations.push({
           ...grant.association,
           enabled: true,
           connectorDeviceId: String(connector.deviceId),
-          ...(topologyFamily ? { family: 'topology' as const } : {}),
+          ...(syncFamily ? { family: syncFamily } : {}),
         });
       } catch (error) {
         if (error instanceof ForbiddenException) continue;
@@ -189,9 +190,12 @@ export class AiWorkerAuthorityService {
     return { data: { aiWakeAssociations } };
   }
 
-  private async currentTopologyGrant(tenantId: string, clientId: string) {
+  private async currentSyncGrant(tenantId: string, clientId: string, family: 'topology' | 'watchlist') {
     const client = await this.store.getServiceClient(tenantId, clientId);
     if (!client) this.deny();
+    // Watchlist permission is independent of transport authority and AI job admission.
+    if (family === 'watchlist' && (!Array.isArray(client.requestedPurposes) ||
+      !client.requestedPurposes.includes('watchlist_sync'))) this.deny();
     const { association, connector } = await validateTopologySyncBinding(
       tenantId, clientId, client, client.topologySyncBinding, this.store, this.topology,
     );

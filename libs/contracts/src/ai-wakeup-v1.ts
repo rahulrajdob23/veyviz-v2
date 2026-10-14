@@ -52,7 +52,7 @@ export const AiWakeRuntimeAssociationSchema = z
     connectorDeviceId: AiRouteIdSchema,
     associationVersion: revision,
     enabled: z.literal(true),
-    family: z.literal('topology').optional(), // Omitted preserves the AI-job projection.
+    family: z.enum(['topology', 'watchlist']).optional(), // Omitted preserves the AI-job projection.
   })
   .strict();
 export type AiWakeRuntimeAssociation = z.infer<typeof AiWakeRuntimeAssociationSchema>;

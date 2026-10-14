@@ -432,3 +432,14 @@ true
 false
 {{- end -}}
 {{- end -}}
+
+{{/* Forensics-only overrides do not change the shared runtime placeholder checksum. */}}
+{{- define "veyviz-hub.forensicsIntegrationValue" -}}
+{{- $overrides := default dict .root.Values.forensicsIntegration -}}
+{{- if hasKey $overrides .key -}}
+{{- $value := index $overrides .key -}}
+{{- if or (kindIs "map" $value) (kindIs "slice" $value) -}}{{ toJson $value }}{{- else -}}{{ toString $value }}{{- end -}}
+{{- else -}}
+{{- include "veyviz-hub.runtimeValue" (dict "root" .root "name" .name) -}}
+{{- end -}}
+{{- end -}}

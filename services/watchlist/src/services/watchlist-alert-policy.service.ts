@@ -130,12 +130,13 @@ export class WatchlistAlertPolicyService implements OnModuleInit, OnModuleDestro
       enabled: input.enabled ?? current.enabled,
       defaultSeverity: input.defaultSeverity ?? current.defaultSeverity,
       severity: input.defaultSeverity ?? current.defaultSeverity,
-      description: input.description ?? current.description,
-      thresholds: input.thresholds ?? current.thresholds,
+      description:
+        input.description !== undefined ? input.description : current.description ?? undefined,
+      thresholds: input.thresholds !== undefined ? input.thresholds : current.thresholds ?? undefined,
       notifications: input.notifications ?? current.notifications,
-      scope: input.scope ?? current.scope,
-      schedule: input.schedule ?? current.schedule,
-      alertTags: input.alertTags ?? current.alertTags,
+      scope: input.scope !== undefined ? input.scope : current.scope ?? undefined,
+      schedule: input.schedule !== undefined ? input.schedule : current.schedule ?? undefined,
+      alertTags: input.alertTags !== undefined ? input.alertTags : current.alertTags ?? undefined,
     });
 
     if (input.notifications) {

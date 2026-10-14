@@ -913,7 +913,7 @@ metadata:
 ---
 apiVersion: v1
 data:
-  AI_SERVICE_DEPLOYMENT_MODE: {{ include "veyviz-hub.aiServiceDeploymentMode" . | default "" | quote }}
+  AI_SERVICE_DEPLOYMENT_MODE: {{ if (index (default dict .Values.n100ForensicsControlledMock) "enabled") }}"cloud"{{ else }}{{ include "veyviz-hub.aiServiceDeploymentMode" . | default "" | quote }}{{ end }}
   ALERTS_EVENT_CHANNEL: alerts:realtime
   ALERTS_SERVICE_HOST: alerts-service
   ALERTS_SERVICE_PORT: '7001'
@@ -1196,16 +1196,16 @@ data:
 {{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "forensicsAiInbox")) "true" }}
   FORENSICS_AI_INBOX_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-ai-inbox-enabled") | quote }}
 {{- end }}
-  FORENSICS_ALLOW_INTERNAL_HTTP_PROCESSOR_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-allow-internal-http-processor-urls") | quote }}
-  FORENSICS_ALLOWED_PROCESSOR_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-approved-processor-base-urls") | quote }}
-  FORENSICS_ALLOWED_SOURCE_HOSTS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-approved-source-hosts") | quote }}
+  FORENSICS_ALLOW_INTERNAL_HTTP_PROCESSOR_URLS: {{ include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "name" "forensics-allow-internal-http-processor-urls" "key" "allowInternalHttpProcessorUrls") | quote }}
+  FORENSICS_ALLOWED_PROCESSOR_BASE_URLS: {{ include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "name" "forensics-approved-processor-base-urls" "key" "allowedProcessorBaseUrls") | quote }}
+  FORENSICS_ALLOWED_SOURCE_HOSTS: {{ include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "name" "forensics-approved-source-hosts" "key" "allowedSourceHosts") | quote }}
   FORENSICS_APPROVED_SOURCE_ALLOWLIST_REF: forensics-approved-source-hosts
   FORENSICS_APPROVED_SOURCE_POLICY: https-hostname-allowlist-no-localhost-no-ip-literals
   FORENSICS_AUDIT_AUTHORITY: cloud-sql-postgresql
   FORENSICS_CALLBACK_AUTHORITY: cloud-sql-postgresql
   FORENSICS_CALLBACK_CLIENT_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-callback-client-id") | quote }}
-  FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-callback-client-ids-by-tenant-json") | quote }}
-  FORENSICS_EVIDENCE_POLICY_BINDINGS_JSON: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-evidence-policy-bindings-json") | quote }}
+  FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON: {{ include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "name" "forensics-callback-client-ids-by-tenant-json" "key" "callbackClientIdsByTenantJson") | quote }}
+  FORENSICS_EVIDENCE_POLICY_BINDINGS_JSON: {{ include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "name" "forensics-evidence-policy-bindings-json" "key" "evidencePolicyBindingsJson") | quote }}
   FORENSICS_CALLBACK_ROUTE_REF: /ingest-api/api/forensics/callbacks/search-results
   FORENSICS_DB_CA_CERT: /run/secrets/veyviz/FORENSICS_DB_CA_CERT
   FORENSICS_DB_CONNECT_TIMEOUT_MS: '10000'
@@ -1228,9 +1228,9 @@ data:
   FORENSICS_EVIDENCE_AUTHORITY: cloud-sql-postgresql
   FORENSICS_HOST: 0.0.0.0
   FORENSICS_PORT: '7001'
-  FORENSICS_PROCESSOR_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-base-url") | quote }}
+  FORENSICS_PROCESSOR_BASE_URL: {{ include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "name" "forensics-processor-base-url" "key" "processorBaseUrl") | quote }}
   FORENSICS_PROCESSOR_CALLBACK_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-callback-base-url") | quote }}
-  FORENSICS_PROCESSOR_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-enabled") | quote }}
+  FORENSICS_PROCESSOR_ENABLED: {{ include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "name" "forensics-processor-enabled" "key" "processorEnabled") | quote }}
   FORENSICS_PROCESSOR_ENDPOINT_REF: forensics-processor-endpoint
   FORENSICS_PROCESSOR_RETRIES: '1'
   FORENSICS_PROCESSOR_TIMEOUT_MS: '15000'
@@ -1266,7 +1266,7 @@ data:
   WATCHLIST_SERVICE_PORT: '7001'
   WATCHLIST_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-service-tls-enabled") | quote }}
   WORKLOAD_IDENTITY_REQUIRED: 'true'
-  AI_SERVICE_DEPLOYMENT_MODE: {{ include "veyviz-hub.aiServiceDeploymentMode" . | default "" | quote }}
+  AI_SERVICE_DEPLOYMENT_MODE: {{ if (index (default dict .Values.n100ForensicsControlledMock) "enabled") }}"cloud"{{ else }}{{ include "veyviz-hub.aiServiceDeploymentMode" . | default "" | quote }}{{ end }}
 kind: ConfigMap
 metadata:
   annotations:
@@ -7726,6 +7726,9 @@ spec:
         checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
         checksum.veyviz.com/configmap-api-gateway-core-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "dashboardStatsStream")) "true" }}sha256:329ca21215b5a76f091a35167c6e1977b9e675be76ec7d88d1b694d66ce435c6{{ else }}sha256:a34bc701ffef0a8165932b9746fb9d1c1482e4d6d9c2fb884af5cfba8b26440d{{ end }}'
+        {{ if (index (default dict .Values.n100ForensicsControlledMock) "enabled") }}
+        testing.veyviz.com/n100-controlled-mock: "enabled"
+        {{ end }}
         checksum.veyviz.com/secretproviderclass-api-gateway-core-secret-manager-owner-v2: sha256:c19603e2c95da6e9ac4c747f7fcd4af4cacdd13f1543885281c99f5d91762ff8
       labels:
         app.kubernetes.io/component: platform-core
@@ -8325,6 +8328,9 @@ spec:
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
         checksum.veyviz.com/configmap-forensics-service-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "forensicsAiInbox")) "true" }}sha256:36e3e6a51cba8c9cade53a4a4b46cdaf8ba5d8c0bd0330cbd69adb8a1f224f4b{{ else }}sha256:8e77aada4464b948b50e852c3b4736541010e33c5f23120e5695883d9eb36478{{ end }}{{ else }}{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "forensicsAiInbox")) "true" }}sha256:e5cf0ff3af44cf7380d1ec02eb28772184a9b73edea7e2e55b801b3fbcf825ca{{ else }}sha256:43182c73b51eab02bc585c9760ee22df879b3f87edef69e4c5984dfd2e618834{{ end }}{{ end }}'
+        {{ if (index (default dict .Values.n100ForensicsControlledMock) "enabled") }}
+        testing.veyviz.com/n100-controlled-mock: "enabled"
+        {{ end }}
         checksum.veyviz.com/forensics-owner-transport: {{ include "veyviz-hub.forensicsOwnerTransportChecksum" . | quote }}
         checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}sha256:84963920608cea47ec0ce5e799f16d1f09c456902403096a82e8c2cc8204a913{{ else }}sha256:305d23397b3b907b241b6cdb57c84e1a4078ff7f1bead0ecef857b2ef82082a9{{ end }}'
       labels:
@@ -8356,12 +8362,12 @@ spec:
                   key: FORENSICS_SERVICE_JWT_SECRETS
                   name: forensics-service-secrets-placeholder
                   optional: true
-            {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-enabled")) "true" }}
+            {{ if (eq (include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "key" "processorEnabled" "name" "forensics-processor-enabled")) "true") }}
             - name: FORENSICS_PROCESSOR_BEARER_TOKEN
               valueFrom:
                 secretKeyRef:
                   key: FORENSICS_PROCESSOR_BEARER_TOKEN
-                  name: forensics-service-secrets-placeholder
+                  name: {{ index (default dict .Values.forensicsIntegration) "processorBearerSecretName" | default "forensics-service-secrets-placeholder" | quote }}
                   optional: true
             {{ end }}
           envFrom:
@@ -13338,7 +13344,7 @@ spec:
         path: "FORENSICS_SERVICE_JWT_SECRETS"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-dependency-jwt-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "FORENSICS_DEPENDENCY_JWT_SECRET"
-      {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-enabled")) "true" }}
+      {{ if and (eq (include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "key" "processorEnabled" "name" "forensics-processor-enabled")) "true") (not (index (default dict .Values.forensicsIntegration) "processorBearerSecretName")) }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-processor-bearer-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "FORENSICS_PROCESSOR_BEARER_TOKEN"
       {{ end }}
@@ -13353,7 +13359,7 @@ spec:
           objectName: FORENSICS_SERVICE_JWT_SECRETS
         - key: FORENSICS_DEPENDENCY_JWT_SECRET
           objectName: FORENSICS_DEPENDENCY_JWT_SECRET
-        {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-enabled")) "true" }}
+        {{ if and (eq (include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "key" "processorEnabled" "name" "forensics-processor-enabled")) "true") (not (index (default dict .Values.forensicsIntegration) "processorBearerSecretName")) }}
         - key: FORENSICS_PROCESSOR_BEARER_TOKEN
           objectName: FORENSICS_PROCESSOR_BEARER_TOKEN
         {{ end }}

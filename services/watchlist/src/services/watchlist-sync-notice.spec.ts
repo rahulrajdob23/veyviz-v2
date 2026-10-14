@@ -5,7 +5,7 @@ import * as notices from './watchlist-sync-notice';
 
 const association = {
   tenantId: 'tenant-a', connectorAgentId: 'agent-a', connectorDeviceId: 'device-a',
-  serviceClientId: 'client-a', associationVersion: 2, enabled: true as const,
+  serviceClientId: 'client-a', associationVersion: 2, enabled: true as const, family: 'watchlist' as const,
 };
 describe('Watchlist durable MQTT notices', () => {
   const original = { ...process.env };
@@ -37,10 +37,10 @@ describe('Watchlist durable MQTT notices', () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it('uses the authenticated owner snapshot and rejects cross-tenant or disabled rows', async () => {
+  it('requests the authenticated Watchlist owner snapshot and rejects cross-tenant or disabled rows', async () => {
     const client = { send: jest.fn().mockReturnValue(of({ data: { aiWakeAssociations: [association] } })) };
     await expect(notices.loadWatchlistSyncAssociations('tenant-a', client as never)).resolves.toEqual([association]);
-    expect(client.send).toHaveBeenCalledWith({ cmd: 'device_identity.ai-associations.runtime_snapshot' }, { tenantId: 'tenant-a', internalToken: 'identity-test-token' });
+    expect(client.send).toHaveBeenCalledWith({ cmd: 'device_identity.ai-associations.runtime_snapshot' }, { tenantId: 'tenant-a', family: 'watchlist', internalToken: 'identity-test-token' });
     for (const row of [{ ...association, tenantId: 'other' }, { ...association, enabled: false }]) {
       client.send.mockReturnValue(of({ data: { aiWakeAssociations: [row] } }));
       await expect(notices.loadWatchlistSyncAssociations('tenant-a', client as never)).rejects.toThrow();

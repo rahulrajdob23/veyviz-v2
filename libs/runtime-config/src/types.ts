@@ -57,7 +57,7 @@ export interface RuntimeConfigTopologySnapshot {
 
 /** Structural projection from the current Device Identity authority, with no secrets or job data. */
 export interface RuntimeConfigAiWakeAssociation {
-  family?: 'topology';
+  family?: 'topology' | 'watchlist';
   tenantId: string;
   connectorDeviceId: string;
   connectorAgentId: string;
