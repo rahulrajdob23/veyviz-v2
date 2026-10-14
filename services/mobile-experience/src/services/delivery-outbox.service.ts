@@ -1,8 +1,10 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
@@ -107,6 +109,14 @@ export type MobilePushTrialPolicy = {
   expiresAt: string;
 };
 
+const TRIAL_POLICY_KEYS = ['tenantId', 'registrationId', 'eventId', 'notificationId', 'cameraId', 'principalId', 'sessionIdHash', 'expiresAt'] as const;
+export const DELIVERY_OUTBOX_LIFECYCLE = Symbol('DELIVERY_OUTBOX_LIFECYCLE');
+export type DeliveryOutboxLifecycle = { automaticDrain?: boolean; trialPolicy?: MobilePushTrialPolicy };
+
+export function sameMobilePushTrialPolicy(expected: MobilePushTrialPolicy, actual: MobilePushTrialPolicy | undefined) {
+  return Boolean(actual && TRIAL_POLICY_KEYS.every(key => expected[key] === actual[key]));
+}
+
 // No policy grants authority: registry expiry/revocation and current IAM still apply.
 export function readMobilePushTrialPolicy(now = new Date()): MobilePushTrialPolicy | undefined {
   try {
@@ -119,7 +129,7 @@ export function readMobilePushTrialPolicy(now = new Date()): MobilePushTrialPoli
     if (!raw || raw.length > 4096) return undefined;
     const value = JSON.parse(raw) as MobilePushTrialPolicy;
     if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
-    for (const key of ['tenantId', 'registrationId', 'eventId', 'notificationId', 'cameraId', 'principalId', 'sessionIdHash', 'expiresAt'] as const) {
+    for (const key of TRIAL_POLICY_KEYS) {
       if (typeof value[key] !== 'string' || !value[key].trim() || value[key] !== value[key].trim() || value[key].length > 256) return undefined;
     }
     if (!/^sha256:[a-f0-9]{64}$/.test(value.sessionIdHash)) return undefined;
@@ -171,9 +181,12 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     private readonly jobModel: Model<DeliveryJobEntity>,
     @InjectModel(DeliveryAttemptEntity.name)
     private readonly attemptModel: Model<DeliveryAttemptEntity>,
+    @Optional() @Inject(DELIVERY_OUTBOX_LIFECYCLE)
+    private readonly lifecycle: DeliveryOutboxLifecycle = {},
   ) {}
 
   onModuleInit() {
+    if (this.lifecycle.automaticDrain === false) return;
     // Retry/recovery cadence only: enqueueAndSend, registerAdapter and retryForTenant drain
     // directly, so backing this timer off when the outbox is empty delays no send.
     this.poller = startAdaptivePoller(
@@ -383,6 +396,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   }
 
   private requestDrain() {
+    if (this.lifecycle.automaticDrain === false) return;
     if (this.drainRequested) return;
     this.drainRequested = true;
     setImmediate(() => {
@@ -742,6 +756,8 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   }
 
   private matchesTrialInput(input: EnqueueDeliveryJobInput, now: Date) {
+    const scope = this.lifecycle.trialPolicy;
+    if (scope && !sameMobilePushTrialPolicy(scope, readMobilePushTrialPolicy(now))) return false;
     return this.mobilePushActive() && matchesMobilePushTrialJob({
       ...input,
       recipientHash: hashDeliveryRecipient(input.recipient),
@@ -749,10 +765,12 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   }
 
   private trialJobFilter(registration: RegisteredAdapter, now: Date): Record<string, unknown> | undefined {
-    if (!this.isMobilePush(registration.adapter)) return {};
+    if (!this.isMobilePush(registration.adapter)) return this.lifecycle.trialPolicy ? undefined : {};
     if (!this.mobilePushActive()) return undefined;
     const policy = readMobilePushTrialPolicy(now);
     if (!policy || !registration.adapter.sendWithJob) return undefined;
+    const scope = this.lifecycle.trialPolicy;
+    if (scope && !sameMobilePushTrialPolicy(scope, policy)) return undefined;
     return {
       tenantId: policy.tenantId,
       sourceDomain: 'alerts',

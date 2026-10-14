@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { DeliveryOutboxService, readMobilePushTrialPolicy, type DeliveryJobRecord, type DurableAdapter } from './delivery-outbox.service';
 import { MobilePushDeliveryService } from './mobile-push-delivery.service';
+import { enqueueExistingTrialNotification } from '../maintenance/send-existing-notification';
 
 jest.mock('node:fs', () => ({ ...jest.requireActual('node:fs'), readFileSync: jest.fn() }));
 
@@ -469,6 +470,14 @@ function outboxModel(rows: DeliveryJobRecord[]) {
   };
   return {
     findOne: jest.fn(async (query: Record<string, unknown>) => rows.find((row) => matches(row, query))),
+    create: jest.fn(async (input: DeliveryJobRecord) => {
+      if (rows.some(row => row.tenantId === input.tenantId && row.idempotencyKey === input.idempotencyKey)) {
+        throw Object.assign(new Error('duplicate fixture key'), { code: 11000 });
+      }
+      const row = { ...input, _id: `created-${rows.length}` };
+      rows.push(row);
+      return row;
+    }),
     findOneAndUpdate: jest.fn(async (query: Record<string, unknown>, update: Record<string, Record<string, unknown>>, options: { new: boolean }) => {
       const row = rows.find((item) => matches(item, query));
       if (!row) return null;
@@ -487,4 +496,176 @@ function outboxModel(rows: DeliveryJobRecord[]) {
       return { modifiedCount: selected.length };
     }),
   };
+}
+
+describe('one existing genuine notification owner operation', () => {
+  it.each(['missing', 'expired'] as const)('refuses %s private policy before any canonical lookup or send', async kind => {
+    const h = existingNotificationHarness();
+    if (kind === 'missing') delete process.env.MOBILE_PUSH_TRIAL_POLICY_FILE;
+    else (readFileSync as jest.Mock).mockReturnValue(JSON.stringify({ ...trialPolicy(), expiresAt: new Date(0).toISOString() }));
+    await expect(enqueueExistingTrialNotification(h.owner as never)).rejects.toThrow('MOBILE_PUSH_SINGLE_POLICY_REQUIRED');
+    expect(h.notifications.findOne).not.toHaveBeenCalled();
+    expect(h.jobs.create).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('refuses a missing canonical notification without ingesting or creating one', async () => {
+    const h = existingNotificationHarness();
+    h.notifications.findOne.mockResolvedValueOnce(null as never);
+    await expect(enqueueExistingTrialNotification(h.owner as never)).rejects.toThrow('MOBILE_PUSH_SINGLE_NOTIFICATION_MISMATCH');
+    expect(h.jobs.create).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('does not create or drain a delivery when the owner remains in no-send mode', async () => {
+    const h = existingNotificationHarness();
+    process.env.MOBILE_PUSH_PROVIDER_MODE = 'no-send';
+    const drain = jest.spyOn(h.outbox, 'processDueJobs');
+    await expect(enqueueExistingTrialNotification(h.owner as never)).resolves.toEqual({ queued: 0, processed: 0 });
+    expect(h.jobs.create).not.toHaveBeenCalled();
+    expect(drain).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { tenantId: 'other' }, { notificationId: 'other' }, { sourceEventId: 'other' },
+    { resourceId: 'other' }, { cameraId: 'other' }, { sourceDomain: 'reports' },
+    { sourceEventType: 'reports.delivery.accepted' }, { resourceType: 'report-delivery' },
+    { expiresAt: new Date(0) }, { occurredAt: new Date(Date.now() + 86_400_000) },
+  ])('rejects a mismatched or expired canonical record %o without a job or send', async changed => {
+    const h = existingNotificationHarness();
+    Object.assign(h.notification, changed);
+    const before = structuredClone(h.notification);
+    await expect(enqueueExistingTrialNotification(h.owner as never)).rejects.toThrow('MOBILE_PUSH_SINGLE_NOTIFICATION_MISMATCH');
+    expect(h.jobs.create).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(h.notification).toEqual(before);
+    expect(h.notifications.findOne).toHaveBeenCalledWith({ tenantId: 'tenant-a', notificationId: 'notification-a' });
+  });
+
+  it.each([null, { platform: 'ios' }, { principalId: 'other' }, { sessionIdHash: `sha256:${'b'.repeat(64)}` }])(
+    'refuses revoked or mismatched current Android authority %o', async changed => {
+      const h = existingNotificationHarness();
+      h.devices.resolveDeliveryTarget.mockResolvedValue(changed === null ? null : { ...h.target, ...changed } as never);
+      await expect(enqueueExistingTrialNotification(h.owner as never)).rejects.toThrow('MOBILE_PUSH_SINGLE_REGISTRATION_MISMATCH');
+      expect(h.jobs.create).not.toHaveBeenCalled();
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['job', 'attempt'] as const)('refuses an existing %s, including ambiguous or previously reset state', async kind => {
+    const h = existingNotificationHarness();
+    const existing = { ...queuedJob(), attemptCount: 1, providerAcceptanceState: 'indeterminate' };
+    (kind === 'job' ? h.rows : h.attemptRows).push(existing);
+    const before = structuredClone(existing);
+    await expect(enqueueExistingTrialNotification(h.owner as never)).rejects.toThrow('MOBILE_PUSH_SINGLE_DELIVERY_ALREADY_EXISTS');
+    expect(existing).toEqual(before);
+    expect(h.jobs.create).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('uses current IAM inside the real sender and cannot deliver after revocation', async () => {
+    const h = existingNotificationHarness();
+    h.iam.authorizeAlertPush.mockResolvedValue({ revoked: true, allowed: false });
+    await enqueueExistingTrialNotification(h.owner as never);
+    expect(h.iam.authorizeAlertPush).toHaveBeenCalledWith({ tenantId: 'tenant-a', principalId: 'user-a', sessionIdHash: trialPolicy().sessionIdHash, cameraId: 'camera-a' });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(h.rows[0].attemptCount).toBe(1);
+  });
+
+  it('does not run automatic drains or start polling when the sender registers its adapter', async () => {
+    const h = existingNotificationHarness();
+    const drain = jest.spyOn(h.outbox, 'processDueJobs');
+    h.outbox.onModuleInit();
+    await new Promise(resolve => setImmediate(resolve));
+    expect(drain).not.toHaveBeenCalled();
+    expect(h.jobs.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+    h.outbox.onModuleDestroy();
+  });
+
+  it('submits only the exact existing notification once across concurrent instances and repeated invocation', async () => {
+    const first = existingNotificationHarness();
+    const otherJob = { ...queuedJob(), _id: 'unrelated', sourceId: 'unrelated-event', payload: { ...payload(), eventId: 'unrelated-event' } };
+    first.rows.push(otherJob);
+    const beforeOther = structuredClone(otherJob);
+    const beforeNotification = structuredClone(first.notification);
+    const second = existingNotificationHarness(first);
+    (fetch as jest.Mock).mockResolvedValue(new Response(JSON.stringify({ data: { status: 'ok', id: 'fixture-ticket' } }), { status: 200 }));
+    await Promise.allSettled([enqueueExistingTrialNotification(first.owner as never), enqueueExistingTrialNotification(second.owner as never)]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(JSON.parse((fetch as jest.Mock).mock.calls[0][1].body).data).toEqual({ notificationId: 'notification-a' });
+    expect(first.rows.filter(row => row.sourceId === 'event-a')).toHaveLength(1);
+    expect(first.rows.find(row => row.sourceId === 'event-a')?.attemptCount).toBe(1);
+    expect(first.rows.find(row => row.sourceId === 'event-a')?.status).toBe('sent');
+    expect(first.rows.find(row => row.sourceId === 'event-a')?.providerAcceptanceState).toBe('accepted');
+    expect(first.attemptRows).toHaveLength(1);
+    expect(first.attemptRows[0].providerAcceptanceState).toBe('accepted');
+    expect(first.notification).toEqual(beforeNotification);
+    expect(otherJob).toEqual(beforeOther);
+    await expect(enqueueExistingTrialNotification(first.owner as never)).rejects.toThrow('MOBILE_PUSH_SINGLE_DELIVERY_ALREADY_EXISTS');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('cannot claim a different policy tuple if the private policy rotates during the operation', async () => {
+    const h = existingNotificationHarness();
+    const otherJob = { ...queuedJob(), _id: 'unrelated', sourceId: 'other-event', payload: { ...payload(), eventId: 'other-event' } };
+    h.rows.push(otherJob);
+    const before = structuredClone(otherJob);
+    (readFileSync as jest.Mock).mockReturnValue(JSON.stringify({ ...trialPolicy(), eventId: 'other-event' }));
+    await expect(h.outbox.processDueJobs()).resolves.toEqual({ processed: 0 });
+    await expect(enqueueExistingTrialNotification(h.owner as never)).rejects.toThrow('MOBILE_PUSH_SINGLE_POLICY_CHANGED');
+    await expect(h.owner.push.enqueueNotification({ ...event(), eventId: 'other-event' })).rejects.toThrow('trial policy does not authorize');
+    expect(h.jobs.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(h.jobs.create).not.toHaveBeenCalled();
+    expect(otherJob).toEqual(before);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('cannot process unrelated SMTP jobs even if an adapter is accidentally registered in the manual instance', async () => {
+    const h = existingNotificationHarness();
+    const email = { ...queuedJob(), channel: 'email' as const, provider: 'smtp' as const };
+    h.rows.push(email);
+    const before = structuredClone(email);
+    const send = jest.fn();
+    h.outbox.registerAdapter({ channel: 'email', provider: 'smtp', send });
+    await expect(h.outbox.processDueJobs()).resolves.toEqual({ processed: 0 });
+    expect(send).not.toHaveBeenCalled();
+    expect(email).toEqual(before);
+    expect(h.jobs.findOneAndUpdate.mock.calls.some(call => call[0].channel === 'email')).toBe(false);
+  });
+
+  it('retains indeterminate provider acceptance and refuses a second owner invocation', async () => {
+    const h = existingNotificationHarness();
+    (fetch as jest.Mock).mockRejectedValue(new Error('transport interrupted'));
+    await enqueueExistingTrialNotification(h.owner as never);
+    expect(h.rows[0].providerAcceptanceState).toBe('indeterminate');
+    expect(h.rows[0].attemptCount).toBe(1);
+    await expect(enqueueExistingTrialNotification(h.owner as never)).rejects.toThrow('MOBILE_PUSH_SINGLE_DELIVERY_ALREADY_EXISTS');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+function existingNotificationHarness(shared?: { rows: DeliveryJobRecord[]; jobs: ReturnType<typeof outboxModel>; attemptRows: DeliveryJobRecord[]; attempts: ReturnType<typeof outboxModel> }) {
+  const rows = shared?.rows ?? [];
+  const attemptRows = shared?.attemptRows ?? [];
+  const jobs = shared?.jobs ?? outboxModel(rows);
+  const attempts = shared?.attempts ?? outboxModel(attemptRows);
+  const notification = {
+    ...event(), sourceEventId: 'event-a', sourceEventType: 'alerts.alert.created', sourceDomain: 'alerts',
+    resourceType: 'alert', resourceId: 'event-a', occurredAt: new Date(Date.now() - 1_000), expiresAt: new Date(Date.now() + 60_000),
+  };
+  const notifications = { findOne: jest.fn(async () => notification) };
+  const target = { pushToken: 'ExpoPushToken[fixture_token_123456]', platform: 'android', principalId: 'user-a', sessionIdHash: trialPolicy().sessionIdHash };
+  const devices = {
+    recipientsForAlert: jest.fn(async () => [{ registrationId: 'registration-a', principalId: 'user-a' }]),
+    resolveDeliveryTarget: jest.fn(async () => target as typeof target | null),
+    revokeRegistration: jest.fn(async () => undefined),
+  };
+  const iam = { authorizeAlertPush: jest.fn(async () => ({ revoked: false, allowed: true })) };
+  const config = { get: (key: string) => process.env[key] };
+  const policy = readMobilePushTrialPolicy()!;
+  const outbox = new DeliveryOutboxService(jobs as never, attempts as never, { automaticDrain: false, trialPolicy: policy });
+  const push = new MobilePushDeliveryService(config as never, devices as never, iam as never, outbox, { allowsCriticalAlert: async () => true } as never);
+  return { owner: { policy, notifications, jobs, attempts, devices, push, outbox }, rows, jobs, attemptRows, attempts, notification, notifications, target, devices, iam, outbox };
 }
