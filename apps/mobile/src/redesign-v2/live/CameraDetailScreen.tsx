@@ -36,6 +36,7 @@ export function CameraDetailScreen({
   onBack,
   onOpenLive,
   onOpenRecording,
+  onOpenAlert,
   onReauthenticate,
 }: {
   cameraId: string;
@@ -46,6 +47,7 @@ export function CameraDetailScreen({
   onBack: () => void;
   onOpenLive: (cameraId: string) => void;
   onOpenRecording: (recordingId: string) => void;
+  onOpenAlert?: (alertId: string) => void;
   onReauthenticate?: () => void;
 }) {
   const theme = useTheme();
@@ -89,6 +91,7 @@ export function CameraDetailScreen({
               model={model}
               onOpenLive={onOpenLive}
               onOpenRecording={onOpenRecording}
+              onOpenAlert={onOpenAlert}
             />
           )}
         </ResourceBoundary>
@@ -176,11 +179,13 @@ function CameraDetailBody({
   liveCamera,
   onOpenLive,
   onOpenRecording,
+  onOpenAlert,
 }: {
   model: CameraDetailModel;
   liveCamera?: LiveCamera;
   onOpenLive: (cameraId: string) => void;
   onOpenRecording: (recordingId: string) => void;
+  onOpenAlert?: (alertId: string) => void;
 }) {
   const theme = useTheme();
   // Every level that could not be named is left out - never replaced by an
@@ -278,6 +283,7 @@ function CameraDetailBody({
 
       <View style={{ gap: theme.spacing.xs }}>
         <SectionHeader title="Recent alerts" />
+        {model.alertsCapped ? <Text style={{ color: theme.color.text3 }}>Showing {model.alerts.length} recent alerts. More may be available for this camera.</Text> : null}
         {model.alerts.length === 0 ? (
           <Text
             style={{
@@ -290,8 +296,12 @@ function CameraDetailBody({
           </Text>
         ) : (
           model.alerts.map((alert) => (
-            <View
+            <Pressable
               key={alert.id}
+              accessible={Boolean(onOpenAlert)}
+              accessibilityRole={onOpenAlert ? 'button' : undefined}
+              accessibilityLabel={onOpenAlert ? `${alert.title}. ${alert.toneLabel}. Open alert and evidence` : undefined}
+              onPress={onOpenAlert ? () => onOpenAlert(alert.id) : undefined}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -317,13 +327,14 @@ function CameraDetailBody({
                 <StatusPill icon="error-outline" label={alert.toneLabel} tone={alert.tone} />
               </View>
               <FreshnessLabel observedAt={alert.occurredAt} />
-            </View>
+            </Pressable>
           ))
         )}
       </View>
 
       <View style={{ gap: theme.spacing.xs }}>
         <SectionHeader title="Recordings from this camera" />
+        {model.recordingsCapped ? <Text style={{ color: theme.color.text3 }}>Showing {model.recordings.length} recordings from this camera. More may be available.</Text> : null}
         {model.recordings.length === 0 ? (
           <Text
             style={{

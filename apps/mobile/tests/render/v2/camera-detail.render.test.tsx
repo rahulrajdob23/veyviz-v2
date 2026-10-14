@@ -92,6 +92,24 @@ function wrap(node: React.ReactElement, api = buildApi()) {
 }
 
 describe('CameraDetailScreen', () => {
+  it('opens a recent alert by its genuine ID through an accessible row', async () => {
+    const onOpenAlert = jest.fn();
+    const view = wrap(<CameraDetailScreen cameraId="camera-1" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} onOpenAlert={onOpenAlert} />);
+    fireEvent.press(await view.findByRole('button', { name: 'Person detected after hours. Urgent. Open alert and evidence' }));
+    expect(onOpenAlert).toHaveBeenCalledWith('alert-1');
+  });
+
+  it('keeps capped alerts and recordings notices in their respective sections', async () => {
+    const api = buildApi({
+      getAlerts: jest.fn(() => apiResult(Array.from({ length: 50 }, (_, index) => ({ id: `alert-${index}`, title: `Recent alert ${index}`, severity: 'high', occurredAt: '2026-10-14T10:00:00Z' })))),
+      getRecordings: jest.fn(() => apiResult(Array.from({ length: 50 }, (_, index) => ({ id: `recording-${index}`, cameraId: 'camera-1', cameraName: 'Loading Dock C', startedAt: '2026-10-14T10:00:00Z', durationSeconds: 38, status: 'ready', hasClip: true })))),
+    });
+    const view = wrap(<CameraDetailScreen cameraId="camera-1" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} onOpenAlert={jest.fn()} />, api);
+    expect(await view.findByText('Showing 50 recent alerts. More may be available for this camera.')).toBeTruthy();
+    expect(view.getByText('Showing 50 recordings from this camera. More may be available.')).toBeTruthy();
+    expect(view.queryByText(/more not loaded/)).toBeNull();
+  });
+
   it('shows the location chain, health, recent alerts, and recordings using the design copy', async () => {
     const view = wrap(
       <CameraDetailScreen

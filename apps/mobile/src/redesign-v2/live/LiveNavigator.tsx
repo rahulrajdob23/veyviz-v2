@@ -464,6 +464,9 @@ export default function LiveNavigator() {
               onOpenRecording={(recordingId: string) =>
                 navigateAcrossTabs(navigation, 'More', 'RecordingPlayer', { recordingId })
               }
+              onOpenAlert={(alertId: string) => navigateToTabScreen(navigation, 'Alerts', 'AlertDetail', {
+                alertId, cameraOrigin: { cameraId: route.params.cameraId, returnTab: route.params.returnTab },
+              })}
               onReauthenticate={services.onRequestReauth}
             />
           )}

@@ -101,7 +101,7 @@ export function AppTabs() {
                 const stackKey = child?.key;
                 const heldParams = child?.routes.find((screen) => screen.name === landing)?.params;
                 const params = name === 'Alerts'
-                  ? { ...heldParams, view: 'incidents', siteId: undefined, returnTab: undefined }
+                  ? { view: 'incidents', siteId: undefined, cameraId: undefined, from: undefined, to: undefined, timeBasis: undefined, status: undefined, returnTab: undefined }
                   : heldParams;
                 // Only a user tab press clears this stack; crosslinks still open their exact child.
                 if (stackKey) navigation.dispatch({ ...StackActions.popToTop(), target: stackKey });

@@ -3,7 +3,8 @@
 // Mount the real navigators and exercise cross-screen actions. Isolated screen
 // mocks cannot detect a dropped parent route or a tab retaining its old detail.
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { BackHandler } from 'react-native';
 
 // useConnectivity loads this lazily and there is no native side under jest, so
 // it is stubbed to report "online" rather than throwing partway through a fetch.
@@ -11,6 +12,19 @@ jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,
   addEventListener: () => () => undefined,
   fetch: () => Promise.resolve({ isConnected: true, isInternetReachable: true }),
+}));
+
+const mockEvidenceRuntime = {
+  loadPreview: jest.fn(({ alertId }: { alertId: string }) => Promise.resolve({ ok: true, data: { alertId, kind: 'preview', uri: 'file:///still.jpg', expiresAt: '' }, meta: {} })),
+  prepareClipPlayback: jest.fn(),
+  handleNavigationAway: jest.fn(() => Promise.resolve()),
+  handleAppStateChange: jest.fn(() => Promise.resolve()),
+  cancelAll: jest.fn(() => Promise.resolve()),
+  dispose: jest.fn(() => Promise.resolve()),
+};
+jest.mock('../../../src/services/mobileAlertEvidenceRuntime', () => ({
+  ...jest.requireActual('../../../src/services/mobileAlertEvidenceRuntime'),
+  createExpoAlertEvidenceRuntimeFromEnv: () => mockEvidenceRuntime,
 }));
 
 import { RedesignV2App } from '../../../src/redesign-v2/RedesignV2App';
@@ -68,7 +82,7 @@ const VISIT = {
   occurredAt: '2030-01-01T10:00:00.000Z',
 };
 
-async function launch() {
+async function launch(withPreview = false) {
   const environment = await createEnvironment({ storedSession: true });
   // createApi() only defines what Home needs; the target tabs each fetch their
   // own data, and an undefined port is a TypeError rather than an empty screen.
@@ -92,7 +106,7 @@ async function launch() {
     }),
   );
   api.getAlertDetail = jest.fn(async () =>
-    ok({ alert: ALERT, evidence: { previewPath: '', clipPath: '', downloadPath: '' } }),
+    ok({ alert: { ...ALERT, hasPreview: withPreview }, evidence: { previewPath: '', clipPath: '', downloadPath: '' } }),
   );
   api.getLiveGroups = jest.fn(async () => ok([LIVE_CAMERA]));
   api.getCameraDetail = jest.fn(async () => ok(LIVE_CAMERA));
@@ -115,6 +129,64 @@ async function launch() {
 }
 
 describe('cross-tab navigation', () => {
+  it('opens ordinary grouped Alerts after a Home Open Today crosslink without carrying its window or status', async () => {
+    const view = await launch();
+    fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
+    fireEvent.press(await view.findByRole('button', { name: /^Open incidents today:/ }));
+    expect(await view.findByRole('header', { name: 'Open incidents today' })).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: /^Live, tab/ }));
+    fireEvent.press(view.getByRole('button', { name: /^Alerts, tab/ }));
+    expect(await view.findByText('Grouped incidents · All time · All statuses')).toBeTruthy();
+    expect(view.getByLabelText('Change scope. Currently Head office')).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Go back' })).toBeNull();
+    await waitFor(() => expect(view.api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-a', cameraId: undefined, from: undefined, to: undefined, timeBasis: undefined, status: undefined })));
+  });
+  it('returns from camera alert evidence and live view to the exact camera, retains Home origin, and clears origin on a notification alert', async () => {
+    const view = await launch(true);
+    fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
+    fireEvent.press(await view.findByRole('button', { name: /^Front door\./ }));
+    fireEvent.press(await view.findByRole('button', { name: 'Perimeter breach. Urgent. Open alert and evidence' }));
+    expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
+    expect(view.api.getAlertDetail).toHaveBeenCalledWith(expect.anything(), 'alert-1');
+    fireEvent.press(await view.findByLabelText('View evidence'));
+    expect(await view.findByText('Evidence')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Close evidence viewer'));
+    expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Open live' }));
+    fireEvent.press(await view.findByRole('button', { name: 'Exit fullscreen' }));
+    expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+    expect(await view.findByRole('header', { name: 'Loading Dock C' })).toBeTruthy();
+    expect(view.api.getCameraDetail).toHaveBeenLastCalledWith(expect.anything(), 'camera-a');
+    fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+    expect((await view.findAllByRole('header', { name: 'Head office' })).length).toBeGreaterThan(0);
+    fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+    fireEvent.press(await view.findByLabelText(/^Notifications(, new items)?$/));
+    fireEvent.press(await view.findByRole('button', { name: 'Someone at the fence' }));
+    expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+    expect(await view.findByText('Grouped incidents · All time · All statuses')).toBeTruthy();
+    expect(view.queryByRole('header', { name: 'Loading Dock C' })).toBeNull();
+  });
+
+  it('focused Android Back returns a camera-origin alert to the same Camera detail', async () => {
+    const handlers = new Set<() => boolean | null | undefined>();
+    const subscription = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+      handlers.add(handler);
+      return { remove: () => { handlers.delete(handler); } };
+    });
+    try {
+      const view = await launch();
+      fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
+      fireEvent.press(await view.findByRole('button', { name: /^Front door\./ }));
+      fireEvent.press(await view.findByRole('button', { name: 'Perimeter breach. Urgent. Open alert and evidence' }));
+      expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
+      await act(async () => { expect(Array.from(handlers).reverse().some(handler => handler() === true)).toBe(true); });
+      expect(await view.findByRole('header', { name: 'Loading Dock C' })).toBeTruthy();
+      expect(view.api.getCameraDetail).toHaveBeenLastCalledWith(expect.anything(), 'camera-a');
+    } finally { subscription.mockRestore(); }
+  });
+
   it('replaces Open Today with Today on the same mounted site route and restores active status on the next Open Today', async () => {
     const view = await launch();
     fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));

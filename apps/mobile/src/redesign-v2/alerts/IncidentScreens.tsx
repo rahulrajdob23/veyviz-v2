@@ -35,8 +35,10 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
   const state = usePagedVisits(JSON.stringify([siteId, cameraId, zoneId, severity, category, querySearch, params.from, params.to, params.status, params.timeBasis]), fetchPage);
   const categories = useMemo(() => Array.from(new Set([category, ...(state.data ?? []).map(row => readString(row, 'category'))].filter((key): key is string => Boolean(key)))), [state.data, category]);
   const windowed = typeof params.from === 'number' && typeof params.to === 'number';
+  const siteLabel = siteId ? `Site: ${services.sites.find(site => site.id === siteId)?.name?.trim() || 'Selected site'}` : 'All sites';
   return <AppShell title={windowed ? params.status === 'active' ? 'Open incidents today' : 'Incidents today' : 'Alerts'} onBack={onBack}>
     <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
+      {windowed ? <Text style={{ color: theme.color.text2 }}>{siteLabel}</Text> : null}
       <Text style={{ color: theme.color.text2 }}>{windowed ? `Grouped incidents · detection time · ${new Date(params.from!).toLocaleString()} – ${new Date(params.to!).toLocaleString()}` : 'Grouped incidents · All time · All statuses'}</Text>
       <Text style={{ color: theme.color.text2 }}>{state.total === null ? 'Incident total unavailable' : `${state.total} grouped incidents match this view`}</Text>
       {cameraId ? <View><Text style={{ color: theme.color.text2 }}>Showing incidents from {services.names.camera.get(cameraId) ?? 'one camera'} only.</Text><SecondaryButton label="Show all incidents" onPress={onClearCamera ?? (() => {})} /></View> : null}

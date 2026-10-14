@@ -2,6 +2,14 @@ import { CommonActions } from '@react-navigation/native';
 import { navigateFromRootToTabScreen, navigateToTabScreen } from '../../../src/redesign-v2/navigation/crossTabNavigation';
 
 describe('cross-tab destination intents', () => {
+  it('clears a camera origin for unrelated alerts and preserves an explicit camera origin', () => {
+    const tabs = { getState: () => ({ routeNames: ['Alerts'] }), navigate: jest.fn() };
+    navigateToTabScreen({ getParent: () => tabs }, 'Alerts', 'AlertDetail', { alertId: 'notification-event' });
+    expect(tabs.navigate).toHaveBeenLastCalledWith('Alerts', { screen: 'AlertDetail', params: { alertId: 'notification-event', cameraOrigin: undefined, returnTab: undefined }, initial: false });
+    const cameraOrigin = { cameraId: 'camera-a', returnTab: 'Home' };
+    navigateToTabScreen({ getParent: () => tabs }, 'Alerts', 'AlertDetail', { alertId: 'camera-event', cameraOrigin });
+    expect(tabs.navigate).toHaveBeenLastCalledWith('Alerts', { screen: 'AlertDetail', params: { alertId: 'camera-event', cameraOrigin, returnTab: undefined }, initial: false });
+  });
   it('replaces omitted incident filters on direct parent crosslinks and preserves explicitly active intent', () => {
     const tabs = { getState: () => ({ routeNames: ['Home', 'Alerts'] }), navigate: jest.fn() };
     const navigation = { getParent: () => tabs };

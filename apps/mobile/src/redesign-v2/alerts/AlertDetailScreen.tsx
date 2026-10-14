@@ -102,7 +102,7 @@ const TONE_ICON: Record<StatusTone, string> = {
   neutral: 'notifications',
 };
 
-export type AlertDetailRouteParams = { alertId: string; returnTab?: 'Home' };
+export type AlertDetailRouteParams = { alertId: string; returnTab?: 'Home'; cameraOrigin?: { cameraId: string; returnTab?: 'Home' | 'Alerts' } };
 
 // The parent stack (AlertsNavigator) is built by a sibling task and is not
 // typed here - this screen only ever needs `route.params` and a way back,
@@ -111,6 +111,14 @@ export type AlertDetailNavigation = {
   goBack: () => void;
   getParent?: () => { navigate: (name: string, params?: unknown) => void } | undefined;
 };
+
+export function returnFromAlertDetail(navigation: AlertDetailNavigation, params: AlertDetailRouteParams): void {
+  const parent = navigation.getParent?.();
+  if (params.cameraOrigin && parent) {
+    navigateToTabScreen(navigation, 'Live', 'CameraDetail', params.cameraOrigin);
+  } else if (params.returnTab === 'Home' && parent) parent.navigate('Home');
+  else navigation.goBack();
+}
 
 function openLiveCamera(navigation: AlertDetailNavigation, cameraId: string): void {
   navigateToTabScreen(navigation, 'Live', 'LiveGrid', { openCameraId: cameraId, returnTab: 'Alerts' });
@@ -148,10 +156,8 @@ export function AlertDetailScreen({
   const liveEnabled = useCapability('live');
   const alertId = route.params.alertId;
   const onBack = useCallback(() => {
-    const parent = navigation.getParent?.();
-    if (route.params.returnTab === 'Home' && parent) parent.navigate('Home');
-    else navigation.goBack();
-  }, [navigation, route.params.returnTab]);
+    returnFromAlertDetail(navigation, route.params);
+  }, [navigation, route.params]);
   const canAcknowledge = services.access?.canAcknowledge === true;
   const actionAuthority = useRef({
     active: true,

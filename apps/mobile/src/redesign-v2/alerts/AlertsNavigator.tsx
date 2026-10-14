@@ -13,6 +13,7 @@ import { useServices } from '../state/ServicesContext';
 import { AlertsListScreen } from './AlertsListScreen';
 import {
   AlertDetailScreen,
+  returnFromAlertDetail,
   type AlertDetailNavigation,
   type AlertDetailRouteParams,
 } from './AlertDetailScreen';
@@ -52,7 +53,7 @@ function RawAlertsListRoute({
   onViewIncidents,
 }: {
   navigation: {
-    navigate: (screen: 'AlertDetail', params: { alertId: string }) => void;
+    navigate: (screen: 'AlertDetail', params: AlertDetailRouteParams) => void;
     setParams: (params: { cameraId?: string }) => void;
   };
   route: { params?: { cameraId?: string } };
@@ -129,7 +130,7 @@ function RawAlertsListRoute({
       ?.count ?? null;
 
   const onOpenAlert = useCallback(
-    (alert: ProjectedAlert) => navigation.navigate('AlertDetail', { alertId: alert.id }),
+    (alert: ProjectedAlert) => navigation.navigate('AlertDetail', { alertId: alert.id, cameraOrigin: undefined, returnTab: undefined }),
     [navigation],
   );
 
@@ -236,15 +237,15 @@ function AlertDetailRoute({
   route: { params: AlertDetailRouteParams };
 }) {
   useFocusEffect(useCallback(() => {
-    if (route.params.returnTab !== 'Home') return;
+    if (route.params.returnTab !== 'Home' && !route.params.cameraOrigin) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       const parent = navigation.getParent?.();
       if (!parent) return false;
-      parent.navigate('Home');
+      returnFromAlertDetail(navigation, route.params);
       return true;
     });
     return () => subscription.remove();
-  }, [navigation, route.params.returnTab]));
+  }, [navigation, route.params]));
   return (
     <AlertDetailScreen
       key={route.params.alertId}
@@ -281,7 +282,7 @@ export default function AlertsNavigator() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="AlertsList" component={AlertsListRoute} />
       <Stack.Screen name="AlertDetail" component={AlertDetailRoute} />
-      <Stack.Screen name="IncidentDetail">{({ navigation, route }) => <IncidentDetailScreen incidentId={route.params.incidentId} onBack={navigation.goBack} onOpenEvent={alertId => navigation.navigate('AlertDetail', { alertId })} />}</Stack.Screen>
+      <Stack.Screen name="IncidentDetail">{({ navigation, route }) => <IncidentDetailScreen incidentId={route.params.incidentId} onBack={navigation.goBack} onOpenEvent={alertId => navigation.navigate('AlertDetail', { alertId, cameraOrigin: undefined, returnTab: undefined })} />}</Stack.Screen>
       {/* Design screen D3. It was fully built and mounted by nothing, so the
           evidence for an alert was unreachable from anywhere in the app. */}
       <Stack.Screen name="EvidenceViewer" component={EvidenceViewerRoute} />

@@ -34,6 +34,44 @@ function wrap(services: ReturnType<typeof buildServices>, params?: AlertsStackPa
 }
 
 describe('Alerts follows the grouped web default', () => {
+  it.each([
+    { siteId: 'site-1', label: 'Site: Aluva', status: 'active' as const },
+    { siteId: 'site-2', label: 'Site: a1', status: undefined },
+    { siteId: 'missing-site', label: 'Site: Selected site', status: undefined },
+    { siteId: undefined, label: 'All sites', status: undefined },
+  ])('names the exact windowed site scope as $label without removing Back', async ({ siteId, label, status }) => {
+    const services = buildServices();
+    services.sites = [{ id: 'site-1', name: 'Aluva' }, { id: 'site-2', name: 'a1' }];
+    const window = { from: 1791849000000, to: 1791935400000, timeBasis: 'detection_event_time' as const, returnTab: 'Home' as const, siteId, status };
+    const { view } = wrap(services, window);
+    await view.findByText('Gate motion');
+    expect(view.getByText(label)).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Go back' })).toBeTruthy();
+    expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ siteId, status, from: window.from, to: window.to, timeBasis: window.timeBasis }));
+    expect(view.queryByText('missing-site')).toBeNull();
+  });
+
+  it('shows the filter site and restores the Home site label and query when that filter is cleared', async () => {
+    const services = buildServices();
+    services.sites = [{ id: 'site-1', name: 'Aluva' }, { id: 'site-2', name: 'a1' }];
+    const window = { from: 1791849000000, to: 1791935400000, timeBasis: 'detection_event_time' as const, returnTab: 'Home' as const, siteId: 'site-1', status: 'active' as const };
+    const { view } = wrap(services, window);
+    await view.findByText('Gate motion');
+    expect(view.getByText('Site: Aluva')).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Filter incidents' }));
+    fireEvent.press(view.getByRole('button', { name: 'a1' }));
+    fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
+    await waitFor(() => expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ siteId: 'site-2', status: 'active', from: window.from, to: window.to })));
+    expect(view.getByText('Site: a1')).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Filter incidents' }));
+    fireEvent.press(view.getByRole('button', { name: 'Clear' }));
+    fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
+    await waitFor(() => expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ siteId: 'site-1', status: 'active', from: window.from, to: window.to })));
+    expect(view.getByText('Site: Aluva')).toBeTruthy();
+    expect(view.queryByText('Site: a1')).toBeNull();
+    expect(view.getByRole('button', { name: 'Go back' })).toBeTruthy();
+  });
+
   it('defaults to grouped all-time/all-status data and its matching server total, without raw-event stats', async () => {
     const services = buildServices();
     const { view, navigation } = wrap(services);

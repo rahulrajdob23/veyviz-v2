@@ -7,6 +7,7 @@ type ParentNavigation = {
 export type CrossTabNavigation = { getParent?: () => unknown };
 
 function destinationParams(tab: string, screen: string, params: Record<string, unknown>): Record<string, unknown> {
+  if (tab === 'Alerts' && screen === 'AlertDetail') return { cameraOrigin: undefined, returnTab: undefined, ...params };
   // Explicit crosslinks replace the previous incident intent, including omitted filters.
   if (tab === 'Alerts' && screen === 'AlertsList') return {
     view: 'incidents', status: undefined, cameraId: undefined, siteId: undefined,

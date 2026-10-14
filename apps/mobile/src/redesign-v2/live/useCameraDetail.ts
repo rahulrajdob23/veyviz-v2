@@ -83,13 +83,6 @@ export function useCameraDetail(cameraId: string) {
     return {
       ok: true,
       data: model,
-      truncation:
-        model.alertsCapped || model.recordingsCapped
-          ? {
-              shown: model.alertsCapped ? model.alerts.length : model.recordings.length,
-              capped: true,
-            }
-          : undefined,
     };
   }, [services, cameraId]);
 
