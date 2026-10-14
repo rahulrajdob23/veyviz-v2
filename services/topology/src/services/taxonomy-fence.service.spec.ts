@@ -1,4 +1,6 @@
 import { TaxonomyFenceService, calibrationAlertTypeKeys } from './taxonomy-fence.service';
+import { ClientProxyFactory, Transport } from '@nestjs/microservices';
+import { of } from 'rxjs';
 
 describe('taxonomy transaction fence', () => {
   const read = (value: unknown) => ({ session: () => ({ lean: () => ({ exec: async () => value }) }) });
@@ -13,6 +15,38 @@ describe('taxonomy transaction fence', () => {
     const service = new TaxonomyFenceService({} as never, {} as never, {} as never, {} as never, {} as never);
     await expect(service.resolve(null, 'tenant', [])).resolves.toEqual({});
     await expect(service.resolve(null, 'tenant', ['queue'])).rejects.toThrow('require transactions');
+  });
+
+  it('uses the Alerts transport flag instead of the global TLS default', async () => {
+    const previous = {
+      token: process.env.INTERNAL_SERVICE_TOKEN,
+      alertsHost: process.env.ALERTS_SERVICE_HOST,
+      alertsTls: process.env.ALERTS_SERVICE_TLS_ENABLED,
+      globalTls: process.env.INTERNAL_SERVICE_TLS_ENABLED,
+    };
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    process.env.ALERTS_SERVICE_HOST = 'alerts-owner';
+    process.env.ALERTS_SERVICE_TLS_ENABLED = 'false';
+    process.env.INTERNAL_SERVICE_TLS_ENABLED = 'true';
+    const client = { send: jest.fn(() => of([])), close: jest.fn() };
+    const create = jest.spyOn(ClientProxyFactory, 'create').mockReturnValue(client as never);
+    const service = new TaxonomyFenceService({} as never, {} as never, {} as never, {} as never, {} as never);
+
+    try {
+      await service['sendAlerts']('alert-types.list', { tenantId: 'tenant' });
+      expect(create).toHaveBeenCalledWith({
+        transport: Transport.TCP,
+        options: { host: 'alerts-owner', port: 7001, tlsOptions: undefined },
+      });
+    } finally {
+      create.mockRestore();
+      for (const [key, value] of Object.entries({
+        INTERNAL_SERVICE_TOKEN: previous.token,
+        ALERTS_SERVICE_HOST: previous.alertsHost,
+        ALERTS_SERVICE_TLS_ENABLED: previous.alertsTls,
+        INTERNAL_SERVICE_TLS_ENABLED: previous.globalTls,
+      })) value === undefined ? delete process.env[key] : process.env[key] = value;
+    }
   });
 
   it('does not reacquire a fence when a delayed reservation replays after completion', async () => {

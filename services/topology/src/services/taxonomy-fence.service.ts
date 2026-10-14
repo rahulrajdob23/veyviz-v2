@@ -18,7 +18,7 @@ export function calibrationAlertTypeKeys(calibration: Pick<CameraCalibrationEnti
   return [...new Set([
     ...(calibration.entranceLines ?? []).map((row) => row.rule?.alertTypeKey),
     ...(calibration.perimeterPolygons ?? []).map((row) => row.rule?.alertTypeKey),
-    ...(calibration.drawingRuleSet?.rules ?? []).map((row) => row.alertTypeKey),
+    ...(calibration.drawingRuleSet?.rules ?? []).map((row: { alertTypeKey?: string }) => row.alertTypeKey),
   ].filter((key): key is string => typeof key === 'string' && key.length > 0))];
 }
 
@@ -62,9 +62,10 @@ export class TaxonomyFenceService implements OnModuleDestroy {
     const internalToken = tokenFile ? readFileSync(tokenFile, 'utf8').trim() : process.env.INTERNAL_SERVICE_TOKEN?.trim();
     if (!internalToken) throw new ServiceUnavailableException('Taxonomy owner authentication unavailable');
     const host = process.env.ALERTS_SERVICE_HOST?.trim() || process.env.ALERTS_HOST?.trim() || 'alerts-service';
+    const tls = process.env.ALERTS_SERVICE_TLS_ENABLED ?? process.env.ALERTS_TLS_ENABLED ?? process.env.INTERNAL_SERVICE_TLS_ENABLED;
     this.client ??= ClientProxyFactory.create({ transport: Transport.TCP, options: {
       host, port: Number(process.env.ALERTS_SERVICE_PORT || process.env.ALERTS_PORT || 7001),
-      tlsOptions: resolvePolicyAuditTlsOptions(process.env, host),
+      tlsOptions: resolvePolicyAuditTlsOptions({ ...process.env, INTERNAL_SERVICE_TLS_ENABLED: tls }, host),
     } });
     return firstValueFrom(this.client.send<T>(
       { cmd: command }, { ...payload, internalToken },
@@ -141,7 +142,9 @@ export class TaxonomyFenceService implements OnModuleDestroy {
       // must not keep deactivated rules alive. Drafts remain conservative, including disabled rules.
       ...[...calibrations.filter((row) => row.status === 'draft'), ...[...latest.values()].filter((row) => row.status === 'published' && !row.drawingRuleSet)].flatMap((row) => [
         ...[...(row.entranceLines ?? []), ...(row.perimeterPolygons ?? [])].filter((geometry) => geometry.rule?.alertTypeKey === key).map((geometry) => ({ ruleId: geometry.rule!.ruleId, ruleRevisionId: `${row.id}:v${row.calibrationVersion ?? 'draft'}`, registryId: row.registryId, name: geometry.name ?? geometry.id, status: row.status })),
-        ...(row.drawingRuleSet?.rules ?? []).filter((rule) => rule.alertTypeKey === key).map((rule) => ({ ruleId: rule.ruleId, ruleRevisionId: `${row.id}:v${row.calibrationVersion ?? 'draft'}`, registryId: row.registryId, name: rule.name, status: row.status })),
+        ...(row.drawingRuleSet?.rules ?? [])
+          .filter((rule: { alertTypeKey?: string }) => rule.alertTypeKey === key)
+          .map((rule: { ruleId: string; name?: string }) => ({ ruleId: rule.ruleId, ruleRevisionId: `${row.id}:v${row.calibrationVersion ?? 'draft'}`, registryId: row.registryId, name: rule.name, status: row.status })),
       ]),
     ];
     return { data: [...new Map(data.map((row) => [JSON.stringify([row.registryId, row.ruleId, row.ruleRevisionId]), row])).values()] };
