@@ -2,6 +2,7 @@ import {
   InternalCreateUserSchema,
   InternalIamBootstrapController,
   mergeDiscoveryCandidates,
+  mergeMobileDiscoveryCandidates,
   resetTenantDiscoveryCache,
 } from './iam-bootstrap.controller';
 import { tenantState } from '../../auth/tenant-state';
@@ -538,3 +539,23 @@ describe('InternalIamBootstrapController', () => {
     );
   });
 });
+
+
+describe('MOBILE-only complete trusted discovery roster', () => {
+  it('retains beyond50, deduplicates configured-first labels, without changing capped web helper', () => {
+    const published = Array.from({ length: 61 }, (_, index) => ({ realm: `r${index + 1}`, displayName: `Business ${index + 1}` }));
+    const configured = [{ realm: 'r1', displayName: 'Configured 1' }, { realm: 'r1', displayName: 'Ignored duplicate' }];
+    const full = mergeMobileDiscoveryCandidates(configured, published);
+    expect(full.complete).toBe(true);
+    expect(full.tenants).toHaveLength(61);
+    expect(full.tenants[0]).toEqual(configured[0]);
+    expect(full.tenants[60]).toEqual(published[60]);
+    const web = mergeDiscoveryCandidates([configured[0]], published);
+    expect(web.tenants).toHaveLength(50);
+    expect(web.complete).toBe(false);
+  });
+  it('does not mistake an unavailable trusted roster for complete configured fallback', () => {
+    expect(mergeMobileDiscoveryCandidates([{ realm: 'r1', displayName: 'Business 1' }], undefined)).toMatchObject({ complete: false });
+  });
+});
+

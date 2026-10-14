@@ -744,4 +744,21 @@ describe('IamController owner boundary', () => {
       expect(IAM_OPERATOR_REALM_BOOTSTRAP_COMMAND).toBe('iam.operator-realm.bootstrap');
     });
   });
+
+  it('clamps only scoped email discovery deadlines and rejects expired or oversized batches', () => {
+    const controller = new IamController(iam as never, revocations as never, cameraReferences as never, keycloak as never, keycloakProvisioner as never);
+    const now = jest.spyOn(Date, 'now').mockReturnValue(100_000);
+    const tenants = [{ realm: 'r1', displayName: 'Business 1' }];
+    try {
+      controller.discoverTenantsByUserEmail({ internalToken: 'internal-token', body: { email: 'person@example.com', tenants, deadlineAt: 200_000 } });
+      expect(keycloak.discoverTenantsByUserEmail).toHaveBeenCalledWith('person@example.com', tenants, 105_000);
+      keycloak.discoverTenantsByUserEmail.mockClear();
+      expect(() => controller.discoverTenantsByUserEmail({ internalToken: 'internal-token', body: { email: 'person@example.com', tenants, deadlineAt: 99_999 } })).toThrow('invalid discovery');
+      expect(() => controller.discoverTenantsByUserEmail({ internalToken: 'internal-token', body: { email: 'person@example.com', tenants: Array(51).fill(tenants[0]), deadlineAt: 100_010 } })).toThrow('invalid discovery');
+      expect(keycloak.discoverTenantsByUserEmail).not.toHaveBeenCalled();
+      controller.discoverTenantsByUserEmail({ internalToken: 'internal-token', body: { email: 'person@example.com', tenants } });
+      expect(keycloak.discoverTenantsByUserEmail).toHaveBeenCalledWith('person@example.com', tenants);
+    } finally { now.mockRestore(); }
+  });
+
 });

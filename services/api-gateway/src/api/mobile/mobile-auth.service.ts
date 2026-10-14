@@ -24,7 +24,7 @@ import {
 import type { RequestUser } from '../../auth/types';
 import { JwtAssertionVerifierService } from '../../security/jwt-assertion-verifier.service';
 import { IamService, type TenantDiscoveryCandidate } from '../iam/iam.service';
-import { mergeDiscoveryCandidates } from '../internal/iam-bootstrap.controller';
+import { mergeMobileDiscoveryCandidates } from '../internal/iam-bootstrap.controller';
 import { catalogPublishesRealm } from './mobile-api-foundation';
 import { configuredTenantLabels } from './tenant-labels';
 
@@ -40,6 +40,7 @@ type KeycloakTokenResponse = {
 type TenantDiscoveryOwnerResult = {
   status?: unknown;
   degraded?: unknown;
+  incomplete?: unknown;
   tenant?: unknown;
   tenants?: unknown;
 };
@@ -77,6 +78,10 @@ const SUSPENSION_LIFECYCLE_STATES = new Set<string>([
   'SUSPENDED',
 ]);
 
+const DISCOVERY_SCAN_BUDGET_MS = 12_000;
+const DISCOVERY_BATCH_BUDGET_MS = 5_000;
+const DISCOVERY_BATCH_SIZE = 50;
+const DISCOVERY_MAX_ACTIVE_SCANS = 4;
 const DISCOVERY_CACHE_TTL_MS = 30_000;
 const DISCOVERY_CACHE_MAX_TTL_MS = 300_000;
 const DISCOVERY_CACHE_MAX_ENTRIES = 500;
@@ -98,6 +103,8 @@ export class MobileAuthService {
     string,
     Promise<TenantDiscoveryOwnerResult>
   >();
+
+  private activeDiscoveryScans = 0;
 
   constructor(
     private readonly iamService: IamService,
@@ -159,39 +166,39 @@ export class MobileAuthService {
    *
    * The DATA shape is untouched: the warning travels in `meta.warnings`, the channel
    * `MobileMeta.warnings` already ships on the dashboard read, and the controller lifts it out of
-   * this return. `complete` also covers the 50-realm cap, so a truncated env list surfaces through
-   * the same flag rather than silently.
+   * this return. Every trusted candidate is checked in bounded owner batches; incomplete scans
+   * carry a warning rather than presenting a confident empty result.
    */
   async discoverTenants(
     input: MobileV1TenantDiscoveryInput,
   ): Promise<MobileV1TenantDiscoveryResponse & { warnings?: string[] }> {
-    const { tenants: candidates, complete } = await this.discoveryCandidates();
-    const incomplete = complete ? {} : { warnings: ['catalog_unavailable'] };
-    if (!candidates.length) {
-      return { tenants: [], ...incomplete };
-    }
-
-    const cacheKey = `${input.email}\u0000${candidates
-      .map((candidate) => candidate.realm)
-      .join(',')}`;
-    const result =
-      this.cachedDiscovery(cacheKey) ??
-      (await this.lookupDiscovery(cacheKey, input.email, candidates));
-
+    const deadlineAt = Date.now() + DISCOVERY_SCAN_BUDGET_MS;
+    const email = input.email.trim().toLowerCase();
+    const { tenants: candidates, complete } = await this.discoveryBeforeDeadline(
+      this.discoveryCandidates(), deadlineAt,
+    );
+    const cacheKey = JSON.stringify([email, candidates.map(({ realm, displayName }) => [realm, displayName])]);
+    const result = this.cachedDiscovery(cacheKey) ?? await this.discoveryBeforeDeadline(
+      this.lookupDiscovery(cacheKey, email, candidates, deadlineAt, complete), deadlineAt,
+    );
     const matched = this.discoveryResultFacts(result);
+    const incomplete = !complete || result.incomplete === true || result.degraded === true || Date.now() >= deadlineAt;
+    if (incomplete && !matched.size) {
+      throw new ServiceUnavailableException('mobile tenant discovery unavailable');
+    }
     return {
-      tenants: candidates
-        .filter((candidate) => matched.has(candidate.realm))
-        .map((candidate) => {
-          const facts = matched.get(candidate.realm) ?? {};
-          return {
-            tenantId: candidate.realm,
-            displayLabel: candidate.displayName,
-            // Omitted rather than fabricated when the owner cannot answer.
-            ...(facts.role === undefined ? {} : { role: facts.role }),
-          };
-        }),
-      ...incomplete,
+      tenants: candidates.filter((candidate) => matched.has(candidate.realm)).map((candidate) => {
+        const facts = matched.get(candidate.realm) ?? {};
+        return {
+          tenantId: candidate.realm,
+          displayLabel: candidate.displayName,
+          ...(facts.role === undefined ? {} : { role: facts.role }),
+        };
+      }),
+      ...(incomplete ? { warnings: [
+        ...(!complete ? ['catalog_unavailable'] : []),
+        'discovery_incomplete',
+      ] } : {}),
     };
   }
 
@@ -199,40 +206,86 @@ export class MobileAuthService {
     cacheKey: string,
     email: string,
     candidates: TenantDiscoveryCandidate[],
-  ) {
+    deadlineAt: number,
+    catalogComplete: boolean,
+  ): Promise<TenantDiscoveryOwnerResult> {
     const joined = this.discoveryInFlight.get(cacheKey);
     if (joined) return joined;
-
-    const pending = this.iamService
-      .discoverTenantsByUserEmail(email, candidates)
-      .then((result) => {
-        const owned = result as TenantDiscoveryOwnerResult;
-        this.cacheDiscovery(cacheKey, owned);
-        return owned;
-      })
-      .catch((error) => {
-        // The opaque answer to the caller is deliberate: this endpoint is
-        // unauthenticated, so echoing the owner's status or message would turn
-        // it into an account-enumeration oracle. Discarding the reason on OUR
-        // side was not deliberate - a permanent misconfiguration and a momentary
-        // IAM blip both surfaced as "try again shortly", so a sign-in that could
-        // never succeed looked like one that might.
-        this.logger.warn(
-          JSON.stringify({
-            event: 'mobile_tenant_discovery_failed',
-            candidateRealms: candidates.map((candidate) => candidate.realm),
-            reason: error instanceof Error ? error.message : String(error),
-          }),
-        );
-        throw new ServiceUnavailableException(
-          'mobile tenant discovery unavailable',
-        );
-      })
-      .finally(() => {
-        this.discoveryInFlight.delete(cacheKey);
-      });
+    if (this.activeDiscoveryScans >= DISCOVERY_MAX_ACTIVE_SCANS) {
+      throw new ServiceUnavailableException('mobile tenant discovery unavailable');
+    }
+    this.activeDiscoveryScans += 1;
+    const pending = this.scanDiscovery(email, candidates, deadlineAt).then((result) => {
+      if (catalogComplete && result.incomplete !== true && Date.now() < deadlineAt) {
+        this.cacheDiscovery(cacheKey, result);
+      }
+      return result;
+    }).finally(() => {
+      this.activeDiscoveryScans -= 1;
+      this.discoveryInFlight.delete(cacheKey);
+    });
     this.discoveryInFlight.set(cacheKey, pending);
     return pending;
+  }
+
+  private async scanDiscovery(
+    email: string,
+    candidates: TenantDiscoveryCandidate[],
+    deadlineAt: number,
+  ): Promise<TenantDiscoveryOwnerResult> {
+    const found = new Map<string, TenantDiscoveryFacts>();
+    let incomplete = false;
+    for (let offset = 0; offset < candidates.length; offset += DISCOVERY_BATCH_SIZE) {
+      if (Date.now() >= deadlineAt) { incomplete = true; break; }
+      const batch = candidates.slice(offset, offset + DISCOVERY_BATCH_SIZE);
+      const batchDeadline = Math.min(deadlineAt, Date.now() + DISCOVERY_BATCH_BUDGET_MS);
+      try {
+        const result = await this.discoveryBeforeDeadline(
+          this.iamService.discoverTenantsByUserEmail(email, batch, batchDeadline), batchDeadline,
+        ) as TenantDiscoveryOwnerResult;
+        if (!result || typeof result !== 'object' || !['none', 'single', 'multiple'].includes(String(result.status))) {
+          throw new Error('invalid discovery reply');
+        }
+        if (result.degraded !== undefined && typeof result.degraded !== 'boolean') {
+          throw new Error('invalid discovery state');
+        }
+        if (result.status === 'none' && (result.tenant !== undefined || result.tenants !== undefined)) {
+          throw new Error('invalid empty discovery reply');
+        }
+        const rows = result.status === 'single' ? [result.tenant]
+          : result.status === 'multiple' && Array.isArray(result.tenants) ? result.tenants
+            : result.status === 'none' ? [] : undefined;
+        const allowed = new Set(batch.map((candidate) => candidate.realm));
+        if (!rows || rows.length > DISCOVERY_BATCH_SIZE || (result.status === 'multiple' && !rows.length)) {
+          throw new Error('invalid discovery membership');
+        }
+        if (rows.some((row) => !row || typeof row !== 'object' ||
+          typeof (row as Record<string, unknown>).realm !== 'string' ||
+          !allowed.has((row as Record<string, unknown>).realm as string))) incomplete = true;
+        for (const [realm, facts] of this.discoveryResultFacts(result)) {
+          if (allowed.has(realm) && !found.has(realm)) found.set(realm, facts);
+        }
+        if (result.degraded === true || Date.now() >= batchDeadline) incomplete = true;
+      } catch {
+        incomplete = true;
+        if (Date.now() >= batchDeadline) break;
+      }
+    }
+    const matches = [...found].map(([realm, facts]) => ({ realm, ...facts }));
+    return {
+      status: matches.length === 1 ? 'single' : matches.length ? 'multiple' : 'none',
+      ...(matches.length === 1 ? { tenant: matches[0] } : matches.length ? { tenants: matches } : {}),
+      ...(incomplete || Date.now() >= deadlineAt ? { incomplete: true } : {}),
+    };
+  }
+
+  private discoveryBeforeDeadline<T>(pending: Promise<T>, deadlineAt: number): Promise<T> {
+    let timer: ReturnType<typeof setTimeout>;
+    const expired = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => reject(new ServiceUnavailableException('mobile tenant discovery unavailable')),
+        Math.max(0, deadlineAt - Date.now()));
+    });
+    return Promise.race([pending, expired]).finally(() => clearTimeout(timer));
   }
 
   private cachedDiscovery(key: string) {
@@ -247,7 +300,7 @@ export class MobileAuthService {
 
   private cacheDiscovery(key: string, result: TenantDiscoveryOwnerResult) {
     // A degraded answer is an outage, not a fact — caching it would hide recovery.
-    if (result?.degraded === true) return;
+    if (result?.degraded === true || result?.incomplete === true) return;
     const ttlMs = discoveryCacheTtlMs();
     if (ttlMs <= 0) return;
     const now = Date.now();
@@ -710,13 +763,12 @@ export class MobileAuthService {
    * so a suspended customer who types or remembers their workspace reaches `config` and then the
    * honest 403 `tenant_suspended` at sign-in.
    *
-   * `mergeDiscoveryCandidates` is reused for requested-first ordering, dedupe and the 50-realm cap,
-   * AND ITS `complete` FLAG IS CARRIED OUT OF HERE RATHER THAN DROPPED. Dropping it was this
+   * The mobile-only merge keeps the complete trusted roster for sequential bounded owner batches.
+   * Its `complete` flag is carried out rather than dropped. Dropping it was this
    * method's own defect: `catalogDiscoveryTenants()` answering `undefined` — a control-plane
    * outage, not a fact about any customer — collapsed into a silent env-only answer, so a catalog
    * customer's phone was told nothing was found. It needs no wire change, because
-   * `MobileMeta.warnings` already exists and `discoverTenants` sends it there. The flag is false for
-   * the 50-realm cap too, so a truncated candidate list is disclosed by the same mechanism.
+   * `MobileMeta.warnings` already exists and `discoverTenants` sends it there. Incomplete membership scans are disclosed by that same existing warning mechanism.
    */
   private async discoveryCandidates(): Promise<{
     tenants: TenantDiscoveryCandidate[];
@@ -744,7 +796,7 @@ export class MobileAuthService {
         }
         return { realm, displayName: displayName ?? realm };
       });
-    return mergeDiscoveryCandidates(
+    return mergeMobileDiscoveryCandidates(
       configured,
       await tenantState.catalogDiscoveryTenants(),
     );

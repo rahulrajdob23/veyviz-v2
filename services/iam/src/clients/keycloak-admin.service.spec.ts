@@ -938,4 +938,48 @@ describe('KeycloakAdminService owner behavior', () => {
       reason: 'keycloak_admin_lookup_not_configured',
     });
   });
+
+  it('expired scoped discovery performs no admin-token or directory request', async () => {
+    const result = await new KeycloakAdminService().discoverTenantsByUserEmail('person@example.com', [{ realm: 'r1', displayName: 'Business 1' }], Date.now() - 1);
+    expect(result).toMatchObject({ status: 'none', degraded: true });
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+  it('does not start a role or another realm read after the scoped deadline, retaining known membership', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(100_000);
+    mockToken();
+    (global.fetch as jest.Mock).mockImplementationOnce(async () => {
+      now.mockReturnValue(100_020);
+      return await response([{ id: 'u1', email: 'person@example.com', enabled: true }]);
+    });
+    try {
+      const result = await new KeycloakAdminService().discoverTenantsByUserEmail('person@example.com', [{ realm: 'r1', displayName: 'Business 1' }, { realm: 'r2', displayName: 'Business 2' }], 100_010);
+      expect(result).toMatchObject({ status: 'single', tenant: { realm: 'r1' }, degraded: true });
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+    } finally { now.mockRestore(); }
+  });
+  it('scoped discovery disables GET retry even when the existing configured default allows retries', async () => {
+    process.env.IAM_KEYCLOAK_RETRIES = '5';
+    mockToken();
+    (global.fetch as jest.Mock).mockImplementationOnce(() => response({}, 503));
+    const result = await new KeycloakAdminService().discoverTenantsByUserEmail('person@example.com', [{ realm: 'r1', displayName: 'Business 1' }], Date.now() + 5_000);
+    expect(result).toMatchObject({ status: 'none', degraded: true });
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+  });
+  it('keeps the existing HTTP abort primitive but bounds a scoped read by remaining deadline and never retries it', async () => {
+    jest.useFakeTimers();
+    try {
+      process.env.IAM_KEYCLOAK_RETRIES = '5';
+      process.env.IAM_KEYCLOAK_TIMEOUT_MS = '5000';
+      mockToken();
+      (global.fetch as jest.Mock).mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
+        init.signal.addEventListener('abort', () => reject(Object.assign(Error('aborted'), { name: 'AbortError' })), { once: true });
+      }));
+      const pending = new KeycloakAdminService().discoverTenantsByUserEmail('person@example.com', [{ realm: 'r1', displayName: 'Business 1' }, { realm: 'r2', displayName: 'Business 2' }], Date.now() + 30);
+      await jest.advanceTimersByTimeAsync(31);
+      expect(await pending).toMatchObject({ status: 'none', degraded: true });
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+      expect((global.fetch as jest.Mock).mock.calls[1][1].signal.aborted).toBe(true);
+    } finally { jest.useRealTimers(); }
+  });
+
 });

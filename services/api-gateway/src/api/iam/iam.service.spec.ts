@@ -7,7 +7,7 @@ import { ClientProxyFactory } from '@nestjs/microservices';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { of, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { IamService } from './iam.service';
 
 describe('IamService owner routing contract', () => {
@@ -190,4 +190,28 @@ describe('IamService owner routing contract', () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
+
+  it('times out and unsubscribes only deadline-scoped discovery, including an Observable that never connects/replies', async () => {
+    jest.useFakeTimers();
+    try {
+      const { service, iam } = clients();
+      const unsubscribed = jest.fn();
+      iam.send.mockReturnValue(new Observable(() => unsubscribed));
+      const deadlineAt = Date.now() + 40;
+      const pending = service.discoverTenantsByUserEmail('person@example.com', [{ realm: 'r1', displayName: 'Business 1' }], deadlineAt).then(() => null, (error) => error);
+      await jest.advanceTimersByTimeAsync(41);
+      expect(await pending).toBeInstanceOf(Error);
+      expect(unsubscribed).toHaveBeenCalledTimes(1);
+      expect(iam.send).toHaveBeenCalledWith({ cmd: 'iam.users.discover-tenants-by-email' }, expect.objectContaining({ body: expect.objectContaining({ deadlineAt }), internalToken: 'internal-token' }));
+      iam.send.mockReturnValue(of({ status: 'none' }));
+      await service.discoverTenantsByUserEmail('person@example.com', []);
+      expect(iam.send.mock.calls.at(-1)[1].body).toEqual({ email: 'person@example.com', tenants: [] });
+    } finally { jest.useRealTimers(); }
+  });
+  it('rejects expired discovery before transport dispatch', async () => {
+    const { service, iam } = clients();
+    await expect(service.discoverTenantsByUserEmail('person@example.com', [], Date.now() - 1)).rejects.toThrow('unavailable');
+    expect(iam.send).not.toHaveBeenCalled();
+  });
+
 });

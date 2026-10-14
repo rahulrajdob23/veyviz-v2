@@ -146,6 +146,7 @@ describe('MobileAuthService', () => {
           displayLabel: 'Pukalakkatt Builders',
         },
       ],
+      warnings: ['discovery_incomplete'],
     });
     expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledWith(
       'shared@example.com',
@@ -153,6 +154,7 @@ describe('MobileAuthService', () => {
         { realm: 'kgf', displayName: 'KGF Studio' },
         { realm: 'pukalakkatt', displayName: 'Pukalakkatt Builders' },
       ],
+      expect.any(Number),
     );
   });
 
@@ -291,8 +293,8 @@ describe('MobileAuthService', () => {
     });
     const service = new MobileAuthService(iam as never, jwtVerifier as never);
 
-    await service.discoverTenants({ email: 'degraded@example.com' });
-    await service.discoverTenants({ email: 'degraded@example.com' });
+    await expect(service.discoverTenants({ email: 'degraded@example.com' })).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(service.discoverTenants({ email: 'degraded@example.com' })).rejects.toBeInstanceOf(ServiceUnavailableException);
     expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(2);
   });
 
@@ -1359,6 +1361,7 @@ describe('MobileAuthService', () => {
           { realm: 'pukalakkatt', displayName: 'Pukalakkatt Builders' },
           { realm: CATALOG_REALM, displayName: 'Manga Retail' },
         ],
+      expect.any(Number),
       );
     });
 
@@ -1386,7 +1389,7 @@ describe('MobileAuthService', () => {
         service.discoverTenants({ email: 'alice@example.com' }),
       ).resolves.toEqual({
         tenants: [{ tenantId: 'kgf', displayLabel: 'KGF Studio' }],
-        warnings: ['catalog_unavailable'],
+        warnings: ['catalog_unavailable', 'discovery_incomplete'],
       });
     });
 
@@ -1401,10 +1404,7 @@ describe('MobileAuthService', () => {
 
       await expect(
         service.discoverTenants({ email: 'alice@example.com' }),
-      ).resolves.toEqual({
-        tenants: [],
-        warnings: ['catalog_unavailable'],
-      });
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
       expect(iam.discoverTenantsByUserEmail).not.toHaveBeenCalled();
     });
 
@@ -1429,4 +1429,179 @@ describe('MobileAuthService', () => {
       });
     });
   });
+
+  describe('full trusted mobile roster with bounded discovery', () => {
+    function roster(count: number) {
+      process.env.KEYCLOAK_ALLOWED_TENANTS = '';
+      process.env.MOBILE_API_V1_ALLOWED_TENANTS = '';
+      const rows = Array.from({ length: count }, (_, index) => ({ realm: `r${index + 1}`, displayName: `Business ${index + 1}` }));
+      jest.spyOn(tenantState, 'catalogDiscoveryTenants').mockResolvedValue(rows);
+      return rows;
+    }
+    it('finds candidate51 and preserves all boundary memberships without early stop, duplicates or owner labels', async () => {
+      const rows = roster(101);
+      jest.spyOn(tenantState, 'catalogDiscoveryTenants').mockResolvedValue([...rows, rows[50]]);
+      iam.discoverTenantsByUserEmail.mockImplementation(async (_email, batch) => ({
+        status: 'multiple',
+        tenants: batch.filter((row: { realm: string }) => ['r50', 'r51', 'r101'].includes(row.realm))
+          .flatMap((row: { realm: string }) => [{ realm: row.realm, displayName: 'untrusted' }, { realm: row.realm }]),
+      }));
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+      // Empty matches use the owner's actual none shape.
+      const answer = await service.discoverTenants({ email: 'person@example.com' });
+      expect(answer).toEqual({ tenants: [
+        { tenantId: 'r50', displayLabel: 'Business 50' },
+        { tenantId: 'r51', displayLabel: 'Business 51' },
+        { tenantId: 'r101', displayLabel: 'Business 101' },
+      ] });
+      expect(iam.discoverTenantsByUserEmail.mock.calls.map((call) => call[1].length)).toEqual([50, 50, 1]);
+      expect(iam.discoverTenantsByUserEmail.mock.calls.flatMap((call) => call[1]).map((row: { realm: string }) => row.realm)).toEqual(rows.map((row) => row.realm));
+      expect(iam.discoverTenantsByUserEmail.mock.calls.map((call) => call[0])).toEqual(Array(3).fill('person@example.com'));
+      expect(iam.discoverTenantsByUserEmail.mock.calls.every((call) => call.length === 3)).toBe(true);
+    });
+    it('finds a sole match only beyond first50 and invalidates cached misses when the tail roster changes', async () => {
+      const rows = roster(50);
+      iam.discoverTenantsByUserEmail.mockImplementation(async (_email, batch) => batch.some((row: { realm: string }) => row.realm === 'r51')
+        ? { status: 'single', tenant: { realm: 'r51' } } : { status: 'none' });
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+      await expect(service.discoverTenants({ email: 'person@example.com' })).resolves.toEqual({ tenants: [] });
+      jest.spyOn(tenantState, 'catalogDiscoveryTenants').mockResolvedValue([...rows, { realm: 'r51', displayName: 'Business 51' }]);
+      await expect(service.discoverTenants({ email: 'person@example.com' })).resolves.toEqual({ tenants: [{ tenantId: 'r51', displayLabel: 'Business 51' }] });
+      expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(3);
+    });
+    it('invalidates complete cached membership when trusted display metadata changes', async () => {
+      const rows = roster(1);
+      iam.discoverTenantsByUserEmail.mockResolvedValue({ status: 'single', tenant: { realm: 'r1' } });
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+      await service.discoverTenants({ email: 'person@example.com' });
+      jest.spyOn(tenantState, 'catalogDiscoveryTenants').mockResolvedValue([{ ...rows[0], displayName: 'Renamed business' }]);
+      await expect(service.discoverTenants({ email: 'person@example.com' })).resolves.toEqual({ tenants: [{ tenantId: 'r1', displayLabel: 'Renamed business' }] });
+      expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(2);
+    });
+    it.each(['rejected', 'malformed', 'degraded', 'foreign', 'bad-degraded', 'contradictory-none'])('later batch %s is partial, never cached, and cannot inject a workspace', async (failure) => {
+      roster(51);
+      iam.discoverTenantsByUserEmail.mockImplementation(async (_email, batch) => {
+        if (batch[0].realm === 'r1') return { status: 'single', tenant: { realm: 'r1' } };
+        if (failure === 'rejected') throw Error('owner not available');
+        if (failure === 'malformed') return {};
+        if (failure === 'foreign') return { status: 'single', tenant: { realm: 'r1' } };
+        if (failure === 'bad-degraded') return { status: 'none', degraded: 'true' };
+        if (failure === 'contradictory-none') return { status: 'none', tenants: [{ realm: 'r51' }] };
+        return { status: 'none', degraded: true };
+      });
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        await expect(service.discoverTenants({ email: 'person@example.com' })).resolves.toEqual({
+          tenants: [{ tenantId: 'r1', displayLabel: 'Business 1' }], warnings: ['discovery_incomplete'],
+        });
+      }
+      expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(4);
+    });
+    it.each(['rejected', 'malformed'])('settled %s first batch still checks candidate51 within budget', async (failure) => {
+      roster(51);
+      iam.discoverTenantsByUserEmail.mockImplementation(async (_email, batch) => {
+        if (batch[0].realm === 'r51') return { status: 'single', tenant: { realm: 'r51' } };
+        if (failure === 'rejected') throw Error('owner not available');
+        return {};
+      });
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+      await expect(service.discoverTenants({ email: 'person@example.com' })).resolves.toEqual({
+        tenants: [{ tenantId: 'r51', displayLabel: 'Business 51' }], warnings: ['discovery_incomplete'],
+      });
+      expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(2);
+    });
+    it('incomplete without a match is retryable unavailable, never confident empty', async () => {
+      roster(51);
+      iam.discoverTenantsByUserEmail.mockResolvedValue({ status: 'none', degraded: true });
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+      await expect(service.discoverTenants({ email: 'person@example.com' })).rejects.toMatchObject({ message: 'mobile tenant discovery unavailable' });
+    });
+    it('later batch deadline retains known choices with explicit partial warning and no further scheduling', async () => {
+      jest.useFakeTimers();
+      try {
+        roster(101);
+        iam.discoverTenantsByUserEmail.mockImplementation(async (_email, batch) => batch[0].realm === 'r1'
+          ? { status: 'single', tenant: { realm: 'r1' } } : await new Promise(() => {}));
+        const service = new MobileAuthService(iam as never, jwtVerifier as never);
+        const pending = service.discoverTenants({ email: 'person@example.com' });
+        await jest.advanceTimersByTimeAsync(5_001);
+        await expect(pending).resolves.toEqual({ tenants: [{ tenantId: 'r1', displayLabel: 'Business 1' }], warnings: ['discovery_incomplete'] });
+        expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(2);
+        await jest.advanceTimersByTimeAsync(20_000);
+        expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(2);
+      } finally { jest.useRealTimers(); }
+    });
+    it('joins before capacity, bounds never-replying scans and releases all slots on timeout', async () => {
+      jest.useFakeTimers();
+      try {
+        roster(51);
+        iam.discoverTenantsByUserEmail.mockImplementation(() => new Promise(() => {}));
+        const service = new MobileAuthService(iam as never, jwtVerifier as never);
+        const start = (email: string) => service.discoverTenants({ email }).then(() => 'success', () => 'unavailable');
+        const scans = ['a', 'b', 'c', 'd'].map((id) => start(`${id}@example.com`));
+        const joined = start('a@example.com');
+        await jest.advanceTimersByTimeAsync(0);
+        expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(4);
+        expect(await start('excess@example.com')).toBe('unavailable');
+        await jest.advanceTimersByTimeAsync(5_001);
+        expect(await Promise.all([...scans, joined])).toEqual(Array(5).fill('unavailable'));
+        expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(4);
+        iam.discoverTenantsByUserEmail.mockResolvedValue({ status: 'none' });
+        expect(await start('recovered@example.com')).toBe('success');
+      } finally { jest.useRealTimers(); }
+    });
+    it('bounds an older slow-catalog waiter by its own deadline without releasing or deleting the newer shared scan', async () => {
+      jest.useFakeTimers();
+      try {
+        const rows = roster(1);
+        jest.spyOn(tenantState, 'catalogDiscoveryTenants')
+          .mockImplementationOnce(() => new Promise((resolve) => setTimeout(() => resolve(rows), 10_000)))
+          .mockResolvedValue(rows);
+        iam.discoverTenantsByUserEmail.mockImplementation(() => new Promise((resolve) =>
+          setTimeout(() => resolve({ status: 'none' }), 4_000)));
+        const service = new MobileAuthService(iam as never, jwtVerifier as never);
+        const start = (email: string) => service.discoverTenants({ email }).then(() => 'success', () => 'unavailable');
+        const older = start('a@example.com');
+        await jest.advanceTimersByTimeAsync(9_000);
+        const newer = ['a', 'b', 'c', 'd'].map((id) => start(`${id}@example.com`));
+        await jest.advanceTimersByTimeAsync(3_001);
+        expect(await older).toBe('unavailable');
+        expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(4);
+        // Only the old caller expired: all four underlying scans still own their slots.
+        expect(await start('excess@example.com')).toBe('unavailable');
+        const joinedAfterExpiry = start('a@example.com');
+        await jest.advanceTimersByTimeAsync(1_000);
+        expect(await Promise.all([...newer, joinedAfterExpiry])).toEqual(Array(5).fill('success'));
+        expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(4);
+        iam.discoverTenantsByUserEmail.mockResolvedValue({ status: 'none' });
+        expect(await start('recovered@example.com')).toBe('success');
+      } finally { jest.useRealTimers(); }
+    });
+    it('overall12s includes catalog and bounds all batches without background continuation', async () => {
+      jest.useFakeTimers();
+      try {
+        roster(201);
+        jest.spyOn(tenantState, 'catalogDiscoveryTenants').mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(Array.from({ length: 201 }, (_, i) => ({ realm: `r${i + 1}`, displayName: `Business ${i + 1}` }))), 2_000)));
+        iam.discoverTenantsByUserEmail.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve({ status: 'none' }), 4_000)));
+        const service = new MobileAuthService(iam as never, jwtVerifier as never);
+        const answer = service.discoverTenants({ email: 'person@example.com' }).then(() => 'success', () => 'unavailable');
+        await jest.advanceTimersByTimeAsync(12_001);
+        expect(await answer).toBe('unavailable');
+        const calls = iam.discoverTenantsByUserEmail.mock.calls.length;
+        expect(calls).toBe(3);
+        await jest.advanceTimersByTimeAsync(20_000);
+        expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(calls);
+      } finally { jest.useRealTimers(); }
+    });
+    it('discovery never performs token/password fetches or JWT login verification', async () => {
+      roster(51);
+      global.fetch = jest.fn();
+      iam.discoverTenantsByUserEmail.mockResolvedValue({ status: 'none' });
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+      await service.discoverTenants({ email: 'person@example.com' });
+      expect(global.fetch).not.toHaveBeenCalled();
+      expect(jwtVerifier.verifyAssertion).not.toHaveBeenCalled();
+    });
+  });
+
 });
