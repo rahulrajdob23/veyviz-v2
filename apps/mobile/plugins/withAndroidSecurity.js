@@ -76,6 +76,21 @@ function applyScreenCaptureProtection(contents, language) {
   return contents.replace(SUPER_ON_CREATE, (call) => `${call}\n    ${setFlags}`);
 }
 
+function applyFontScaleConfig(application, packageName) {
+  const activities = (application.activity || []).filter((activity) => {
+    const name = activity.$ && activity.$['android:name'];
+    return name === '.MainActivity' || (packageName && name === packageName + '.MainActivity');
+  });
+  if (activities.length !== 1) {
+    throw new Error('withAndroidSecurity requires exactly one MainActivity to handle fontScale; found ' + activities.length + '.');
+  }
+  const attributes = activities[0].$;
+  const current = attributes['android:configChanges'] || '';
+  if (!current.split('|').some((flag) => flag.trim() === 'fontScale')) {
+    attributes['android:configChanges'] = current ? current + '|fontScale' : 'fontScale';
+  }
+}
+
 module.exports = function withAndroidSecurity(config, options = {}) {
   const pushEnabled =
     options.enablePushNotifications === true ||
@@ -88,6 +103,9 @@ module.exports = function withAndroidSecurity(config, options = {}) {
     if (!application || !application.$) {
       throw new Error('Android application manifest entry is missing.');
     }
+
+    // Let ReactActivity handle OS text-size changes without recreating the activity.
+    applyFontScaleConfig(application, androidConfig.android && androidConfig.android.package);
 
     application.$['android:allowBackup'] = 'false';
     application.$['android:fullBackupContent'] = 'false';
@@ -131,3 +149,5 @@ module.exports = function withAndroidSecurity(config, options = {}) {
 };
 
 module.exports.applyScreenCaptureProtection = applyScreenCaptureProtection;
+
+module.exports.applyFontScaleConfig = applyFontScaleConfig;

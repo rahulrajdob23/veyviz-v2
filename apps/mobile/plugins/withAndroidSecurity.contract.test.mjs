@@ -4,7 +4,7 @@ import test from 'node:test';
 
 import plugin from './withAndroidSecurity.js';
 
-const { applyScreenCaptureProtection } = plugin;
+const { applyScreenCaptureProtection, applyFontScaleConfig } = plugin;
 
 // A tracked copy of the template this project generates, not the generated file
 // itself. android/ is gitignored, so reading it at module load meant this test
@@ -103,4 +103,61 @@ test('the tracked fixture still matches whatever this machine last generated', (
     codeShape(applyScreenCaptureProtection(mainActivity, 'kotlin')),
     'plugins/fixtures/MainActivity.kt has drifted from the template this machine generated - re-copy it (see the note at the top of the fixture) so the screenshot-guard proof is still about the file the build uses',
   );
+});
+
+function activity(name, configChanges) {
+  return { $: { 'android:name': name, 'android:configChanges': configChanges, 'android:exported': 'true', 'android:launchMode': 'singleTask' } };
+}
+
+test('fontScale appends to existing flags without changing another activity or attribute', () => {
+  const flags = 'keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode';
+  const main = activity('.MainActivity', flags);
+  const other = activity('.OtherActivity', 'locale');
+  const application = { $: { 'android:theme': '@style/AppTheme' }, activity: [other, main] };
+  const before = structuredClone(application);
+  applyFontScaleConfig(application, 'ai.veyviz.mobile.v1');
+  const expected = structuredClone(before);
+  expected.activity[1].$['android:configChanges'] += '|fontScale';
+  assert.deepEqual(application, expected);
+  assert.equal(main.$['android:configChanges'], flags + '|fontScale');
+  applyFontScaleConfig(application, 'ai.veyviz.mobile.v1');
+  assert.deepEqual(application, expected);
+});
+
+test('fontScale preserves its existing position and repeated application is idempotent', () => {
+  const application = { activity: [activity('.MainActivity', 'keyboard|fontScale|orientation')] };
+  const before = structuredClone(application);
+  applyFontScaleConfig(application, 'ai.veyviz.mobile.v1');
+  applyFontScaleConfig(application, 'ai.veyviz.mobile.v1');
+  assert.deepEqual(application, before);
+});
+
+test('fontScale matches the configured fully qualified MainActivity name', () => {
+  const main = activity('ai.veyviz.mobile.v1.MainActivity', 'screenSize|uiMode');
+  const other = activity('another.package.MainActivity', 'orientation');
+  const application = { activity: [main, other] };
+  applyFontScaleConfig(application, 'ai.veyviz.mobile.v1');
+  assert.equal(main.$['android:configChanges'], 'screenSize|uiMode|fontScale');
+  assert.equal(other.$['android:configChanges'], 'orientation');
+});
+
+test('fontScale supports a MainActivity with no existing configuration flags', () => {
+  const main = { $: { 'android:name': '.MainActivity', 'android:exported': 'true' } };
+  applyFontScaleConfig({ activity: [main] }, 'ai.veyviz.mobile.v1');
+  assert.deepEqual(main.$, { 'android:name': '.MainActivity', 'android:exported': 'true', 'android:configChanges': 'fontScale' });
+});
+
+test('a missing or ambiguous MainActivity fails before mutating the manifest', () => {
+  for (const entries of [
+    [],
+    [activity('.OtherActivity', 'orientation')],
+    [activity('another.package.MainActivity', 'screenSize')],
+    [activity('.MainActivity', 'screenSize'), activity('ai.veyviz.mobile.v1.MainActivity', 'uiMode')],
+    [activity('.MainActivity', 'screenSize'), activity('.MainActivity', 'uiMode')],
+  ]) {
+    const application = { activity: entries };
+    const before = structuredClone(application);
+    assert.throws(() => applyFontScaleConfig(application, 'ai.veyviz.mobile.v1'), /requires exactly one MainActivity/);
+    assert.deepEqual(application, before);
+  }
 });

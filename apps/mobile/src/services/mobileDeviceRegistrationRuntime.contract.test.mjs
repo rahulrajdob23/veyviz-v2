@@ -71,10 +71,11 @@ function applyAndroidSecurityPlugin(processEnv, initialPermissions) {
   vm.runInContext(source, context, { filename: 'withAndroidSecurity.js' });
 
   return module.exports({
+    android: { package: 'ai.veyviz.mobile.v1' },
     modResults: {
       manifest: {
         $: {},
-        application: [{ $: {} }],
+        application: [{ $: {}, activity: [{ $: { 'android:name': '.MainActivity' } }] }],
         'uses-permission': initialPermissions.map((name) => ({ $: { 'android:name': name } })),
       },
     },
