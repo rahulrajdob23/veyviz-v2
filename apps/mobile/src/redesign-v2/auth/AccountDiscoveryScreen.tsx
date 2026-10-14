@@ -38,15 +38,17 @@ const EMAIL_PLACEHOLDER = 'you@company.com';
 
 export function AccountDiscoveryScreen({
   onDiscover,
+  initialEmail,
   onSelectTenant,
   notice,
 }: {
   onDiscover: (email: string) => Promise<MobileApiResult<MobileTenantDiscovery>>;
   onSelectTenant: (input: { tenantId: string; tenantLabel: string; email: string }) => void;
   notice?: string;
+  initialEmail?: string;
 }) {
   const theme = useTheme();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialEmail ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   // Whether pressing something again is actually a way forward. Only a dropped, timed-out or
@@ -57,6 +59,11 @@ export function AccountDiscoveryScreen({
   const discoveryRequest = useRef(0);
 
   useEffect(() => () => { discoveryRequest.current += 1; }, []);
+  useEffect(() => {
+    if (!initialEmail) return;
+    changeEmail(initialEmail);
+    void discover(initialEmail.trim());
+  }, [initialEmail, onDiscover]);
 
   function changeEmail(value: string) {
     discoveryRequest.current += 1;
@@ -69,7 +76,7 @@ export function AccountDiscoveryScreen({
 
   const trimmedEmail = email.trim();
 
-  async function discover() {
+  async function discover(address = trimmedEmail) {
     const request = ++discoveryRequest.current;
     // The results strip that appears on success used to render underneath the
     // Continue button, right where the keyboard was still covering it - the
@@ -78,7 +85,7 @@ export function AccountDiscoveryScreen({
     Keyboard.dismiss();
     setBusy(true);
     setError(undefined);
-    const result = await onDiscover(trimmedEmail);
+    const result = await onDiscover(address);
     if (request !== discoveryRequest.current) return;
     setBusy(false);
     if (!result.ok) {
@@ -177,7 +184,7 @@ export function AccountDiscoveryScreen({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Try again"
-            onPress={discover}
+            onPress={() => void discover()}
             // An 18px line of text was the whole target, on the one screen an owner reaches
             // when something has already gone wrong. Every other link in this flow is a full
             // touch target; this one now is too.
@@ -269,7 +276,7 @@ export function AccountDiscoveryScreen({
             trimmedEmail.length === 0 ? 'Enter your email or username to continue.' : undefined
           }
           label="Continue"
-          onPress={discover}
+          onPress={() => void discover()}
         />
 
         <View style={{ flex: 1, minHeight: theme.spacing.lg }} />

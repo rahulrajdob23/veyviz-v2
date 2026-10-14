@@ -1444,3 +1444,98 @@ describe('v2 auth controller bootstrap and unlock', () => {
     expect(environment.secureStore.values.has(ACCOUNT_CONTEXT_KEY)).toBe(false);
   });
 });
+
+
+describe('edited login username workspace handoff', () => {
+  it.each(['Password', 'Unlock'] as const)('%s re-discovers an edited username and requires an explicit workspace before sending any password', async (path) => {
+    const environment = await createEnvironment(path === 'Unlock' ? { storedSession: true, biometricEnabled: true, backgroundedAt: NOW - GRACE_PERIOD_MS - 1 } : { selectedAccount: false });
+    environment.api.discoverTenants.mockImplementation(({ email }: { email: string }) => Promise.resolve({ ok: true as const, data: { tenants: email === 'new-user' ? [{ tenantId: 'tenant-b', displayLabel: 'Workspace B' }, { tenantId: 'tenant-c', displayLabel: 'Workspace C' }] : [{ tenantId: 'tenant-a', displayLabel: 'KGF Studio' }] }, meta: {} }));
+    environment.api.signIn.mockResolvedValue(REFUSED);
+    if (path === 'Unlock') environment.secureStore.failNextProtectedRead.message = 'Could not Authenticate the user: User canceled the authentication';
+    const view = await renderAsync(<RedesignV2App auth={environment.dependencies} scheme="dark" />);
+    if (path === 'Password') {
+      fireEvent.changeText(await view.findByLabelText('Email or username'), 'owner@example.com');
+      fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+      fireEvent.press(await view.findByRole('button', { name: 'KGF Studio' }));
+    }
+    await view.findByLabelText('Password');
+    fireEvent.changeText(view.getByLabelText('Email or username'), 'new-user');
+    fireEvent.changeText(view.getByLabelText('Password'), 'discarded-old-realm-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+    expect(await view.findByRole('button', { name: 'Workspace B' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Workspace C' })).toBeTruthy();
+    expect(view.getByLabelText('Email or username').props.value).toBe('new-user');
+    expect(environment.api.discoverTenants).toHaveBeenCalledWith({ email: 'new-user' });
+    expect(environment.api.signIn).not.toHaveBeenCalled();
+    expect(view.queryByLabelText('Password')).toBeNull();
+    expect(JSON.stringify(Array.from(environment.secureStore.values.entries()))).not.toContain('discarded-old-realm-password');
+    fireEvent.press(view.getByRole('button', { name: 'Workspace C' }));
+    expect((await view.findByLabelText('Password')).props.value).toBe('');
+    fireEvent.changeText(view.getByLabelText('Password'), 'selected-realm-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+    expect(environment.api.signIn).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-c', email: 'new-user', password: 'selected-realm-password' }));
+    await view.unmountAsync();
+  });
+
+  it('a late biometric read cannot restore authority after the edited-username handoff', async () => {
+    const environment = await createEnvironment({ biometricEnabled: true });
+    let finish!: (value: Awaited<ReturnType<typeof environment.biometric.read>>) => void;
+    jest.spyOn(environment.biometric, 'read').mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={next => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
+    let unlock!: Promise<void>;
+    await act(async () => { unlock = controller.unlock(); });
+    await act(async () => { controller.usePassword(); });
+    await act(async () => { expect(await controller.signIn('unused-password', 'new-user')).toEqual({ ok: false, discoveryEmail: 'new-user' }); });
+    await act(async () => { finish({ status: 'ok', session: SESSION }); await unlock; });
+    expect(environment.api.signIn).not.toHaveBeenCalled();
+    expect(environment.api.refreshSession).not.toHaveBeenCalled();
+    expect(controller.session).toBeNull();
+    expect(controller.destination?.route).not.toBe('Tabs');
+    expect(controller.account?.email).toBe('owner@example.com');
+    view.unmount();
+  });
+
+  it('a superseded edited-username biometric disable cannot navigate or replace a newer selected account', async () => {
+    const environment = await createEnvironment({ biometricEnabled: true });
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={next => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
+    let finish!: () => void;
+    const disable = jest.spyOn(environment.biometric, 'disable').mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }));
+    let edited!: ReturnType<AuthController['signIn']>;
+    await act(async () => { edited = controller.signIn('unused-password', 'new-user'); });
+    expect(disable).toHaveBeenCalledTimes(1);
+    await act(async () => { await controller.selectAccount({ tenantId: 'tenant-c', tenantLabel: 'Workspace C', email: 'latest-user' }); });
+    await act(async () => { finish(); await edited; });
+    expect(await edited).toEqual({ ok: false, message: 'We could not sign you in. Please try again.' });
+    expect(controller.account).toMatchObject({ tenantId: 'tenant-c', email: 'latest-user' });
+    expect(environment.api.signIn).not.toHaveBeenCalled();
+    expect(controller.session).toBeNull();
+    expect(controller.destination?.route).not.toBe('Tabs');
+    view.unmount();
+  });
+
+  it('a late password response for the old account cannot restore authority after an edited-username handoff', async () => {
+    const environment = await createEnvironment({ biometricEnabled: true });
+    let finish!: (value: Awaited<ReturnType<typeof environment.api.signIn>>) => void;
+    environment.api.signIn.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={next => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
+    let oldPassword!: ReturnType<AuthController['signIn']>;
+    await act(async () => { oldPassword = controller.signIn('old-account-password'); });
+    await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+    await act(async () => { controller.usePassword(); });
+    await act(async () => { expect(await controller.signIn('unused-new-password', 'new-user')).toEqual({ ok: false, discoveryEmail: 'new-user' }); });
+    await act(async () => { finish({ ok: true, data: SESSION, meta: {} }); await oldPassword; });
+    expect((await oldPassword).ok).toBe(false);
+    expect(environment.api.signIn).toHaveBeenCalledTimes(1);
+    expect(controller.session).toBeNull();
+    expect(controller.destination?.route).not.toBe('Tabs');
+    expect(controller.account?.email).toBe('owner@example.com');
+    view.unmount();
+  });
+});

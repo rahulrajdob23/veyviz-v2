@@ -20,8 +20,9 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
   return (
     <Stack.Navigator initialRouteName={initialRouteName} screenOptions={{ headerShown: false }}>
       <Stack.Screen name={'Discovery'}>
-        {({ navigation }) => (
+        {({ navigation, route }) => (
           <AccountDiscoveryScreen
+            initialEmail={route.params?.email}
             notice={controller.logoutNotice ?? undefined}
             onDiscover={controller.discover}
             onSelectTenant={(input) => {
@@ -44,6 +45,7 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
             }}
             onSubmit={async (password, username) => {
               const result = await controller.signIn(password, username);
+              if (result.discoveryEmail) { navigation.navigate('Discovery', { email: result.discoveryEmail }); return result; }
               if (!result.ok) return result;
               // Only offer enrolment to someone who is not already enrolled. This used to
               // navigate here unconditionally, so every password sign-in ended on "turn on
@@ -113,6 +115,7 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
               }}
               onSubmitPassword={async (password, username) => {
                 const result = await controller.signIn(password, username);
+                if (result.discoveryEmail) { navigation.navigate('Discovery', { email: result.discoveryEmail }); return result; }
                 if (!result.ok) return result;
                 if (!(await controller.completePasswordFallback())) {
                   navigation.navigate('Enrollment');

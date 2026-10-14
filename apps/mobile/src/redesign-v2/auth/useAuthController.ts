@@ -749,7 +749,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   );
 
   const signIn = useCallback(
-    async (password: string, username?: string): Promise<{ ok: boolean; message?: string }> => {
+    async (password: string, username?: string): Promise<{ ok: boolean; message?: string; discoveryEmail?: string }> => {
       if (signInFlight.current === unlockGeneration.current) return { ok: false, message: 'Sign-in is already in progress.' };
       invalidateUnlock();
       const generation = unlockGeneration.current;
@@ -757,17 +757,17 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       try {
       const phase = authPhase.current;
       const request = ++signInRequest.current;
-      let selected = accountRef.current;
+      const selected = accountRef.current;
       if (!selected) return { ok: false, message: SELECT_WORKSPACE };
       if (username !== undefined && username.trim().toLowerCase() !== selected.email.toLowerCase()) {
         const changed = createSelectedAccount({ ...selected, email: username.trim() });
         if (!changed) return { ok: false, message: 'Enter a valid username.' };
         await runtime.biometric.disable();
-        if (request !== signInRequest.current || generation !== unlockGeneration.current || accountRef.current !== selected) return { ok: false, message: SIGN_IN_FAILURE };
+        if (request !== signInRequest.current || generation !== unlockGeneration.current || authPhase.current !== phase || accountRef.current !== selected) return { ok: false, message: SIGN_IN_FAILURE };
         biometricEnabledRef.current = false;
-        selected = changed;
-        accountRef.current = changed;
-        setAccount(changed);
+        setCanRetryFingerprint(false);
+        // A different username needs its own explicit workspace choice before any password request.
+        return { ok: false, discoveryEmail: changed.email };
       }
       setLogoutNotice(null);
       const isCurrent = () => request === signInRequest.current && generation === unlockGeneration.current && authPhase.current === phase && accountRef.current === selected;
