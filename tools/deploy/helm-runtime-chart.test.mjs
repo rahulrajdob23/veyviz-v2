@@ -9391,7 +9391,7 @@ test('empty-only first use mounts temporary source URI only into ME and removes 
   const provider = (docs) => docs.find((d) => d.kind === 'SecretProviderClass' && d.metadata.name === 'mobile-experience-secret-manager-placeholder');
   const env = deployment(firstUse).spec.template.spec.containers[0].env;
   assert.equal(deployment(firstUse).spec.replicas, 1);
-  assert.deepEqual(deployment(firstUse).spec.strategy, { type: 'Recreate' });
+  assert.deepEqual(deployment(firstUse).spec.strategy, { type: 'Recreate', rollingUpdate: null });
   const hpa = (docs) => docs.find((d) => d.kind === 'HorizontalPodAutoscaler' && d.metadata.name === 'mobile-experience-service-hpa');
   assert.equal(hpa(firstUse).spec.minReplicas, 1);
   assert.equal(hpa(firstUse).spec.maxReplicas, 1);
