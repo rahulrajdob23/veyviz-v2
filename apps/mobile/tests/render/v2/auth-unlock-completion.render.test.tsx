@@ -91,6 +91,7 @@ describe('Unlock password completion keeps the current authentication flow', () 
         }
         const assertCurrentFlow = (checkpoint: string) => {
           const controller = mounted.controller();
+          const passwordInput = view.queryByLabelText(/^Password(?:\.|$)/);
           expect({
             checkpoint,
             controllerDestination: controller.destination?.route,
@@ -99,7 +100,9 @@ describe('Unlock password completion keeps the current authentication flow', () 
             accountTenant: controller.account?.tenantId ?? null,
             sessionAbsent: controller.session === null,
             discoveryVisible: view.queryByRole('button', { name: 'Continue' }) !== null,
-            passwordVisible: view.queryByLabelText('Password') !== null,
+            passwordVisible: passwordInput !== null,
+            passwordSecure: passwordInput?.props.secureTextEntry === true,
+            passwordEditable: passwordInput !== null && passwordInput.props.editable !== false,
             enrollmentVisible: view.queryByRole('button', { name: 'Not now' }) !== null,
           }).toEqual({
             checkpoint,
@@ -110,6 +113,8 @@ describe('Unlock password completion keeps the current authentication flow', () 
             sessionAbsent: phase === 'login-response' || change !== 'password-fallback',
             discoveryVisible: change === 'sign-out',
             passwordVisible: change !== 'sign-out',
+            passwordSecure: change !== 'sign-out',
+            passwordEditable: change !== 'sign-out',
             enrollmentVisible: false,
           });
         };
