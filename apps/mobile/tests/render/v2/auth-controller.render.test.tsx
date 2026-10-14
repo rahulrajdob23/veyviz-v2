@@ -4,6 +4,7 @@ import { Alert, Linking, Text } from 'react-native';
 import { BaseNavigationContainer } from '@react-navigation/native';
 import * as authControllerModule from '../../../src/redesign-v2/auth/useAuthController';
 import { AuthNavigator } from '../../../src/redesign-v2/auth/AuthNavigator';
+import { FingerprintUnlockScreen } from '../../../src/redesign-v2/auth/screens/FingerprintUnlockScreen';
 import * as LocalAuthentication from 'expo-local-authentication';
 
 import { ACCOUNT_CONTEXT_KEY } from '../../../src/redesign-v2/auth/authAccount';
@@ -389,16 +390,47 @@ describe('v2 auth controller bootstrap and unlock', () => {
     ).length;
     // This auth journey has no initial OS deep link; initialize that native seam explicitly.
     const initialURL = jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(null);
+    const readOutcomes: string[] = [];
+    const realBiometricRead = environment.biometric.read.bind(environment.biometric);
+    const biometricReadSpy = jest.spyOn(environment.biometric, 'read').mockImplementation(async () => {
+      const result = await realBiometricRead();
+      readOutcomes.push(result.status === 'retry' ? `${result.status}:${result.reason}` : result.status);
+      return result;
+    });
+    const biometricCancelSpy = jest.spyOn(environment.biometric, 'cancel');
+    const phaseTransitions: string[] = [];
     const realUseAuthController = authControllerModule.useAuthController;
     let observed: AuthController | undefined;
     const controllerSpy = jest.spyOn(authControllerModule, 'useAuthController').mockImplementation((dependencies) => {
       const controller = realUseAuthController(dependencies);
       observed = controller;
+      const phase = `${controller.destination?.route ?? 'Splash'}:${controller.unlockState.phase}`;
+      if (phaseTransitions[phaseTransitions.length - 1] !== phase) phaseTransitions.push(phase);
       return controller;
     });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
     try {
-      await waitFor(() => expect(observed).toMatchObject({ destination: { route: 'Unlock' }, unlockState: { phase: 'session-unavailable' } }));
+      try {
+        await waitFor(() => expect(observed).toMatchObject({ destination: { route: 'Unlock' }, unlockState: { phase: 'session-unavailable' } }));
+      } catch (error) {
+        const diagnostic = {
+          destination: observed?.destination?.route,
+          phase: observed?.unlockState.phase,
+          protectedSensorReads: reads(),
+          biometricReadCalls: biometricReadSpy.mock.calls.length,
+          biometricReadOutcomes: readOutcomes,
+          biometricCancelCalls: biometricCancelSpy.mock.calls.length,
+          refreshCalls: environment.api.refreshSession.mock.calls.length,
+          passwordSignInCalls: environment.api.signIn.mock.calls.length,
+          baseContainerMounted: view.UNSAFE_queryAllByType(BaseNavigationContainer).length,
+          authNavigatorMounted: view.UNSAFE_queryAllByType(AuthNavigator).length,
+          fingerprintScreenMounted: view.UNSAFE_queryAllByType(FingerprintUnlockScreen).length,
+          fingerprintScreenPhase: view.UNSAFE_queryAllByType(FingerprintUnlockScreen)[0]?.props.state.phase,
+          initialURLCalls: initialURL.mock.calls.length,
+          phaseTransitions,
+        };
+        throw new Error(`${String(error)}\nAUTH_RECOVERY_DIAGNOSTIC ${JSON.stringify(diagnostic)}`);
+      }
       expect(environment.api.refreshSession).toHaveBeenCalledTimes(1);
       await waitFor(() => expect(view.UNSAFE_queryAllByType(BaseNavigationContainer).length).toBeGreaterThan(0));
       await waitFor(() => expect(view.UNSAFE_queryAllByType(AuthNavigator).length).toBe(1));
@@ -414,6 +446,8 @@ describe('v2 auth controller bootstrap and unlock', () => {
     } finally {
       view.unmount();
       controllerSpy.mockRestore();
+      biometricReadSpy.mockRestore();
+      biometricCancelSpy.mockRestore();
       initialURL.mockRestore();
     }
   });
