@@ -1,6 +1,10 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, fireEventAsync, render, renderAsync, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert, Linking, Text } from 'react-native';
+import { BaseNavigationContainer } from '@react-navigation/native';
+import * as authControllerModule from '../../../src/redesign-v2/auth/useAuthController';
+import { AuthNavigator } from '../../../src/redesign-v2/auth/AuthNavigator';
+import { FingerprintUnlockScreen } from '../../../src/redesign-v2/auth/screens/FingerprintUnlockScreen';
 import * as LocalAuthentication from 'expo-local-authentication';
 
 import { ACCOUNT_CONTEXT_KEY } from '../../../src/redesign-v2/auth/authAccount';
@@ -61,6 +65,427 @@ beforeEach(() => {
 });
 
 describe('v2 auth controller bootstrap and unlock', () => {
+  it('one owned unlock cancels before fallback and ignores a late protected read', async () => {
+    const environment = await createEnvironment({ biometricEnabled: true });
+    let finish!: (value: Awaited<ReturnType<typeof environment.biometric.read>>) => void;
+    const read = jest.spyOn(environment.biometric, 'read').mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const cancel = jest.spyOn(environment.biometric, 'cancel');
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
+    let first!: Promise<void>;
+    await act(async () => { first = controller.unlock(); void controller.unlock(); });
+    expect(read).toHaveBeenCalledTimes(1);
+    await act(async () => { controller.usePassword(); });
+    expect(cancel).toHaveBeenCalled();
+    await act(async () => { finish({ status: 'ok', session: SESSION }); await first; });
+    expect(environment.api.refreshSession).not.toHaveBeenCalled();
+    expect(controller.session).toBeNull();
+    expect(controller.unlockState.phase).toBe('password-fallback');
+    view.unmount();
+  });
+
+  it('enrolled sign-out revokes held authority without an ordinary persisted copy', async () => {
+    const environment = await createEnvironment({ biometricEnabled: true });
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
+    await act(async () => { await controller.unlock(); });
+    expect(controller.session).toEqual(RENEWED_SESSION);
+    expect(environment.secureStore.values.has('veyviz.mobile.session.v1')).toBe(false);
+    await act(async () => { await controller.signOut(); });
+    expect(environment.api.logout).toHaveBeenCalledWith(RENEWED_SESSION);
+    expect(controller.session).toBeNull();
+    view.unmount();
+  });
+
+  it('an overlapping password submit does not start a second backend login', async () => {
+    const environment = await createEnvironment();
+    let finish!: (value: Awaited<ReturnType<typeof environment.api.signIn>>) => void;
+    environment.api.signIn.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+    let first!: ReturnType<AuthController['signIn']>;
+    await act(async () => { first = controller.signIn('password'); });
+    await act(async () => { expect((await controller.signIn('password')).ok).toBe(false); });
+    expect(environment.api.signIn).toHaveBeenCalledTimes(1);
+    await act(async () => { finish({ ok: true, data: SESSION, meta: {} }); await first; });
+    view.unmount();
+  });
+
+  it('a renewal write already in progress cannot overwrite a later password replacement through the real authority queue', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    const replacement = { ...SESSION, accessToken: 'password-replacement-access', refreshToken: 'password-replacement-refresh' };
+    const originalWrite = environment.secureStore.module.deleteItemAsync.getMockImplementation()!;
+    let releaseWrite!: () => void;
+    const writeGate = new Promise<void>((resolve) => { releaseWrite = resolve; });
+    let renewalWriting = false;
+    environment.secureStore.module.deleteItemAsync.mockImplementation(async (key) => {
+      if (key === 'veyviz.mobile.session.v1' && environment.api.refreshSession.mock.calls.length > 0 && !renewalWriting) {
+        renewalWriting = true;
+        await writeGate;
+      }
+      await originalWrite(key);
+    });
+    const saves = jest.spyOn(environment.sessions, 'saveSession');
+    environment.api.signIn.mockResolvedValueOnce({ ok: true, data: replacement, meta: {} });
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Tabs'));
+    let renewal!: ReturnType<AuthController['refreshSession']>;
+    await act(async () => { renewal = controller.refreshSession(); });
+    await waitFor(() => expect(renewalWriting).toBe(true));
+    let password!: ReturnType<AuthController['signIn']>;
+    await act(async () => { password = controller.signIn('replacement-password'); });
+    await waitFor(() => expect(saves).toHaveBeenCalledTimes(2));
+    await act(async () => { releaseWrite(); await Promise.all([renewal, password]); });
+    expect(await renewal).toBe(false);
+    expect(await password).toEqual({ ok: true });
+    expect(controller.session).toEqual(replacement);
+    expect(await environment.sessions.loadSession()).toEqual(replacement);
+    view.unmount();
+  });
+
+  it('a completed renewal delivered after a same-session-id password replacement cannot publish its older token', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    const replacement = { ...SESSION, accessToken: 'password-replacement-access', refreshToken: 'password-replacement-refresh' };
+    const realRefresh = environment.sessions.refreshStoredSession.bind(environment.sessions);
+    let releaseResult!: () => void;
+    const resultGate = new Promise<void>((resolve) => { releaseResult = resolve; });
+    let refreshCompleted = false;
+    jest.spyOn(environment.sessions, 'refreshStoredSession').mockImplementationOnce(async () => {
+      const result = await realRefresh();
+      refreshCompleted = true;
+      await resultGate;
+      return result;
+    });
+    environment.api.signIn.mockResolvedValueOnce({ ok: true, data: replacement, meta: {} });
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Tabs'));
+    let pending!: ReturnType<AuthController['refreshSession']>;
+    await act(async () => { pending = controller.refreshSession(); });
+    await waitFor(() => expect(refreshCompleted).toBe(true));
+    expect(await environment.sessions.loadSession()).toEqual(RENEWED_SESSION);
+    await act(async () => { expect(await controller.signIn('replacement-password')).toEqual({ ok: true }); });
+    await act(async () => { releaseResult(); await pending; });
+    expect(await pending).toBe(false);
+    expect(controller.session).toEqual(replacement);
+    expect(await environment.sessions.loadSession()).toEqual(replacement);
+    view.unmount();
+  });
+
+  it.each(['sign-out', 'newer-sign-in'] as const)(
+    'a session write already in progress preserves the later %s authority mutation',
+    async (change) => {
+      const environment = await createEnvironment({ storedSession: false });
+      const newer = { ...SESSION, sessionId: 'session-b', accessToken: 'newer-access', refreshToken: 'newer-refresh' };
+      const originalWrite = environment.secureStore.module.deleteItemAsync.getMockImplementation()!;
+      let releaseWrite!: () => void;
+      const writeGate = new Promise<void>((resolve) => { releaseWrite = resolve; });
+      let firstSessionWrite = true;
+      environment.secureStore.module.deleteItemAsync.mockImplementation(async (key) => {
+        if (key === 'veyviz.mobile.session.v1' && environment.api.signIn.mock.calls.length > 0 && firstSessionWrite) {
+          firstSessionWrite = false;
+          await writeGate;
+        }
+        await originalWrite(key);
+      });
+      const saves = jest.spyOn(environment.sessions, 'saveSession');
+      environment.api.signIn.mockResolvedValueOnce({ ok: true, data: SESSION, meta: {} });
+      environment.api.signIn.mockResolvedValueOnce({ ok: true, data: newer, meta: {} });
+      let controller!: AuthController;
+      const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+      await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+      let oldRequest!: ReturnType<AuthController['signIn']>;
+      await act(async () => { oldRequest = controller.signIn('older-password'); });
+      await waitFor(() => expect(firstSessionWrite).toBe(false));
+      let laterRequest!: Promise<unknown>;
+      await act(async () => {
+        if (change === 'newer-sign-in') controller.usePassword();
+        laterRequest = change === 'sign-out' ? controller.signOut() : controller.signIn('current-password');
+      });
+      if (change === 'newer-sign-in') await waitFor(() => expect(saves).toHaveBeenCalledTimes(2));
+      await act(async () => { releaseWrite(); await Promise.all([oldRequest, laterRequest]); });
+      expect(await oldRequest).toMatchObject({ ok: false });
+      expect(controller.session).toEqual(change === 'sign-out' ? null : newer);
+      expect(await environment.sessions.loadSession()).toEqual(change === 'sign-out' ? null : newer);
+      view.unmount();
+    },
+  );
+
+  it('a newer sign-in queued behind failed-login cleanup retains its live and stored authority', async () => {
+    const environment = await createEnvironment({ storedSession: false });
+    const newer = { ...SESSION, sessionId: 'session-b', accessToken: 'newer-access', refreshToken: 'newer-refresh' };
+    const originalDelete = environment.secureStore.module.deleteItemAsync.getMockImplementation()!;
+    let releaseClear!: () => void;
+    const clearGate = new Promise<void>((resolve) => { releaseClear = resolve; });
+    let clearing = false;
+    environment.secureStore.module.deleteItemAsync.mockImplementation(async (key) => {
+      if (key === 'veyviz.mobile.session.v1' && environment.api.signIn.mock.calls.length > 0 && !clearing) {
+        clearing = true;
+        await clearGate;
+      }
+      await originalDelete(key);
+    });
+    const saves = jest.spyOn(environment.sessions, 'saveSession');
+    environment.api.signIn.mockRejectedValueOnce(new Error('Network failure'));
+    environment.api.signIn.mockResolvedValueOnce({ ok: true, data: newer, meta: {} });
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+    let failedRequest!: ReturnType<AuthController['signIn']>;
+    await act(async () => { failedRequest = controller.signIn('older-password'); });
+    await waitFor(() => expect(clearing).toBe(true));
+    let currentRequest!: ReturnType<AuthController['signIn']>;
+    await act(async () => { controller.usePassword(); currentRequest = controller.signIn('current-password'); });
+    await waitFor(() => expect(saves).toHaveBeenCalledTimes(1));
+    await act(async () => { releaseClear(); await Promise.all([failedRequest, currentRequest]); });
+    expect(await failedRequest).toMatchObject({ ok: false });
+    expect(await currentRequest).toEqual({ ok: true });
+    expect(controller.session).toEqual(newer);
+    expect(await environment.sessions.loadSession()).toEqual(newer);
+    view.unmount();
+  });
+
+  it.each(['sign-out', 'workspace-change'] as const)(
+    'a password response arriving after %s cannot restore the previous authority',
+    async (change) => {
+      const environment = await createEnvironment({ storedSession: false });
+      type SignInResult = Awaited<ReturnType<typeof environment.api.signIn>>;
+      let finish!: (value: SignInResult) => void;
+      environment.api.signIn.mockImplementationOnce(
+        () => new Promise<SignInResult>((resolve) => { finish = resolve; }),
+      );
+      let controller!: AuthController;
+      const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+      await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+      let pending!: ReturnType<AuthController['signIn']>;
+      await act(async () => { pending = controller.signIn('transient-password'); });
+      await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+      await act(async () => {
+        if (change === 'sign-out') await controller.signOut();
+        else await controller.switchWorkspace({ tenantId: 'tenant-b', displayLabel: 'Second business' });
+      });
+      await act(async () => {
+        finish({ ok: true, data: SESSION, meta: {} });
+        await pending;
+      });
+      expect(await pending).toMatchObject({ ok: false });
+      expect(controller.session).toBeNull();
+      expect(await environment.sessions.loadSession()).toBeNull();
+      expect(controller.account?.tenantId ?? null).toBe(change === 'sign-out' ? null : 'tenant-b');
+      expect(controller.destination?.route).toBe(change === 'sign-out' ? 'Discovery' : 'Unlock');
+      view.unmount();
+    },
+  );
+
+  it('an older password failure cannot clear a newer successful sign-in', async () => {
+    const environment = await createEnvironment({ storedSession: false });
+    let rejectOld!: (reason: Error) => void;
+    environment.api.signIn.mockImplementationOnce(
+      () => new Promise((_, reject) => { rejectOld = reject; }),
+    );
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+    let oldRequest!: ReturnType<AuthController['signIn']>;
+    await act(async () => { oldRequest = controller.signIn('older-password'); });
+    await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+    await act(async () => { controller.usePassword(); expect(await controller.signIn('current-password')).toEqual({ ok: true }); });
+    await act(async () => { rejectOld(new Error('Superseded network failure')); await oldRequest; });
+    expect(controller.session).toEqual(SESSION);
+    expect(await environment.sessions.loadSession()).toEqual(SESSION);
+    view.unmount();
+  });
+
+  it('a late launch discovery cannot restore workspace metadata after sign-out', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    type Discovery = Awaited<ReturnType<typeof environment.api.discoverTenants>>;
+    let finish!: (value: Discovery) => void;
+    environment.api.discoverTenants.mockImplementationOnce(
+      () => new Promise<Discovery>((resolve) => { finish = resolve; }),
+    );
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Tabs'));
+    await waitFor(() => expect(environment.api.discoverTenants).toHaveBeenCalledTimes(1));
+    await act(async () => { await controller.signOut(); });
+    await act(async () => {
+      finish({ ok: true, data: { tenants: [{ tenantId: 'old-tenant', displayLabel: 'Old business' }] }, meta: {} });
+    });
+    expect(controller.workspaces).toEqual([]);
+    expect(controller.account).toBeNull();
+    expect(controller.destination?.route).toBe('Discovery');
+    view.unmount();
+  });
+
+  it('reversed discovery completions keep only the latest email workspace metadata', async () => {
+    const environment = await createEnvironment({ storedSession: false, selectedAccount: false });
+    type Discovery = Awaited<ReturnType<typeof environment.api.discoverTenants>>;
+    let finishOld!: (value: Discovery) => void;
+    let finishNew!: (value: Discovery) => void;
+    environment.api.discoverTenants
+      .mockImplementationOnce(() => new Promise<Discovery>((resolve) => { finishOld = resolve; }))
+      .mockImplementationOnce(() => new Promise<Discovery>((resolve) => { finishNew = resolve; }));
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+    let oldRequest!: ReturnType<AuthController['discover']>;
+    let newRequest!: ReturnType<AuthController['discover']>;
+    await act(async () => {
+      oldRequest = controller.discover('old@example.com');
+      newRequest = controller.discover('new@example.com');
+    });
+    const latest = { ok: true as const, data: { tenants: [{ tenantId: 'new-tenant', displayLabel: 'New business' }] }, meta: {} };
+    await act(async () => { finishNew(latest); await newRequest; });
+    expect(await newRequest).toEqual(latest);
+    await act(async () => {
+      finishOld({ ok: true, data: { tenants: [{ tenantId: 'old-tenant', displayLabel: 'Old business' }] }, meta: {} });
+      await oldRequest;
+    });
+    expect(await oldRequest).toMatchObject({ ok: false, error: { code: 'MOBILE_CONTEXT_CHANGED', message: 'Account discovery was superseded.' } });
+    expect(controller.workspaces).toEqual(latest.data.tenants);
+    expect(environment.api.discoverTenants.mock.calls).toEqual([
+      [{ email: 'old@example.com' }], [{ email: 'new@example.com' }],
+    ]);
+    view.unmount();
+  });
+
+  it('a superseded discovery exception cannot replace the current result or expose the old error', async () => {
+    const environment = await createEnvironment({ storedSession: false, selectedAccount: false });
+    let rejectOld!: (reason: Error) => void;
+    environment.api.discoverTenants.mockImplementationOnce(
+      () => new Promise((_, reject) => { rejectOld = reject; }),
+    );
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+    let oldRequest!: ReturnType<AuthController['discover']>;
+    await act(async () => {
+      oldRequest = controller.discover('old@example.com');
+      await controller.discover('owner@example.com');
+    });
+    await act(async () => {
+      rejectOld(new Error('Old account private error'));
+      await oldRequest;
+    });
+    expect(await oldRequest).toMatchObject({ ok: false, error: { code: 'MOBILE_CONTEXT_CHANGED', message: 'Account discovery was superseded.' } });
+    expect(controller.workspaces).toEqual([{ tenantId: 'tenant-a', displayLabel: 'KGF Studio' }]);
+    view.unmount();
+  });
+
+  it('a completed fingerprint waits for refresh availability and retries without another sensor or password', async () => {
+    const environment = await createEnvironment({
+      storedSession: true, biometricEnabled: true, backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    environment.api.refreshSession.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'mobile_api_unavailable', message: 'Unavailable.', retryable: false, status: 404 },
+      meta: {},
+    });
+    const reads = () => environment.secureStore.module.getItemAsync.mock.calls.filter(
+      ([key, options]) => key === BIOMETRIC_SESSION_KEY && options?.requireAuthentication,
+    ).length;
+    // This auth journey has no initial OS deep link; initialize that native seam explicitly.
+    const initialURL = jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(null);
+    const readOutcomes: string[] = [];
+    const realBiometricRead = environment.biometric.read.bind(environment.biometric);
+    const biometricReadSpy = jest.spyOn(environment.biometric, 'read').mockImplementation(async () => {
+      const result = await realBiometricRead();
+      readOutcomes.push(result.status === 'retry' ? `${result.status}:${result.reason}` : result.status);
+      return result;
+    });
+    const biometricCancelSpy = jest.spyOn(environment.biometric, 'cancel');
+    const phaseTransitions: string[] = [];
+    const realUseAuthController = authControllerModule.useAuthController;
+    let observed: AuthController | undefined;
+    const controllerSpy = jest.spyOn(authControllerModule, 'useAuthController').mockImplementation((dependencies) => {
+      const controller = realUseAuthController(dependencies);
+      observed = controller;
+      const phase = `${controller.destination?.route ?? 'Splash'}:${controller.unlockState.phase}`;
+      if (phaseTransitions[phaseTransitions.length - 1] !== phase) phaseTransitions.push(phase);
+      return controller;
+    });
+    const view = await renderAsync(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    try {
+      try {
+        await waitFor(() => {
+          expect(view.UNSAFE_queryAllByType(BaseNavigationContainer).length).toBeGreaterThan(0);
+          expect(view.UNSAFE_queryAllByType(AuthNavigator).length).toBe(1);
+          expect(view.UNSAFE_queryAllByType(FingerprintUnlockScreen).length).toBe(1);
+          expect(observed).toMatchObject({ destination: { route: 'Unlock' }, unlockState: { phase: 'session-unavailable' } });
+        });
+      } catch (error) {
+        const diagnostic = {
+          destination: observed?.destination?.route,
+          phase: observed?.unlockState.phase,
+          protectedSensorReads: reads(),
+          biometricReadCalls: biometricReadSpy.mock.calls.length,
+          biometricReadOutcomes: readOutcomes,
+          biometricCancelCalls: biometricCancelSpy.mock.calls.length,
+          refreshCalls: environment.api.refreshSession.mock.calls.length,
+          passwordSignInCalls: environment.api.signIn.mock.calls.length,
+          baseContainerMounted: view.UNSAFE_queryAllByType(BaseNavigationContainer).length,
+          authNavigatorMounted: view.UNSAFE_queryAllByType(AuthNavigator).length,
+          fingerprintScreenMounted: view.UNSAFE_queryAllByType(FingerprintUnlockScreen).length,
+          fingerprintScreenPhase: view.UNSAFE_queryAllByType(FingerprintUnlockScreen)[0]?.props.state.phase,
+          initialURLCalls: initialURL.mock.calls.length,
+          phaseTransitions,
+        };
+        throw new Error(`${String(error)}\nAUTH_RECOVERY_DIAGNOSTIC ${JSON.stringify(diagnostic)}`);
+      }
+      expect(environment.api.refreshSession).toHaveBeenCalledTimes(1);
+      expect(await view.findByText('Your fingerprint worked. Check your connection and try again to resume Veyviz.')).toBeTruthy();
+      expect(view.queryByLabelText('Password')).toBeNull();
+      const completedGestures = reads();
+      expect(completedGestures).toBe(1);
+      await fireEventAsync.press(view.getByRole('button', { name: 'Try again' }));
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      expect(reads()).toBe(completedGestures);
+      expect(environment.api.signIn).not.toHaveBeenCalled();
+      expect(environment.api.refreshSession).toHaveBeenCalledTimes(2);
+    } finally {
+      await view.unmountAsync();
+      controllerSpy.mockRestore();
+      biometricReadSpy.mockRestore();
+      biometricCancelSpy.mockRestore();
+      initialURL.mockRestore();
+    }
+  });
+
+  it('a fingerprint unlock with a valid refresh reaches an unavailable account shell without asking for a password', async () => {
+    const environment = await createEnvironment({
+      storedSession: true, biometricEnabled: true, backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    environment.api.me.mockResolvedValue({
+      ok: false,
+      error: { code: 'mobile_api_unavailable', message: 'Unavailable.', retryable: false, status: 404 },
+      meta: {},
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    expect(await view.findByText('Unable to load your account')).toBeTruthy();
+    expect(view.queryByLabelText('Password')).toBeNull();
+    expect(environment.api.signIn).not.toHaveBeenCalled();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+    expect(environment.api.refreshSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('a valid stored identity at cold start keeps the unavailable account shell gated without asking for password', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    environment.api.me.mockResolvedValue({
+      ok: false,
+      error: { code: 'mobile_api_unavailable', message: 'Unavailable.', retryable: false, status: 404 },
+      meta: {},
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    expect(await view.findByText('Unable to load your account')).toBeTruthy();
+    expect(view.queryByLabelText('Password')).toBeNull();
+    expect(environment.api.signIn).not.toHaveBeenCalled();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+  });
+
   it('a cold start with no stored session lands on account discovery', async () => {
     const environment = await createEnvironment({ selectedAccount: false });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
@@ -346,7 +771,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
 
     expect(
       await view.findByText(
-        'Fingerprint unlock is no longer saved on this phone. This usually happens after the fingerprints on the phone change. Sign in with your password to set it up again.',
+        'Fingerprint unlock needs to be set up again on this phone. Sign in with your password to restore secure unlock.',
       ),
     ).toBeTruthy();
     expect(
@@ -360,6 +785,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     fireEvent.changeText(view.getByLabelText('Password'), 'transient-password');
     fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
     expect(await view.findByText('Use fingerprint next time?')).toBeTruthy();
+    expect(view.getByText('Fingerprint unlock needs to be set up again on this phone. Turn it on below to restore secure unlock.')).toBeTruthy();
   });
 
   // The session used to be left to die where it stood: nothing ever renewed it, so about a
@@ -546,7 +972,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     expect(view.queryByRole('button', { name: 'Use fingerprint instead' })).toBeNull();
   });
 
-  it('a proactive biometric renewal never triggers a protected write', async () => {
+  it('a proactive biometric renewal durably updates its encrypted envelope without a private read', async () => {
     jest.useFakeTimers();
     const environment = await createEnvironment({
       storedSession: true,
@@ -563,6 +989,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
         (call) => call[0] === BIOMETRIC_SESSION_KEY,
       ).length;
     const writesBeforeRenewal = protectedWrites();
+    const protectedReads = jest.spyOn(environment.biometric, 'read');
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
     try {
@@ -572,7 +999,9 @@ describe('v2 auth controller bootstrap and unlock', () => {
       });
       await waitFor(() => expect(environment.api.refreshSession).toHaveBeenCalledTimes(1));
 
-      expect(protectedWrites()).toBe(writesBeforeRenewal);
+      expect(protectedWrites()).toBe(writesBeforeRenewal + 1);
+      expect(protectedReads).not.toHaveBeenCalled();
+      expect(JSON.parse(environment.secureStore.values.get(BIOMETRIC_SESSION_KEY)!).refreshToken).toBe('rotated-refresh-secret');
     } finally {
       view.unmount();
       jest.useRealTimers();
@@ -652,6 +1081,27 @@ describe('v2 auth controller bootstrap and unlock', () => {
     // Picked up to a password prompt, rather than into an app where nothing loads. Coming
     // back used to be taken as proof the session was still alive.
     expect(await view.findByLabelText('Password')).toBeTruthy();
+  });
+
+  it('a late foreground response cannot republish a signed-out account', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    let controller!: AuthController;
+    let finish!: (value: Awaited<ReturnType<typeof environment.sessions.bootstrapForForeground>>) => void;
+    const checking = jest.spyOn(environment.sessions, 'bootstrapForForeground').mockImplementation(
+      () => new Promise((resolve) => { finish = resolve; }),
+    );
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Tabs'));
+    await act(async () => {
+      environment.appState.emit('background');
+      environment.appState.emit('active');
+    });
+    await waitFor(() => expect(checking).toHaveBeenCalledTimes(1));
+    await act(async () => { await controller.signOut(); });
+    await act(async () => { finish({ status: 'authenticated', session: SESSION, source: 'stored' }); });
+    expect(controller.session).toBeNull();
+    expect(controller.destination?.route).not.toBe('Tabs');
+    view.unmount();
   });
 
   it('a second in another app and back does not throw away the screen the owner was on', async () => {
@@ -892,24 +1342,22 @@ describe('v2 auth controller bootstrap and unlock', () => {
       environment.secureStore.module.setItemAsync.mock.calls.filter(
         (call) => call[0] === BIOMETRIC_SESSION_KEY,
       ),
-    ).toHaveLength(0);
+    ).toHaveLength(1);
     const stillSealed = JSON.parse(
       environment.secureStore.values.get(BIOMETRIC_SESSION_KEY) ?? '{}',
     ) as Record<string, unknown>;
-    // The revoked copy remains sealed only until the next owner-initiated unlock; its rotated
-    // replacement is memory-only, so this first unlock costs the protected read and nothing else.
-    expect(stillSealed.refreshToken).toBe(protectedSession.refreshToken);
+    // The public-key envelope saves the replacement before Tabs without another private read.
+    expect(stillSealed.refreshToken).toBe('rotated-refresh-secret');
     expect(stillSealed.accessToken).toBeUndefined();
   });
 
-  it('does not ask for a third fingerprint after the owner has already given a password', async () => {
+  it('encrypts the replacement after password fallback without another private unlock', async () => {
     const environment = await createEnvironment({
       storedSession: true,
       biometricEnabled: true,
       backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
     });
-    // Enabling fingerprint unlock during setup wrote the protected key once. That write is
-    // what raises a sensor dialog, so counting writes counts prompts.
+    // Public-envelope writes encrypt current authority without unlocking the private key.
     const protectedWrites = () =>
       environment.secureStore.module.setItemAsync.mock.calls.filter(
         (call) => call[0] === BIOMETRIC_SESSION_KEY,
@@ -924,9 +1372,8 @@ describe('v2 auth controller bootstrap and unlock', () => {
     fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
 
     expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
-    // Dismissing the prompt says nothing about the session sealed behind it, so there is
-    // nothing to re-seal - and re-sealing it opened a sensor dialog the owner never asked for.
-    expect(protectedWrites()).toBe(1);
+    // Password sign-in issued a replacement: its new encrypted envelope is durable.
+    expect(protectedWrites()).toBe(2);
   });
 
   it('the account control opens a sheet instead of signing the owner out on one tap', async () => {

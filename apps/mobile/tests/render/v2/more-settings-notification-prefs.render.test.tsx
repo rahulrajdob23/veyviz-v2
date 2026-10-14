@@ -60,7 +60,10 @@ describe('the Settings screen notification choices', () => {
       getPreferences: jest.fn(async () => ({ ok: true, data: { notificationPrefs: serverPrefs } })),
       updatePreferences: jest.fn(),
     });
-    await waitFor(() => expect(view.getByText(/not switched on yet/)).toBeTruthy());
+    await waitFor(() => expect(view.getByText(/A saved preference does not confirm notification delivery/)).toBeTruthy());
+    expect(view.getByText(/Push is not configured in this build/)).toBeTruthy();
+    expect(view.getByText(/Your in-app inbox remains available/)).toBeTruthy();
+    expect(view.queryByText(/you will receive|notifications will arrive/i)).toBeNull();
   });
 
   it('saves the one choice that changed, under the name the server stores it by', async () => {
@@ -116,6 +119,41 @@ describe('the Settings screen notification choices', () => {
     await waitFor(() => expect(view.getByLabelText('Critical alerts')).toBeTruthy());
     expect(view.queryByLabelText('Watchlist plate matches')).toBeNull();
     expect(view.queryByLabelText('Tell me while the app is closed')).toBeNull();
+  });
+
+  it('keeps the last confirmed choice after a second save fails, then permits retry', async () => {
+    const updatePreferences = jest.fn()
+      .mockResolvedValueOnce({ ok: true, data: { notificationPrefs: { ...serverPrefs, criticalAlerts: false } } })
+      .mockResolvedValueOnce({ ok: false, error: { code: 'HTTP_503', message: 'Unavailable', retryable: true } })
+      .mockResolvedValueOnce({ ok: true, data: { notificationPrefs: serverPrefs } });
+    const view = wrap({
+      getPreferences: jest.fn(async () => ({ ok: true, data: { notificationPrefs: serverPrefs } })),
+      updatePreferences,
+    });
+    await waitFor(() => expect(view.getByLabelText('Critical alerts').props.value).toBe(true));
+    fireEvent(view.getByLabelText('Critical alerts'), 'valueChange', false);
+    await waitFor(() => {
+      expect(view.getByLabelText('Critical alerts').props.value).toBe(false);
+      expect(view.getByLabelText('Critical alerts').props.disabled).toBe(false);
+    });
+    fireEvent(view.getByLabelText('Critical alerts'), 'valueChange', true);
+    await waitFor(() => {
+      expect(updatePreferences).toHaveBeenCalledTimes(2);
+      expect(view.getByLabelText('Critical alerts').props.value).toBe(false);
+      expect(view.getByLabelText('Critical alerts').props.disabled).toBe(false);
+    });
+    expect(view.getByLabelText('Watchlist plate matches').props.value).toBe(true);
+    fireEvent(view.getByLabelText('Critical alerts'), 'valueChange', true);
+    await waitFor(() => {
+      expect(updatePreferences).toHaveBeenCalledTimes(3);
+      expect(view.getByLabelText('Critical alerts').props.value).toBe(true);
+      expect(view.getByLabelText('Critical alerts').props.disabled).toBe(false);
+    });
+    expect(updatePreferences.mock.calls.map((call) => call[1])).toEqual([
+      { notificationPrefs: { criticalAlerts: false } },
+      { notificationPrefs: { criticalAlerts: true } },
+      { notificationPrefs: { criticalAlerts: true } },
+    ]);
   });
 
   it('says so plainly when the choices cannot be loaded at all, with a working Try again', async () => {

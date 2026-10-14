@@ -27,7 +27,7 @@ function apiResult<T>(data: T) {
 
 const GATE_ALERT = {
   id: 'alert-gate',
-  title: 'Main Gate motion',
+  summary: 'Main Gate motion',
   severity: 'high',
   status: 'new',
   cameraId: 'camera-1',
@@ -39,7 +39,7 @@ const GATE_ALERT = {
 
 const LOBBY_ALERT = {
   id: 'alert-lobby',
-  title: 'Lobby tailgating',
+  summary: 'Lobby tailgating',
   severity: 'medium',
   status: 'new',
   cameraId: 'camera-2',
@@ -52,9 +52,9 @@ const LOBBY_ALERT = {
 function buildServices() {
   return {
     api: {
-      getAlerts: jest.fn(
-        (_session: unknown, _siteId?: string, _page?: number, filters?: { cameraId?: string }) =>
-          apiResult(filters?.cameraId === 'camera-1' ? [GATE_ALERT] : [GATE_ALERT, LOBBY_ALERT]),
+      listIncidents: jest.fn(
+        (_session: unknown, filters?: { cameraId?: string }) =>
+          apiResult((filters?.cameraId === 'camera-1' ? [GATE_ALERT] : [GATE_ALERT, LOBBY_ALERT]).map(row => ({ ...row, id: `incident-${row.id}`, incidentId: `incident-${row.id}`, latestEventId: row.id }))),
       ),
       getAlertAggregate: jest.fn(() => apiResult({ bySeverity: null, byCategory: null })),
     },
@@ -103,27 +103,24 @@ describe('the alerts queue opened from one camera', () => {
     // The other camera's alert is absent because the server was asked to leave it
     // out, not because anything on the phone hid it.
     expect(view.queryByText('Lobby tailgating')).toBeNull();
-    expect(services.api.getAlerts).toHaveBeenCalledWith(
+    expect(services.api.listIncidents).toHaveBeenCalledWith(
       expect.anything(),
-      undefined,
-      1,
-      expect.objectContaining({ cameraId: 'camera-1' }),
-      expect.any(AbortSignal),
+      expect.objectContaining({ cameraId: 'camera-1', page: 1, from: undefined, to: undefined, status: undefined }),
     );
     // Named, because the app knows this camera's name. A queue that silently
     // holds three rows out of hundreds reads as a broken tab.
-    expect(view.getByText('Showing alerts from Main Gate only.')).toBeTruthy();
+    expect(view.getByText('Showing incidents from Main Gate only.')).toBeTruthy();
   });
 
   it('goes back to every alert when the owner presses the way out', async () => {
     const services = buildServices();
     const view = wrap(services, 'camera-1');
 
-    await waitFor(() => expect(view.getByText('Showing alerts from Main Gate only.')).toBeTruthy());
-    fireEvent.press(view.getByRole('button', { name: 'Show all alerts' }));
+    await waitFor(() => expect(view.getByText('Showing incidents from Main Gate only.')).toBeTruthy());
+    fireEvent.press(view.getByRole('button', { name: 'Show all incidents' }));
 
     await waitFor(() => expect(view.getByText('Lobby tailgating')).toBeTruthy());
-    expect(view.queryByText('Showing alerts from Main Gate only.')).toBeNull();
+    expect(view.queryByText('Showing incidents from Main Gate only.')).toBeNull();
   });
 
   it('says nothing about a camera when the queue was opened from the tab itself', async () => {
@@ -131,6 +128,6 @@ describe('the alerts queue opened from one camera', () => {
     const view = wrap(services);
 
     await waitFor(() => expect(view.getByText('Lobby tailgating')).toBeTruthy());
-    expect(view.queryByText(/Showing alerts from/)).toBeNull();
+    expect(view.queryByText(/Showing incidents from/)).toBeNull();
   });
 });

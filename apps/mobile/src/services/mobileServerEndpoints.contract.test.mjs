@@ -6,6 +6,7 @@ import ts from 'typescript';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const nodeRequire = createRequire(import.meta.url);
@@ -70,20 +71,46 @@ function loadEndpoints(apiBaseUrl) {
 // fails closed.
 function createSecureStorage({ refuseDeleteOf = [] } = {}) {
   const values = new Map();
+  const serviceValues = new Map();
+  const protectedValues = new Map();
+  let nativeReads = 0;
   const refused = new Set(refuseDeleteOf);
+  const qualified = (key, options) => `${options?.keychainService ?? ''}::${key}`;
   return {
     values,
-    async getItemAsync(key) {
-      return values.get(key) ?? null;
+    protectedValues,
+    nativeReadCount: () => nativeReads,
+    getProtectedValue: (key) => protectedValues.get(key) ?? null,
+    getFlagValue: (key) => serviceValues.get(`veyviz.mobile.v2.biometric-state::${key}`) ?? null,
+    async getItemAsync(key, options) {
+      return (options?.keychainService ? serviceValues.get(qualified(key, options)) : values.get(key)) ?? null;
     },
-    async setItemAsync(key, value) {
-      values.set(key, value);
+    async setItemAsync(key, value, options) {
+      if (options?.keychainService) serviceValues.set(qualified(key, options), value);
+      else values.set(key, value);
     },
-    async deleteItemAsync(key) {
-      if (refused.has(key)) throw new Error('That keystore key could not be deleted.');
-      values.delete(key);
+    async deleteItemAsync(key, options) {
+      const map = options?.keychainService ? serviceValues : values;
+      const entry = options?.keychainService ? qualified(key, options) : key;
+      if (refused.has(key) && map.has(entry)) throw new Error('That legacy keystore key could not be deleted.');
+      map.delete(entry);
     },
     canUseBiometricAuthentication: () => true,
+    hardwareModule: {
+      canUseBiometrics: async () => true,
+      hasSession: async (key) => protectedValues.has(key),
+      read: async (_attempt, key) => {
+        nativeReads += 1;
+        return protectedValues.has(key)
+          ? { status: 'ok', value: protectedValues.get(key), hardwareVerified: true } : { status: 'absent' };
+      },
+      write: async (_attempt, key, value) => { protectedValues.set(key, value); return { status: 'ok', hardwareVerified: true }; },
+      cancel: async () => undefined,
+      delete: async (key) => {
+        if (refused.has(key) && protectedValues.has(key)) throw new Error('That native keystore key could not be deleted.');
+        protectedValues.delete(key);
+      },
+    },
   };
 }
 
@@ -106,6 +133,7 @@ function wireRealSessionHolders(load, secureStorage) {
   const runtime = new sessions.NativeMobileSessionRuntime({ api: {}, secureStorage });
   const store = new biometrics.BiometricSessionStore({
     secureStore: secureStorage,
+    hardwareModule: secureStorage.hardwareModule,
     sessions: runtime,
   });
   return { runtime, store, keys: biometrics };
@@ -295,16 +323,16 @@ test('a fingerprint-sealed session is destroyed when the server changes', async 
   // of the refresh token on this phone is the sealed one.
   assert.equal(await secureStorage.getItemAsync('veyviz.mobile.session.v1'), null);
   assert.match(
-    await secureStorage.getItemAsync('veyviz.mobile.v2.biometric-session'),
+    await secureStorage.getProtectedValue('veyviz.mobile.v2.biometric-session'),
     /cloud-refresh-token/,
   );
-  assert.equal(await secureStorage.getItemAsync('veyviz.mobile.v2.biometric-enabled'), 'true');
+  assert.equal(await secureStorage.getFlagValue('veyviz.mobile.v2.biometric-enabled'), 'true');
 
   const switched = await endpoints.selectMobileServer(secureStorage, 'https://box.veyviz.invalid');
 
   assert.equal(switched.ok, true);
-  assert.equal(await secureStorage.getItemAsync('veyviz.mobile.v2.biometric-session'), null);
-  assert.equal(await secureStorage.getItemAsync('veyviz.mobile.v2.biometric-enabled'), null);
+  assert.equal(await secureStorage.getProtectedValue('veyviz.mobile.v2.biometric-session'), null);
+  assert.equal(await secureStorage.getFlagValue('veyviz.mobile.v2.biometric-enabled'), null);
   assert.equal(endpoints.resolveMobileApiBaseUrl(), 'https://box.veyviz.invalid');
 });
 
@@ -330,7 +358,7 @@ test('a sealed session that cannot be deleted keeps the phone on its current ser
   assert.equal(blocked.error.retryable, true);
   assert.equal(endpoints.resolveMobileApiBaseUrl(), 'https://hub.veyviz.com');
   assert.match(
-    await secureStorage.getItemAsync('veyviz.mobile.v2.biometric-session'),
+    await secureStorage.getProtectedValue('veyviz.mobile.v2.biometric-session'),
     /cloud-refresh-token/,
   );
   // The other holder still ran and its state is gone, so the message may not claim the
@@ -417,6 +445,79 @@ test('the app registers its in-memory session holder, and clears it in the right
     assert.ok(at > cursor, `${step} must come after the step before it`);
     cursor = at;
   }
+  assert.match(body, /await purgeMobileAuthorityIntents\(/);
+  assert.match(body, /finally\s*\{\s*await controller\.signOut\(\);/);
+});
+
+test('queued intent refusals block server change, attempt both stores and still revoke locally', async () => {
+  for (const refusedStore of ['acknowledgement', 'triage']) {
+    const { endpoints, load } = loadEndpoints('https://hub.veyviz.com');
+    const storage = createSecureStorage();
+    await endpoints.loadMobileServerEndpoints(storage);
+    await endpoints.saveMobileServer(storage, BOX);
+    const deleted = [];
+    let refuseDelete = true;
+    const intentStorage = {
+      ...storage,
+      async deleteItemAsync(key, options) {
+        deleted.push(key);
+        if (refuseDelete && key.includes(refusedStore === 'acknowledgement' ? 'acknowledgement' : 'triage')) throw new Error('delete refused');
+        await storage.deleteItemAsync(key, options);
+      },
+    };
+    const ack = new (load('mobileAlertAcknowledgementRuntime.ts').NativeMobileAlertAcknowledgementRuntime)({ api: {}, secureStorage: intentStorage });
+    const triageModule = loadServiceModule('mobileLnprTriageRuntime.ts', {
+      requireOverrides: {
+        'expo-crypto': { getRandomBytesAsync: async () => { throw new Error('Purge must not generate an idempotency key.'); } },
+      },
+    });
+    const triage = new triageModule.NativeMobileLnprTriageRuntime({ api: {}, secureStorage: intentStorage });
+    let signedOut = false;
+    endpoints.registerMobileServerSessionClear(async () => {
+      try {
+        await endpoints.purgeMobileAuthorityIntents(storage, [
+          () => ack.purgeAllAuthorities(), () => triage.purgeAllAuthorities(),
+        ]);
+      } finally { signedOut = true; }
+    });
+    const result = await endpoints.selectMobileServer(storage, 'https://box.veyviz.invalid');
+    assert.equal(result.ok, false);
+    assert.equal(result.error.code, 'MOBILE_SERVER_SWITCH_BLOCKED');
+    assert.equal(deleted.length, 2, 'both actual intent stores must attempt deletion');
+    assert.equal(signedOut, true);
+    assert.equal(await endpoints.hasPendingMobileAuthorityCleanup(storage), true);
+    assert.equal(endpoints.resolveMobileApiBaseUrl(), 'https://hub.veyviz.com');
+    const restarted = loadEndpoints('https://hub.veyviz.com').endpoints;
+    assert.equal(await restarted.hasPendingMobileAuthorityCleanup(storage), true, 'restart must preserve the entry gate');
+    refuseDelete = false;
+    await restarted.purgeMobileAuthorityIntents(storage, [() => ack.purgeAllAuthorities(), () => triage.purgeAllAuthorities()]);
+    assert.equal(await restarted.hasPendingMobileAuthorityCleanup(storage), false);
+  }
+});
+
+test('strict intent cleanup waits for rejection and accepts only explicit deletion success', async () => {
+  const { endpoints } = loadEndpoints('https://hub.veyviz.com');
+  const storage = createSecureStorage();
+  let secondFinished = false;
+  await assert.rejects(endpoints.purgeMobileAuthorityIntents(storage, [
+    () => { throw new Error('synchronous deletion failure'); },
+    async () => { await Promise.resolve(); secondFinished = true; return true; },
+  ]), /Queued actions could not be cleared/);
+  assert.equal(secondFinished, true);
+  await assert.rejects(endpoints.purgeMobileAuthorityIntents(storage, [async () => undefined]), /Queued actions/);
+  await endpoints.purgeMobileAuthorityIntents(storage, [async () => true, async () => true]);
+  assert.equal(await endpoints.hasPendingMobileAuthorityCleanup(storage), false);
+  assert.equal(await endpoints.hasPendingMobileAuthorityCleanup({ getItemAsync: async () => { throw new Error('unavailable'); } }), true);
+});
+
+test('entry holds the cleanup retry gate above signed-in tree replacement', () => {
+  const source = fs.readFileSync(path.join(currentDir, '../redesign-v2/RedesignV2App.tsx'), 'utf8');
+  const resolved = source.slice(source.indexOf('function ResolvedApp('));
+  assert.ok(resolved.indexOf('if (cleanupBlocked)') < resolved.indexOf("controller.destination?.route === 'Tabs'"));
+  assert.match(resolved, /hasPendingMobileAuthorityCleanup\(controller\.secureStorage\)/);
+  assert.match(resolved, /purgeMobileAuthorityIntents\(controller\.secureStorage, \[/);
+  assert.match(source, /switchAccount: \(\) => changeAuthority\(controller\.switchAccount\)/);
+  assert.match(source, /switchWorkspace: \(workspace\) => changeAuthority\(\(\) => controller\.switchWorkspace\(workspace\)\)/);
 });
 
 // The registered clear above is where the revoke has to live, and this is why. signOut()
@@ -637,7 +738,7 @@ test('an app update that repoints the cloud host is a switch, not a quiet rewrit
   await secureStorage.setItemAsync('veyviz.mobile.session.v1', JSON.stringify(ENROLLED_SESSION));
   await store.enable(ENROLLED_SESSION);
   assert.match(
-    await secureStorage.getItemAsync('veyviz.mobile.v2.biometric-session'),
+    await secureStorage.getProtectedValue('veyviz.mobile.v2.biometric-session'),
     /cloud-refresh-token/,
   );
 
@@ -645,8 +746,8 @@ test('an app update that repoints the cloud host is a switch, not a quiet rewrit
 
   assert.equal(reloaded.ok, true);
   assert.equal(afterUpdate.endpoints.resolveMobileApiBaseUrl(), 'https://hub2.veyviz.com');
-  assert.equal(await secureStorage.getItemAsync('veyviz.mobile.v2.biometric-session'), null);
-  assert.equal(await secureStorage.getItemAsync('veyviz.mobile.v2.biometric-enabled'), null);
+  assert.equal(await secureStorage.getProtectedValue('veyviz.mobile.v2.biometric-session'), null);
+  assert.equal(await secureStorage.getFlagValue('veyviz.mobile.v2.biometric-enabled'), null);
   assert.equal(await secureStorage.getItemAsync('veyviz.mobile.session.v1'), null);
 });
 
@@ -667,7 +768,7 @@ test('a cloud host that moved stays put when the old session cannot be destroyed
   assert.equal(blocked.error.code, 'MOBILE_SERVER_SWITCH_BLOCKED');
   assert.equal(afterUpdate.endpoints.resolveMobileApiBaseUrl(), 'https://hub.veyviz.com');
   assert.match(
-    await secureStorage.getItemAsync('veyviz.mobile.v2.biometric-session'),
+    await secureStorage.getProtectedValue('veyviz.mobile.v2.biometric-session'),
     /cloud-refresh-token/,
   );
 });
@@ -725,15 +826,15 @@ test('a first launch destroys the sealed refresh token before seeding the new ho
   const { store } = wireRealSessionHolders(afterUpdate.load, secureStorage);
   await store.enable(ENROLLED_SESSION);
   assert.match(
-    await secureStorage.getItemAsync('veyviz.mobile.v2.biometric-session'),
+    await secureStorage.getProtectedValue('veyviz.mobile.v2.biometric-session'),
     /cloud-refresh-token/,
   );
 
   const loaded = await afterUpdate.endpoints.loadMobileServerEndpoints(secureStorage);
 
   assert.equal(loaded.ok, true);
-  assert.equal(await secureStorage.getItemAsync('veyviz.mobile.v2.biometric-session'), null);
-  assert.equal(await secureStorage.getItemAsync('veyviz.mobile.v2.biometric-enabled'), null);
+  assert.equal(await secureStorage.getProtectedValue('veyviz.mobile.v2.biometric-session'), null);
+  assert.equal(await secureStorage.getFlagValue('veyviz.mobile.v2.biometric-enabled'), null);
   assert.equal(afterUpdate.endpoints.resolveMobileApiBaseUrl(), 'https://hub2.veyviz.com');
 });
 
@@ -754,7 +855,7 @@ test('a first launch that cannot destroy the held session stops answering at all
   assert.equal(blocked.ok, false);
   assert.equal(blocked.error.code, 'MOBILE_SERVER_SWITCH_BLOCKED');
   assert.match(
-    await secureStorage.getItemAsync('veyviz.mobile.v2.biometric-session'),
+    await secureStorage.getProtectedValue('veyviz.mobile.v2.biometric-session'),
     /cloud-refresh-token/,
   );
   assert.equal(
@@ -768,6 +869,37 @@ test('a first launch that cannot destroy the held session stops answering at all
 // The id used to be the host with every non-alphanumeric run turned into a dash, and a
 // slug is not an identity. Distinct machines collapsed onto one entry, so the second save
 // silently overwrote the first and pointed its name at somebody else's server.
+test('first launch detects native ciphertext without an enabled flag or biometric decrypt', async () => {
+  const secureStorage = createSecureStorage();
+  const afterUpdate = loadEndpoints('https://hub2.veyviz.com');
+  wireRealSessionHolders(afterUpdate.load, secureStorage);
+  secureStorage.protectedValues.set('veyviz.mobile.v2.biometric-session', 'orphaned encrypted envelope');
+  assert.equal(secureStorage.getFlagValue('veyviz.mobile.v2.biometric-enabled'), null);
+  const loaded = await afterUpdate.endpoints.loadMobileServerEndpoints(secureStorage);
+  assert.equal(loaded.ok, true);
+  assert.equal(secureStorage.getProtectedValue('veyviz.mobile.v2.biometric-session'), null);
+  assert.equal(secureStorage.nativeReadCount(), 0);
+});
+
+test('refused legacy namespace deletion blocks host change even when native deletion succeeds', async () => {
+  const { endpoints, load } = loadEndpoints('https://hub.veyviz.com');
+  const secureStorage = createSecureStorage({ refuseDeleteOf: ['veyviz.mobile.v2.biometric-session'] });
+  await endpoints.loadMobileServerEndpoints(secureStorage);
+  await endpoints.saveMobileServer(secureStorage, BOX);
+  const { store } = wireRealSessionHolders(load, secureStorage);
+  await store.enable(ENROLLED_SESSION);
+  const legacyOptions = { keychainService: 'veyviz.mobile.v2.biometric', requireAuthentication: true };
+  await secureStorage.setItemAsync('veyviz.mobile.v2.biometric-session', 'legacy sealed refresh', legacyOptions);
+  // Allow the native namespace to clear, while the distinct legacy namespace refuses.
+  secureStorage.hardwareModule.delete = async (key) => { secureStorage.protectedValues.delete(key); };
+  const blocked = await endpoints.selectMobileServer(secureStorage, 'https://box.veyviz.invalid');
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.error.code, 'MOBILE_SERVER_SWITCH_BLOCKED');
+  assert.equal(secureStorage.getProtectedValue('veyviz.mobile.v2.biometric-session'), null);
+  assert.equal(await secureStorage.getItemAsync('veyviz.mobile.v2.biometric-session', legacyOptions), 'legacy sealed refresh');
+  assert.equal(endpoints.resolveMobileApiBaseUrl(), 'https://hub.veyviz.com');
+});
+
 test('hosts that used to slug alike stay separate servers, and none of them is ours', async () => {
   const { endpoints } = loadEndpoints('https://hub.veyviz.com');
   const secureStorage = createSecureStorage();

@@ -7,6 +7,7 @@ import { ResourceBoundary } from '../design-system/components/ResourceBoundary';
 import { SectionHeader } from '../design-system/components/SectionHeader';
 import { useTheme, useThemeControl } from '../design-system/theme';
 import { useServices } from '../state/ServicesContext';
+import { pushReadinessCopy, usePushReadiness } from '../push/nativePushListeners';
 import { SettingRow } from './components';
 import {
   APP_BUILD_LABEL,
@@ -78,6 +79,7 @@ export function SettingsScreen() {
   const theme = useTheme();
   const { scheme, setScheme } = useThemeControl();
   const services = useServices();
+  const pushReadiness = usePushReadiness();
   const flagStorage = useMemo(() => createBiometricFlagStorage(), []);
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -328,7 +330,7 @@ export function SettingsScreen() {
             paddingBottom: theme.spacing.xs,
           }}
         >
-          {NOTIFICATION_DELIVERY_NOTE}
+          {NOTIFICATION_DELIVERY_NOTE} {pushReadinessCopy(pushReadiness)}
         </Text>
         {/* A bare "could not be loaded" sentence with no button used to be the
             whole failure state - including when the real cause was an expired

@@ -6,10 +6,11 @@
 // There is no agentId here - it only ever arrives from the live endpoint
 // (getLiveGroups) - and there is no listFloors port, so floorId can never be
 // turned into a floor name. Both gaps are reported by the screen, not hidden.
+import { humanizeAlertTitle } from '../alerts/alertProjection';
 import type { StatusTone } from '../design-system/components';
 import type { RecordingListItem } from '../more/recordingProjection';
 import { readString, type CameraHealth, type NameMaps } from '../state/records';
-import { readCameraHealth } from './records';
+import { readCameraHealth, type CameraStreamingHealth } from './records';
 
 export type CameraAlertTone = 'Urgent' | 'High priority' | 'Attention' | 'Needs review';
 
@@ -23,11 +24,13 @@ export type CameraDetailAlert = {
 
 export type CameraDetailModel = {
   cameraId: string;
+  resourceId?: string;
   name: string;
   business: string | null;
   site: string | null;
   zone: string | null;
   health: CameraHealth | null;
+  streamHealth: CameraStreamingHealth | null;
   lastFrameAt: string | null;
   alerts: CameraDetailAlert[];
   alertsCapped: boolean;
@@ -39,6 +42,13 @@ export type CameraDetailModel = {
 };
 
 const UNNAMED = 'Unnamed camera';
+
+// Recordings are stored against the registry resource, while Live routes carry
+// the edge-local source camera id. The detail response is the authoritative
+// alias resolution for the selected camera.
+export function recordingResourceId(camera: unknown, requestedId: string): string {
+  return readString(camera, 'id') ?? requestedId;
+}
 
 // A name that equals the row's own identifier is the endpoint's fallback,
 // not a name (mirrors liveProjection.ts's readRowName for the same reason).
@@ -74,7 +84,7 @@ export function projectCameraAlert(row: unknown): CameraDetailAlert | null {
   const { toneLabel, tone } = alertTone(readString(row, 'severity'));
   return {
     id,
-    title: readString(row, 'title') ?? 'Something needs review',
+    title: humanizeAlertTitle(readString(row, 'title')),
     toneLabel,
     tone,
     occurredAt: readString(row, 'occurredAt'),
@@ -91,13 +101,11 @@ export function projectCameraDetail(input: {
   recordings: RecordingListItem[];
   recordingsCapped: boolean;
   unavailable: string[];
-  // The Live tree already resolved this camera's health from a different
-  // endpoint (getLiveGroups) before the owner ever opened this screen. When
-  // getCameraDetail's own row has no status, falling back to that already-seen
-  // value stops the detail screen from contradicting the tree it was opened
-  // from - see the ux-audit finding for this file: two screens describing the
-  // same camera differently, one of them saying nothing.
+  // The current scoped live response answers both source and stream status.
+  // Explicit null means the current answer was unknown or absent; it must not
+  // fall back to an older registry value.
   liveHealth?: CameraHealth | null;
+  streamHealth?: CameraStreamingHealth | null;
 }): CameraDetailModel {
   const {
     cameraId,
@@ -109,21 +117,25 @@ export function projectCameraDetail(input: {
     recordingsCapped,
     unavailable,
     liveHealth,
+    streamHealth,
   } = input;
   const siteId = readString(camera, 'siteId');
   const zoneId = readString(camera, 'zoneId');
 
   return {
     cameraId,
+    resourceId: readString(camera, 'id')?.trim() || undefined,
     name: cameraName(camera, cameraId),
     business,
     site: siteId ? (names.site.get(siteId) ?? null) : null,
     zone: zoneId ? (names.zone.get(zoneId) ?? null) : null,
-    health: readCameraHealth(camera) ?? liveHealth ?? null,
-    // updatedAt is the only timestamp projectedCameraSchema carries - there is
-    // no lastSeenAt/observedAt on this row (that pair belongs to the live
-    // endpoint's different projection).
-    lastFrameAt: readString(camera, 'updatedAt'),
+    // Live is the current source-health answer. Registry status may be the
+    // placeholder "unknown" (or an older reading) for this same camera.
+    health: liveHealth === undefined ? readCameraHealth(camera) : liveHealth,
+    streamHealth: streamHealth ?? null,
+    // Registry updatedAt is a metadata/health update, not proof of a frame.
+    // The current camera contract supplies no frame timestamp.
+    lastFrameAt: null,
     alerts: input.alerts
       .map(projectCameraAlert)
       .filter((alert): alert is CameraDetailAlert => alert !== null),
@@ -138,13 +150,25 @@ export function projectCameraDetail(input: {
 // never a fabricated fourth state. Wording matches DESIGN_SYSTEM.md's
 // language rules and the Home tab's camera-fault copy (attentionRanking.ts).
 export function cameraHealthLabel(health: CameraHealth | null): string {
-  if (health === 'online') return 'Live · healthy';
-  if (health === 'offline') return 'Camera unavailable';
-  if (health === 'degraded') return 'Camera not working properly';
-  // A bare "—" reads as a rendering glitch, not a fact. This is a fact: the
-  // detail endpoint sent no status for this camera. Say that plainly instead
-  // of a mark the owner has to guess the meaning of.
-  return 'Status not reported';
+  if (health === 'online') return 'Online';
+  if (health === 'offline') return 'Offline';
+  if (health === 'degraded') return 'Degraded';
+  // The current scoped live response gave no source status.
+  return 'Not reported';
+}
+
+export function cameraStreamPresentation(health: CameraStreamingHealth | null): {
+  tone: StatusTone;
+  icon: string;
+  label: string;
+} {
+  if (health === 'streaming') return { tone: 'healthy', icon: 'videocam', label: 'Streaming' };
+  if (health === 'idle') return { tone: 'neutral', icon: 'videocam', label: 'Idle' };
+  if (health === 'starting') return { tone: 'neutral', icon: 'videocam', label: 'Starting' };
+  if (health === 'stream_fault') return { tone: 'danger', icon: 'videocam-off', label: 'Stream fault' };
+  if (health === 'offline') return { tone: 'danger', icon: 'videocam-off', label: 'Offline' };
+  if (health === 'status_unavailable') return { tone: 'neutral', icon: 'help-outline', label: 'Unavailable' };
+  return { tone: 'neutral', icon: 'help-outline', label: 'Not reported' };
 }
 
 export function cameraHealthPresentation(health: CameraHealth | null): {

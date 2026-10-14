@@ -159,11 +159,9 @@ export const NOTIFICATION_PREF_ROWS = [
 
 export type NotificationPrefKey = (typeof NOTIFICATION_PREF_ROWS)[number]['key'];
 
-// Nothing on this phone has been registered to receive notifications yet, so a
-// switch left on here does not mean anything will arrive. Saying so is the
-// difference between a saved preference and a promise the app cannot keep.
+// Preferences and actual device/provider capability are independent facts.
 export const NOTIFICATION_DELIVERY_NOTE =
-  'Saved to your account now. Sending notifications to this phone is not switched on yet, so nothing will arrive until it is.';
+  'These preferences are saved to your account. A saved preference does not confirm notification delivery.';
 
 // Only a real boolean from the server becomes a switch position. A key the
 // server did not send stays absent, so the row can be left out rather than

@@ -32,6 +32,11 @@ export type Services = {
   access: ResolvedAccess;
   names: ServiceNameMaps;
   sites: Array<{ id: string; name: string }>;
+  cameraInventory?: {
+    status: 'complete' | 'partial' | 'unavailable';
+    total?: number;
+    liveStatusUnavailable: boolean;
+  };
   workspaces: Array<{ tenantId: string; displayLabel: string }>;
   activeWorkspaceId: string | null;
   accountLabel: string;

@@ -11,7 +11,7 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 // prototypes, which is all deepEqual needs.
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
-const { projectHome } = loadServiceModule('../redesign-v2/home/homeProjection.ts');
+const { projectHome, cameraOnlineMetric } = loadServiceModule('../redesign-v2/home/homeProjection.ts');
 const { buildNameMaps } = loadServiceModule('../redesign-v2/state/records.ts');
 
 // Every fixture below is the shape the API really returns:
@@ -39,6 +39,105 @@ const empty = {
   capped: { sites: false, cameras: false, alerts: false },
 };
 
+test('authoritative complete empty inventory proves zero without promoting site health', () => {
+  const model = projectHome({ ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }],
+    cameraInventoryComplete: true, cameraInventoryTotal: 0, failed: ['incident totals today'], incidentsToday: null });
+  for (const summary of [model, model.sites[0]]) {
+    assert.equal(summary.camerasTotal, 0);
+    assert.equal(summary.camerasOnline, 0);
+    assert.equal(summary.camerasKnownOnline, 0);
+    assert.equal(summary.camerasStatusNotReported, 0);
+  }
+  assert.equal(model.sites[0].tone, 'unknown');
+  for (const override of [{ cameraInventoryComplete: false }, { cameraInventoryTotal: 1 },
+    { failed: ['cameras'] }, { capped: { sites: false, cameras: true, alerts: false } }]) {
+    const unknown = projectHome({ ...empty, cameraInventoryComplete: true, cameraInventoryTotal: 0, ...override });
+    assert.equal(unknown.camerasTotal, null);
+    assert.equal(unknown.camerasOnline, null);
+  }
+});
+
+test('a complete attributed camera inventory proves zero at another site, incomplete attribution does not', () => {
+  const input = { ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }], cameraInventoryComplete: true,
+    cameraInventoryTotal: 1, cameras: [{ id: 'camera-1', siteId: 'site-2', status: 'online' }] };
+  assert.equal(projectHome(input).sites[0].camerasTotal, 0);
+  assert.equal(projectHome({ ...input, cameras: [{ id: 'camera-1', status: 'online' }] }).sites[0].camerasTotal, null);
+  assert.equal(projectHome({ ...input, cameraInventoryTotal: 2 }).sites[0].camerasTotal, null);
+});
+
+test('the counted incident window is preserved for drilldown rather than recomputed', () => {
+  const window = { from: 1760409000000, to: 1760495400000 };
+  assert.deepEqual(plain(projectHome({ ...empty, incidentWindow: window }).incidentWindow), window);
+});
+
+test('grouped today headline never derives its unit, open state or urgency from raw all-time alerts', () => {
+  const model = projectHome({ ...empty, alerts: Array.from({ length: 50 }, (_, index) => ({ id: `raw-${index}`, title: 'Raw detection', status: 'new', siteId: 'site-1' })),
+    alertAggregate: { byStatus: [{ status: 'new', count: 54884 }], bySeverity: [{ severity: 'high', count: 3553 }] },
+    capped: { sites: false, cameras: false, alerts: true }, incidentsToday: 217, openIncidentsToday: 3 });
+  assert.equal(model.incidentsToday, 217);
+  assert.equal(model.openIncidentsToday, 3);
+  assert.equal(model.openAlerts, 54884);
+  assert.equal(model.urgentCount, null);
+  assert.equal(model.summary, '217 incidents today.');
+  const missing = projectHome({ ...empty, incidentsToday: 217 });
+  assert.equal(missing.openIncidentsToday, null);
+  assert.equal(projectHome({ ...empty, incidentsToday: 0, openIncidentsToday: 0 }).openIncidentsToday, 0);
+});
+
+test('complete mixed health preserves confirmed online and unreported counts including unnamed cameras', () => {
+  const cameras = Array.from({ length: 14 }, (_, index) => ({
+    id: `camera-${index}`, siteId: 'site-1', status: index < 5 ? 'online' : 'unknown',
+  }));
+  const model = projectHome({ ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }], cameras });
+  for (const summary of [model, model.sites[0]]) {
+    assert.equal(summary.camerasOnline, null);
+    assert.equal(summary.camerasKnownOnline, 5);
+    assert.equal(summary.camerasStatusNotReported, 9);
+    assert.equal(summary.camerasTotal, 14);
+    assert.deepEqual(plain(cameraOnlineMetric(summary)), { label: 'Known online', value: 5, caption: 'of 14 · 9 statuses not reported' });
+  }
+  assert.equal(model.sites[0].cameras.length, 0);
+});
+
+test('all known health retains exact online including zero, while all unknown is confirmed rather than exact zero', () => {
+  for (const online of [5, 0]) {
+    const cameras = Array.from({ length: 14 }, (_, index) => ({ id: `camera-${index}`, siteId: 'site-1', status: index < online ? 'online' : (index % 2 ? 'offline' : 'degraded') }));
+    const model = projectHome({ ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }], cameras });
+    for (const summary of [model, model.sites[0]]) {
+      assert.equal(summary.camerasOnline, online);
+      assert.equal(summary.camerasStatusNotReported, 0);
+      assert.deepEqual(plain(cameraOnlineMetric(summary)), { label: 'Cameras online', value: online, caption: 'of 14' });
+    }
+  }
+  const unknown = projectHome({ ...empty, cameras: Array.from({ length: 14 }, (_, index) => ({ id: `camera-${index}` })) });
+  assert.equal(unknown.camerasOnline, null);
+  assert.deepEqual(plain(cameraOnlineMetric(unknown)), { label: 'Confirmed online', value: 0, caption: 'of 14 · 14 statuses not reported' });
+});
+
+test('capped inventory or failed current lookup cannot promote carried camera health into current online counts', () => {
+  const cameras = Array.from({ length: 14 }, (_, index) => ({ id: `camera-${index}`, siteId: 'site-1', status: 'online' }));
+  for (const guards of [{ capped: { sites: false, cameras: true, alerts: false } }, { failed: ['camera status'] }, { failed: ['cameras'] }]) {
+    const model = projectHome({ ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }], cameras, ...guards });
+    for (const summary of [model, model.sites[0]]) {
+      assert.equal(summary.camerasOnline, null);
+      assert.equal(summary.camerasKnownOnline, null);
+      assert.equal(summary.camerasStatusNotReported, null);
+      assert.equal(cameraOnlineMetric(summary).value, null);
+    }
+  }
+});
+
+test('known online and unreported health are scoped to each site inventory', () => {
+  const model = projectHome({ ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }, { id: 'site-2', name: 'Depot' }], cameras: [
+    { id: 'a', siteId: 'site-1', status: 'online' }, { id: 'b', siteId: 'site-1', status: 'unknown' },
+    { id: 'c', siteId: 'site-2', status: 'offline' }, { id: 'd', siteId: 'site-2', status: 'unknown' },
+  ] });
+  assert.equal(model.sites[0].camerasKnownOnline, 1);
+  assert.equal(model.sites[1].camerasKnownOnline, 0);
+  assert.equal(model.sites[0].camerasStatusNotReported, 1);
+  assert.equal(model.sites[1].camerasStatusNotReported, 1);
+});
+
 // The rollup production really returns for kgf-studio: 78 unresolved alerts, of which
 // 77 are high severity. The alerts LIST alongside it can only carry fifty.
 const ROLLUP_78 = {
@@ -60,6 +159,43 @@ const alertPage = (count, siteId) =>
     status: 'new',
     siteId,
   }));
+
+test('a bounded alert preview cannot turn one affected site into an exact portfolio count', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }, { id: 'site-2', name: 'Showroom' }],
+    alerts: alertPage(200, 'site-1'),
+    capped: { sites: false, cameras: false, alerts: true },
+  });
+  assert.equal(model.sites[0].tone, 'danger');
+  assert.equal(model.sites[1].tone, 'unknown');
+  assert.equal(model.sitesNeedingAttention, null);
+});
+
+test('a capped or omitted site inventory cannot establish how many sites need attention', () => {
+  for (const omitted of [false, true]) {
+    const model = projectHome({
+      ...empty,
+      sites: omitted
+        ? [{ id: 'site-1', name: 'Warehouse' }, { id: 'site-2' }]
+        : [{ id: 'site-1', name: 'Warehouse' }],
+      alerts: alertPage(1, 'site-1'),
+      capped: { sites: !omitted, cameras: false, alerts: false },
+    });
+    assert.equal(model.sites[0].tone, 'danger');
+    assert.equal(model.sitesNeedingAttention, null);
+  }
+});
+
+test('a complete site inventory with every site visibly affected has an exact count despite bounded alerts', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }, { id: 'site-2', name: 'Showroom' }],
+    alerts: [...alertPage(1, 'site-1'), ...alertPage(1, 'site-2')],
+    capped: { sites: false, cameras: false, alerts: true },
+  });
+  assert.equal(model.sitesNeedingAttention, 2);
+});
 
 test('an empty portfolio reports unknown counts, never zeros', () => {
   const model = projectHome(empty);
@@ -601,4 +737,16 @@ test('the summary reflects what was actually found when every source answered', 
     projectHome({ ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }] }).summary,
     'Your site looks normal.',
   );
+});
+
+test('today count retains failed versus incomplete truth and only confirmed zero is empty', () => {
+  const failed = projectHome({ ...empty, incidentsToday: null, incidentCountState: 'error', incidentCountRetryable: true });
+  assert.equal(failed.summary, 'We couldn’t load today’s incident count');
+  assert.equal(failed.incidentCountState, 'error');
+  assert.equal(failed.incidentCountRetryable, true);
+  const incomplete = projectHome({ ...empty, incidentsToday: null, incidentCountState: 'incomplete' });
+  assert.equal(incomplete.summary, 'Today’s incident count is incomplete');
+  assert.equal(incomplete.incidentCountRetryable, false);
+  assert.equal(incomplete.incidentsToday, null);
+  assert.equal(projectHome({ ...empty, incidentsToday: 0, openIncidentsToday: 0, incidentCountState: 'complete' }).summary, 'No incidents today');
 });

@@ -1,6 +1,5 @@
-// Takes a tapped push notification through to the authorized resource it names.
-// RootNavigator owns the native response listener and translates only this
-// runtime's resolved result through the app's registered route table.
+// Takes a tapped push notification through to its authorized resource.
+// RootNavigator owns native responses and maps only resolved targets to routes.
 import * as SecureStore from 'expo-secure-store';
 
 import type { MobileApiError } from './mobileApiClient';
@@ -91,10 +90,7 @@ const SCREEN_BY_RESOURCE: Record<NativeNavigableNotificationResource, ScreenId> 
   recording: 'g01-recordings-browser',
   lnpr: 'f04-plate-visit-detail-standard',
 };
-// Dropped when the selected server changes: RootNavigator registers clearDeferredTap()
-// with registerMobileServerSessionClear. A tap deferred against one server names a
-// notification that only exists there, so resolving it at another box would ask the wrong
-// machine about somebody else's alert.
+// RootNavigator clears deferred and resolved taps when server authority changes.
 // ponytail: the registration cannot live in this constructor while
 // mobileNotificationTapRuntime.contract.test.mjs loads this file with `require: () => ({})`
 // - every import comes back empty there, so a top-level import of the endpoints module
@@ -248,8 +244,6 @@ export class NativeNotificationTapRuntime {
         return { status: 'ignored', reason: authorized.reason ?? 'no-permitted-target' };
       }
       const activeSiteId = normalizeIdentifier(explicitSiteId ?? this.currentSiteId?.(), 256);
-      // No active site means the app is already showing all sites, so the target is in scope.
-      // A named different site needs the explicit, re-authorized handoff below.
       if (authorized.target.siteId && activeSiteId && authorized.target.siteId !== activeSiteId) {
         return {
           status: 'site-switch-required',

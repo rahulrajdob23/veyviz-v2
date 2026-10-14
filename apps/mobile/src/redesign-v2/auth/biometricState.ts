@@ -12,7 +12,7 @@ export type BiometricCapability = {
 
 export type BiometricAvailability = 'available' | 'no-hardware' | 'not-enrolled';
 
-export type UnlockOutcome = 'success' | 'cancelled' | 'lockout' | 'enrollment-changed' | 'failed';
+export type UnlockOutcome = 'success' | 'cancelled' | 'use-password' | 'lockout' | 'enrollment-changed' | 'failed';
 
 export type ReauthenticationReason = 'enrollment-changed' | 'storage-failure' | 'protection-lost';
 
@@ -26,6 +26,7 @@ export type PasswordFallbackReason = UnlockOutcome | 'session-expired' | 'offlin
 export type UnlockState =
   | { phase: 'prompting' }
   | { phase: 'unlocked' }
+  | { phase: 'session-unavailable' }
   | { phase: 'password-fallback'; reason: PasswordFallbackReason }
   | { phase: 'reauthenticate-required'; reason: ReauthenticationReason };
 
@@ -66,6 +67,9 @@ export function canOfferEnrollment(capability: BiometricCapability): boolean {
 // enrolment and lets them simply try again. Calling a cancelled prompt 'enrollment-changed'
 // is how a single mistaken tap turned into signing in from scratch.
 export function classifySecureStoreFailure(error: unknown): UnlockOutcome {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (code === 'use-password' || code === 'cancelled' || code === 'lockout') return code;
+  if (code === 'unreadable') return 'enrollment-changed';
   // Duck-typed rather than `error instanceof Error`. The rejection crossing the native
   // bridge is expo's own CodedException, which is not guaranteed to be an instance of this
   // realm's Error - and an instanceof check that quietly fails reads every error as

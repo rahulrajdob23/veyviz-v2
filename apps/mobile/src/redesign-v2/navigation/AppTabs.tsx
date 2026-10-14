@@ -2,9 +2,11 @@
 import React from 'react';
 import { useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { CommonActions, getFocusedRouteNameFromRoute } from '@react-navigation/native';
 
 import { Icon } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
+import { useScreenInsets } from '../design-system/safeArea';
 import { InsightsOverlayProvider } from '../insights/InsightsOverlay';
 import { TAB_ORDER, type TabParamList } from './routes';
 import AlertsTab from './tabs/AlertsTab';
@@ -37,22 +39,34 @@ export function AppTabs() {
   // bar stops growing while the label carries on scaling, so the two or three
   // largest settings on Android can still crop a word - the icon and the full
   // tap target stay, which is what the owner navigates by.
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width, height } = useWindowDimensions();
+  const { bottom } = useScreenInsets();
   const tabBarHeight =
-    (theme.touch.minimum + theme.spacing.md) * Math.min(Math.max(fontScale, 1), 2);
+    (theme.touch.minimum + theme.spacing.md) * Math.min(Math.max(fontScale, 1), 2) + bottom;
   return (
     // One Insights overlay for the whole app, mounted above the tabs. Home,
     // Live, Alerts and Plates each show the button; all four open this.
     <InsightsOverlayProvider>
       <Tab.Navigator
-        screenOptions={({ route }: { route: { name: keyof TabParamList } }) => ({
+        backBehavior="firstRoute"
+        screenOptions={({ route }: { route: { name: keyof TabParamList } }) => {
+          // The landscape recording uses the existing screen as its player
+          // window. Its Close action provides an exit while the tabs return
+          // when the phone is upright or another screen is selected.
+          const landscapeRecording = width > height && route.name === 'More' &&
+            getFocusedRouteNameFromRoute(route) === 'RecordingPlayer';
+          return ({
           headerShown: false,
           tabBarActiveTintColor: theme.color.primary,
           tabBarInactiveTintColor: theme.color.text3,
           tabBarStyle: {
             backgroundColor: theme.color.surface,
             borderTopColor: theme.color.border,
-            minHeight: tabBarHeight,
+            // Navigation reserves space from height; minHeight alone is ignored.
+            // Its own bottom padding consumes the inset, leaving the content above it.
+            height: landscapeRecording ? 0 : tabBarHeight,
+            minHeight: landscapeRecording ? 0 : tabBarHeight,
+            display: landscapeRecording ? 'none' : 'flex',
           },
           // The tab labels were the one strip of text on every screen still
           // set in the phone's system font at a size the type scale doesn't
@@ -74,10 +88,47 @@ export function AppTabs() {
           tabBarIcon: ({ color, size }: { color: string; size: number }) => (
             <Icon color={color} name={route.name.toLowerCase()} size={size} />
           ),
-        })}
+          });
+        }}
       >
         {TAB_ORDER.map((name) => (
-          <Tab.Screen component={TAB_SCREENS[name]} key={name} name={name} />
+          <Tab.Screen component={TAB_SCREENS[name]} key={name} name={name}
+            listeners={({ navigation, route }) => ({
+              tabPress: (event) => {
+                const landing = { Home: 'PortfolioHome', Live: 'LiveGrid', Alerts: 'AlertsList', Plates: 'PlatesList', More: 'MoreHub' }[name];
+                event.preventDefault();
+                const state = navigation.getState();
+                const index = state.routes.findIndex((tab) => tab.key === route.key);
+                const selectedTab = state.routes[index];
+                const child = selectedTab.state;
+                const landingRoute = child?.routes.find((screen) => screen.name === landing);
+                const heldParams = landingRoute?.params;
+                const params = name === 'Alerts'
+                  ? { view: 'incidents', siteId: undefined, cameraId: undefined, from: undefined, to: undefined, timeBasis: undefined, status: undefined, returnTab: undefined }
+                  : heldParams;
+                const tabParams: Record<string, unknown> = { ...(selectedTab.params as Record<string, unknown> | undefined) };
+                for (const key of ['state', 'screen', 'params', 'initial', 'pop', 'merge', 'path']) delete tabParams[key];
+                // Reset actual state; a command stored in params would replay after session restoration.
+                navigation.dispatch({
+                  ...CommonActions.reset({
+                    ...state,
+                    index,
+                    history: index === 0
+                      ? [{ type: 'route', key: selectedTab.key }]
+                      : [{ type: 'route', key: state.routes[0].key }, { type: 'route', key: selectedTab.key }],
+                    routes: state.routes.map((tab) => tab.key === selectedTab.key ? {
+                      ...tab,
+                      params: tabParams,
+                      state: landingRoute
+                        ? { ...child, index: 0, routes: [{ ...landingRoute, name: landing, params }] }
+                        : { index: 0, routes: [{ name: landing, params }] },
+                    } : tab),
+                  }),
+                  target: state.key,
+                });
+              },
+            })}
+          />
         ))}
       </Tab.Navigator>
     </InsightsOverlayProvider>

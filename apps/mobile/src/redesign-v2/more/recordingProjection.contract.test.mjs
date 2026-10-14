@@ -104,8 +104,12 @@ test('formatStartedAt names the year for a clip from an earlier year, so two cli
   const now = new Date(2026, 6, 28, 12, 0, 0);
   const thisJuly = new Date(2026, 6, 20, 21, 4, 0);
   const lastJuly = new Date(2025, 6, 20, 21, 4, 0);
-  assert.equal(m.formatStartedAt(thisJuly.toISOString(), now), '20 Jul · 21:04');
-  assert.equal(m.formatStartedAt(lastJuly.toISOString(), now), '20 Jul 2025 · 21:04');
+  const regionalDate = (date, includeYear) => new Intl.DateTimeFormat(undefined, {
+    calendar: 'gregory', day: 'numeric', month: 'short', ...(includeYear ? { year: 'numeric' } : {}),
+  }).format(date);
+  assert.equal(m.formatStartedAt(thisJuly.toISOString(), now), `${regionalDate(thisJuly, false)} \u00b7 21:04`);
+  assert.equal(m.formatStartedAt(lastJuly.toISOString(), now), `${regionalDate(lastJuly, true)} \u00b7 21:04`);
+  assert.notEqual(m.formatStartedAt(thisJuly.toISOString(), now), m.formatStartedAt(lastJuly.toISOString(), now));
 });
 
 test('formatStartedAt crosses the New Year without mixing a relative-day word with a bare year', () => {
@@ -115,7 +119,35 @@ test('formatStartedAt crosses the New Year without mixing a relative-day word wi
   // 'Yesterday' already says which day this is - stapling '2025' onto it reads
   // as a garbled date, not extra information, so the year is dropped here.
   assert.equal(m.formatStartedAt(yesterday.toISOString(), now), 'Yesterday · 21:04');
-  // Anything further back still gets the plain 'DD Mon' form, and it is from
-  // an earlier calendar year than 'now', so the year is still named.
-  assert.equal(m.formatStartedAt(earlierInDecember.toISOString(), now), '29 Dec 2025 · 21:04');
+  // Anything further back still names the year through the regional date formatter.
+  const earlierDate = new Intl.DateTimeFormat(undefined, {
+    calendar: 'gregory', day: 'numeric', month: 'short', year: 'numeric',
+  }).format(earlierInDecember);
+  assert.equal(m.formatStartedAt(earlierInDecember.toISOString(), now), `${earlierDate} \u00b7 21:04`);
+});
+
+test('prior-year recording dates preserve regional order, separators and localized year digits', () => {
+  const observed = '2025-07-20T21:04:37.000Z';
+  const now = new Date('2026-07-28T12:00:00.000Z');
+  assert.equal(m.formatStartedAt(observed, now, { locale: 'en-GB', timeZone: 'UTC' }), '20 Jul 2025 \u00b7 21:04');
+  assert.equal(m.formatStartedAt(observed, now, { locale: 'en-US', timeZone: 'UTC' }), 'Jul 20, 2025 \u00b7 21:04');
+  const arabic = m.formatStartedAt(observed, now, { locale: 'ar-EG', timeZone: 'UTC' });
+  const expectedDate = new Intl.DateTimeFormat('ar-EG', {
+    calendar: 'gregory', timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric',
+  }).format(new Date(observed));
+  const expectedTime = new Intl.DateTimeFormat('ar-EG', {
+    timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(observed));
+  assert.equal(arabic, `${expectedDate} \u00b7 ${expectedTime}`);
+  assert.match(arabic, /\u0662\u0660\u0662\u0665/);
+  assert.doesNotMatch(arabic, /2025|Jul|:\d{2}:\d{2}/);
+});
+
+test('year disambiguation and relative labels use the same explicit display timezone', () => {
+  const observed = '2026-01-01T01:00:00.000Z';
+  const now = new Date('2026-01-02T12:00:00.000Z');
+  assert.equal(m.formatStartedAt(observed, now, { locale: 'en-GB', timeZone: 'UTC' }), 'Yesterday \u00b7 01:00');
+  assert.equal(m.formatStartedAt(observed, now, { locale: 'en-GB', timeZone: 'America/Los_Angeles' }), '31 Dec 2025 \u00b7 17:00');
+  assert.equal(m.formatStartedAt(observed, now, { timeZone: 'Mars/Olympus' }), 'Time unknown');
+  assert.equal(m.formatStartedAt(observed, new Date('invalid')), 'Time unknown');
 });

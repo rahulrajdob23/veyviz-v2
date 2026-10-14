@@ -49,6 +49,7 @@ export function useLiveVideoSession({
     }
 
     const identity = { resourceId, cameraId, agentId: agentId ?? undefined };
+    const controller = new AbortController();
     let disposed = false;
     let pictured = false;
     // Latched, because the teardown that follows a time-up reports the picture
@@ -103,13 +104,10 @@ export function useLiveVideoSession({
           (connectionMode) => {
             if (!disposed && !timeUp) setSession((current) => ({ ...current, connectionMode }));
           },
+          controller.signal,
         );
-        // The tile may have scrolled away while the peer was still negotiating.
-        // Stopping again is what keeps an orphan session from holding one of the six.
-        if (disposed) {
-          await livePool.stop(identity);
-          return;
-        }
+        // Cleanup already stopped this attempt; a late result must not stop its replacement.
+        if (disposed) return;
         if (!started.ok) setSession({ status: 'unavailable' });
       } catch {
         // The pool's own message can carry transport vocabulary, so none of it is
@@ -120,6 +118,7 @@ export function useLiveVideoSession({
 
     return () => {
       disposed = true;
+      controller.abort();
       clearTimeout(deadline);
       clearTimeout(targetTimer);
       void livePool.stop(identity);

@@ -60,6 +60,7 @@ function buildServices() {
     onOpenAccount: jest.fn(),
     onRequestReauth: jest.fn(() => Promise.resolve(false)),
     acknowledgement: {
+      pending: jest.fn((_session: unknown, _alertId: string) => Promise.resolve({ ok: true, intent: null })),
       acknowledge: jest.fn(() => Promise.resolve({ status: 'acknowledged', alertId: 'a', terminalStatus: 'acknowledged' })),
       confirmTerminalReceipt: jest.fn(() => Promise.resolve({ status: 'acknowledged', alertId: 'a', terminalStatus: 'acknowledged' })),
     },
@@ -97,18 +98,26 @@ describe('changing the alert within an existing route', () => {
   it('does not carry a local acknowledgement from alert A into alert B', async () => {
     const dialog = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     try {
-      const view = wrap(buildServices(), 'AlertDetail', { alertId: 'a' });
+      const services = buildServices();
+      const view = wrap(services, 'AlertDetail', { alertId: 'a' });
       await waitFor(() => expect(view.getByText('Incident a')).toBeTruthy());
+      await waitFor(() => expect(view.getByLabelText('Acknowledge').props.accessibilityState.disabled).toBe(false));
+      expect(services.acknowledgement.pending).toHaveBeenLastCalledWith(services.session, 'a');
       const routeKey = view.navigation.getCurrentRoute()?.key;
       fireEvent.press(view.getByLabelText('Acknowledge'));
       const buttons = dialog.mock.calls[0][2] as Array<{ text: string; onPress?: () => void }>;
       await act(async () => { buttons.find((button) => button.text === 'Acknowledge')?.onPress?.(); });
       await waitFor(() => expect(view.getByText('Alert acknowledged.')).toBeTruthy());
+      expect(services.acknowledgement.acknowledge).toHaveBeenCalledTimes(1);
+      expect(services.acknowledgement.acknowledge).toHaveBeenLastCalledWith(services.session, 'a');
 
       act(() => view.navigation.setParams({ alertId: 'b' }));
       await waitFor(() => expect(view.getByText('Incident b')).toBeTruthy());
       expect(view.navigation.getCurrentRoute()?.key).toBe(routeKey);
       expect(view.getByLabelText('Acknowledge')).toBeTruthy();
+      await waitFor(() => expect(view.getByLabelText('Acknowledge').props.accessibilityState.disabled).toBe(false));
+      expect(services.acknowledgement.pending).toHaveBeenLastCalledWith(services.session, 'b');
+      expect(services.acknowledgement.acknowledge).toHaveBeenCalledTimes(1);
       expect(view.queryByText('Alert acknowledged.')).toBeNull();
     } finally {
       dialog.mockRestore();

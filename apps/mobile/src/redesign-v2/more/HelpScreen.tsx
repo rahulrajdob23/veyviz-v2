@@ -3,11 +3,13 @@ import { ScrollView, Text, View } from 'react-native';
 
 import { SectionHeader } from '../design-system/components/SectionHeader';
 import { useTheme } from '../design-system/theme';
-import { getLastRequestId } from './supportReference';
+import { useServices } from '../state/ServicesContext';
+import { useSupportReference } from './supportReference';
 
 export function HelpScreen() {
   const theme = useTheme();
-  const requestId = getLastRequestId();
+  const services = useServices();
+  const requestId = useSupportReference(services.session);
 
   return (
     <ScrollView
@@ -37,8 +39,8 @@ export function HelpScreen() {
           }}
         >
           {requestId
-            ? `Last request reference: ${requestId}`
-            : 'No request reference yet. This appears after something fails to load.'}
+            ? `Recent More request reference: ${requestId}`
+            : 'No reference is available here for this session. If a failed request shows a support reference, include it when contacting support.'}
         </Text>
       </View>
     </ScrollView>

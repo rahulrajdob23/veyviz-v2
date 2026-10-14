@@ -41,6 +41,7 @@ const PRODUCTION_ORIGIN = 'https://hub.veyviz.com';
 const EXPECTED_ORIGIN = {
   'development-simulator': STAGING_ORIGIN,
   preview: STAGING_ORIGIN,
+  'release-apk': STAGING_ORIGIN,
   production: PRODUCTION_ORIGIN,
 };
 
@@ -66,5 +67,12 @@ test('the version the phone reports to us is the version it actually is', () => 
       app.expo.version,
       `build profile "${name}" would report the wrong app version to support`,
     );
+  }
+});
+
+test('push registration is explicit and enabled only in the approved release APK', () => {
+  for (const [name, profile] of profiles) {
+    assert.equal(profile.env.EXPO_PUBLIC_MOBILE_PUSH_ENABLED, name === 'release-apk' ? 'true' : 'false');
+    assert.equal(profile.env.EXPO_PUBLIC_EAS_PROJECT_ID, app.expo.extra.eas.projectId);
   }
 });

@@ -21,6 +21,25 @@ const item = {
 };
 
 describe('v2 home cards', () => {
+  it.each([9, 0])('a complete partial-health site card speaks all %s confirmed online and unknown coverage', (known) => {
+    const site = { id: 'aluva', name: 'Aluva', camerasOnline: null, camerasTotal: 14,
+      camerasKnownOnline: known, camerasStatusNotReported: 14 - known,
+      openAlerts: null, tone: 'unknown' as const, cameras: [] };
+    const view = wrap(<SiteCard site={site} onPress={jest.fn()} />);
+    const footer = `${known} ${known === 0 ? 'confirmed online' : 'known online'} · of 14 · ${14 - known} statuses not reported`;
+    expect(view.getByText(footer)).toBeTruthy();
+    expect(view.getByLabelText(`Aluva. Status unknown. ${footer}`)).toBeTruthy();
+    expect(view.queryByText('All clear')).toBeNull();
+    expect(view.queryByText('0 of 14 cameras online')).toBeNull();
+  });
+
+  it('unavailable coverage does not turn carried online data into a complete known count', () => {
+    const view = wrap(<SiteCard site={{ id: 's1', name: 'Warehouse', camerasOnline: null, camerasTotal: null,
+      camerasKnownOnline: null, camerasStatusNotReported: null, openAlerts: null, tone: 'unknown', cameras: [] }} onPress={jest.fn()} />);
+    expect(view.getByText('\u2014 of \u2014 cameras online')).toBeTruthy();
+    expect(view.queryByText(/known online/)).toBeNull();
+  });
+
   it('states the incident, where it happened, and opens it in one tap', () => {
     const onPress = jest.fn();
     const view = wrap(<AttentionCard item={item} onPress={onPress} />);

@@ -45,8 +45,10 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
   // into primitives here. Depending on the object itself would refetch the list
   // on every keystroke of the parent's state, and useResource keys its effect on
   // the loader identity.
-  const { severity, category, zoneId, cameraId } = filters;
-  const scope = [siteId, severity, category, zoneId, cameraId].map((part) => part ?? '').join('|');
+  const { severity, category, zoneId, cameraId, status, from, to } = filters;
+  const scope = [siteId, severity, category, zoneId, cameraId, status, from, to]
+    .map((part) => part ?? '')
+    .join('|');
 
   const pagesRef = useRef<AlertPages>({ scope, pages: new Map() });
   // The server's own denominator, held outside the shared truncation shape
@@ -75,7 +77,7 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
         services.session,
         siteId,
         page,
-        { severity, category, zoneId, cameraId },
+        { severity, category, zoneId, cameraId, status, from, to },
         // Handed to the network, not only checked when the answer lands. A filter
         // changed twice in a second used to leave both abandoned pages downloading
         // in full over the owner's mobile data before being thrown away.
@@ -131,7 +133,7 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
         stale: backgroundStaleRef.current,
       };
     },
-    [services, siteId, scope, page, severity, category, zoneId, cameraId],
+    [services, siteId, scope, page, severity, category, zoneId, cameraId, status, from, to],
   );
 
   // "Extending" is asking for a page the queue does not hold yet, which is what
@@ -200,6 +202,9 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
           category,
           zoneId,
           cameraId,
+          status,
+          from,
+          to,
         });
         // A page that fails to refresh keeps the rows already on screen rather
         // than losing them - this is a quiet background update, not the first
@@ -220,7 +225,7 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
       backgroundStaleRef.current = refreshed.includes(false);
       state.reload();
     });
-  }, [services, siteId, scope, page, severity, category, zoneId, cameraId, state.reload]);
+  }, [services, siteId, scope, page, severity, category, zoneId, cameraId, status, from, to, state.reload]);
 
   // `truncated` is set only while the loader reported more to come, so it is the
   // same fact the "more not loaded" banner reads - the button and the banner can
@@ -258,7 +263,7 @@ export function useAlertFacets(
   enabled = true,
 ): AlertFacetBuckets {
   const services = useServices();
-  const { severity, category, zoneId, cameraId } = filters;
+  const { severity, category, zoneId, cameraId, status, from, to } = filters;
 
   const loader = useCallback(async () => {
     if (!enabled) return { ok: true as const, data: NO_ALERT_FACETS };
@@ -270,6 +275,9 @@ export function useAlertFacets(
       category,
       zoneId,
       cameraId,
+      status,
+      from,
+      to,
     });
     if (!result.ok) return result;
     return {
@@ -279,7 +287,7 @@ export function useAlertFacets(
         byCategory: result.data?.byCategory ?? null,
       } satisfies AlertFacetBuckets,
     };
-  }, [services, siteId, severity, category, zoneId, cameraId, enabled]);
+  }, [services, siteId, severity, category, zoneId, cameraId, status, from, to, enabled]);
 
   const state = useResource<AlertFacetBuckets>(loader);
   // data can be null even at ready; an unreadable rollup stays unknown.

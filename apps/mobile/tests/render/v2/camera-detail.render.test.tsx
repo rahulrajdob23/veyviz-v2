@@ -60,6 +60,15 @@ function buildApi(overrides: Partial<Record<string, jest.Mock>> = {}) {
         },
       ]),
     ),
+    getLiveGroups: jest.fn(() =>
+      apiResult([
+        {
+          identity: { resourceId: 'camera-1', cameraId: 'cam-01', siteId: 'site-1' },
+          sourceStatus: 'online',
+          healthState: 'streaming',
+        },
+      ]),
+    ),
     ...overrides,
   };
 }
@@ -83,6 +92,24 @@ function wrap(node: React.ReactElement, api = buildApi()) {
 }
 
 describe('CameraDetailScreen', () => {
+  it('opens a recent alert by its genuine ID through an accessible row', async () => {
+    const onOpenAlert = jest.fn();
+    const view = wrap(<CameraDetailScreen cameraId="camera-1" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} onOpenAlert={onOpenAlert} />);
+    fireEvent.press(await view.findByRole('button', { name: 'Person detected after hours. Urgent. Open alert and evidence' }));
+    expect(onOpenAlert).toHaveBeenCalledWith('alert-1');
+  });
+
+  it('keeps capped alerts and recordings notices in their respective sections', async () => {
+    const api = buildApi({
+      getAlerts: jest.fn(() => apiResult(Array.from({ length: 50 }, (_, index) => ({ id: `alert-${index}`, title: `Recent alert ${index}`, severity: 'high', occurredAt: '2026-10-14T10:00:00Z' })))),
+      getRecordings: jest.fn(() => apiResult(Array.from({ length: 50 }, (_, index) => ({ id: `recording-${index}`, cameraId: 'camera-1', cameraName: 'Loading Dock C', startedAt: '2026-10-14T10:00:00Z', durationSeconds: 38, status: 'ready', hasClip: true })))),
+    });
+    const view = wrap(<CameraDetailScreen cameraId="camera-1" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} onOpenAlert={jest.fn()} />, api);
+    expect(await view.findByText('Showing 50 recent alerts. More may be available for this camera.')).toBeTruthy();
+    expect(view.getByText('Showing 50 recordings from this camera. More may be available.')).toBeTruthy();
+    expect(view.queryByText(/more not loaded/)).toBeNull();
+  });
+
   it('shows the location chain, health, recent alerts, and recordings using the design copy', async () => {
     const view = wrap(
       <CameraDetailScreen
@@ -96,8 +123,11 @@ describe('CameraDetailScreen', () => {
     await waitFor(() => expect(view.getByRole('header', { name: 'Loading Dock C' })).toBeTruthy());
 
     expect(view.getByText('Apex Warehouse · Central Distribution · Loading bay')).toBeTruthy();
-    expect(view.getByText('Live · healthy')).toBeTruthy();
-    expect(view.getByText('Just now')).toBeTruthy();
+    expect(view.getByText('Source connection')).toBeTruthy();
+    expect(view.getByText('Online')).toBeTruthy();
+    expect(view.getByText('Stream status')).toBeTruthy();
+    expect(view.getByText('Streaming')).toBeTruthy();
+    expect(view.getByText('Not reported')).toBeTruthy();
     expect(view.getByText('Recent alerts')).toBeTruthy();
     expect(view.getByText('Person detected after hours')).toBeTruthy();
     expect(view.getByText('Last seen 4 minutes ago')).toBeTruthy();
@@ -133,6 +163,9 @@ describe('CameraDetailScreen', () => {
           status: 'offline',
         }),
       ),
+      getLiveGroups: jest.fn(() =>
+        apiResult([{ identity: { resourceId: 'camera-1', cameraId: 'cam-01' }, sourceStatus: 'offline' }]),
+      ),
     });
     const view = wrap(
       <CameraDetailScreen
@@ -144,21 +177,120 @@ describe('CameraDetailScreen', () => {
       api,
     );
 
-    await waitFor(() => expect(view.getByText('Camera unavailable')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('Offline')).toBeTruthy());
     expect(view.queryByText('camera-1')).toBeNull();
     // No floor chip in the chain: there is no listFloors port to name floor-1.
     expect(view.queryByText(/floor-1/)).toBeNull();
   });
 
-  it('keeps the health the Live tree already showed when the detail row carries no status', async () => {
-    // The detail endpoint frequently sends a row with no status at all. On its
-    // own this screen then answered "Status not reported" about a camera the tab
-    // the owner arrived from had just called online - two different answers
-    // about one camera, one tap apart.
+  it('uses the fresh scoped source answer over an older navigation value', async () => {
     const api = buildApi({
       getCameraDetail: jest.fn(() =>
         apiResult({ id: 'camera-1', name: 'Loading Dock C', siteId: 'site-1', zoneId: 'zone-1' }),
       ),
+    });
+    const view = wrap(
+      <CameraDetailScreen
+        cameraId="camera-1"
+        liveCamera={{ cameraId: 'camera-1', health: 'offline' } as never}
+        onBack={jest.fn()}
+        onOpenLive={jest.fn()}
+        onOpenRecording={jest.fn()}
+      />,
+      api,
+    );
+
+    await waitFor(() => expect(view.getByText('Online')).toBeTruthy());
+  });
+
+  it('still says the status is not reported when the fresh live lookup has no matching row', async () => {
+    // The fallback must not invent a state. With no live row and no status on
+    // the detail row, the honest answer is that nobody said.
+    const api = buildApi({
+      getCameraDetail: jest.fn(() =>
+        apiResult({ id: 'camera-1', name: 'Loading Dock C', siteId: 'site-1', zoneId: 'zone-1', status: 'online' }),
+      ),
+      getLiveGroups: jest.fn(() => apiResult([])),
+    });
+    const view = wrap(
+      <CameraDetailScreen
+        cameraId="camera-1"
+        onBack={jest.fn()}
+        onOpenLive={jest.fn()}
+        onOpenRecording={jest.fn()}
+      />,
+      api,
+    );
+
+    await waitFor(() => expect(view.getAllByText('Not reported').length).toBeGreaterThanOrEqual(2));
+    expect(view.queryByText('Online')).toBeNull();
+  });
+
+  it('uses the canonical registry ID for recordings and the scoped live answer for a source-ID route', async () => {
+    const api = buildApi({
+      getCameraDetail: jest.fn(() =>
+        apiResult({ id: 'camera-1', cameraId: 'cam-01', siteId: 'site-1', status: 'unknown' }),
+      ),
+      getAlerts: jest.fn((_session: unknown, _siteId: unknown, _page: unknown, filters: { cameraId: string }) =>
+        apiResult(filters.cameraId === 'cam-01' ? [{ id: 'alert-source', title: 'Source alert' }] : []),
+      ),
+      getRecordings: jest.fn((_session: unknown, _siteId: unknown, _page: unknown, cameraId: string) =>
+        apiResult(cameraId === 'camera-1' ? [{ id: 'recording-resource', cameraId: 'camera-1' }] : []),
+      ),
+    });
+    const view = wrap(
+      <CameraDetailScreen cameraId="cam-01" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} />,
+      api,
+    );
+
+    await waitFor(() => expect(view.getByText('Online')).toBeTruthy());
+    expect(api.getLiveGroups).toHaveBeenCalledWith({}, { siteId: 'site-1' });
+    expect(api.getAlerts).toHaveBeenCalledWith({}, 'site-1', 1, { cameraId: 'cam-01' });
+    expect(api.getRecordings).toHaveBeenCalledWith({}, 'site-1', 1, 'camera-1');
+    expect(view.getByText('Source alert')).toBeTruthy();
+    expect(view.queryByText('No recordings for this camera yet.')).toBeNull();
+  });
+
+  it('matches the canonical live resource before an earlier camera with the same source ID', async () => {
+    const api = buildApi({
+      getLiveGroups: jest.fn(() =>
+        apiResult([
+          { identity: { resourceId: 'camera-other', cameraId: 'cam-01' }, sourceStatus: 'offline', healthState: 'stream_fault' },
+          { identity: { resourceId: 'camera-1', cameraId: 'cam-01' }, sourceStatus: 'online', healthState: 'status_unavailable' },
+        ]),
+      ),
+    });
+    const view = wrap(
+      <CameraDetailScreen cameraId="cam-01" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} />,
+      api,
+    );
+    await waitFor(() => expect(view.getByText('Online')).toBeTruthy());
+    expect(view.getByText('Unavailable')).toBeTruthy();
+    expect(view.queryByText('Offline')).toBeNull();
+    expect(view.queryByText('Stream fault')).toBeNull();
+    expect(view.queryByText('Live · healthy')).toBeNull();
+  });
+
+  it('does not infer stream health from an online source when the fresh row omits healthState', async () => {
+    const api = buildApi({
+      getLiveGroups: jest.fn(() => apiResult([
+        { identity: { resourceId: 'camera-1', cameraId: 'cam-01' }, sourceStatus: 'online' },
+      ])),
+    });
+    const view = wrap(
+      <CameraDetailScreen cameraId="camera-1" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} />,
+      api,
+    );
+    await waitFor(() => expect(view.getByText('Online')).toBeTruthy());
+    expect(view.getAllByText('Not reported')).toHaveLength(2); // stream and last frame
+  });
+
+  it.each(['SERVICE_UNAVAILABLE', 'FORBIDDEN'])('%s live lookup does not reuse stale health', async (code) => {
+    const api = buildApi({
+      getLiveGroups: jest.fn(() => Promise.resolve({
+        ok: false as const,
+        error: { code, message: 'Live lookup failed', retryable: code !== 'FORBIDDEN' },
+      })),
     });
     const view = wrap(
       <CameraDetailScreen
@@ -170,30 +302,28 @@ describe('CameraDetailScreen', () => {
       />,
       api,
     );
-
-    await waitFor(() => expect(view.getByText('Live · healthy')).toBeTruthy());
-    expect(view.queryByText('Status not reported')).toBeNull();
+    await waitFor(() => expect(view.getAllByText('Could not load')).toHaveLength(2));
+    expect(view.queryByText('Online')).toBeNull();
   });
 
-  it('still says the status is not reported when neither screen was ever told one', async () => {
-    // The fallback must not invent a state. With no live row and no status on
-    // the detail row, the honest answer is that nobody said.
+  it('a successful live row with unknown status does not reuse a previous online value', async () => {
     const api = buildApi({
-      getCameraDetail: jest.fn(() =>
-        apiResult({ id: 'camera-1', name: 'Loading Dock C', siteId: 'site-1', zoneId: 'zone-1' }),
-      ),
+      getLiveGroups: jest.fn(() => apiResult([
+        { identity: { resourceId: 'camera-1', cameraId: 'cam-01' }, sourceStatus: 'unknown' },
+      ])),
     });
     const view = wrap(
       <CameraDetailScreen
         cameraId="camera-1"
+        liveCamera={{ cameraId: 'camera-1', health: 'online' } as never}
         onBack={jest.fn()}
         onOpenLive={jest.fn()}
         onOpenRecording={jest.fn()}
       />,
       api,
     );
-
-    await waitFor(() => expect(view.getByText('Status not reported')).toBeTruthy());
+    await waitFor(() => expect(view.getAllByText('Not reported').length).toBeGreaterThanOrEqual(2));
+    expect(view.queryByText('Online')).toBeNull();
   });
 
   it('reloads this camera on a pull down, the same as backing out and back in', async () => {
@@ -215,7 +345,7 @@ describe('CameraDetailScreen', () => {
     await waitFor(() => expect(api.getCameraDetail).toHaveBeenCalledTimes(2));
   });
 
-  it('shows "Status" and "Last frame" as small captions so the health and the time read as the answer', async () => {
+  it('shows source, stream and frame labels distinctly', async () => {
     const view = wrap(
       <CameraDetailScreen
         cameraId="camera-1"
@@ -225,9 +355,13 @@ describe('CameraDetailScreen', () => {
       />,
     );
 
-    await waitFor(() => expect(view.getByText('Just now')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('Not reported')).toBeTruthy());
 
-    const statusLabel = StyleSheet.flatten(view.getByText('Status').props.style) as {
+    const statusLabel = StyleSheet.flatten(view.getByText('Source connection').props.style) as {
+      fontSize?: number;
+      fontFamily?: string;
+    };
+    const streamLabel = StyleSheet.flatten(view.getByText('Stream status').props.style) as {
       fontSize?: number;
       fontFamily?: string;
     };
@@ -235,17 +369,18 @@ describe('CameraDetailScreen', () => {
       fontSize?: number;
       fontFamily?: string;
     };
-    const frameValue = StyleSheet.flatten(view.getByText('Just now').props.style) as {
+    const frameValue = StyleSheet.flatten(view.getByText('Not reported').props.style) as {
       fontSize?: number;
       fontFamily?: string;
     };
 
     expect(statusLabel.fontSize).toBe(fontSize.caption);
     expect(statusLabel.fontFamily).toBe(fontFamily.semibold);
+    expect(streamLabel.fontSize).toBe(fontSize.caption);
+    expect(streamLabel.fontFamily).toBe(fontFamily.semibold);
     expect(frameLabel.fontSize).toBe(fontSize.caption);
     expect(frameLabel.fontFamily).toBe(fontFamily.semibold);
-    // "Just now" is the answer to "when did we last see a picture" - it must
-    // read louder than the "Last frame" question above it, not the same size.
+    // Unknown is the honest answer until a frame timestamp crosses the contract.
     expect(frameValue.fontSize).toBe(fontSize.section);
     expect(frameValue.fontFamily).toBe(fontFamily.bold);
     expect(frameValue.fontSize).toBeGreaterThan(frameLabel.fontSize as number);

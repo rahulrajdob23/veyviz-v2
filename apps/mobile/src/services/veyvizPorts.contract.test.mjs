@@ -5,6 +5,85 @@ import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
 const loadPorts = () => loadServiceModule('veyvizPorts.ts');
 
+test('fresh complete empty inventory stays distinct from partial and missing owner metadata', async () => {
+  for (const [meta, expected] of [
+    [{ page: 1, limit: 50, total: 0 }, 'complete'],
+    [{ page: 1, limit: 50, total: 1 }, 'partial'],
+    [{}, 'unknown'],
+    [{ page: 1, limit: 50, total: 0, p0State: { completeness: 'unavailable' } }, 'unavailable'],
+    [{ page: 2, limit: 50, total: 0 }, 'unknown'],
+  ]) {
+    const { api } = createHarness({ handler: (url) => url.pathname === '/api/mobile/v1/cameras'
+      ? json({ data: [], meta }) : undefined });
+    const result = await api.getCameras(session);
+    assert.equal(result.ok, true);
+    assert.equal(result.meta.completeness, expected);
+  }
+});
+
+test('grouped incidents preserve genuine incident identity, window, active status and pagination', async () => {
+  const { api, calls } = createHarness({ handler: (url) => url.pathname === '/api/alerts'
+    ? json({ data: [{ id: 'latest-event', incidentId: 'incident-1', detectionCount: 8,
+        firstSeenAt: 1000, lastSeenAt: 1500, ts: 1500, type: 'motion', ruleName: 'Gate motion',
+        summary: 'Motion at the gate', latestImageEventId: 'image-event', latestImageAt: 1400,
+        latestImage: { sourceEventId: 'image-event', capturedAt: 1400, url: '/api/alerts/image-event/preview' },
+        snapshotUrl: '/api/alerts/image-event/preview' }],
+        meta: { page: 2, limit: 10, total: 31 } }) : undefined });
+  const result = await api.listIncidents(session, { siteId: 'site-1', from: 1000, to: 2000, timeBasis: 'detection_event_time',
+    status: 'active', search: ' gate ', page: 2, limit: 10 });
+  assert.equal(result.ok, true);
+  assert.equal(result.data[0].id, 'incident-1');
+  assert.equal(result.data[0].latestEventId, 'latest-event');
+  assert.equal(result.data[0].firstSeenAt, 1000);
+  assert.equal(result.data[0].lastSeenAt, 1500);
+  assert.equal(result.data[0].latestImageEventId, 'image-event');
+  assert.equal(result.data[0].snapshotUrl, '/api/alerts/image-event/preview');
+  assert.equal(result.data[0].latestImage.capturedAt, 1400);
+  assert.equal(result.meta.hasMore, true);
+  const query = new URL(calls[0].url).searchParams;
+  assert.equal(query.get('query'), 'gate', 'gateway DTO accepts query for incident searching');
+  assert.equal(query.has('search'), false);
+  for (const [key, value] of Object.entries({ view: 'incidents', projection: 'summary',
+    timeBasis: 'detection_event_time', status: 'active', from: '1000', to: '2000', page: '2', limit: '10' })) {
+    assert.equal(query.get(key), value);
+  }
+});
+
+test('default grouped incident query uses all time and all statuses without invented window or time basis', async () => {
+  const { api, calls } = createHarness({ handler: (url) => url.pathname === '/api/alerts'
+    ? json({ data: [{ id: 'latest-event', incidentId: 'incident-1' }], meta: { page: 1, limit: 50, total: 1 } }) : undefined });
+  const result = await api.listIncidents(session, { siteId: 'site-1' });
+  assert.equal(result.ok, true);
+  const query = new URL(calls[0].url).searchParams;
+  assert.equal(query.get('view'), 'incidents');
+  assert.equal(query.get('siteId'), 'site-1');
+  for (const key of ['from', 'to', 'timeBasis', 'status']) assert.equal(query.has(key), false);
+});
+
+test('grouped incident ports reject raw rows and mismatched detail identity', async () => {
+  const { api } = createHarness({ handler: (url) => url.pathname === '/api/alerts'
+    ? json({ data: [{ id: 'raw-event' }], meta: { page: 1, limit: 50, total: 1 } })
+    : url.pathname.startsWith('/api/alerts/incidents/')
+      ? json({ data: { id: 'other-incident', sourceEvents: [] } }) : undefined });
+  assert.equal((await api.listIncidents(session, { from: 1000, to: 2000 })).ok, false);
+  assert.equal((await api.getIncident(session, 'incident-1')).ok, false);
+});
+
+test('plate readers preserve paging metadata without inventing completeness when owner omits it', async () => {
+  const { api, calls } = createHarness({ handler: (url) => url.pathname === '/api/mobile/v1/lpr/visits/search'
+    ? json({ data: [{ id: 'visit-1' }], meta: { page: 3, limit: 10, total: 21 } }) : undefined });
+  const result = await api.getLnprVisits(session, 'site-1', 3, { limit: 10, search: 'AB' });
+  assert.equal(result.ok, true);
+  assert.equal(calls[0].body.limit, 10);
+  assert.equal(result.meta.hasMore, false);
+  assert.equal(result.meta.completeness, 'complete');
+  const { api: unknown } = createHarness({ handler: (url) => url.pathname === '/api/mobile/v1/lpr/visits/search'
+    ? json({ data: [] }) : undefined });
+  const empty = await unknown.getLnprVisits(session);
+  assert.equal(empty.meta.hasMore, undefined);
+  assert.equal(empty.meta.completeness, 'unknown');
+});
+
 // `handler` lets one test stand a differently-behaved server in front of the shared one,
 // for the cases where the defect being guarded against is the server misbehaving. Returning
 // undefined from it falls through to the normal fixture.
@@ -377,6 +456,9 @@ function responseFor(url, body) {
     ]);
   }
   if (url.pathname === '/api/iam/audit') return json([{ id: 'audit-1' }]);
+  if (url.pathname === '/api/mobile/v1/devices' && body === undefined) {
+    return json({ data: [{ deviceId: 'devi***ce-1', platform: 'ios', appVersion: '1.0.0', enabled: true }] });
+  }
   return json({ success: true });
 }
 
@@ -403,6 +485,52 @@ const session = {
   tenantId: 'tenant-a',
   principalId: 'user-1',
 };
+
+test('screen list adapters reject malformed or discarded rows instead of claiming empty success', async () => {
+  const readers = [
+    (api) => api.getCameras(session, 'site-1'),
+    (api) => api.getLiveGroups(session, { siteId: 'site-1' }),
+    (api) => api.getAlerts(session, 'site-1', 2),
+    (api) => api.getLnprVisits(session, 'site-1', 2),
+    (api) => api.getRecordings(session, 'site-1', 2),
+    (api) => api.listNotifications(session, { cursor: 'page-2' }),
+  ];
+  for (const data of [{ success: true }, { rows: null }, { rows: [null] }, { rows: [{ name: 'No identity' }] }]) {
+    for (const read of readers) {
+      const { api } = createHarness({
+        handler: () => json({ data, meta: { page: 2, requestId: 'contract-request' } }),
+      });
+      const result = await read(api);
+      assert.equal(result.ok, false);
+      assert.equal(result.error.code, 'MOBILE_LIST_CONTRACT_INVALID');
+      assert.equal(result.error.status, 502);
+      assert.equal(result.error.retryable, true);
+      assert.equal(result.data, undefined);
+      assert.equal(result.meta.page, 2);
+    }
+  }
+});
+
+test('list validation preserves genuine empty pages and notification identities with cursor metadata', async () => {
+  for (const data of [[], { rows: [] }, { items: [] }, { results: [] }, { visits: [] }, { sessions: [] }]) {
+    const { api } = createHarness({ handler: () => json({ data, meta: { page: 2, total: 0 } }) });
+    const result = await api.getRecordings(session, 'site-1', 2);
+    assert.equal(result.ok, true);
+    assert.equal(result.data.length, 0);
+    assert.equal(result.meta.page, 2);
+    assert.equal(result.meta.total, 0);
+  }
+  const { api } = createHarness({ handler: () => json({
+    data: { rows: [{ notificationId: 'notification-1', resource: { resourceType: 'report-delivery', resourceId: 'delivery-1' } }], nextCursor: 'page-3' },
+    meta: { requestId: 'current-request' },
+  }) });
+  const result = await api.listNotifications(session, { cursor: 'page-2' });
+  assert.equal(result.ok, true);
+  assert.equal(result.data[0].notificationId, 'notification-1');
+  assert.equal(result.data[0].resource.resourceId, 'delivery-1');
+  assert.equal(result.meta.nextCursor, 'page-3');
+  assert.equal(result.meta.requestId, 'current-request');
+});
 
 test('people counts use the authorized operator-facts route and reject a legacy number', async () => {
   const { api, calls } = createHarness({
@@ -436,6 +564,115 @@ test('direct zero stays available without reporting policy; nested estimates ret
   const estimate = { ...crossing('mall_occupancy_estimate'), scope: { kind: 'floor', id: '1', label: 'Floor' }, unit: 'people', calculation: 'entry_exit_balance' };
   const parsed = parseMobileOperatorSiteFactSnapshot({ ...snapshot, boundaries: [{ boundarySetId: 'floor:1', label: 'Floor', latestActivity: { entries: crossing('entry_crossings'), exits: crossing('exit_crossings') }, businessDayTotals: { entries: crossing('entry_crossings'), exits: crossing('exit_crossings') }, mallOccupancyEstimate: estimate }] });
   assert.equal(parsed?.boundaries[0].mallOccupancyEstimate.scope.kind, 'floor');
+});
+
+const p0RecordingSummary = {
+  recordingId: 'stg133-ui-20261011-r03-recording01',
+  camera: { resourceId: 'camera-1', cameraId: 'cam-01', siteId: 'site-1' },
+  location: { cameraName: 'Gate camera', siteName: 'HQ' },
+  startedAt: '2026-10-11T10:00:00.000Z',
+  endedAt: '2026-10-11T10:05:05.000Z',
+  availability: 'available',
+  freshness: { generatedAt: '2026-10-13T04:43:36.000Z', completeness: 'complete' },
+  thumbnailPath: '/api/mobile/v1/recordings/stg133-ui-20261011-r03-recording01/thumbnail',
+};
+
+test('normalizes actual P0 recording summary fields without dropping owner metadata', async () => {
+  const { api } = createHarness({
+    handler: (url) => url.pathname === '/api/mobile/v1/recordings'
+      ? page([p0RecordingSummary])
+      : undefined,
+  });
+  const result = await api.getRecordings(session, 'site-1');
+  assert.equal(result.ok, true);
+  assert.equal(result.data.length, 1);
+  const recording = result.data[0];
+  assert.equal(recording.id, p0RecordingSummary.recordingId);
+  assert.equal(recording.recordingId, p0RecordingSummary.recordingId);
+  assert.equal(recording.cameraId, 'cam-01');
+  assert.equal(recording.cameraName, 'Gate camera');
+  assert.equal(recording.durationSeconds, 305);
+  assert.equal(recording.hasClip, true);
+  assert.equal(JSON.stringify(recording.camera), JSON.stringify(p0RecordingSummary.camera));
+  assert.equal(JSON.stringify(recording.location), JSON.stringify(p0RecordingSummary.location));
+  assert.equal(JSON.stringify(recording.freshness), JSON.stringify(p0RecordingSummary.freshness));
+  assert.equal(recording.thumbnailPath, p0RecordingSummary.thumbnailPath);
+  assert.equal(recording.clipPath, undefined);
+  assert.equal(result.meta.total, 1);
+});
+
+test('P0 recording availability overrides legacy readiness and unknown states fail closed', async () => {
+  const availabilityStates = ['empty', 'partial', 'unavailable', 'unsupported', 'denied', 'stale', 'unknown', null];
+  const { api } = createHarness({
+    handler: (url) => url.pathname === '/api/mobile/v1/recordings'
+      ? page(availabilityStates.map((availability, index) => ({
+          ...p0RecordingSummary, recordingId: `recording-${index}`, availability, hasClip: true,
+        })))
+      : undefined,
+  });
+  const result = await api.getRecordings(session);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.length, availabilityStates.length);
+  assert.ok(result.data.every((row) => row.hasClip === false));
+});
+
+test('normalizes P0 recording detail with the same metadata and protected media routes', async () => {
+  const relationship = { cameraResourceId: 'camera-1', relation: 'alert_evidence', alertId: 'alert-1' };
+  const detail = { ...p0RecordingSummary, relationship,
+    clipPath: `/api/mobile/v1/recordings/${p0RecordingSummary.recordingId}/clip` };
+  const { api } = createHarness({
+    handler: (url) => url.pathname === `/api/mobile/v1/recordings/${detail.recordingId}`
+      ? json({ data: detail })
+      : undefined,
+  });
+  const result = await api.getRecordingDetail(session, detail.recordingId);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.recording.id, detail.recordingId);
+  assert.equal(result.data.recording.cameraName, 'Gate camera');
+  assert.equal(result.data.recording.durationSeconds, 305);
+  assert.equal(result.data.recording.hasClip, true);
+  assert.equal(JSON.stringify(result.data.recording.relationship), JSON.stringify(relationship));
+  assert.equal(result.data.recording.clipPath, detail.clipPath);
+  assert.equal(result.data.media.clipPath, `/api/mobile/v1/recordings/${detail.recordingId}/clip`);
+  assert.equal(result.data.media.thumbnailPath, `/api/mobile/v1/recordings/${detail.recordingId}/thumbnail`);
+});
+
+test('preserves legacy recording metadata and explicit duration and readiness', async () => {
+  const legacy = { id: 'legacy-recording', cameraId: 'legacy-camera', cameraName: 'Legacy camera',
+    startedAt: p0RecordingSummary.startedAt, endedAt: p0RecordingSummary.endedAt,
+    durationSeconds: 17, hasClip: true, status: 'ready' };
+  const { api } = createHarness({
+    handler: (url) => url.pathname === '/api/mobile/v1/recordings'
+      ? page([legacy, { ...legacy, id: 'legacy-not-ready', hasClip: false },
+          { id: 'legacy-unknown', hasClip: 'true' }])
+      : undefined,
+  });
+  const result = await api.getRecordings(session);
+  assert.equal(result.ok, true);
+  assert.equal(JSON.stringify(result.data[0]), JSON.stringify(legacy));
+  assert.equal(result.data[1].hasClip, false);
+  assert.equal(result.data[2].hasClip, false);
+});
+
+test('derives recording duration only from valid ordered ISO timestamps', async () => {
+  const invalidTimes = [
+    { endedAt: undefined },
+    { startedAt: 'bad-date' },
+    { endedAt: '2026-10-11T09:59:59.000Z' },
+    { startedAt: '2026-02-30T10:00:00.000Z' },
+    { startedAt: '0', endedAt: '1' },
+  ];
+  const { api } = createHarness({
+    handler: (url) => url.pathname === '/api/mobile/v1/recordings'
+      ? page(invalidTimes.map((times, index) => ({
+          ...p0RecordingSummary, recordingId: `invalid-time-${index}`, ...times,
+        })).concat({ ...p0RecordingSummary, recordingId: 'zero-duration', endedAt: p0RecordingSummary.startedAt }))
+      : undefined,
+  });
+  const result = await api.getRecordings(session);
+  assert.equal(result.ok, true);
+  assert.ok(result.data.slice(0, invalidTimes.length).every((row) => row.durationSeconds === undefined));
+  assert.equal(result.data[invalidTimes.length].durationSeconds, 0);
 });
 
 test('maps adaptable capabilities to the mobile BFF with bounded queries', async () => {
@@ -715,6 +952,105 @@ test('alert aggregate defaults to all-time when the caller supplies no window, m
   assert.doesNotMatch(listCall?.url ?? '', /[?&]to=/);
   assert.match(aggregateCall?.url ?? '', /[?&]from=0(?:&|$)/);
   assert.doesNotMatch(aggregateCall?.url ?? '', /[?&]to=/);
+  assert.doesNotMatch(aggregateCall?.url ?? '', /[?&]view=/);
+});
+
+function groupedAggregate(overrides = {}) {
+  return {
+    total: 217,
+    metric: 'grouped_incidents',
+    timeBasis: 'detection_event_time',
+    from: 10,
+    to: 200,
+    generatedAt: '2026-10-13T12:00:00.000Z',
+    completeness: 'complete',
+    byStatus: [], bySeverity: [], byCategory: [],
+    ...overrides,
+  };
+}
+
+test('explicit incident aggregate certifies grouped units and the exact requested window', async () => {
+  const { api, calls } = createHarness({ handler: () => json({ data: groupedAggregate({ openTotal: 3, detectionTotal: 4158 }), meta: { requestId: 'grouped-request' } }) });
+  const result = await api.getAlertAggregate(session, 'site-1', { view: 'incidents', from: 10, to: 200 });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.total, 217);
+  assert.equal(result.data.metric, 'grouped_incidents');
+  assert.equal(result.data.timeBasis, 'detection_event_time');
+  assert.equal(result.data.openTotal, 3);
+  assert.equal(result.data.detectionTotal, 4158);
+  assert.equal(result.meta.requestId, 'grouped-request');
+  const query = new URL(calls[0].url).searchParams;
+  assert.equal(query.get('view'), 'incidents');
+  assert.equal(query.get('siteId'), 'site-1');
+  assert.equal(query.get('from'), '10');
+  assert.equal(query.get('to'), '200');
+  assert.equal(query.has('status'), false);
+  assert.equal(query.has('severity'), false);
+});
+
+test('incident aggregate rejects missing or wrong units, windows and unusable complete totals', async () => {
+  for (const override of [
+    { metric: undefined }, { metric: 'detections' },
+    { timeBasis: undefined }, { timeBasis: 'created_at' },
+    { from: 0 }, { to: 201 }, { from: undefined }, { to: undefined },
+    { total: -1 }, { total: '217' }, { total: 0.5 },
+    { openTotal: -1 }, { openTotal: 218 }, { openTotal: '3' }, { openTotal: 0.5 },
+    { detectionTotal: -1 }, { detectionTotal: '4158' }, { detectionTotal: 0.5 },
+    { openTotal: Number.MAX_SAFE_INTEGER + 1 }, { detectionTotal: Number.MAX_SAFE_INTEGER + 1 },
+    { generatedAt: 'invalid' }, { completeness: 'partial' },
+  ]) {
+    const { api } = createHarness({ handler: () => json({ data: groupedAggregate(override), meta: { requestId: 'unverified-request' } }) });
+    const result = await api.getAlertAggregate(session, 'site-1', { view: 'incidents', from: 10, to: 200 });
+    assert.equal(result.ok, false);
+    assert.equal(result.error.code, 'MOBILE_ALERT_AGGREGATE_CONTRACT_INVALID');
+    assert.equal(result.error.status, 502);
+    assert.equal(result.error.retryable, true);
+    assert.equal(result.data, undefined);
+    assert.equal(result.meta.requestId, 'unverified-request');
+  }
+  const { api } = createHarness({ handler: () => json({ data: groupedAggregate() }) });
+  const result = await api.getAlertAggregate(session, 'site-1', { view: 'incidents' });
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, 'MOBILE_ALERT_AGGREGATE_CONTRACT_INVALID');
+});
+
+test('grouped open total stays unknown when absent and preserves a certified zero', async () => {
+  for (const openTotal of [undefined, 0]) {
+    const { api } = createHarness({ handler: () => json({ data: groupedAggregate({ openTotal }) }) });
+    const result = await api.getAlertAggregate(session, 'site-1', { view: 'incidents', from: 10, to: 200 });
+    assert.equal(result.ok, true);
+    assert.equal(result.data.total, 217);
+    assert.equal(result.data.openTotal, openTotal);
+    assert.equal(result.data.detectionTotal, undefined);
+  }
+});
+
+test('unavailable incident aggregate and HTTP denial remain honest without raw fallback', async () => {
+  const { api } = createHarness({ handler: () => json({ data: groupedAggregate({ completeness: 'unavailable', metric: undefined, timeBasis: undefined }) }) });
+  const result = await api.getAlertAggregate(session, 'site-1', { view: 'incidents', from: 10, to: 200 });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.completeness, 'unavailable');
+  assert.equal(result.data.metric, undefined);
+  const denied = createHarness({ handler: () => json({ error: { code: 'FORBIDDEN' } }, 403) });
+  const denial = await denied.api.getAlertAggregate(session, 'site-1', { view: 'incidents', from: 10, to: 200 });
+  assert.equal(denial.ok, false);
+  assert.equal(denial.error.status, 403);
+  assert.equal(denial.error.code, 'FORBIDDEN');
+});
+
+test('explicit detections keeps raw aggregate compatibility and raw list identity', async () => {
+  const { api, calls } = createHarness();
+  const result = await api.getAlertAggregate(session, 'site-1', { view: 'detections', from: 10, to: 200, severity: 'critical,high' });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.total, 101);
+  assert.equal(result.data.metric, undefined);
+  const query = new URL(calls[0].url).searchParams;
+  assert.equal(query.get('view'), 'detections');
+  assert.equal(query.get('severity'), 'critical,high');
+  const list = await api.getAlerts(session, 'site-1');
+  assert.equal(list.ok, true);
+  assert.equal(list.data[0].id, 'alert-1');
+  assert.equal(new URL(calls[1].url).searchParams.has('view'), false);
 });
 
 test('uses durable preference owner routes while keeping pins device-local and tenant-isolated', async () => {
@@ -869,6 +1205,10 @@ test('uses mobile auth, acknowledgement, export, and authenticated device regist
   assert.deepEqual(notificationResolveCall?.body, { notificationId: 'notification-opaque-1' });
   assert.equal(registeredDevice.ok, true);
   assert.equal(devices.ok, true);
+  assert.equal(devices.data.length, 1);
+  assert.equal(devices.data[0].deviceId, 'devi***ce-1');
+  assert.equal(devices.data[0].enabled, true);
+  assert.equal(devices.data[0].id, undefined);
   assert.equal(unregisteredDevice.ok, true);
   const registrationCall = calls.find(
     (call) => call.url.endsWith('/api/mobile/v1/devices') && call.method === 'POST',

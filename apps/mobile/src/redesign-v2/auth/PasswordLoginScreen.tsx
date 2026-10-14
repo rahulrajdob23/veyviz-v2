@@ -16,7 +16,7 @@ export function PasswordLoginScreen({
 }: {
   tenantLabel: string;
   email: string;
-  onSubmit: (password: string) => Promise<{ ok: boolean; message?: string }>;
+  onSubmit: (password: string, username?: string) => Promise<{ ok: boolean; message?: string }>;
   onSwitchAccount: () => void;
   // Optional: the reference design shows a "Forgot password?" link on this
   // screen. There is no reset flow to wire it to yet, so the link is only drawn
@@ -25,14 +25,16 @@ export function PasswordLoginScreen({
 }) {
   const theme = useTheme();
   const [password, setPassword] = useState('');
+  const [username, setUsername] = useState(email);
   const [secure, setSecure] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
   async function submit() {
+    if (busy) return;
     setBusy(true);
     setError(undefined);
-    const result = await onSubmit(password);
+    const result = await onSubmit(password, username);
     setBusy(false);
     // The password is cleared from state whatever the outcome; it is never
     // retained, logged, placed in a URL, or sent anywhere but the login call above.
@@ -110,6 +112,7 @@ export function PasswordLoginScreen({
           Enter your password
         </Text>
 
+        <TextField label="Email or username" value={username} onChangeText={setUsername} autoComplete="email" />
         <TextField
           autoComplete="password"
           error={error}

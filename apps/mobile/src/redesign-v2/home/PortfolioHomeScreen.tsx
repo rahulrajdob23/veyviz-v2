@@ -1,10 +1,10 @@
 // apps/mobile/src/redesign-v2/home/PortfolioHomeScreen.tsx
 //
 // The design gives Home no title bar (prototype 207-316): the greeting is the title, and
-// the order is deliberate - who am I looking at, then how am I, then what is wrong, then
-// the numbers. The greeting is the largest type on the screen and the summary sentence
+// the order is deliberate: human context, portfolio status, then ranked attention.
+// The greeting is the largest type on the screen and the summary sentence
 // sits under it in secondary weight, because the human frame outranks the metrics.
-import React from 'react';
+import React, { useRef } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import {
@@ -12,6 +12,7 @@ import {
   MetricCard,
   ResourceBoundary,
   SectionHeader,
+  SecondaryButton,
   StaleNotice,
 } from '../design-system/components';
 import { AttentionCard, HomeHeader, SiteCard } from './components';
@@ -20,13 +21,10 @@ import type { ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
 import { useServices } from '../state/ServicesContext';
 import type { AttentionItem } from './attentionRanking';
-import type { HomeModel, SiteSummary } from './homeProjection';
+import { cameraOnlineMetric, type HomeModel, type SiteSummary } from './homeProjection';
 
-// The design shows a short ranked teaser here, not the whole feed (prototype 241,
-// `hint-placeholder-count="3"`). Home rendered every open alert instead - fifty cards
-// between the greeting and the portfolio numbers, which pushed every other section of
-// the screen below the fold. The full list already has its own screen.
-const ATTENTION_TEASER = 3;
+// Keep the portfolio summary visible; the full ranked feed has its own screen.
+const ATTENTION_TEASER = 1;
 
 // Past this font setting the three-across metric row no longer fits the phone it is
 // drawn on. At 393dp each tile keeps roughly 83dp of label width, and the single word
@@ -48,8 +46,10 @@ function MetricDoor({
   destination,
   value,
   caption,
+  stateLabel = 'Unavailable',
   onPress,
   stacked,
+  paired = false,
 }: {
   children: React.ReactNode;
   label: string;
@@ -58,29 +58,25 @@ function MetricDoor({
   // Spoken form of MetricCard's own caption ("of 27", "of 50+"), so the door's one
   // announcement carries the same total a sighted owner reads beside the number.
   caption?: string;
-  onPress: () => void;
+  stateLabel?: string;
+  onPress?: () => void;
   // One tile per row rather than three across. `flex: 1` has to come off with it:
   // inside a scrolling column a flex child is given no height of its own to share,
   // and the tile would collapse to nothing.
   stacked: boolean;
+  paired?: boolean;
 }) {
   return (
     <Pressable
-      accessible
-      accessibilityRole="button"
-      // This Pressable being `accessible` collapses the whole tile into one
-      // screen-reader stop, which means MetricCard's own accessibility label
-      // underneath - the one that already says "not available" for a null
-      // count - is never heard; this label is the only one that reaches the
-      // owner. A raw em dash here used to be a screen-reader dead end
-      // (VoiceOver/TalkBack either skip it or read it as "dash"), which said
-      // nothing about the count being unknown rather than zero. "Not
-      // available" is MetricCard's own wording for the same case, repeated
-      // rather than reinvented.
-      accessibilityLabel={`${label}: ${value === null ? 'not available' : String(value)}${caption ? ` ${caption}` : ''}. ${destination}`}
+      accessible={Boolean(onPress)}
+      accessibilityRole={onPress ? 'button' : undefined}
+      // The wrapper groups the tile, so its spoken state must match the card.
+      accessibilityLabel={`${label}: ${value === null ? stateLabel : String(value)}${caption ? ` ${caption}` : ''}${onPress ? `. ${destination}` : ''}`}
       onPress={onPress}
       style={({ pressed }) => ({
-        flex: stacked ? undefined : 1,
+        flex: stacked || paired ? undefined : 1,
+        flexBasis: paired && !stacked ? '48%' : undefined,
+        flexGrow: paired && !stacked ? 1 : undefined,
         opacity: pressed ? 0.7 : 1,
       })}
     >
@@ -98,6 +94,7 @@ export function PortfolioHomeScreen({
   onOpenAttentionCentre,
   onOpenBusiness,
   onOpenCameras,
+  onOpenIncidents,
   onOpenNotifications,
   onOpenSite,
   onRetry,
@@ -110,6 +107,7 @@ export function PortfolioHomeScreen({
   onOpenAttentionCentre: () => void;
   onOpenBusiness: () => void;
   onOpenCameras: () => void;
+  onOpenIncidents?: (openOnly: boolean) => void;
   onOpenNotifications: () => void;
   // Home's own scroll ends on the site cards in the design (prototype 296-311); there
   // is no Reports button anywhere on it, and Reports already has a real home in the
@@ -120,6 +118,10 @@ export function PortfolioHomeScreen({
   onRetry: () => void;
 }) {
   const theme = useTheme();
+  const scroll = useRef<ScrollView>(null);
+  const resourceTop = useRef(0);
+  const sectionsTop = useRef(0);
+  const sitesTop = useRef(0);
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
   const { fontScale } = useWindowDimensions();
   const stackMetrics = fontScale >= METRIC_STACK_FONT_SCALE;
@@ -150,6 +152,7 @@ export function PortfolioHomeScreen({
         </View>
       ) : null}
       <ScrollView
+        ref={scroll}
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
         refreshControl={refreshControl}
       >
@@ -192,6 +195,7 @@ export function PortfolioHomeScreen({
           ) : null}
         </View>
 
+        <View testID="home-resource-section" onLayout={(event) => { resourceTop.current = event.nativeEvent.layout.y; }}>
         <ResourceBoundary
           state={state}
           emptyTitle="Nothing to show yet"
@@ -204,22 +208,22 @@ export function PortfolioHomeScreen({
           {(model) => {
             // "of 27" or "of 50+" once, shared by the visible caption and the door's
             // spoken label - see the MetricDoor for "Cameras online" below.
-            const cameraCaption =
-              model.camerasTotal === null
-                ? undefined
-                : `of ${model.camerasTotal}${model.camerasPartial ? '+' : ''}`;
+            const cameraMetric = cameraOnlineMetric(model);
+            const cameraCaption = cameraMetric.caption;
+            const pairedMetrics = model.incidentsToday !== undefined;
+            const unavailable = model.unavailable.filter((source) => source !== 'incident totals today');
             return (
               // Whole sections are separated by this gap; inside each section below, the
               // heading sits hard against the content it names. Every heading used to be
               // exactly as far from the block above it as from its own rows, so nothing
               // told the eye that "Portfolio status" belonged to the tiles under it rather
               // than to the alert cards over it, and the page scrolled as one grey column.
-              <View style={{ gap: theme.spacing.lg }}>
+              <View testID="home-summary-sections" onLayout={(event) => { sectionsTop.current = event.nativeEvent.layout.y; }} style={{ gap: theme.spacing.lg }}>
                 {/* Naming what is missing is the difference between "nothing is wrong" and
                   "we could not check". Only one of those is true here. */}
-                {model.unavailable.length > 0 ? (
+                {unavailable.length > 0 ? (
                   <View style={{ gap: theme.spacing.xxs }}>
-                    {model.unavailable.map((source) => (
+                    {unavailable.map((source) => (
                       <Text
                         key={source}
                         style={{
@@ -238,6 +242,96 @@ export function PortfolioHomeScreen({
                   </View>
                 ) : null}
 
+                {model.incidentsToday === null ? (
+                  <View style={{ gap: theme.spacing.xs }}>
+                    {model.incidentCountState === 'error' && model.incidentCountRetryable ? <SecondaryButton label="Try again" onPress={onRetry} /> : null}
+                    {onOpenIncidents ? <SecondaryButton label="View incidents" onPress={() => onOpenIncidents(false)} /> : null}
+                  </View>
+                ) : null}
+
+                <View style={{ gap: theme.spacing.xxs }}>
+                  {/* Insights is a top-bar button in the design, not a section
+                    action - see HomeHeader. */}
+                  <SectionHeader title="Portfolio status" />
+                  <View
+                    style={{
+                      flexDirection: stackMetrics ? 'column' : 'row',
+                      flexWrap: pairedMetrics && !stackMetrics ? 'wrap' : 'nowrap',
+                      gap: theme.spacing.xs,
+                    }}
+                  >
+                    {/* The caption carries the total. When the camera page came back at the
+                      server cap it reads "of 50+", because one page of 50 is a floor and
+                      not a count of the tenant's cameras. Computed once and shared with
+                      the door's spoken label, so TalkBack hears the same total a sighted
+                      owner reads on the card. */}
+                    <MetricDoor
+                      caption={cameraCaption}
+                      destination="Opens live cameras"
+                      label={cameraMetric.label}
+                      onPress={onOpenCameras}
+                      stacked={stackMetrics}
+                      paired={pairedMetrics}
+                      value={cameraMetric.value}
+                    >
+                      <MetricCard stateLabel="Unavailable"
+                        caption={cameraCaption}
+                        label={cameraMetric.label}
+                        value={cameraMetric.value}
+                      />
+                    </MetricDoor>
+                    {model.incidentsToday !== undefined ? (
+                      <>
+                        <MetricDoor label="Incidents today" value={model.incidentsToday} destination="Opens today's incidents" onPress={onOpenIncidents ? () => onOpenIncidents(false) : undefined} stacked={stackMetrics} paired>
+                          <MetricCard stateLabel="Unavailable" label="Incidents today" value={model.incidentsToday} />
+                        </MetricDoor>
+                        <MetricDoor label="Open incidents today" value={model.openIncidentsToday ?? null} destination="Opens today's open incidents" onPress={onOpenIncidents ? () => onOpenIncidents(true) : undefined} stacked={stackMetrics} paired>
+                          <MetricCard stateLabel="Unavailable" label="Open incidents today" value={model.openIncidentsToday ?? null} />
+                        </MetricDoor>
+                      </>
+                    ) : <MetricDoor
+                      destination="Opens alerts"
+                      label="Open alerts"
+                      onPress={onOpenAlerts}
+                      stacked={stackMetrics}
+                      value={model.openAlerts}
+                    >
+                      <MetricCard stateLabel="Unavailable" label="Open alerts" value={model.openAlerts} />
+                    </MetricDoor>}
+                    {/* null renders as Unavailable: no site's health being known is not the same
+                      as zero sites needing attention. The follow-up question is "what is
+                      wrong at them", which is the attention list, not the alert list.
+
+                      "Sites need attention" is the design's own wording for this tile
+                      (prototype 1182). The build had lengthened it to "Sites needing
+                      attention", which is the longest of the three labels and the first
+                      to be cut off in the narrowest box on the screen. */}
+                    <MetricDoor
+                      destination="Opens everything needing attention"
+                      label="Sites need attention"
+                      paired={pairedMetrics}
+                      onPress={onOpenAttentionCentre}
+                      stacked={stackMetrics}
+                      value={model.sitesNeedingAttention}
+                    >
+                      <MetricCard stateLabel="Unavailable"
+                        label="Sites need attention"
+                        value={model.sitesNeedingAttention}
+                      />
+                    </MetricDoor>
+                  </View>
+                  {model.sites.length > 0 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="View sites"
+                      onPress={() => scroll.current?.scrollTo({ y: resourceTop.current + sectionsTop.current + sitesTop.current, animated: true })}
+                      style={({ pressed }) => ({ minHeight: theme.touch.minimum, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
+                    >
+                      <Text style={{ color: theme.color.primary, fontSize: theme.fontSize.label, fontFamily: theme.fontFamily.semibold }}>View sites</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+
                 <View style={{ gap: theme.spacing.xxs }}>
                   {/* The design's right-hand slot here is a count, not an action
                     (prototype 237-238): it triages the list before the list is read, and
@@ -250,11 +344,11 @@ export function PortfolioHomeScreen({
                       justifyContent: 'space-between',
                     }}
                   >
-                    <SectionHeader title="Needs your attention" />
+                    <SectionHeader title={model.incidentsToday === undefined ? 'Needs your attention' : 'Alerts and camera issues'} />
                     {/* Null means the count could not be established from the server's rollup.
                       The badge is then omitted rather than shown as 0 - "0 urgent" beside a
                       list of alerts reads as an all-clear over the opposite. */}
-                    {model.urgentCount !== null && model.urgentCount > 0 ? (
+                    {model.incidentsToday === undefined && model.urgentCount !== null && model.urgentCount > 0 ? (
                       <Text
                         style={{
                           color: theme.color.danger,
@@ -288,18 +382,14 @@ export function PortfolioHomeScreen({
                     )
                   ) : (
                     <View style={{ gap: theme.spacing.xs }}>
-                      {model.attention.slice(0, ATTENTION_TEASER).map((item) => (
-                        <AttentionCard item={item} key={item.id} onPress={onOpenAttention} />
-                      ))}
                       {/* Deliberately no count in this label. The rows in hand are one
                         capped page, so "See all 50" would put the page limit on screen
                         as though it were the portfolio's figure - the exact mistake the
                         summary line above was fixed for. The badge beside the section
                         title already carries the number that is entitled to be there. */}
-                      {model.attention.length > ATTENTION_TEASER ? (
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel="See everything needing attention"
+                          accessibilityLabel={model.incidentsToday === undefined ? 'See everything needing attention' : 'View alerts and camera issues'}
                           onPress={onOpenAttentionCentre}
                           style={({ pressed }) => ({
                             minHeight: theme.touch.minimum,
@@ -315,73 +405,14 @@ export function PortfolioHomeScreen({
                               fontFamily: theme.fontFamily.semibold,
                             }}
                           >
-                            See everything needing attention
+                            {model.incidentsToday === undefined ? 'See everything needing attention' : 'View alerts and camera issues'}
                           </Text>
                         </Pressable>
-                      ) : null}
+                      {model.attention.slice(0, ATTENTION_TEASER).map((item) => (
+                        <AttentionCard item={item} key={item.id} onPress={onOpenAttention} />
+                      ))}
                     </View>
                   )}
-                </View>
-
-                <View style={{ gap: theme.spacing.xxs }}>
-                  {/* Insights is a top-bar button in the design, not a section
-                    action - see HomeHeader. */}
-                  <SectionHeader title="Portfolio status" />
-                  <View
-                    style={{
-                      flexDirection: stackMetrics ? 'column' : 'row',
-                      gap: theme.spacing.xs,
-                    }}
-                  >
-                    {/* The caption carries the total. When the camera page came back at the
-                      server cap it reads "of 50+", because one page of 50 is a floor and
-                      not a count of the tenant's cameras. Computed once and shared with
-                      the door's spoken label, so TalkBack hears the same total a sighted
-                      owner reads on the card. */}
-                    <MetricDoor
-                      caption={cameraCaption}
-                      destination="Opens live cameras"
-                      label="Cameras online"
-                      onPress={onOpenCameras}
-                      stacked={stackMetrics}
-                      value={model.camerasOnline}
-                    >
-                      <MetricCard
-                        caption={cameraCaption}
-                        label="Cameras online"
-                        value={model.camerasOnline}
-                      />
-                    </MetricDoor>
-                    <MetricDoor
-                      destination="Opens alerts"
-                      label="Open alerts"
-                      onPress={onOpenAlerts}
-                      stacked={stackMetrics}
-                      value={model.openAlerts}
-                    >
-                      <MetricCard label="Open alerts" value={model.openAlerts} />
-                    </MetricDoor>
-                    {/* null renders as a dash: no site's health being known is not the same
-                      as zero sites needing attention. The follow-up question is "what is
-                      wrong at them", which is the attention list, not the alert list.
-
-                      "Sites need attention" is the design's own wording for this tile
-                      (prototype 1182). The build had lengthened it to "Sites needing
-                      attention", which is the longest of the three labels and the first
-                      to be cut off in the narrowest box on the screen. */}
-                    <MetricDoor
-                      destination="Opens everything needing attention"
-                      label="Sites need attention"
-                      onPress={onOpenAttentionCentre}
-                      stacked={stackMetrics}
-                      value={model.sitesNeedingAttention}
-                    >
-                      <MetricCard
-                        label="Sites need attention"
-                        value={model.sitesNeedingAttention}
-                      />
-                    </MetricDoor>
-                  </View>
                 </View>
 
                 {model.sites.length === 0 && model.unavailable.includes('sites') ? (
@@ -396,7 +427,7 @@ export function PortfolioHomeScreen({
                     Sites could not be named.
                   </Text>
                 ) : (
-                  <View style={{ gap: theme.spacing.xxs }}>
+                  <View testID="home-sites-section" onLayout={(event) => { sitesTop.current = event.nativeEvent.layout.y; }} style={{ gap: theme.spacing.xxs }}>
                     <SectionHeader
                       title={businessName ? `Sites in ${businessName}` : 'Your sites'}
                     />
@@ -411,6 +442,7 @@ export function PortfolioHomeScreen({
             );
           }}
         </ResourceBoundary>
+        </View>
       </ScrollView>
     </View>
   );

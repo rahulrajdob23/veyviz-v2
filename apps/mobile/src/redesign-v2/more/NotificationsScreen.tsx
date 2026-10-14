@@ -7,6 +7,8 @@ import { LoadMoreFooter } from '../design-system/components/LoadMoreFooter';
 import { ResourceBoundary } from '../design-system/components/ResourceBoundary';
 import { useTheme } from '../design-system/theme';
 import type { RootStackParamList } from '../navigation/routes';
+import { navigateToTabScreen } from '../navigation/crossTabNavigation';
+import type { NotificationDestination } from '../navigation/linking';
 import { NotificationRow } from './components';
 import type { MoreStackParamList } from './MoreNavigator';
 import { useNotifications } from './useNotifications';
@@ -23,23 +25,10 @@ export function NotificationsScreen({
   const theme = useTheme();
   const state = useNotifications();
   const refreshControl = useRefreshControl(state.refreshing, state.reload);
+  const canReadAll = state.hasMore || state.data?.some((item) => !item.read);
 
-  const openDestination = (destination: {
-    tab: string;
-    screen: string;
-    params: Record<string, string>;
-  }) => {
-    // ponytail: a notification's destination tab/screen is chosen at runtime
-    // from data, not from a literal route name this stack knows about, so a
-    // typed call is not possible here - see routes.ts's own comment on this
-    // exact cross-tab shape (R7 Step 2).
-    const parent = navigation.getParent() as
-      | { navigate: (name: string, params?: unknown) => void }
-      | undefined;
-    parent?.navigate('Tabs', {
-      screen: destination.tab,
-      params: { screen: destination.screen, params: destination.params },
-    });
+  const openDestination = (destination: NotificationDestination) => {
+    navigateToTabScreen(navigation, destination.tab, destination.screen, destination.params);
   };
 
   return (
@@ -48,7 +37,7 @@ export function NotificationsScreen({
           a full-width button. Clearing the unread marks is a tidy-up, not the
           reason the owner opened this screen, and it should not outrank the
           notifications themselves. */}
-      <View style={{ alignItems: 'flex-end', paddingHorizontal: theme.spacing.md }}>
+      {canReadAll ? <View style={{ alignItems: 'flex-end', paddingHorizontal: theme.spacing.md }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Read all"
@@ -67,7 +56,7 @@ export function NotificationsScreen({
             Read all
           </Text>
         </Pressable>
-      </View>
+      </View> : null}
       <ResourceBoundary
         emptyBody="You are caught up. New notifications will show up here."
         emptyTitle="No notifications"
@@ -75,6 +64,7 @@ export function NotificationsScreen({
         // pull-to-refresh instead sent the owner back to page one and lost every
         // older page they had pressed "Show older" to reach.
         onRetry={state.retry}
+        onRefresh={state.reload}
         state={state}
         style={{ flex: 1 }}
       >

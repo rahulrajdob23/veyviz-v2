@@ -5,7 +5,7 @@
 // go on - it must render correctly mounted straight at AlertDetail, not only
 // when reached by tapping through the app.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Image, ScrollView, Text, View } from 'react-native';
+import { Alert, Image, ScrollView, Text, TextInput, View } from 'react-native';
 
 import type { NativeAlertEvidenceVideoSurface as NativeAlertEvidenceVideoSurfaceComponent } from '../../native/media/NativeAlertEvidenceVideoSurface';
 import type { LocalAlertEvidenceClip } from '../../services/mobileAlertEvidenceRuntime';
@@ -37,6 +37,7 @@ import { formatOccurredAt } from './alertProjection';
 // Type-only, so the viewer's own module (and the native video surface it
 // lazily reaches for) is never pulled into this screen's graph.
 import type { EvidenceViewerAlert } from './EvidenceViewerScreen';
+import { navigateToTabScreen } from '../navigation/crossTabNavigation';
 
 declare const require: (specifier: string) => unknown;
 
@@ -101,23 +102,26 @@ const TONE_ICON: Record<StatusTone, string> = {
   neutral: 'notifications',
 };
 
-export type AlertDetailRouteParams = { alertId: string; openEvidence?: boolean };
+export type AlertDetailRouteParams = { alertId: string; returnTab?: 'Home'; cameraOrigin?: { cameraId: string; returnTab?: 'Home' | 'Alerts' } };
 
 // The parent stack (AlertsNavigator) is built by a sibling task and is not
 // typed here - this screen only ever needs `route.params` and a way back,
 // same shape RecordingPlayerScreen already uses for the same reason.
 export type AlertDetailNavigation = {
   goBack: () => void;
-  setParams?: (params: { openEvidence: boolean }) => void;
   getParent?: () => { navigate: (name: string, params?: unknown) => void } | undefined;
 };
 
-function openLiveCamera(navigation: AlertDetailNavigation, cameraId: string): void {
+export function returnFromAlertDetail(navigation: AlertDetailNavigation, params: AlertDetailRouteParams): void {
   const parent = navigation.getParent?.();
-  parent?.navigate('Tabs', {
-    screen: 'Live',
-    params: { screen: 'CameraDetail', params: { cameraId } },
-  });
+  if (params.cameraOrigin && parent) {
+    navigateToTabScreen(navigation, 'Live', 'CameraDetail', params.cameraOrigin);
+  } else if (params.returnTab === 'Home' && parent) parent.navigate('Home');
+  else navigation.goBack();
+}
+
+function openLiveCamera(navigation: AlertDetailNavigation, cameraId: string): void {
+  navigateToTabScreen(navigation, 'Live', 'LiveGrid', { openCameraId: cameraId, returnTab: 'Alerts' });
 }
 
 // The evidence viewer takes an already-human record and resolves nothing for
@@ -151,6 +155,32 @@ export function AlertDetailScreen({
   const services = useServices();
   const liveEnabled = useCapability('live');
   const alertId = route.params.alertId;
+  const onBack = useCallback(() => {
+    returnFromAlertDetail(navigation, route.params);
+  }, [navigation, route.params]);
+  const canAcknowledge = services.access?.canAcknowledge === true;
+  const actionAuthority = useRef({
+    active: true,
+    session: services.session,
+    alertId,
+    allowed: canAcknowledge,
+  });
+  actionAuthority.current = {
+    ...actionAuthority.current,
+    session: services.session,
+    alertId,
+    allowed: canAcknowledge,
+  };
+  useEffect(() => {
+    actionAuthority.current.active = true;
+    return () => {
+      actionAuthority.current.active = false;
+    };
+  }, []);
+  const ownsAction = useCallback(() => {
+    const current = actionAuthority.current;
+    return current.active && current.session === services.session && current.alertId === alertId;
+  }, [services.session, alertId]);
 
   const loader = useCallback(async (): Promise<LoaderResult<AlertDetailModel>> => {
     const result = await services.api.getAlertDetail(services.session, alertId);
@@ -170,43 +200,24 @@ export function AlertDetailScreen({
   }, [services, alertId]);
 
   const resource = useResource<AlertDetailModel>(loader);
-  const openedEvidence = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!route.params.openEvidence) {
-      openedEvidence.current = null;
-      return;
-    }
-    const model = resource.data;
-    if (
-      openedEvidence.current === alertId ||
-      resource.status !== 'ready' ||
-      resource.refreshing ||
-      model?.id !== alertId ||
-      !(model.hasPreview || model.hasClip) ||
-      !onOpenEvidence
-    )
-      return;
-    // Resolve the alert's own media availability before opening the existing
-    // viewer. A visit's "available" flag cannot invent preview/clip authority.
-    openedEvidence.current = alertId;
-    navigation.setParams?.({ openEvidence: false });
-    onOpenEvidence(toEvidence(model));
-  }, [
-    alertId,
-    navigation,
-    onOpenEvidence,
-    resource.data,
-    resource.refreshing,
-    resource.status,
-    route.params.openEvidence,
-  ]);
+  const pendingLoader = useCallback(async () => {
+    if (!canAcknowledge) return { ok: true as const, data: { intent: null } };
+    const result = await services.acknowledgement.pending(services.session, alertId);
+    return result.ok
+      ? { ok: true as const, data: { intent: result.intent } }
+      : { ok: false as const, error: { code: 'saved_acknowledgement_check_failed', message: 'Saved acknowledgement could not be checked.', retryable: true } };
+  }, [services.acknowledgement, services.session, alertId, canAcknowledge]);
+  const pendingResource = useResource<{ intent: { note?: string } | null }>(pendingLoader);
+  const pendingChecked = pendingResource.status === 'ready' && !pendingResource.refreshing && !pendingResource.stale;
+  const savedIntent = pendingChecked ? pendingResource.data?.intent : undefined;
 
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
   const hasPreview = resource.data?.hasPreview ?? false;
 
   useEffect(() => {
+    setPreviewUri(null);
+    setPreviewFailed(false);
     if (!hasPreview) return undefined;
     let cancelled = false;
     setPreviewFailed(false);
@@ -255,7 +266,18 @@ export function AlertDetailScreen({
   const [acknowledgedLocally, setAcknowledgedLocally] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState({ session: services.session, alertId, value: '' });
+  const note = savedIntent ? savedIntent.note ?? '' : noteDraft.session === services.session && noteDraft.alertId === alertId ? noteDraft.value : '';
+  const [noteLocked, setNoteLocked] = useState(false);
   const reload = resource.reload;
+  useEffect(() => {
+    setAcknowledging(false);
+    setAcknowledgedLocally(false);
+    setActionNotice(null);
+    setActionError(null);
+    setNoteDraft({ session: services.session, alertId, value: '' });
+    setNoteLocked(false);
+  }, [services.session, alertId]);
 
   // The server accepted the request without saying so in its reply. Re-reading
   // the alert and letting the runtime judge that answer is also what releases
@@ -263,7 +285,7 @@ export function AlertDetailScreen({
   // device stops accepting acknowledgements at all.
   const confirmPending = useCallback(async () => {
     const detail = await services.api.getAlertDetail(services.session, alertId);
-    if (!detail.ok) return false;
+    if (!ownsAction() || !detail.ok) return false;
     const { tenantId, principalId } = services.session;
     if (!tenantId || !principalId) return false;
     const confirmation = await services.acknowledgement.confirmTerminalReceipt(
@@ -272,13 +294,20 @@ export function AlertDetailScreen({
       detail.data,
     );
     return confirmation.status === 'acknowledged';
-  }, [services, alertId]);
+  }, [services, alertId, ownsAction]);
 
   // Every branch's wording is the v1 app's, which has been in front of real
   // owners: a second set of words here would let two screens describe the same
   // failure differently, and one of them would be the wrong one.
-  const runAcknowledge = useCallback(async () => {
+  const runAcknowledge = useCallback(async (confirmedNote?: string) => {
+    const current = actionAuthority.current;
+    if (
+      !current.active || !current.allowed ||
+      current.session !== services.session || current.alertId !== alertId
+    ) return;
     setAcknowledging(true);
+    setNoteLocked(true);
+    setNoteDraft({ session: services.session, alertId, value: confirmedNote ?? '' });
     setActionError(null);
     setActionNotice(null);
     // Optimistic: the action reads "Acknowledged" immediately and is rolled back
@@ -286,7 +315,10 @@ export function AlertDetailScreen({
     // round trip left the owner pressing a control that looked inert.
     setAcknowledgedLocally(true);
     try {
-      const result = await services.acknowledgement.acknowledge(services.session, alertId);
+      const result = confirmedNote
+        ? await services.acknowledgement.acknowledge(services.session, alertId, { note: confirmedNote })
+        : await services.acknowledgement.acknowledge(services.session, alertId);
+      if (!ownsAction()) return;
       if (result.status === 'acknowledged') {
         setActionNotice('Alert acknowledged.');
         reload();
@@ -294,6 +326,7 @@ export function AlertDetailScreen({
       }
       if (result.status === 'pending-confirmation') {
         const confirmed = await confirmPending();
+        if (!ownsAction()) return;
         // Never claims the alert was cleared when nothing has confirmed it.
         setAcknowledgedLocally(confirmed);
         setActionNotice(
@@ -325,6 +358,11 @@ export function AlertDetailScreen({
       // carries `reason`. Checking the tag rather than falling through keeps
       // the union honest if a new server status is ever added.
       if (result.status === 'local-error') {
+        if (result.reason === 'invalid-note') {
+          setNoteLocked(false);
+          setActionError('Keep the acknowledgement note to 1000 characters.');
+          return;
+        }
         if (result.reason === 'namespace-full') {
           // This one really does mean nothing was sent: too many acknowledgements
           // are already queued for confirmation, and `prepare()` refuses to add
@@ -351,28 +389,33 @@ export function AlertDetailScreen({
       }
       setActionError('The acknowledgement could not be completed. Try again in a moment.');
     } finally {
-      setAcknowledging(false);
+      if (ownsAction()) setAcknowledging(false);
     }
-  }, [services, alertId, confirmPending, reload]);
+  }, [services, alertId, confirmPending, reload, ownsAction]);
 
   // Recorded and not undoable, so it is confirmed before anything is sent.
   const confirmAcknowledge = useCallback(() => {
+    const current = actionAuthority.current;
+    if (
+      !current.active || !current.allowed || !pendingChecked ||
+      current.session !== services.session || current.alertId !== alertId
+    ) return;
     Alert.alert(
       'Acknowledge alert?',
       'Confirm that this alert has been reviewed. This action is recorded.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Acknowledge', onPress: () => void runAcknowledge() },
+        { text: 'Acknowledge', onPress: () => void runAcknowledge(note.trim() || undefined) },
       ],
     );
-  }, [runAcknowledge]);
+  }, [runAcknowledge, services.session, alertId, note, pendingChecked]);
 
   return (
     // The bar names the screen, not the record (dc.html:690). Putting the
     // alert's own headline up here printed it twice: once in the bar and
     // again as the heading below the photograph. The heading below is the
     // one the design has, and it is the first thing read after the image.
-    <AppShell title="Alert detail" onBack={navigation.goBack}>
+    <AppShell title="Alert detail" onBack={onBack}>
       <ScrollView
         contentContainerStyle={{ gap: theme.spacing.md, paddingBottom: theme.spacing.md }}
       >
@@ -437,7 +480,7 @@ export function AlertDetailScreen({
                       >
                         {previewFailed
                           ? 'Evidence could not be loaded'
-                          : 'Evidence is being prepared'}
+                          : 'Loading available evidence'}
                       </Text>
                     </View>
                   )}
@@ -460,6 +503,8 @@ export function AlertDetailScreen({
                   />
                 </View>
               )}
+
+              {!model.hasPreview && !model.hasClip ? <Text style={{ paddingHorizontal: theme.spacing.md, color: theme.color.text2, fontSize: theme.fontSize.label, fontFamily: theme.fontFamily.regular }}>No image or video clip is available for this alert.</Text> : null}
 
               <View style={{ paddingHorizontal: theme.spacing.md, gap: theme.spacing.md }}>
                 {/* Title and its own time read as one fact, not two lines an
@@ -545,6 +590,27 @@ export function AlertDetailScreen({
                   </Text>
                 ) : null}
 
+                {canAcknowledge && !isAlertAcknowledged(model) && !acknowledgedLocally ? (
+                  <View style={{ gap: theme.spacing.xs }}>
+                    <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label, fontFamily: theme.fontFamily.semibold }}>Acknowledgement note (optional)</Text>
+                    <TextInput
+                      accessibilityLabel="Acknowledgement note (optional)"
+                      accessibilityState={{ disabled: acknowledging || noteLocked || Boolean(savedIntent) || !pendingChecked }}
+                      editable={!acknowledging && !noteLocked && !savedIntent && pendingChecked}
+                      maxLength={1000}
+                      multiline
+                      onChangeText={(value) => { if (!noteLocked && !acknowledging && !savedIntent && pendingChecked) setNoteDraft({ session: services.session, alertId, value }); }}
+                      style={{ minHeight: theme.touch.minimum, borderWidth: 1, borderColor: theme.color.border, borderRadius: theme.radius.md, padding: theme.spacing.sm, color: theme.color.text, backgroundColor: theme.color.surface, fontSize: theme.fontSize.body, fontFamily: theme.fontFamily.regular, textAlignVertical: 'top' }}
+                      value={note}
+                    />
+                    <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.caption, fontFamily: theme.fontFamily.regular }}>Included with acknowledgement. Retries keep the original note.</Text>
+                    {savedIntent ? <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.caption, fontFamily: theme.fontFamily.regular }}>Saved acknowledgement is waiting. Retry uses this original note.</Text> : null}
+                    {pendingResource.status === 'error' || pendingResource.stale ? <View>
+                      <Text style={{ color: theme.color.warning, fontSize: theme.fontSize.caption, fontFamily: theme.fontFamily.regular }}>Saved acknowledgement could not be checked.</Text>
+                      <SecondaryButton disabled={pendingResource.refreshing} disabledHint="Checking saved acknowledgement" label="Check saved acknowledgement" onPress={pendingResource.reload} />
+                    </View> : null}
+                  </View>
+                ) : null}
                 <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
                   {liveEnabled && model.cameraId ? (
                     <View style={{ flex: 1 }}>
@@ -594,8 +660,10 @@ export function AlertDetailScreen({
                       />
                     ) : (
                       <SecondaryButton
-                        disabled={acknowledging}
-                        disabledHint="Sending the acknowledgement"
+                        disabled={!canAcknowledge || acknowledging || !pendingChecked}
+                        disabledHint={canAcknowledge
+                          ? pendingChecked ? 'Sending the acknowledgement' : 'Checking saved acknowledgement'
+                          : 'Your account does not have permission to acknowledge alerts'}
                         label="Acknowledge"
                         onPress={confirmAcknowledge}
                       />

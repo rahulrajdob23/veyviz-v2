@@ -1,9 +1,10 @@
-import { registerMobileServerSessionClear } from '../../services/mobileServerEndpoints';
+import { registerMobileServerSessionClear, registerMobileServerSessionPresence } from '../../services/mobileServerEndpoints';
 import type { AuthSession, AuthSessionRefreshContext } from '../../services/veyvizPorts';
 import { classifySecureStoreFailure, type UnlockOutcome } from './biometricState';
 import {
   createBiometricFlagStorage,
   createProtectedStorage,
+  clearLegacyProtectedSession,
   type BiometricFlagStorage,
   type ProtectedStorage,
 } from './protectedStorage';
@@ -41,6 +42,7 @@ export type SessionStateCleaner = {
 
 export type BiometricSessionStoreOptions = {
   secureStore?: unknown;
+  hardwareModule?: unknown;
   sessions: SessionStateCleaner;
 };
 
@@ -90,14 +92,28 @@ function utf8ByteLength(value: string): number {
   return bytes;
 }
 
+function serializeSession(session: AuthSession): string {
+  if (!isEnrollable(session)) throw new Error('Unable to save biometric session protection.');
+  const serialized = JSON.stringify(toStoredSession(session));
+  if (utf8ByteLength(serialized) > SECURE_STORE_VALUE_BYTES_LIMIT) {
+    throw new Error('Protected session exceeds the secure storage limit.');
+  }
+  return serialized;
+}
+
 export class BiometricSessionStore {
   private readonly protectedStorage: ProtectedStorage;
   private readonly flagStorage: BiometricFlagStorage;
   private readonly sessions: SessionStateCleaner;
   private readonly releaseServerScope: () => void;
+  private readonly releaseServerPresence: () => void;
+  private generation = 0;
+  private updates: Promise<void> = Promise.resolve();
+  private readonly legacyStorage: unknown;
 
   constructor(options: BiometricSessionStoreOptions) {
-    this.protectedStorage = createProtectedStorage(options.secureStore);
+    this.protectedStorage = createProtectedStorage(options.hardwareModule);
+    this.legacyStorage = options.secureStore;
     this.flagStorage = createBiometricFlagStorage(options.secureStore);
     this.sessions = options.sessions;
     // The sealed entry is a SECOND copy of the refresh token, under its own key, and for an
@@ -109,64 +125,76 @@ export class BiometricSessionStore {
     // ponytail: never unregistered in the app - one store per launch. release() exists for
     // tests, and for a per-server store later that would keep both enrolments instead.
     this.releaseServerScope = registerMobileServerSessionClear(() => this.clearForServerSwitch());
+    this.releaseServerPresence = registerMobileServerSessionPresence(() => this.hasSavedSession());
   }
 
   /** Stops this store being cleared when the selected server changes. */
   release() {
     this.releaseServerScope();
+    this.releaseServerPresence();
   }
 
-  // Unlike invalidate(), a delete that fails is REPORTED, and that refusal is what stops the
-  // switch. invalidate() swallows because an already-invalidated keystore key is allowed to
-  // refuse deletion and the enrolment is gone either way; here the question is different -
-  // if the old server's sealed refresh token is still on this phone, the address must not
-  // change. The token goes first so that this method, on its own, leaves the enrolment
-  // whole to try again.
-  //
-  // "On its own" is the honest limit, and it is worth saying out loud. The same switch also
-  // signs the owner out, and signing out calls disable() -> invalidate(), which deletes
-  // BIOMETRIC_ENABLED_KEY whatever happened in here. So after a switch that was blocked by
-  // a refused delete, the sealed token is still on the phone but fingerprint unlock reads
-  // as off, and the owner re-enrols after signing in again. Nothing is left readable -
-  // read() checks the flag before it touches the protected key - but the enrolment does not
-  // in fact survive, and a comment promising it does would be a lie.
-  // ponytail: making it survive means a two-phase switch - ask every holder whether it can
-  // clear, destroy nothing until all of them have said yes - which is a much bigger change
-  // than a blocked switch that costs one re-enrolment is worth.
+  // Try every stored copy; a refused deletion blocks the address change and may require re-enrolment.
   private async clearForServerSwitch(): Promise<void> {
-    await this.protectedStorage.deleteItemAsync(BIOMETRIC_SESSION_KEY);
-    await this.flagStorage.deleteItemAsync(BIOMETRIC_ENABLED_KEY);
+    await this.cancel();
+    const results = await Promise.allSettled([
+      this.protectedStorage.deleteItemAsync(BIOMETRIC_SESSION_KEY),
+      clearLegacyProtectedSession(this.legacyStorage),
+      this.flagStorage.deleteItemAsync(BIOMETRIC_ENABLED_KEY),
+    ]);
+    if (results.some((result) => result.status === 'rejected')) throw new Error('Saved session could not be removed before switching server.');
+  }
+
+  hasSavedSession(): Promise<boolean> {
+    return this.protectedStorage.hasSession(BIOMETRIC_SESSION_KEY);
   }
 
   async enable(session: AuthSession): Promise<void> {
+    const generation = this.generation;
     if (!isEnrollable(session) || !(await this.canUseBiometrics())) {
       throw new Error('Unable to enable biometric session protection.');
     }
+    if (generation !== this.generation) throw { code: 'cancelled', message: 'Protected operation cancelled.' };
 
     try {
-      const serialized = JSON.stringify(toStoredSession(session));
-      // SecureStore's JS boundary documents this limit but only warns today. Enforce it
-      // before the authenticated write, then rely on the native promise: Android commits
-      // the encrypted value synchronously and rejects when commit() fails. Reading it here
-      // would raise a second fingerprint prompt immediately after enrolment.
-      if (
-        !isStoredSession(JSON.parse(serialized)) ||
-        utf8ByteLength(serialized) > SECURE_STORE_VALUE_BYTES_LIMIT
-      ) {
-        throw new Error('Protected session exceeds the secure storage limit.');
-      }
+      // The public-key envelope commits encrypted context without a private-key unlock.
+      const serialized = serializeSession(session);
       await this.protectedStorage.setItemAsync(BIOMETRIC_SESSION_KEY, serialized);
+      if (generation !== this.generation) throw { code: 'cancelled', message: 'Protected operation cancelled.' };
       await this.flagStorage.setItemAsync(BIOMETRIC_ENABLED_KEY, 'true');
+      if (generation !== this.generation) throw { code: 'cancelled', message: 'Protected operation cancelled.' };
+      await clearLegacyProtectedSession(this.legacyStorage);
+      if (generation !== this.generation) throw { code: 'cancelled', message: 'Protected operation cancelled.' };
       // The protected write must succeed before the resumable unprotected copy is removed.
       await this.sessions.clearLocalState();
-    } catch {
+    } catch (error) {
+      const reason = classifySecureStoreFailure(error);
+      if (reason === 'cancelled' || reason === 'use-password' || reason === 'lockout') throw error;
       await this.invalidate();
+      if (typeof (error as { code?: unknown })?.code === 'string') throw error;
       throw new Error('Unable to enable biometric session protection.');
     }
   }
 
+  /** Updates an enabled encrypted envelope without unlocking its private key or clearing live authority. */
+  update(session: AuthSession, isCurrent: () => boolean = () => true): Promise<void> {
+    const generation = this.generation;
+    const current = () => generation === this.generation && isCurrent();
+    const update = this.updates.then(async () => {
+      if (!current()) throw { code: 'cancelled', message: 'Encrypted update cancelled.' };
+      if (!(await this.isEnabled())) throw new Error('Biometric session protection is not enabled.');
+      if (!current()) throw { code: 'cancelled', message: 'Encrypted update cancelled.' };
+      await this.protectedStorage.setItemAsync(BIOMETRIC_SESSION_KEY, serializeSession(session));
+      if (!current()) throw { code: 'cancelled', message: 'Encrypted update cancelled.' };
+    });
+    this.updates = update.catch(() => undefined);
+    return update;
+  }
+
   async read(): Promise<BiometricReadResult> {
+    const generation = this.generation;
     if (!(await this.isEnabled())) return { status: 'absent' };
+    if (generation !== this.generation) return { status: 'retry', reason: 'cancelled' };
     // This used to destroy the enrolment. It must not: the check behind canUseBiometrics is
     // expo-secure-store's assertBiometricsSupport, which answers false for a sensor that is
     // merely busy (BIOMETRIC_ERROR_HW_UNAVAILABLE) and for a state the phone could not
@@ -178,6 +206,7 @@ export class BiometricSessionStore {
     // cleared where the evidence for it is, on the next password sign-in, when re-sealing
     // the protected key fails.
     if (!(await this.canUseBiometrics())) return { status: 'retry', reason: 'failed' };
+    if (generation !== this.generation) return { status: 'retry', reason: 'cancelled' };
 
     // This read is where the biometric prompt happens: the key requires per-use
     // authentication, so getItemAsync shows the sensor dialog itself and throws whatever
@@ -186,7 +215,12 @@ export class BiometricSessionStore {
     let raw: string | null;
     try {
       raw = await this.protectedStorage.getItemAsync(BIOMETRIC_SESSION_KEY);
+      if (generation !== this.generation) return { status: 'retry', reason: 'cancelled' };
     } catch (error) {
+      if ((error as { code?: unknown })?.code === 'storage-failure') {
+        await this.invalidate();
+        return { status: 'storage-failure' };
+      }
       const reason = classifySecureStoreFailure(error);
       if (reason !== 'enrollment-changed') return { status: 'retry', reason };
       await this.invalidate();
@@ -217,7 +251,13 @@ export class BiometricSessionStore {
   }
 
   async disable(): Promise<void> {
+    await this.cancel();
     await this.invalidate();
+  }
+
+  async cancel(): Promise<void> {
+    this.generation += 1;
+    await this.protectedStorage.cancel();
   }
 
   async isEnabled(): Promise<boolean> {
@@ -255,5 +295,6 @@ export class BiometricSessionStore {
     } catch {
       // An invalidated keystore key may reject deletion; the enabled flag is already gone.
     }
+    try { await clearLegacyProtectedSession(this.legacyStorage); } catch { /* Disabled entries cannot restore authority. */ }
   }
 }

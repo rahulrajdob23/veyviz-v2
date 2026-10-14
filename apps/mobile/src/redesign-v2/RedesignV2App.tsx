@@ -12,6 +12,7 @@ import {
   type ViewProps,
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useNavigationContainerRef, type NavigationContainerRefWithCurrent, type NavigationState } from '@react-navigation/native';
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -25,8 +26,8 @@ import { NativeLiveGridPlaybackPool } from '../native/media/nativeLiveGridPlayba
 import { NativeMobileAlertAcknowledgementRuntime } from '../services/mobileAlertAcknowledgementRuntime';
 import { createExpoAlertEvidenceRuntimeFromEnv } from '../services/mobileAlertEvidenceRuntime';
 import { NativeMobileLnprTriageRuntime } from '../services/mobileLnprTriageRuntime';
-import { registerMobileServerSessionClear } from '../services/mobileServerEndpoints';
-import type { AuthSession } from '../services/veyvizPorts';
+import { hasPendingMobileAuthorityCleanup, purgeMobileAuthorityIntents, registerMobileServerSessionClear } from '../services/mobileServerEndpoints';
+import type { AuthSession, MobileNotificationResolution } from '../services/veyvizPorts';
 import { createBiometricFlagStorage } from './auth/protectedStorage';
 import { signOutConsequence } from './auth/signOutCopy';
 import { SplashScreen } from './auth/SplashScreen';
@@ -53,11 +54,15 @@ import {
   type UnlockDelayOption,
 } from './more/settingsModel';
 import { RootNavigator } from './navigation/RootNavigator';
+import { navigateFromRootToTabScreen } from './navigation/crossTabNavigation';
+import { resolveNotificationRoute } from './navigation/linking';
+import type { RootStackParamList } from './navigation/routes';
+import { useNativePushListeners } from './push/nativePushListeners';
 import { resolveAccess } from './state/accessResolution';
 import { CapabilityProvider } from './state/CapabilityContext';
 import { ReduceMotionProvider, useModalAnimationType } from './state/ReduceMotionContext';
-import { ServicesProvider, type ServiceNameMaps, type Services } from './state/ServicesContext';
-import { primeStoredScope, ScopeProvider } from './state/ScopeContext';
+import { ServicesProvider, useServices, type ServiceNameMaps, type Services } from './state/ServicesContext';
+import { primeStoredScope, ScopeProvider, useScope } from './state/ScopeContext';
 
 const GestureRootView = GestureHandlerRootView as React.ComponentType<
   React.PropsWithChildren<ViewProps>
@@ -80,6 +85,7 @@ type ServiceLoad =
   | { status: 'error' }
   | {
       status: 'ready';
+      session: AuthSession;
       access: ReturnType<typeof resolveAccess>;
       displayName: string;
       rows: ServiceRows;
@@ -88,7 +94,57 @@ type ServiceLoad =
       // turned into an empty array, and the server sends at most this many, so
       // the app has to remember which it was rather than infer it later.
       sitesComplete: boolean;
+      cameraInventory: NonNullable<Services['cameraInventory']>;
     };
+
+function navigationAuthority(session: AuthSession): string | null {
+  const principal = session.principalId?.trim();
+  const tenant = session.tenantId?.trim();
+  const sessionId = session.sessionId?.trim();
+  if (!principal || !tenant || !sessionId) return null;
+  return JSON.stringify([principal, tenant, sessionId, session.deviceId?.trim() || null]);
+}
+
+const ROUTE_CAPABILITY: Record<string, string | null> = {
+  Tabs: null,
+  Home: null, PortfolioHome: null, BusinessOverview: 'analytics', SiteOverview: 'analytics',
+  AttentionCentre: 'notifications',
+  Live: 'live', LiveGrid: 'live', CameraDetail: 'live',
+  Alerts: 'notifications', AlertsList: 'notifications', AlertDetail: 'notifications',
+  EvidenceViewer: 'notifications',
+  Plates: 'lnpr', PlatesList: 'lnpr', VehicleVisitDetail: 'lnpr', VehicleVisitEvidence: 'lnpr',
+  More: null, MoreHub: null, Recordings: 'recordings', RecordingPlayer: 'recordings',
+  Notifications: 'notifications', Reports: 'reports', Settings: null, Help: null,
+};
+
+function routesRemainGranted(state: unknown, granted: ReadonlySet<string>): boolean {
+  if (!state || typeof state !== 'object' || !('routes' in state) || !Array.isArray(state.routes)) {
+    return false;
+  }
+  const activeIndex = 'index' in state && typeof state.index === 'number' ? state.index : 0;
+  if (activeIndex < 0 || activeIndex >= state.routes.length) return false;
+  for (let index = 0; index < state.routes.length; index += 1) {
+    const route = (state.routes as unknown[])[index];
+    if (!route || typeof route !== 'object' || !('name' in route) || typeof route.name !== 'string') {
+      return false;
+    }
+    if (!Object.prototype.hasOwnProperty.call(ROUTE_CAPABILITY, route.name)) return false;
+    const needed = ROUTE_CAPABILITY[route.name];
+    // Unvisited tabs are registered in navigation state even before their
+    // screens mount. Only active or previously mounted routes carry content.
+    if (needed && (index === activeIndex || ('state' in route && route.state != null)) &&
+        !granted.has(needed)) return false;
+    if ('state' in route && route.state != null && !routesRemainGranted(route.state, granted)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function mayRestoreNavigation(state: NavigationState, granted: readonly string[]): boolean {
+  return state.routes.length === 1 && state.routes[0]?.name === 'Tabs' &&
+    routesRemainGranted(state, new Set(granted));
+}
 
 // The site list the server returns is capped, so a business at or past the cap
 // may have more sites than arrived. Matches the slice in the mobile-experience
@@ -379,17 +435,81 @@ function AccountSheet({
   );
 }
 
+function AuthenticatedPushBridge({ navigationRef, ready, navigationRevision }: {
+  navigationRef: NavigationContainerRefWithCurrent<RootStackParamList>;
+  ready: boolean;
+  navigationRevision: number;
+}) {
+  const services = useServices();
+  const { scope, setScope } = useScope();
+  const latest = useRef(services);
+  latest.current = services;
+  const [pending, setPending] = useState<{ resolution: MobileNotificationResolution; session: AuthSession; siteApproved?: boolean } | null>(null);
+  const askingFor = useRef<typeof pending>(null);
+  const lastAttempt = useRef<{ pending: typeof pending; navigationRevision: number } | null>(null);
+  useNativePushListeners({ session: services.session, api: services.api,
+    onResolved: (resolution) => setPending({ resolution, session: services.session }) });
+  useEffect(() => {
+    if (!pending) return;
+    const discard = () => setPending((current) => current === pending ? null : current);
+    if (pending.session !== services.session) { discard(); return; }
+    if (!ready || !navigationRef.isReady()) return;
+    const resolution = pending.resolution;
+    if (resolution.notification.expiresAt &&
+        (!Number.isFinite(Date.parse(resolution.notification.expiresAt)) || Date.parse(resolution.notification.expiresAt) <= Date.now())) { discard(); return; }
+    const target = resolution.target;
+    if (!target || !services.session.tenantId ||
+        (resolution.notification.tenantId && resolution.notification.tenantId !== services.session.tenantId)) { discard(); return; }
+    const destination = resolveNotificationRoute({ type: target.resourceType, id: target.resourceId });
+    if (!destination) { discard(); return; }
+    const needed = ROUTE_CAPABILITY[destination.screen];
+    if (needed === undefined || (needed && !services.access.granted.some((grant) => grant === needed))) { discard(); return; }
+    const held = services.session;
+    const siteId = resolution.notification.scope.siteId;
+    const site = siteId ? services.sites.find((candidate) => candidate.id === siteId) : undefined;
+    if (siteId && !site) { discard(); return; }
+    if (site && (scope.kind !== 'site' || scope.siteId !== site.id) && !pending.siteApproved) {
+      if (askingFor.current === pending) return;
+      askingFor.current = pending;
+      Alert.alert(`Open in ${site.name}?`, 'This notification belongs to another site.', [
+        { text: 'Cancel', style: 'cancel', onPress: discard },
+        { text: 'Open', onPress: () => {
+          if (latest.current.session !== held) { discard(); return; }
+          setPending((current) => current === pending ? { ...current, siteApproved: true } : current);
+        } },
+      ]);
+      return;
+    }
+    // One attempt per real router revision. A container can be ready before its tab state exists.
+    if (lastAttempt.current?.pending === pending && lastAttempt.current.navigationRevision === navigationRevision) return;
+    lastAttempt.current = { pending, navigationRevision };
+    if (navigateFromRootToTabScreen(navigationRef, destination.tab, destination.screen, destination.params)) {
+      if (site && (scope.kind !== 'site' || scope.siteId !== site.id)) setScope({ kind: 'site', siteId: site.id, siteName: site.name });
+      discard();
+    }
+  }, [pending, ready, navigationRevision, navigationRef, services, scope, setScope]);
+  return null;
+}
+
 function AuthenticatedApp({
   controller,
   session,
+  onCleanupBlocked,
 }: {
   controller: AuthController;
   session: AuthSession;
+  onCleanupBlocked: () => void;
 }) {
   const theme = useTheme();
+  const navigationRef = useNavigationContainerRef<RootStackParamList>();
+  const [navigationReady, setNavigationReady] = useState(false);
+  const [navigationRevision, setNavigationRevision] = useState(0);
   const [revision, setRevision] = useState(0);
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [loaded, setLoaded] = useState<ServiceLoad>({ status: 'loading' });
+  const navigationSnapshot = useRef<{ authority: string; state: NavigationState } | null>(null);
+  const currentAuthority = navigationAuthority(session);
+  if (navigationSnapshot.current?.authority !== currentAuthority) navigationSnapshot.current = null;
   // One renewal per session, so a token the server keeps refusing cannot put the app in a
   // renew-retry-renew loop.
   const renewedFor = useRef<AuthSession | null>(null);
@@ -419,6 +539,12 @@ function AuthenticatedApp({
     }),
     [controller.api, controller.secureStorage],
   );
+
+  // An identity remount must stop old media even if no account-switch callback ran.
+  useEffect(() => () => {
+    sessionRef.current = null;
+    void runtimes.livePool.stopAll().catch(() => undefined);
+  }, [runtimes]);
 
   // Deleting the stored copies of the session is not enough: this tree is holding one in
   // memory, and the API client resolves its address per request (createVeyvizApiFromEnv
@@ -469,14 +595,42 @@ function AuthenticatedApp({
         // Queued acknowledgement and plate-triage intents carry an idempotency key minted
         // for the server being left. Left on the phone they would replay against the box
         // under the cloud's key, so they go with the session rather than after it.
-        await Promise.allSettled([
-          runtimes.acknowledgement.purgeAllAuthorities(),
-          runtimes.triageRuntime.purgeAllAuthorities(),
-        ]);
-        await controller.signOut();
+        try {
+          await purgeMobileAuthorityIntents(controller.secureStorage, [
+            () => runtimes.acknowledgement.purgeAllAuthorities(),
+            () => runtimes.triageRuntime.purgeAllAuthorities(),
+          ]);
+        } catch (error) {
+          onCleanupBlocked();
+          throw error;
+        } finally {
+          await controller.signOut();
+        }
       }),
-    [controller.sessions, controller.signOut, runtimes],
+    [controller.sessions, controller.signOut, controller.secureStorage, onCleanupBlocked, runtimes],
   );
+
+  async function changeAuthority(action: () => Promise<void>) {
+    try {
+      await purgeMobileAuthorityIntents(controller.secureStorage, [
+        () => runtimes.acknowledgement.purgeAllAuthorities(),
+        () => runtimes.triageRuntime.purgeAllAuthorities(),
+      ]);
+      await action();
+    } catch (error) {
+      onCleanupBlocked();
+      sessionRef.current = null;
+      try { await runtimes.livePool.stopAll(); }
+      finally { await controller.signOut(); }
+      Alert.alert('Account change unavailable', error instanceof Error ? error.message : 'Please retry the account change.');
+    }
+  }
+  const authorityController: AuthController = {
+    ...controller,
+    signOut: () => changeAuthority(controller.signOut),
+    switchAccount: () => changeAuthority(controller.switchAccount),
+    switchWorkspace: (workspace) => changeAuthority(() => controller.switchWorkspace(workspace)),
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -491,7 +645,7 @@ function AuthenticatedApp({
         // the four requests above, so the first screen they see is filtered to
         // it. Read after the tabs had mounted, it showed the whole business's
         // figures for a moment first.
-        primeStoredScope(session.tenantId?.trim() || null),
+        primeStoredScope(session.tenantId?.trim() || null, session.principalId?.trim() || null),
       ]);
       if (cancelled) return;
       const results = [access, sites, cameras, zones];
@@ -502,7 +656,8 @@ function AuthenticatedApp({
         // owner their password.
         if (renewedFor.current !== session) {
           renewedFor.current = session;
-          if (await controller.refreshSession()) return;
+          const refreshed = await controller.refreshSession();
+          if (cancelled || sessionRef.current !== session || refreshed) return;
         }
         // Not awaited: the promise it returns stays open until a password is actually
         // accepted, and this effect has nothing left to do either way.
@@ -520,6 +675,7 @@ function AuthenticatedApp({
       }
       setLoaded({
         status: 'ready',
+        session,
         access: resolved,
         displayName: access.data.displayName?.trim() ?? '',
         rows: {
@@ -528,6 +684,13 @@ function AuthenticatedApp({
           zones: zones.ok ? zones.data : [],
         },
         sitesComplete: sites.ok && sites.data.length < SERVER_SITE_LIMIT,
+        cameraInventory: {
+          status: !cameras.ok || cameras.meta.completeness === 'unavailable' ? 'unavailable'
+            : cameras.meta.completeness === 'complete' ? 'complete' : 'partial',
+          total: cameras.ok && Number.isSafeInteger(cameras.meta.total) && Number(cameras.meta.total) >= 0
+            ? Number(cameras.meta.total) : undefined,
+          liveStatusUnavailable: !cameras.ok || cameras.meta.liveStatusUnavailable === true,
+        },
       });
     })().catch(() => {
       if (!cancelled) setLoaded({ status: 'error' });
@@ -542,7 +705,8 @@ function AuthenticatedApp({
     // server for the account, the sites, the cameras and the zones.
   }, [controller.api, controller.refreshSession, controller.requestReauth, revision, session]);
 
-  if (loaded.status === 'loading') {
+  // Previous rows and grants cannot accompany a replacement token before its /me settles.
+  if (loaded.status === 'loading' || (loaded.status === 'ready' && loaded.session !== session)) {
     return (
       <View style={[styles.app, { backgroundColor: theme.color.bg }]}>
         <LoadingSkeleton lines={4} />
@@ -551,6 +715,7 @@ function AuthenticatedApp({
   }
 
   if (loaded.status === 'denied') {
+    navigationSnapshot.current = null;
     return (
       <View style={[styles.app, { backgroundColor: theme.color.bg }]}>
         <ErrorState
@@ -559,6 +724,18 @@ function AuthenticatedApp({
             'This account has no mobile capabilities. Ask an administrator to review its permissions.'
           }
         />
+        <SecondaryButton label={'Check access again'} onPress={() => setRevision((value) => value + 1)} />
+        <SecondaryButton label={'Switch account'} onPress={() => {
+          void controller.biometric.isEnabledOrAssumed().then((enrolled) => {
+            if (sessionRef.current !== session) return;
+            Alert.alert('Switch account?', signOutConsequence(enrolled), [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Switch', onPress: () => {
+                if (sessionRef.current === session) void authorityController.switchAccount();
+              } },
+            ]);
+          });
+        }} />
       </View>
     );
   }
@@ -606,7 +783,7 @@ function AuthenticatedApp({
       `Each business has its own login, so you will need your password for ${workspace.displayLabel}.`,
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Switch', onPress: () => void controller.switchWorkspace(workspace) },
+        { text: 'Switch', onPress: () => void authorityController.switchWorkspace(workspace) },
       ],
     );
   }
@@ -623,20 +800,38 @@ function AuthenticatedApp({
     access: loaded.access,
     names: buildServiceNames(loaded.rows),
     sites,
+    cameraInventory: loaded.cameraInventory,
     workspaces: controller.workspaces,
     activeWorkspaceId,
     accountLabel: loaded.displayName || controller.account?.email || '',
     onOpenAccount: () => setAccountSheetOpen(true),
     onSelectWorkspace: confirmSwitchWorkspace,
     onRequestReauth: controller.requestReauth,
-    onSignOut: () => void controller.signOut(),
+    onSignOut: () => void authorityController.signOut(),
   };
+
+  if (navigationSnapshot.current &&
+      !mayRestoreNavigation(navigationSnapshot.current.state, loaded.access.granted)) {
+    navigationSnapshot.current = null;
+  }
 
   return (
     <ServicesProvider value={services}>
       <CapabilityProvider granted={services.access.granted}>
         <ScopeProvider sitesComplete={sitesComplete}>
-          <RootNavigator controller={controller} />
+          <AuthenticatedPushBridge navigationRef={navigationRef} ready={navigationReady} navigationRevision={navigationRevision} />
+          <RootNavigator
+            controller={authorityController}
+            navigationRef={navigationRef}
+            onReady={() => setNavigationReady(true)}
+            initialState={navigationSnapshot.current?.state}
+            onStateChange={(state) => {
+              setNavigationRevision((current) => current + 1);
+              if (state && currentAuthority && mayRestoreNavigation(state, loaded.access.granted)) {
+                navigationSnapshot.current = { authority: currentAuthority, state };
+              }
+            }}
+          />
         </ScopeProvider>
       </CapabilityProvider>
       <AccountSheet
@@ -646,7 +841,7 @@ function AuthenticatedApp({
         isFingerprintEnrolled={() => controller.biometric.isEnabledOrAssumed()}
         onClose={() => setAccountSheetOpen(false)}
         onSelectWorkspace={confirmSwitchWorkspace}
-        onSignOut={() => void controller.signOut()}
+        onSignOut={() => void authorityController.signOut()}
         personName={personName}
         visible={accountSheetOpen}
         workspaces={controller.workspaces}
@@ -656,8 +851,28 @@ function AuthenticatedApp({
 }
 
 function ResolvedApp({ controller }: { controller: AuthController }) {
+  const [cleanupBlocked, setCleanupBlocked] = useState<boolean | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void hasPendingMobileAuthorityCleanup(controller.secureStorage).then((blocked) => {
+      if (!cancelled) setCleanupBlocked(blocked);
+    });
+    return () => { cancelled = true; };
+  }, [controller.secureStorage]);
+  if (cleanupBlocked === null) return <LoadingSkeleton />;
+  if (cleanupBlocked) return <ErrorState
+    title="Finish signing out"
+    body="Queued actions could not be cleared on this phone. Retry before signing in or changing accounts."
+    onRetry={() => {
+      const acknowledgement = new NativeMobileAlertAcknowledgementRuntime({ api: controller.api, secureStorage: controller.secureStorage });
+      const triage = new NativeMobileLnprTriageRuntime({ api: controller.api, secureStorage: controller.secureStorage });
+      void purgeMobileAuthorityIntents(controller.secureStorage, [
+        () => acknowledgement.purgeAllAuthorities(), () => triage.purgeAllAuthorities(),
+      ]).then(() => setCleanupBlocked(false)).catch(() => setCleanupBlocked(true));
+    }}
+  />;
   if (controller.destination?.route === 'Tabs' && controller.session) {
-    return <AuthenticatedApp controller={controller} session={controller.session} />;
+    return <AuthenticatedApp key={navigationAuthority(controller.session) ?? 'unverified-authority'} controller={controller} session={controller.session} onCleanupBlocked={() => setCleanupBlocked(true)} />;
   }
   return <RootNavigator controller={controller} />;
 }

@@ -69,7 +69,7 @@ export function humanizeKey(key: string): string {
     .join(' ')
     .trim();
   if (!words) return '';
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return (words.charAt(0).toUpperCase() + words.slice(1)).replace(/\b[Aa]i\b/g, 'AI');
 }
 
 // The server sometimes puts its own type key in `title`. Rather than drop a real
@@ -80,8 +80,8 @@ export function humanizeAlertTitle(title: string | null): string {
   const raw = title?.trim();
   if (!raw) return FALLBACK_TITLE;
   if (!MACHINE_TOKEN.test(raw)) return raw;
-  const words = raw.split(/[._-]+/).join(' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  if (raw === 'ai_rule_restricted_presence') return 'Restricted zone presence';
+  return humanizeKey(raw);
 }
 
 // The camera registry is the authority on a camera's human name - it is what Home
@@ -161,18 +161,17 @@ export function formatAlertAge(occurredAt: string | null, now: Date = new Date()
   return age(occurredAt, now);
 }
 
-export type AlertEvidenceState = 'clip' | 'still' | 'preparing';
+export type AlertEvidenceState = 'clip' | 'still' | 'unavailable';
 
 // hasClip and hasPreview are independent booleans; a clip outranks a still when
 // both are true, because D3's own affordance ("Play video") is the richer one.
-// Neither true means the evidence has not landed yet - "Evidence is being
-// prepared" (DESIGN_SYSTEM.md language rules), never a blank thumbnail.
+// Neither true means no evidence is available; these booleans cannot prove processing.
 export function resolveAlertEvidenceState(
   alert: Pick<ProjectedAlert, 'hasPreview' | 'hasClip'>,
 ): AlertEvidenceState {
   if (alert.hasClip) return 'clip';
   if (alert.hasPreview) return 'still';
-  return 'preparing';
+  return 'unavailable';
 }
 
 // The design's own words for the workflow state (markup 410, sample data
@@ -208,8 +207,7 @@ export function formatAlertStatusLine(
       ? (STATUS_LABEL[alert.status] ?? humanizeKey(alert.status))
       : null;
 
-  // "Evidence is being prepared" is the language rule's phrasing for the state
-  // before either lands - never a blank, which reads as "there is nothing here".
+  // Availability booleans do not promise that absent evidence will arrive later.
   const evidence =
     alert.hasClip && alert.hasPreview
       ? 'video + still'
@@ -217,7 +215,7 @@ export function formatAlertStatusLine(
         ? 'video'
         : alert.hasPreview
           ? 'still image'
-          : 'evidence is being prepared';
+          : 'no evidence available';
 
   return workflow ? `${workflow} · ${evidence}` : evidence;
 }

@@ -23,17 +23,24 @@
       ],
       "@config-plugins/react-native-webrtc",
       "./plugins/withIosPrivacyManifest",
-      "./plugins/withAndroidSecurity.js"
+      "./plugins/withAndroidSecurity.js",
+      "./plugins/withSecureSession.js"
     ],
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ai.veyviz.mobile.v1",
       "icon": "./assets/branding/app-icon.png",
-      "associatedDomains": ["applinks:staging.veyviz.com", "applinks:hub.veyviz.com"]
+      "associatedDomains": [
+        "applinks:staging.veyviz.com",
+        "applinks:hub.veyviz.com"
+      ]
     },
     "android": {
       "package": "ai.veyviz.mobile.v1",
+      "versionCode": 20,
       "icon": "./assets/branding/app-icon.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/adaptive-icon-light.png",
@@ -55,10 +62,18 @@
               "pathPrefix": "/mobile/notifications"
             }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ],
       "versionCode": 2
+    },
+    "extra": {
+      "eas": {
+        "projectId": "00ee4c56-6223-45b2-aa3d-da23b9274aee"
+      }
     },
     "web": {
       "bundler": "metro"

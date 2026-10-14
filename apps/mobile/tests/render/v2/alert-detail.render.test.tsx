@@ -1,6 +1,6 @@
 // apps/mobile/tests/render/v2/alert-detail.render.test.tsx
 import React from 'react';
-import { render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 // useConnectivity loads this lazily; the installed native module has no
 // native side under jest, so it is stubbed to report "online" rather than
@@ -72,6 +72,68 @@ function wrap(node: React.ReactElement, services: unknown, granted: string[] = [
 }
 
 describe('AlertDetailScreen', () => {
+  it.each([
+    { hasPreview: false, hasClip: false },
+    { hasPreview: true, hasClip: false },
+    { hasPreview: false, hasClip: true },
+    { hasPreview: true, hasClip: true },
+  ])('distinguishes no available capture from still/clip availability ($hasPreview/$hasClip)', async ({ hasPreview, hasClip }) => {
+    const services = buildServices({ id: 'capture-alert', title: 'Capture alert', hasPreview, hasClip });
+    const view = wrap(<AlertDetailScreen navigation={{ goBack: jest.fn() }} onOpenEvidence={jest.fn()} route={{ params: { alertId: 'capture-alert' } }} />, services);
+    await view.findByText('Capture alert');
+    if (!hasPreview && !hasClip) {
+      expect(view.getByText('No image or video clip is available for this alert.')).toBeTruthy();
+      expect(view.queryByRole('button', { name: 'View evidence' })).toBeNull();
+    } else {
+      expect(view.queryByText('No image or video clip is available for this alert.')).toBeNull();
+      expect(view.getByRole('button', { name: 'View evidence' })).toBeTruthy();
+      if (hasPreview) await view.findByText('Still evidence');
+    }
+  });
+
+  it('keeps available-but-failed evidence distinct from absent capture', async () => {
+    const base = buildServices({ id: 'failed-preview', title: 'Failed preview', hasPreview: true, hasClip: false });
+    const services = { ...base, evidenceRuntime: { ...base.evidenceRuntime, loadPreview: jest.fn(async () => ({ ok: false, error: { code: 'HTTP_503', message: 'Unavailable', retryable: true } })) } };
+    const view = wrap(<AlertDetailScreen navigation={{ goBack: jest.fn() }} onOpenEvidence={jest.fn()} route={{ params: { alertId: 'failed-preview' } }} />, services);
+    await view.findByText('Evidence could not be loaded');
+    expect(view.queryByText('No image or video clip is available for this alert.')).toBeNull();
+    expect(view.getByRole('button', { name: 'View evidence' })).toBeTruthy();
+  });
+
+  it('does not describe a denied alert as having no capture', async () => {
+    const base = buildServices({ id: 'denied-alert', title: 'Denied alert', hasPreview: false, hasClip: false });
+    const services = { ...base, api: { getAlertDetail: jest.fn(async () => ({ ok: false, error: { code: 'HTTP_403', status: 403, message: 'Forbidden', retryable: false } })) } };
+    const view = wrap(<AlertDetailScreen navigation={{ goBack: jest.fn() }} route={{ params: { alertId: 'denied-alert' } }} />, services);
+    await view.findByText('Not available to you');
+    expect(view.queryByText('No image or video clip is available for this alert.')).toBeNull();
+  });
+  it('returns a Home attention alert to its retained Home context, while an ordinary alert goes back in its stack', async () => {
+    const services = buildServices({ id: 'alert-1', title: 'Gate alert', hasPreview: false, hasClip: false });
+    const tabs = { navigate: jest.fn() };
+    const navigation = { goBack: jest.fn(), getParent: () => tabs };
+    const homeView = wrap(<AlertDetailScreen navigation={navigation} route={{ params: { alertId: 'alert-1', returnTab: 'Home' } }} />, services);
+    await waitFor(() => expect(homeView.getByText('Gate alert')).toBeTruthy());
+    fireEvent.press(homeView.getByRole('button', { name: 'Go back' }));
+    expect(tabs.navigate).toHaveBeenCalledWith('Home');
+    expect(navigation.goBack).not.toHaveBeenCalled();
+    homeView.unmount();
+    const normalView = wrap(<AlertDetailScreen navigation={navigation} route={{ params: { alertId: 'alert-1' } }} />, services);
+    await waitFor(() => expect(normalView.getByText('Gate alert')).toBeTruthy());
+    fireEvent.press(normalView.getByRole('button', { name: 'Go back' }));
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('Open live dispatches the exact camera fullscreen intent to the tab router', async () => {
+    const services = buildServices({ id: 'alert-1', title: 'Gate alert', cameraId: 'camera-1', hasPreview: false, hasClip: false });
+    const tabs = { navigate: jest.fn(), getState: () => ({ routeNames: ['Home', 'Live', 'Alerts'] }) };
+    const view = wrap(<AlertDetailScreen navigation={{ goBack: jest.fn(), getParent: () => tabs }} route={{ params: { alertId: 'alert-1' } }} />, services);
+    await waitFor(() => expect(view.getByRole('button', { name: 'Open live' })).toBeTruthy());
+    fireEvent.press(view.getByRole('button', { name: 'Open live' }));
+    expect(tabs.navigate).toHaveBeenCalledWith('Live', {
+      screen: 'LiveGrid', initial: false, params: { openCameraId: 'camera-1', returnTab: 'Alerts' },
+    });
+  });
+
   it('renders correctly when mounted directly at AlertDetail with route params, not only via navigation', async () => {
     const services = buildServices({
       id: 'alert-1',

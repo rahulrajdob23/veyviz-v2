@@ -15,6 +15,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import {
   AppShell,
   Icon,
+  LoadMoreFooter,
   ResourceBoundary,
   StaleNotice,
   StatusPill,
@@ -53,7 +54,7 @@ const DISPOSITION_ICON: Record<LnprDisposition, string> = {
 // `disposition === null` is a real, distinct state from the classified
 // "Unknown" tab: it means this row's own disposition field could not be read
 // at all (lnprProjection.ts's normalizeDisposition), not that the vehicle was
-// classified as unknown. It gets its own neutral, dash-labelled presentation
+// classified as unknown. It gets its own neutral, explanatory presentation
 // so the two are never conflated. Exported so VehicleVisitDetailScreen (F6)
 // renders the exact same pill for the exact same visit.
 export function presentDisposition(disposition: LnprDisposition | null): {
@@ -61,7 +62,7 @@ export function presentDisposition(disposition: LnprDisposition | null): {
   icon: string;
   label: string;
 } {
-  if (!disposition) return { tone: 'neutral', icon: 'help-outline', label: '—' };
+  if (!disposition) return { tone: 'neutral', icon: 'help-outline', label: 'Visit status not reported' };
   const presentation = LNPR_DISPOSITION_PRESENTATION[disposition];
   return {
     tone: presentation.tone,
@@ -113,8 +114,12 @@ export function LnprListScreen({
   summary,
   summaryScope,
   summaryWindow,
+  onLoadMore,
+  hasMore = false,
 }: {
-  state: ResourceState<ProjectedVehicleVisit[]> & { refreshing?: boolean };
+  state: ResourceState<ProjectedVehicleVisit[]> & { refreshing?: boolean; moreFailed?: boolean };
+  onLoadMore?: () => void;
+  hasMore?: boolean;
   onOpenVisit: (visit: ProjectedVehicleVisit) => void;
   onRetry: () => void;
   onReauthenticate?: () => void;
@@ -266,8 +271,14 @@ export function LnprListScreen({
         </View>
 
         <ResourceBoundary
-          emptyBody="Once a vehicle is read at a gate camera, it appears here."
-          emptyTitle="No plate activity yet"
+          emptyBody={
+            search.trim()
+              ? hasMore ? 'No matching plates in the loaded pages. More pages are available.' : 'No plates match that search.'
+              : tab !== 'all'
+                ? 'No matching plates in the loaded pages.'
+                : 'Once a vehicle is read at a gate camera, it appears here.'
+          }
+          emptyTitle={search.trim() || tab !== 'all' ? 'No matching plates' : 'No plate activity yet'}
           onReauthenticate={onReauthenticate}
           onRetry={onRetry}
           state={state}
@@ -293,12 +304,14 @@ export function LnprListScreen({
                       plate this screen prints is masked - quoting the full
                       one the owner typed would put the only unmasked
                       registration on the screen inside the failure message. */}
-                  {search.trim() ? 'No plates match that search.' : 'No plates match this filter.'}
+                  {'No matching plates in the loaded pages.'}
                 </Text>
               ) : null}
             </View>
           )}
         </ResourceBoundary>
+        {tab !== 'all' ? <Text style={{ color: theme.color.text2 }}>Category filters apply to loaded visits only.</Text> : null}
+        <LoadMoreFooter hasMore={hasMore} moreFailed={state.moreFailed === true} loading={state.refreshing === true} label="Show older visits" failureMessage="Older visits could not be loaded. Try again." onPress={onLoadMore} />
       </ScrollView>
     </AppShell>
   );
@@ -402,7 +415,7 @@ function LnprRow({
   const theme = useTheme();
   const disposition = presentDisposition(visit.disposition);
   const time = formatLnprOccurredAt(visit.occurredAt);
-  const direction = visit.direction ?? '—';
+  const direction = visit.direction && visit.direction.toLowerCase() !== 'unknown' ? visit.direction : 'Direction unknown';
   const where = visit.where || '—';
   const plate = visit.plateText ? maskPlateForList(visit.plateText) : '—';
   // The visual plate is a bullet-filled string - correct to look at, but a
@@ -415,7 +428,7 @@ function LnprRow({
     ? `Plate ending ${visit.plateText.trim().slice(-2)}`
     : 'Plate not read';
   const spokenLabel = [
-    disposition.label !== '—' ? disposition.label : null,
+    disposition.label,
     spokenPlate,
     where,
     direction,
@@ -453,8 +466,13 @@ function LnprRow({
         >
           {plate}
         </Text>
-        <StatusPill icon={disposition.icon} label={disposition.label} tone={disposition.tone} />
+        {visit.disposition ? <StatusPill icon={disposition.icon} label={disposition.label} tone={disposition.tone} /> : null}
       </View>
+      {!visit.disposition ? (
+        <Text style={{ color: theme.color.text2, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.body }}>
+          {disposition.label}
+        </Text>
+      ) : null}
       <Text
         style={{
           color: theme.color.text2,

@@ -16,7 +16,7 @@ const FUNCTION_COLOUR = /\b(?:rgba?|hsla?)\([^)]*\)/g;
 const ALLOWED = new Set(['design-system/tokens.ts']);
 
 function toPosixPath(relativePath) {
-  return relativePath.split(path.sep).join('/');
+  return relativePath.replace(/\\/g, '/');
 }
 
 export function findRawColours(source, relativePath) {

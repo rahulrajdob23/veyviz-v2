@@ -1,4 +1,3 @@
-import { streamingHealthLabel } from './records';
 // apps/mobile/src/redesign-v2/live/CameraDetailScreen.tsx
 //
 // C3 Camera detail: the human location chain, camera health, recent alerts,
@@ -24,11 +23,15 @@ import { formatFreshness } from '../state/freshness';
 import { useRefreshControl } from '../state/useRefreshControl';
 import {
   cameraHealthPresentation,
+  cameraStreamPresentation,
   cameraSectionMessage,
   type CameraDetailModel,
 } from './cameraDetailProjection';
 import type { LiveCamera } from './liveProjection';
 import { useCameraDetail } from './useCameraDetail';
+import { usePins } from './usePins';
+import { FavouriteCameraButton } from './components/FavouriteCameraButton';
+import { SecondaryButton } from '../design-system/components';
 
 export function CameraDetailScreen({
   cameraId,
@@ -36,6 +39,7 @@ export function CameraDetailScreen({
   onBack,
   onOpenLive,
   onOpenRecording,
+  onOpenAlert,
   onReauthenticate,
 }: {
   cameraId: string;
@@ -46,14 +50,12 @@ export function CameraDetailScreen({
   onBack: () => void;
   onOpenLive: (cameraId: string) => void;
   onOpenRecording: (recordingId: string) => void;
+  onOpenAlert?: (alertId: string) => void;
   onReauthenticate?: () => void;
 }) {
   const theme = useTheme();
-  // The health the Live tree already showed travels in with the camera. The
-  // detail endpoint's own row frequently carries no status at all, and a screen
-  // that answers "Status not reported" about a camera the tab behind it calls
-  // online reads as two different answers about one camera.
-  const state = useCameraDetail(cameraId, liveCamera?.health);
+  // Both status fields come from this detail screen's fresh, scoped live read.
+  const state = useCameraDetail(cameraId);
   // Pulling down is the one gesture a person tries without being taught, and
   // this is the screen that answers "is this camera still working" - it must
   // not need a back-and-forth navigation just to ask again.
@@ -92,6 +94,7 @@ export function CameraDetailScreen({
               model={model}
               onOpenLive={onOpenLive}
               onOpenRecording={onOpenRecording}
+              onOpenAlert={onOpenAlert}
             />
           )}
         </ResourceBoundary>
@@ -179,13 +182,17 @@ function CameraDetailBody({
   liveCamera,
   onOpenLive,
   onOpenRecording,
+  onOpenAlert,
 }: {
   model: CameraDetailModel;
   liveCamera?: LiveCamera;
   onOpenLive: (cameraId: string) => void;
   onOpenRecording: (recordingId: string) => void;
+  onOpenAlert?: (alertId: string) => void;
 }) {
   const theme = useTheme();
+  const pins = usePins();
+  const favouriteId = model.resourceId;
   // Every level that could not be named is left out - never replaced by an
   // identifier - so the chain reads "Apex Warehouse · Loading bay" rather
   // than "Apex Warehouse · — · Loading bay". Floor is never included: there
@@ -193,12 +200,28 @@ function CameraDetailBody({
   const locationChain = [model.business, model.site, model.zone].filter((part): part is string =>
     Boolean(part),
   );
-  const health = cameraHealthPresentation(model.health);
-  if (liveCamera?.healthState) health.label = streamingHealthLabel(liveCamera.healthState);
+  const health = model.unavailable.includes('camera status')
+    ? { tone: 'neutral' as const, icon: 'help-outline', label: 'Could not load' }
+    : cameraHealthPresentation(model.health);
+  const stream = model.unavailable.includes('camera status')
+    ? { tone: 'neutral' as const, icon: 'help-outline', label: 'Could not load' }
+    : cameraStreamPresentation(model.streamHealth);
 
   return (
     <View style={{ gap: theme.spacing.md }}>
       <CameraHero liveCamera={liveCamera} model={model} onOpenLive={onOpenLive} />
+      <View testID="camera-detail-favourite-footer">
+        <FavouriteCameraButton
+          name={model.name}
+          loading={pins.ids === null && !pins.error && Boolean(favouriteId)}
+          selected={favouriteId && pins.ids ? pins.ids.has(favouriteId) : null}
+          pending={pins.pending === favouriteId && Boolean(favouriteId)}
+          disabled={pins.pending !== null || !favouriteId}
+          onPress={() => { if (favouriteId) pins.toggle(favouriteId); }}
+        />
+        <Text style={{ color: theme.color.text3 }}>Favourites are saved on this device.</Text>
+        {pins.error ? <><Text accessibilityLiveRegion="polite" style={{ color: theme.color.danger }}>{pins.error}</Text><SecondaryButton label="Retry favourites" onPress={pins.retry} /></> : null}
+      </View>
 
       <Text
         style={{
@@ -229,7 +252,7 @@ function CameraDetailBody({
               fontFamily: theme.fontFamily.semibold,
             }}
           >
-            Status
+            Source connection
           </Text>
           <StatusPill icon={health.icon} label={health.label} tone={health.tone} />
         </View>
@@ -251,27 +274,33 @@ function CameraDetailBody({
               fontFamily: theme.fontFamily.semibold,
             }}
           >
-            Last frame
+            Stream status
           </Text>
-          {/* FreshnessLabel itself is styled for the small print role it plays
-              everywhere else it appears (the alert rows below); here it is the
-              answer to "when did we last see a picture", so it is rendered
-              inline at the emphasis the answer needs instead of borrowing
-              that shared small-print style. */}
-          <Text
-            style={{
-              color: theme.color.text,
-              fontSize: theme.fontSize.section,
-              fontFamily: theme.fontFamily.bold,
-            }}
-          >
-            {formatFreshness(model.lastFrameAt)}
-          </Text>
+          <StatusPill icon={stream.icon} label={stream.label} tone={stream.tone} />
         </View>
+      </View>
+
+      <View
+        style={{
+          gap: theme.spacing.xxs,
+          backgroundColor: theme.color.surface,
+          borderWidth: 1,
+          borderColor: theme.color.border,
+          borderRadius: theme.radius.lg,
+          padding: theme.spacing.md,
+        }}
+      >
+        <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.caption, fontFamily: theme.fontFamily.semibold }}>
+          Last frame
+        </Text>
+        <Text style={{ color: theme.color.text, fontSize: theme.fontSize.section, fontFamily: theme.fontFamily.bold }}>
+          {model.lastFrameAt ? formatFreshness(model.lastFrameAt) : 'Not reported'}
+        </Text>
       </View>
 
       <View style={{ gap: theme.spacing.xs }}>
         <SectionHeader title="Recent alerts" />
+        {model.alertsCapped ? <Text style={{ color: theme.color.text3 }}>Showing {model.alerts.length} recent alerts. More may be available for this camera.</Text> : null}
         {model.alerts.length === 0 ? (
           <Text
             style={{
@@ -284,8 +313,12 @@ function CameraDetailBody({
           </Text>
         ) : (
           model.alerts.map((alert) => (
-            <View
+            <Pressable
               key={alert.id}
+              accessible={Boolean(onOpenAlert)}
+              accessibilityRole={onOpenAlert ? 'button' : undefined}
+              accessibilityLabel={onOpenAlert ? `${alert.title}. ${alert.toneLabel}. Open alert and evidence` : undefined}
+              onPress={onOpenAlert ? () => onOpenAlert(alert.id) : undefined}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -311,13 +344,14 @@ function CameraDetailBody({
                 <StatusPill icon="error-outline" label={alert.toneLabel} tone={alert.tone} />
               </View>
               <FreshnessLabel observedAt={alert.occurredAt} />
-            </View>
+            </Pressable>
           ))
         )}
       </View>
 
       <View style={{ gap: theme.spacing.xs }}>
         <SectionHeader title="Recordings from this camera" />
+        {model.recordingsCapped ? <Text style={{ color: theme.color.text3 }}>Showing {model.recordings.length} recordings from this camera. More may be available.</Text> : null}
         {model.recordings.length === 0 ? (
           <Text
             style={{

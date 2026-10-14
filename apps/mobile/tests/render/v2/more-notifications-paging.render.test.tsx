@@ -44,6 +44,30 @@ function wrap(api: Record<string, unknown>) {
 }
 
 describe('paging back through notifications', () => {
+  it('does not offer Read all for an empty inbox, but keeps it for unread rows', async () => {
+    const markAllNotificationsRead = jest.fn(async () => ({ ok: true }));
+    const empty = wrap({
+      listNotifications: jest.fn(async () => ({ ok: true, data: [], meta: {} })),
+      markAllNotificationsRead,
+    });
+    await waitFor(() => expect(empty.getByText('No notifications')).toBeTruthy());
+    expect(empty.queryByLabelText('Read all')).toBeNull();
+    expect(markAllNotificationsRead).not.toHaveBeenCalled();
+    empty.unmount();
+
+    const unread = wrap({
+      listNotifications: jest.fn(async () => ({
+        ok: true,
+        data: [alertNotification('n1', 'Someone at the gate')],
+        meta: {},
+      })),
+      markAllNotificationsRead,
+    });
+    await waitFor(() => expect(unread.getByText('Someone at the gate')).toBeTruthy());
+    fireEvent.press(unread.getByLabelText('Read all'));
+    await waitFor(() => expect(markAllNotificationsRead).toHaveBeenCalledTimes(1));
+  });
+
   it('can ask again for an older page that failed, keeping the pages already open', async () => {
     let olderPageAttempts = 0;
     const listNotifications = jest.fn(async (_session: unknown, query?: { cursor?: string }) => {

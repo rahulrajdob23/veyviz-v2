@@ -1,34 +1,8 @@
 import { type MobileApiResult, UNCONFIGURED_API_BASE_URL } from './mobileApiClient';
 import type { NativeSecureStorage } from './mobileSessionRuntime';
 
-// KNOWN HOLES - READ BEFORE TRUSTING ANYTHING BELOW. Recorded 2026-08-02 by an adversarial
-// review, unfixed, and deliberately left named rather than quietly carried.
-//
-// 1. heldSessionExists() CANNOT SEE THE FINGERPRINT-SEALED SESSION ON A REAL PHONE. It calls
-//    secureStorage.getItemAsync(key) with no options, so it reads expo-secure-store's default
-//    keychainService. The sealed session is written through protectedStorage with
-//    keychainService: 'veyviz.mobile.v2.biometric' (protectedStorage.ts:3), and expo-secure-store
-//    namespaces by that value on BOTH platforms (Android SecureStoreModule.kt createKeychainAwareKey
-//    builds "-\"; iOS uses it as the kSecAttrService). So on a device the
-//    first-run check finds nothing and seeds silently. The fix is to ask with the same options the
-//    sealed entry was written with - it needs a device to prove, not a fixture.
-//
-// 2. THE TESTS FOR HOLE 1 ARE GREEN FOR A REASON THE PLATFORM DOES NOT PRODUCE. The fixture's
-//    createSecureStorage (mobileServerEndpoints.contract.test.mjs) drops the options argument, so
-//    keychainService namespacing does not exist inside the test and the sealed entry lands under the
-//    bare key heldSessionExists happens to ask for. Do not read those two tests as device evidence.
-//    Same class as the standing repo rule: verify against the wire, never against a fixture.
-//
-// 3. NOTHING IN THE APP CALLS THIS MODULE. loadMobileServerEndpoints / saveMobileServer /
-//    selectMobileServer / forgetMobileServer have zero callers outside this module's own test, so
-//    every guarantee stated below is a guarantee about code that does not run yet. A screen to add
-//    a box, pick a server and forget one is what makes any of it real.
-//
-// 4. The queued-intent purge registered in RedesignV2App.tsx is FAIL-OPEN: purgeAllAuthorities()
-//    swallows its own failure and returns false rather than throwing, and the allSettled result is
-//    discarded, so a refused delete leaves queued acknowledgements on the phone and the switch still
-//    completes. The comment beside it claims it is part of the fail-closed path. It is not.
-
+// Known integration gap: endpoint loading and the server picker are not wired into the app.
+// Presence/deletion contracts below still require native-device proof before host-switch acceptance.
 
 export type MobileServerKind = 'cloud' | 'onprem';
 
@@ -69,6 +43,7 @@ let state: MobileServerEndpointState = { servers: [], selectedId: null };
 // answer left, so the resolver stops offering the build address - see below.
 let seedRefused = false;
 const sessionClears = new Set<() => unknown>();
+const sessionPresenceChecks = new Set<() => Promise<boolean>>();
 
 /**
  * The one place the app decides which server it is talking to. Every create*FromEnv
@@ -280,6 +255,30 @@ export function registerMobileServerSessionClear(clear: () => unknown) {
   };
 }
 
+// Session owners check their actual namespace without decrypting or prompting.
+export function registerMobileServerSessionPresence(check: () => Promise<boolean>) {
+  sessionPresenceChecks.add(check);
+  return () => { sessionPresenceChecks.delete(check); };
+}
+
+// Intent stores report refused deletion as false, so settlement alone is not success.
+const AUTHORITY_CLEANUP_KEY = 'veyviz.mobile.authority-cleanup-pending.v1';
+
+export async function hasPendingMobileAuthorityCleanup(storage: NativeSecureStorage) {
+  try { return (await storage.getItemAsync(AUTHORITY_CLEANUP_KEY)) !== null; }
+  catch { return true; }
+}
+
+export async function purgeMobileAuthorityIntents(storage: NativeSecureStorage, purges: Array<() => Promise<boolean>>) {
+  // Save before deleting so restart cannot bypass a partial/refused authority cleanup.
+  await storage.setItemAsync(AUTHORITY_CLEANUP_KEY, '1');
+  const results = await Promise.allSettled(purges.map((purge) => Promise.resolve().then(purge)));
+  if (results.some((result) => result.status === 'rejected' || result.value !== true)) {
+    throw new Error('Queued actions could not be cleared on this phone. Retry before switching accounts or servers.');
+  }
+  await storage.deleteItemAsync(AUTHORITY_CLEANUP_KEY);
+}
+
 /**
  * A session belongs to the server that issued it. Every registered holder is dropped and
  * awaited BEFORE the new address becomes visible to resolveMobileApiBaseUrl - the stored
@@ -346,6 +345,10 @@ async function persist(
 }
 
 async function heldSessionExists(secureStorage: NativeSecureStorage) {
+  for (const check of Array.from(sessionPresenceChecks)) {
+    try { if (await check()) return true; }
+    catch { return true; }
+  }
   for (const key of HELD_SESSION_KEYS) {
     try {
       if (await secureStorage.getItemAsync(key)) return true;

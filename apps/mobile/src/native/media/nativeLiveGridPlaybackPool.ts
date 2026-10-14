@@ -132,13 +132,17 @@ export class NativeLiveGridPlaybackPool {
     // is exactly the complaint this exists to answer.
     onRelayTimeUp?: () => void,
     onConnectionMode?: (mode: ConnectionMode) => void,
+    signal?: AbortSignal,
   ): Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>> {
     const requestStartedAt = Date.now();
     const cameraId = camera.cameraId?.trim();
     const key = gridKey(camera);
     if (!cameraId || !key) return gridError('Select an authorized camera first.');
 
+    if (signal?.aborted) return gridError('The live preview was superseded.');
     await this.stop(camera);
+    // Cleanup may run while the previous peer is disposing, before this start owns a slot.
+    if (signal?.aborted) return gridError('The live preview was superseded.');
     const maxSessions = Math.max(1, Math.min(8, this.options.maxSessions ?? DEFAULT_MAX_SESSIONS));
     if (this.active.size >= maxSessions) {
       return gridError('The visible live preview budget is full.');

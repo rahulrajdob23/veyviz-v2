@@ -132,3 +132,17 @@ test('unknown never renders as zero', () => {
   assert.equal(formatCountLabel(0), '0');
   assert.equal(formatCountLabel(12), '12');
 });
+
+test('count labels use the requested locale without changing the count or its unavailable state', () => {
+  assert.equal(formatCountLabel(1234567, 'en-IN'), '12,34,567');
+  assert.equal(formatCountLabel(1234567, 'en-US'), '1,234,567');
+  assert.equal(formatCountLabel(12345, 'ar-EG'), '\u0661\u0662\u066c\u0663\u0664\u0665');
+  assert.equal(formatCountLabel(12345, 'ar-EG-u-nu-latn'), '12,345');
+  assert.equal(formatCountLabel(0, 'en-IN'), '0');
+  assert.equal(formatCountLabel(-0, 'en-US'), '0');
+  assert.equal(formatCountLabel(null, 'ar-EG'), '\u2014');
+  assert.equal(formatCountLabel(Number.NaN, 'en-IN'), '\u2014');
+  assert.equal(formatCountLabel(Number.POSITIVE_INFINITY, 'en-US'), '\u2014');
+  assert.equal(formatCountLabel(12.3456, 'en-US'), '12.3456');
+  assert.notEqual(formatCountLabel(1e-30, 'en-US'), '0');
+});

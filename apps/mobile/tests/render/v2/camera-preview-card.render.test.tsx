@@ -1,8 +1,9 @@
 // apps/mobile/tests/render/v2/camera-preview-card.render.test.tsx
 import React from 'react';
-import { View } from 'react-native';
-import { fireEvent, render } from '@testing-library/react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
 
+import { FavouriteCameraButton } from '../../../src/redesign-v2/live/components/FavouriteCameraButton';
 import { CameraPreviewCard } from '../../../src/redesign-v2/live/components/CameraPreviewCard';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { palette } from '../../../src/redesign-v2/design-system/tokens';
@@ -132,7 +133,7 @@ describe('v2 CameraPreviewCard', () => {
     );
   });
 
-  it('draws the caption light over live video even while the app is in its light theme', () => {
+  it('keeps healthy video unobstructed with metadata in an ambient footer below it', () => {
     const view = render(
       <ThemeProvider scheme="light">
         <CameraPreviewCard
@@ -140,6 +141,7 @@ describe('v2 CameraPreviewCard', () => {
           location="Apex Warehouse · Loading bay"
           decision={streaming}
           feedStatus="live"
+          healthLabel="Streaming"
           onPress={jest.fn()}
         >
           <View testID="media-surface" />
@@ -148,11 +150,75 @@ describe('v2 CameraPreviewCard', () => {
     );
     expect(view.getByTestId('media-surface')).toBeTruthy();
     expect(view.getByText('Loading Dock C').props.style).toEqual(
-      expect.objectContaining({ color: palette.dark.text }),
+      expect.objectContaining({ color: palette.light.text }),
     );
     expect(view.getByText('Apex Warehouse · Loading bay').props.style).toEqual(
-      expect.objectContaining({ color: palette.dark.text2 }),
+      expect.objectContaining({ color: palette.light.text2 }),
     );
+    const frame = view.getByTestId('camera-preview-media-frame');
+    const footer = view.getByTestId('camera-preview-footer');
+    expect(StyleSheet.flatten(frame.props.style).aspectRatio).toBe(16 / 9);
+    expect(within(frame).queryByText('Loading Dock C')).toBeNull();
+    expect(within(frame).queryByText('Apex Warehouse · Loading bay')).toBeNull();
+    expect(within(footer).getByText('Loading Dock C')).toBeTruthy();
+    expect(within(footer).getByText('Apex Warehouse · Loading bay')).toBeTruthy();
+    const renderedCard = JSON.stringify(view.toJSON());
+    expect(renderedCard.indexOf('"testID":"camera-preview-media-frame"')).toBeLessThan(
+      renderedCard.indexOf('"testID":"camera-preview-footer"'),
+    );
+    expect(view.queryByText('Live')).toBeNull();
+    expect(view.queryByText('Streaming')).toBeNull();
+    expect(view.getByRole('button').props.accessibilityLabel).toContain('Live. Streaming.');
+  });
+
+  it('fits the whole still frame without cropping', () => {
+    const view = wrap(
+      <CameraPreviewCard
+        name="Gate"
+        location=""
+        decision={streaming}
+        feedStatus="live"
+        imageUri="https://example.test/frame.jpg"
+      />,
+    );
+    expect(view.UNSAFE_getByType(Image).props.resizeMode).toBe('contain');
+  });
+
+  it('keeps a recovering frame undimmed and puts its truthful state in the footer', () => {
+    const view = wrap(
+      <CameraPreviewCard name="Gate" location="" decision={streaming} feedStatus="stale">
+        <View testID="stale-media" />
+      </CameraPreviewCard>,
+    );
+    expect(view.getByTestId('stale-media')).toBeTruthy();
+    const footer = view.getByTestId('camera-preview-footer');
+    expect(within(footer).getByText('Recovering')).toBeTruthy();
+    expect(within(view.getByTestId('camera-preview-media-frame')).queryByText('Recovering')).toBeNull();
+    let styledAncestors = 0;
+    for (
+      let ancestor: ReturnType<typeof view.getByTestId> | null = view.getByTestId('stale-media');
+      ancestor;
+      ancestor = ancestor.parent
+    ) {
+      if (!ancestor.props.style || typeof ancestor.props.style === 'function') continue;
+      styledAncestors += 1;
+      const style = StyleSheet.flatten(ancestor.props.style ?? {});
+      expect(style.opacity ?? 1).toBe(1);
+    }
+    expect(styledAncestors).toBeGreaterThan(0);
+  });
+
+  it('names slow startup once in the empty placeholder', () => {
+    const view = wrap(
+      <CameraPreviewCard
+        name="Gate"
+        location=""
+        decision={streaming}
+        feedStatus="connecting"
+        startupSlow
+      />,
+    );
+    expect(view.getAllByText('Connecting · taking longer than expected')).toHaveLength(1);
   });
 
   it('sets the place line smaller than the camera name so the two never read as one line', () => {
@@ -162,7 +228,7 @@ describe('v2 CameraPreviewCard', () => {
     expect(place.fontSize).toBeLessThan(name.fontSize);
   });
 
-  it('shrinks a long camera name rather than cutting off the word that identifies it', () => {
+  it('preserves the camera suffix with middle ellipsis at the selected text size', () => {
     // "Gate Entrance North" and "Gate Entrance South" are told apart by exactly
     // the word a truncation eats first.
     const view = wrap(
@@ -175,7 +241,59 @@ describe('v2 CameraPreviewCard', () => {
       />,
     );
     const name = view.getByText('Gate Entrance North');
-    expect(name.props.adjustsFontSizeToFit).toBe(true);
+    expect(name.props.adjustsFontSizeToFit).toBeUndefined();
+    expect(name.props.maxFontSizeMultiplier).toBeUndefined();
     expect(name.props.numberOfLines).toBe(1);
+    expect(name.props.ellipsizeMode).toBe("middle");
+    expect(view.getByRole('button').props.accessibilityLabel).toContain('Gate Entrance North. Apex Warehouse · Gate.');
+  });
+});
+
+describe('compact camera caption actions', () => {
+  it('keeps an independent favourite beside identity and below unobstructed footage', () => {
+    const open = jest.fn();
+    const favourite = jest.fn();
+    const view = wrap(<CameraPreviewCard name="Gate North" location="Warehouse · Level 2 · Entrance"
+      decision={streaming} feedStatus="live" onPress={open}
+      favourite={<FavouriteCameraButton compact name="Gate North" selected={false} pending={false} onPress={favourite} />}>
+      <View testID="healthy-footage" />
+    </CameraPreviewCard>);
+    const caption = view.getByTestId('camera-preview-footer');
+    const media = view.getByTestId('camera-preview-media-frame');
+    expect(within(caption).getByText('Gate North')).toBeTruthy();
+    expect(within(caption).getByText('Warehouse · Level 2 · Entrance')).toBeTruthy();
+    const star = within(caption).getByRole('checkbox', { name: 'Gate North. Add to favourites' });
+    expect(StyleSheet.flatten(star.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(StyleSheet.flatten(star.props.style).minWidth).toBeGreaterThanOrEqual(44);
+    expect(within(media).queryByRole('checkbox')).toBeNull();
+    expect(within(media).queryByText('Gate North')).toBeNull();
+    expect(view.queryByTestId('camera-favourite-footer')).toBeNull();
+    expect(view.queryByText('☆ Add favourite')).toBeNull();
+    fireEvent.press(star);
+    expect(favourite).toHaveBeenCalledTimes(1);
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.press(view.getByText('Gate North'));
+    expect(open).toHaveBeenCalledTimes(1);
+    fireEvent.press(view.getByRole('button'));
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(favourite).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { selected: null, pending: false, loading: true, label: 'Loading favourites' },
+    { selected: null, pending: false, loading: false, label: 'Favourites unavailable' },
+    { selected: false, pending: true, loading: false, label: 'Saving favourite' },
+  ])('retains truthful disabled compact favourite state: %p', ({ label, ...state }) => {
+    const save = jest.fn();
+    const view = wrap(<FavouriteCameraButton compact name="Gate North" {...state} onPress={save} />);
+    const control = view.getByRole('checkbox', { name: 'Gate North. ' + label });
+    expect(control.props.accessibilityState.disabled).toBe(true);
+    expect(view.queryByText('?')).toBeNull();
+    if (state.selected === null && !state.loading) {
+      expect(view.getByText('☆')).toBeTruthy();
+      expect(control.props.accessibilityState.checked).toBeUndefined();
+    }
+    fireEvent.press(control);
+    expect(save).not.toHaveBeenCalled();
   });
 });

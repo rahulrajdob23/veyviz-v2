@@ -9,20 +9,11 @@
 // than fabricated. Missing contract: a match-confidence/latency field, if the
 // product wants this line back.
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  findNodeHandle,
-  Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-
 import type { MobileLnprTriageInput } from '../../services/veyvizPorts';
+import { useModalAnimationType } from '../state/ReduceMotionContext';
+
 import {
   AppShell,
   ResourceBoundary,
@@ -31,9 +22,8 @@ import {
   StatusPill,
 } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
-import { useModalAnimationType } from '../state/ReduceMotionContext';
 import { useServices } from '../state/ServicesContext';
-import { formatLnprOccurredAt, type VehicleVisitEvidenceDestination } from './lnprProjection';
+import { formatLnprOccurredAt } from './lnprProjection';
 import { presentDisposition } from './LnprListScreen';
 import { useVehicleVisitDetail, type VehicleVisitDetailModel } from './useVehicleVisitDetail';
 
@@ -48,15 +38,16 @@ import { useVehicleVisitDetail, type VehicleVisitDetailModel } from './useVehicl
 // (services/mobileAlertEvidenceRuntime.ts) - a vehicle photo is never left
 // anywhere the owner did not ask for it, and the plate never appears in the
 // request, in a URL, or in any message this returns.
-function useVisitPhoto(alertRef: string | null) {
+function useVisitPhoto(alertRef: string | null, active: boolean) {
   const services = useServices();
   const [uri, setUri] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    setUri(null);
     // No linked alert, or a snapshot owned by recordings, means there is no
     // endpoint that can answer - so nothing is attempted and nothing is claimed.
-    if (!alertRef || !services.evidenceRuntime) return undefined;
+    if (!active || !alertRef || !services.evidenceRuntime) return undefined;
     let cancelled = false;
     setFailed(false);
     services.evidenceRuntime
@@ -75,7 +66,7 @@ function useVisitPhoto(alertRef: string | null) {
     return () => {
       cancelled = true;
     };
-  }, [alertRef, services]);
+  }, [active, alertRef, services]);
 
   return { uri, failed };
 }
@@ -86,14 +77,16 @@ export function VehicleVisitDetailScreen({
   onOpenEvidence,
   onOpenRelatedAlert,
   onReauthenticate,
+  photoActive = true,
 }: {
   visitId: string;
   onBack: () => void;
-  onOpenEvidence: (destination: VehicleVisitEvidenceDestination) => void;
+  onOpenEvidence: (visitId: string) => void;
   // The alertRef is an opaque id, per lnprProjection.ts's own rule for it -
   // it is only ever handed to navigation, never rendered.
   onOpenRelatedAlert: (alertRef: string) => void;
   onReauthenticate?: () => void;
+  photoActive?: boolean;
 }) {
   const theme = useTheme();
   const state = useVehicleVisitDetail(visitId);
@@ -111,8 +104,11 @@ export function VehicleVisitDetailScreen({
           {(model) => (
             <VehicleVisitDetailBody
               model={model}
-              onOpenEvidence={onOpenEvidence}
+              onOpenEvidence={() => onOpenEvidence(visitId)}
               onOpenRelatedAlert={onOpenRelatedAlert}
+              photoActive={photoActive}
+              onLoadMoreHistory={state.loadMoreHistory}
+              historyLoading={state.refreshing}
               onRecorded={state.reload}
             />
           )}
@@ -126,26 +122,32 @@ function VehicleVisitDetailBody({
   model,
   onOpenEvidence,
   onOpenRelatedAlert,
+  photoActive,
+  onLoadMoreHistory,
+  historyLoading,
   onRecorded,
 }: {
   model: VehicleVisitDetailModel;
-  onOpenEvidence: (destination: VehicleVisitEvidenceDestination) => void;
+  onOpenEvidence: () => void;
   onOpenRelatedAlert: (alertRef: string) => void;
+  photoActive: boolean;
+  onLoadMoreHistory: () => void;
+  historyLoading: boolean;
   onRecorded: () => void;
 }) {
   const services = useServices();
   const theme = useTheme();
   const disposition = presentDisposition(model.disposition);
   const time = formatLnprOccurredAt(model.occurredAt);
-  const direction = model.direction ?? '—';
+  const direction = model.direction && model.direction.toLowerCase() !== 'unknown' ? model.direction : 'Direction unknown';
   const where = model.where || '—';
   const plate = model.plateText ?? '—';
   // hasRelatedAlert and alertRef always agree (projectVehicleVisitDetail sets
   // hasRelatedAlert = Boolean(alertRef)); this local narrows the type so the
   // button below never has to assert it.
   const alertRef = model.hasRelatedAlert ? model.alertRef : null;
-  const photo = useVisitPhoto(model.evidence?.available ? alertRef : null);
-  const evidenceDestination = model.evidence?.available ? model.evidence.destination : undefined;
+  const photo = useVisitPhoto(model.evidence?.available ? alertRef : null, photoActive);
+
   return (
     <View style={{ gap: theme.spacing.md }}>
       {photo.uri ? (
@@ -186,7 +188,13 @@ function VehicleVisitDetailBody({
         >
           {plate}
         </Text>
-        <StatusPill icon={disposition.icon} label={disposition.label} tone={disposition.tone} />
+        {model.disposition ? (
+          <StatusPill icon={disposition.icon} label={disposition.label} tone={disposition.tone} />
+        ) : (
+          <Text style={{ color: theme.color.text2, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.body }}>
+            {disposition.label}
+          </Text>
+        )}
         <Text
           style={{
             color: theme.color.text2,
@@ -218,8 +226,29 @@ function VehicleVisitDetailBody({
         ) : null}
       </View>
 
+      {/* Evidence is F6-only: getLnprVisits never attaches it (lnprProjection.ts),
+          so nothing about evidence is said until this detail fetch answers -
+          never a fabricated "no evidence" while it is still unknown. */}
+      {model.evidence ? (
+        model.evidence.available ? (
+          <SecondaryButton label="View evidence" onPress={onOpenEvidence} />
+        ) : (
+          <Text
+            style={{
+              color: theme.color.text3,
+              fontFamily: theme.fontFamily.regular,
+              fontSize: theme.fontSize.body,
+            }}
+          >
+            {model.evidence.message}
+          </Text>
+        )
+      ) : null}
+
       <View style={{ gap: theme.spacing.xs }}>
         <SectionHeader title="Visit history" />
+        {model.historyUnavailable && model.history.length > 0 ? <Text style={{ color: theme.color.warning }}>Older visit history could not be loaded.</Text> : null}
+        {model.historyCapped || model.historyUnavailable ? <SecondaryButton disabled={historyLoading} disabledHint="Still loading" label={model.historyUnavailable ? 'Retry visit history' : 'Show older visits'} onPress={onLoadMoreHistory} /> : null}
         {model.history.length === 0 ? (
           <Text
             style={{
@@ -237,31 +266,28 @@ function VehicleVisitDetailBody({
             <View
               key={entry.id}
               style={{
-                alignItems: 'center',
                 backgroundColor: theme.color.surface,
                 borderColor: theme.color.border,
                 borderRadius: theme.radius.md,
                 borderWidth: 1,
-                flexDirection: 'row',
-                justifyContent: 'space-between',
+                gap: theme.spacing.xxs,
                 padding: theme.spacing.sm,
               }}
             >
               <Text
                 style={{
                   color: theme.color.text,
-                  flexShrink: 1,
                   fontFamily: theme.fontFamily.semibold,
                   fontSize: theme.fontSize.body,
                 }}
               >
-                {`${entry.direction ?? '—'} · ${entry.where || '—'}`}
+                {`${entry.direction && entry.direction.toLowerCase() !== 'unknown' ? entry.direction : 'Direction unknown'} · ${entry.where || '—'}`}
               </Text>
               <Text
                 style={{
                   color: theme.color.text3,
                   fontFamily: theme.fontFamily.regular,
-                  fontSize: theme.fontSize.caption,
+                  fontSize: theme.fontSize.body,
                 }}
               >
                 {formatLnprOccurredAt(entry.occurredAt)}
@@ -281,30 +307,6 @@ function VehicleVisitDetailBody({
           </Text>
         ) : null}
       </View>
-
-      {/* Evidence is F6-only: getLnprVisits never attaches it (lnprProjection.ts),
-          so nothing about evidence is said until this detail fetch answers -
-          never a fabricated "no evidence" while it is still unknown. */}
-      {model.evidence ? (
-        evidenceDestination ? (
-          <SecondaryButton
-            label="View evidence"
-            onPress={() => onOpenEvidence(evidenceDestination)}
-          />
-        ) : (
-          <Text
-            style={{
-              color: theme.color.text3,
-              fontFamily: theme.fontFamily.regular,
-              fontSize: theme.fontSize.body,
-            }}
-          >
-            {model.evidence.available
-              ? 'This evidence cannot be opened on this device.'
-              : model.evidence.message}
-          </Text>
-        )
-      ) : null}
 
       {alertRef ? (
         <SecondaryButton label="Related alert" onPress={() => onOpenRelatedAlert(alertRef)} />

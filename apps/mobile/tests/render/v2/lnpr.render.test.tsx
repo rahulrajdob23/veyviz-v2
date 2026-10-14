@@ -1,7 +1,7 @@
 // apps/mobile/tests/render/v2/lnpr.render.test.tsx
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
-import { ScrollView } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
@@ -52,6 +52,19 @@ describe('v2 LnprListScreen (F5)', () => {
     error: null,
     truncated: null,
   };
+
+  it('explains unreported status without adding it to the classified Unknown filter', () => {
+    const unreported = { ...knownVisit, id: 'unreported', disposition: null };
+    const unknown = { ...knownVisit, id: 'unknown', disposition: 'unknown' as const };
+    const onOpenVisit = jest.fn();
+    const view = wrap(<LnprListScreen onOpenVisit={onOpenVisit} onRetry={jest.fn()} state={{ ...readyState, data: [unreported, unknown] }} />);
+    expect(view.getByText('Visit status not reported')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(/^Visit status not reported\. Plate ending 34/));
+    expect(onOpenVisit).toHaveBeenCalledWith(unreported);
+    fireEvent.press(view.getAllByText('Unknown')[0]);
+    expect(view.queryByText('Visit status not reported')).toBeNull();
+    expect(view.getByLabelText(/^Unknown\. Plate ending 34/)).toBeTruthy();
+  });
 
   it('shows the design copy: title, search, filters, and the plate rows', () => {
     const view = wrap(
@@ -144,26 +157,31 @@ describe('v2 LnprListScreen (F5)', () => {
     expect(view.queryByText('•••• •• ••34')).toBeNull();
   });
 
-  it('says a search found nothing without reprinting the full registration', () => {
-    const emptySearchState: ResourceState<ProjectedVehicleVisit[]> = {
-      status: 'ready',
-      data: [],
-      error: null,
-      truncated: null,
-    };
-    const view = wrap(
-      <LnprListScreen
-        onOpenVisit={jest.fn()}
-        onRetry={jest.fn()}
-        search="KA99 ZZ 0000"
-        state={emptySearchState}
-      />,
-    );
-    // The failure message would otherwise be the one unmasked plate on a
-    // screen that masks every other.
-    expect(view.getByText('No plates match that search.')).toBeTruthy();
-    expect(view.queryByText(/No plates match "/)).toBeNull();
-  });
+  it.each(['ready', 'empty'] as const)(
+    'says a %s search found nothing without reprinting the full registration',
+    (status) => {
+      const emptySearchState: ResourceState<ProjectedVehicleVisit[]> = {
+        status,
+        data: [],
+        error: null,
+        truncated: null,
+      };
+      const view = wrap(
+        <LnprListScreen
+          onOpenVisit={jest.fn()}
+          onRetry={jest.fn()}
+          search="KA99 ZZ 0000"
+          state={emptySearchState}
+        />,
+      );
+      // The failure message would otherwise be the one unmasked plate on a
+      // screen that masks every other.
+      expect(view.getByText(status === 'empty' ? 'No plates match that search.' : 'No matching plates in the loaded pages.')).toBeTruthy();
+      expect(view.queryByText('No plate activity yet')).toBeNull();
+      expect(view.queryByText('Once a vehicle is read at a gate camera, it appears here.')).toBeNull();
+      expect(view.queryByText(/No plates match "/)).toBeNull();
+    },
+  );
 
   it('lets a tap on a row land while the keyboard is up', () => {
     // jest cannot raise a soft keyboard, so the two settings that decide what
@@ -190,6 +208,14 @@ describe('v2 LnprListScreen (F5)', () => {
     const view = wrap(
       <LnprListScreen onOpenVisit={jest.fn()} onRetry={jest.fn()} state={emptyState} />,
     );
+    expect(view.getByText('No plate activity yet')).toBeTruthy();
+    expect(view.getByText('Once a vehicle is read at a gate camera, it appears here.')).toBeTruthy();
+    fireEvent.press(view.getByText('Unknown'));
+    expect(view.getByText('No matching plates')).toBeTruthy();
+    expect(view.getByText('No matching plates in the loaded pages.')).toBeTruthy();
+    expect(view.getByText('Category filters apply to loaded visits only.')).toBeTruthy();
+    expect(view.queryByText('No plate activity yet')).toBeNull();
+    fireEvent.press(view.getByText('All'));
     expect(view.getByText('No plate activity yet')).toBeTruthy();
   });
 
@@ -295,6 +321,22 @@ describe('v2 VehicleVisitDetailScreen (F6)', () => {
     expect(view.getByText('Visit history')).toBeTruthy();
     expect(view.getByText('Entry · Main Gate')).toBeTruthy();
     expect(view.getByText('Exit · Main Gate')).toBeTruthy();
+    expect(view.getByText('Visit status not reported')).toBeTruthy();
+    for (const [label, occurredAt] of [
+      ['Entry · Main Gate', '2026-07-27T21:04:00.000Z'],
+      ['Exit · Main Gate', '2026-07-26T18:22:00.000Z'],
+    ]) {
+      const description = view.getByText(label);
+      const timestamp = view.getByText(new Date(occurredAt).toLocaleString());
+      // getByText returns a host Text inside the native Text component wrapper.
+      let row = description.parent;
+      while (row && row.type !== 'View') row = row.parent;
+      expect(row).not.toBeNull();
+      expect(StyleSheet.flatten(row?.props.style).flexDirection).not.toBe('row');
+      const lines = row?.findAll((node) => node.type === 'Text');
+      expect(lines).toEqual([description, timestamp]);
+      expect(StyleSheet.flatten(timestamp.props.style).fontSize).toBe(StyleSheet.flatten(description.props.style).fontSize);
+    }
   });
 
   it('never invents an evidence claim: no evidence field means nothing is said about it', async () => {

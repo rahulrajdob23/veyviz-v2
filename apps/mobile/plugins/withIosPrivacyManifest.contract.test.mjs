@@ -43,19 +43,26 @@ function loadPlugin() {
   }
 }
 
-test('EAS profiles use remote versions, deterministic export compliance, and no secrets', () => {
+test('EAS profiles bind the local Android release version, export compliance, and no secrets', () => {
   const eas = JSON.parse(fs.readFileSync(path.join(mobileRoot, 'eas.json'), 'utf8'));
+  const app = JSON.parse(fs.readFileSync(path.join(mobileRoot, 'app.json'), 'utf8')).expo;
 
-  assert.equal(eas.cli.appVersionSource, 'remote');
+  assert.equal(eas.cli.appVersionSource, 'local');
+  assert.equal(app.android.versionCode, 20);
+  assert.equal(eas.build['release-apk'].env.EXPO_PUBLIC_MOBILE_APP_VERSION, app.version);
   assert.equal(eas.cli.requireCommit, true);
   assert.equal(eas.build.production.autoIncrement, true);
   assert.equal(eas.build.production.distribution, 'store');
   assert.equal(eas.build.preview.distribution, 'internal');
   assert.equal(eas.build['development-simulator'].ios.simulator, true);
 
-  for (const profile of Object.values(eas.build)) {
+  for (const [name, profile] of Object.entries(eas.build)) {
     assert.equal(profile.env.VEYVIZ_IOS_USES_NON_EXEMPT_ENCRYPTION, 'false');
-    assert.equal(profile.ios.image, 'sdk-54');
+    if (name === 'release-apk') {
+      assert.equal(profile.ios, undefined, 'the APK release profile is Android only');
+    } else {
+      assert.equal(profile.ios.image, 'sdk-54');
+    }
     assert.equal(profile.android.image, 'sdk-54');
   }
 

@@ -373,6 +373,6 @@ test('six-state health preserves online idle playback eligibility and rejects un
   assert.equal(records.streamingHealthLabel('streaming'), 'Streaming');
   assert.equal(records.streamingHealthLabel('stream_fault'), 'Stream fault');
   assert.equal(records.streamingHealthLabel('offline'), 'Offline');
-  assert.equal(records.streamingHealthLabel('status_unavailable'), 'Status unavailable');
+  assert.equal(records.streamingHealthLabel('status_unavailable'), 'Streaming status unavailable');
   assert.equal(records.readStreamingHealth({healthState:'invented'}), undefined);
 });

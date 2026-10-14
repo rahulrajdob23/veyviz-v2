@@ -112,19 +112,11 @@ export const LNPR_DISPOSITION_PRESENTATION: Record<
 // `exitSnapshot` or `relationRefs` - both list callers pass `detail = false`
 // (mobile-experience.service.ts:359,461) - so neither a vehicle description nor an
 // evidence state exists until `getLnprVisitDetail` answers for this one visit.
-export type VehicleVisitEvidenceDestination =
-  | { kind: 'alert'; alertId: string }
-  | { kind: 'recording'; recordingId: string };
-
 export type VehicleVisitDetailFacts = {
   vehicleLabel: string | null;
   // null only when the detail fetch has not answered yet or could not; the
   // screen must say nothing about evidence in that case, never "no evidence".
-  evidence: {
-    available: boolean;
-    message: string;
-    destination?: VehicleVisitEvidenceDestination;
-  } | null;
+  evidence: { available: boolean; message: string } | null;
   // Whether this visit is linked to an alert. The screen only ever sees this
   // boolean - the opaque alertRef itself is never handed to a component that
   // could render it.
@@ -146,46 +138,13 @@ function composeVehicleLabel(row: unknown): string | null {
 
 export function projectVehicleVisitDetail(visit: CanonicalLprVisit): VehicleVisitDetailFacts {
   const { evidence } = mapNativeLnprMedia(visit);
-  // The photo and related-alert callers share this owner reference. Apply the
-  // same contract as the evidence destination before either can consume it.
-  const alertRef = mediaReference(evidence.alertRef);
-  // A generic evidenceRef is not an alertId or a recordingId. Only explicit
-  // owner references can enter the existing authenticated media routes.
-  const destination = evidence.state === 'available' ? visitEvidenceDestination(visit) : undefined;
   return {
     vehicleLabel: composeVehicleLabel(visit),
     evidence: {
       available: evidence.state === 'available',
       message: lnprEvidenceMessage(evidence.state),
-      ...(destination ? { destination } : {}),
     },
-    hasRelatedAlert: Boolean(alertRef),
-    alertRef: alertRef ?? null,
+    hasRelatedAlert: Boolean(evidence.alertRef),
+    alertRef: evidence.alertRef ?? null,
   };
-}
-
-function visitEvidenceDestination(
-  visit: CanonicalLprVisit,
-): VehicleVisitEvidenceDestination | undefined {
-  const alertId = mediaReference(
-    visit.relationRefs?.alertRef ?? visit.relationRefs?.evidence?.alertRef,
-  );
-  if (alertId) return { kind: 'alert', alertId };
-  const recordingId = mediaReference(visit.relationRefs?.recordingRef);
-  if (recordingId) return { kind: 'recording', recordingId };
-  for (const snapshot of [visit.entrySnapshot, visit.exitSnapshot]) {
-    if (snapshot?.media?.state !== 'available') continue;
-    const snapshotAlert = mediaReference(snapshot.relationRefs?.alertRef);
-    if (snapshotAlert) return { kind: 'alert', alertId: snapshotAlert };
-    const snapshotRecording = mediaReference(snapshot.relationRefs?.recordingRef);
-    if (snapshotRecording) return { kind: 'recording', recordingId: snapshotRecording };
-  }
-  return undefined;
-}
-
-function mediaReference(value: unknown): string | undefined {
-  // Match the LPR owner's opaqueRelation contract; routing must not invent
-  // an identifier alphabet or truncate an otherwise opaque owner reference.
-  if (typeof value !== 'string' || !value.trim()) return undefined;
-  return /^(?:https?|gs|s3):|[\\/]/i.test(value) ? undefined : value;
 }

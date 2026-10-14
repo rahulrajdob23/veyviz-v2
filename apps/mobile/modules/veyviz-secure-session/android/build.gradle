@@ -1,0 +1,13 @@
+apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+android {
+  namespace 'ai.veyviz.securesession'
+  compileSdk rootProject.ext.compileSdkVersion
+  defaultConfig { minSdk rootProject.ext.minSdkVersion }
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+  implementation 'androidx.biometric:biometric:1.1.0'
+}

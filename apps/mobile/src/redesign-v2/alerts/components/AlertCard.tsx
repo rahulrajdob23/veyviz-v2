@@ -5,6 +5,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { HumanLocationLabel, StatusPill, type StatusTone } from '../../design-system/components';
 import { useTheme } from '../../design-system/theme';
+import { INCIDENT_EVIDENCE_HINT } from '../incidentProjection';
 import {
   formatAlertAge,
   formatAlertStatusLine,
@@ -55,36 +56,40 @@ function presentSeverity(severity: string | null): {
 const EVIDENCE_PRESENTATION: Record<AlertEvidenceState, { icon: string; label: string }> = {
   clip: { icon: 'play-circle-filled', label: 'Play video' },
   still: { icon: 'image', label: 'Still image' },
-  preparing: { icon: 'hourglass-empty', label: 'Evidence is being prepared' },
+  unavailable: { icon: 'image-not-supported', label: 'No evidence available' },
 };
 
 export function AlertCard({
   alert,
   now,
   onPress,
+  incident,
 }: {
   alert: ProjectedAlert;
   // Injectable clock: the age on the pill row is relative, so a test cannot
   // assert it without one (same reason AttentionCard takes it).
   now?: Date;
   onPress: (alert: ProjectedAlert) => void;
+  incident?: { timeRange: string; evidenceUnknown: boolean };
 }) {
   const theme = useTheme();
   const severity = presentSeverity(alert.severity);
-  const evidence = EVIDENCE_PRESENTATION[resolveAlertEvidenceState(alert)];
+  const evidence = incident?.evidenceUnknown ? { icon: 'launch', label: INCIDENT_EVIDENCE_HINT } : EVIDENCE_PRESENTATION[resolveAlertEvidenceState(alert)];
   // Two forms of the same instant, on purpose. The eye gets the compact age the
   // design draws (`34m`), which is what triage actually asks. A screen reader
   // gets the exact time, which is what a compact token cannot say out loud.
   const age = formatAlertAge(alert.occurredAt, now);
-  const time = formatOccurredAt(alert.occurredAt);
-  const statusLine = formatAlertStatusLine(alert);
+  const time = incident?.timeRange ?? formatOccurredAt(alert.occurredAt);
+  const statusLine = incident?.evidenceUnknown
+    ? [alert.status ? humanizeKey(alert.status) : null, INCIDENT_EVIDENCE_HINT].filter(Boolean).join(' · ')
+    : formatAlertStatusLine(alert);
   const cameraName = alert.cameraName;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={[
-        `${severity.label} alert`,
+        `${severity.label} ${incident ? 'incident' : 'alert'}`,
         alert.title,
         // Spoken order matches the visual order: the matched name sits above
         // the camera name on screen (line 151), so it is read out before it
@@ -190,6 +195,7 @@ export function AlertCard({
           </Text>
         ) : null}
         {alert.location ? <HumanLocationLabel site={alert.location} /> : null}
+        {incident ? <Text style={{ color: theme.color.text3, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.caption }}>{incident.timeRange}</Text> : null}
         {/* The workflow state and what there is to look at (markup 410). Without
             it the queue cannot say whether anyone has touched this alert, and a
             tap into an alert whose video has not landed is a wasted trip. */}

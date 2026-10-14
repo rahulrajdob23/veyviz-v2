@@ -2,9 +2,12 @@ import { act, fireEvent, render, waitFor, within } from '@testing-library/react-
 import React from 'react';
 import { AccessibilityInfo, Alert, StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { ScreenStackItem } from 'react-native-screens';
 
 import { RedesignV2App } from '../../../src/redesign-v2/RedesignV2App';
-import { HOME_HEADER_NAME, createEnvironment } from './authControllerHarness';
+import type { VeyvizApiPorts } from '../../../src/services/veyvizPorts';
+import type { NativeSessionRefreshResult } from '../../../src/services/mobileSessionRuntime';
+import { ACCESS, HOME_HEADER_NAME, SESSION, createEnvironment } from './authControllerHarness';
 
 // The account circle in the Home header opens the sheet, but only once the app knows there
 // is more than one business to switch between - which arrives from discovery a moment after
@@ -46,6 +49,152 @@ async function openAccountSheet({ fingerprintEnrolled = false, bottomInset = 0 }
 }
 
 describe('RedesignV2App', () => {
+  it('restores the selected tab and Settings detail after renewal of the same session', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    fireEvent.press(view.getByText('More'));
+    fireEvent.press(await view.findByRole('button', { name: 'Settings' }));
+    expect(await view.findByLabelText(/Theme,/)).toBeTruthy();
+
+    const renewed = { ...SESSION, accessToken: 'renewed-access', refreshToken: 'renewed-refresh' };
+    jest.spyOn(environment.sessions, 'bootstrapForForeground').mockResolvedValueOnce({
+      status: 'authenticated', session: renewed, source: 'refreshed',
+    });
+    await act(async () => { environment.appState.emit('active'); });
+    await waitFor(() => expect(environment.api.me).toHaveBeenLastCalledWith(renewed));
+    expect(await view.findByLabelText(/Theme,/)).toBeTruthy();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+    view.unmount();
+  });
+
+  it('does not restore the previous detail for a different principal or tenant', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    fireEvent.press(view.getByText('More'));
+    fireEvent.press(await view.findByRole('button', { name: 'Settings' }));
+    expect(await view.findByLabelText(/Theme,/)).toBeTruthy();
+
+    const replacement = { ...SESSION, accessToken: 'other-access', principalId: 'user-b', tenantId: 'tenant-b' };
+    jest.spyOn(environment.sessions, 'bootstrapForForeground').mockResolvedValueOnce({
+      status: 'authenticated', session: replacement, source: 'stored',
+    });
+    await act(async () => { environment.appState.emit('active'); });
+    await waitFor(() => expect(environment.api.me).toHaveBeenLastCalledWith(replacement));
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    expect(view.queryByLabelText(/Theme,/)).toBeNull();
+    view.unmount();
+  });
+
+  it('does not restore a report route after the same session loses report access', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    fireEvent.press(view.getByText('More'));
+    fireEvent.press(await view.findByRole('button', { name: 'Reports' }));
+    expect(await view.findByText('No reports yet')).toBeTruthy();
+
+    const renewed = { ...SESSION, accessToken: 'limited-access' };
+    jest.spyOn(environment.sessions, 'bootstrapForForeground').mockResolvedValueOnce({
+      status: 'authenticated', session: renewed, source: 'refreshed',
+    });
+    environment.api.me.mockResolvedValueOnce({
+      ok: true,
+      data: { ...ACCESS, permissions: ['camera.streams.read'] },
+      meta: {},
+    });
+    await act(async () => { environment.appState.emit('active'); });
+    await waitFor(() => expect(environment.api.me).toHaveBeenLastCalledWith(renewed));
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    expect(view.queryByText('No reports yet')).toBeNull();
+    view.unmount();
+  });
+
+  it('a superseded 401 refresh failure cannot request password reauthentication for the replacement session', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    const replacement = { ...SESSION, accessToken: 'replacement-access', refreshToken: 'replacement-refresh', sessionId: 'session-b', principalId: 'user-b' };
+    jest.spyOn(environment.dependencies.api!, 'me')
+      .mockResolvedValueOnce({ ok: true, data: ACCESS, meta: {} })
+      .mockResolvedValueOnce({ ok: false, error: { code: 'HTTP_401', message: 'Expired access', status: 401, retryable: false }, meta: {} });
+    let finishRefresh!: (result: NativeSessionRefreshResult) => void;
+    const refresh = jest.spyOn(environment.sessions, 'refreshStoredSession').mockImplementationOnce(
+      () => new Promise<NativeSessionRefreshResult>((resolve) => { finishRefresh = resolve; }),
+    );
+    const clear = jest.spyOn(environment.sessions, 'clearLocalState');
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    jest.spyOn(environment.sessions, 'bootstrapForForeground').mockImplementationOnce(async () => {
+      await environment.sessions.saveSession(replacement);
+      return { status: 'authenticated', session: replacement, source: 'stored' };
+    });
+    await act(async () => { environment.appState.emit('active'); });
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    expect(environment.api.me).toHaveBeenLastCalledWith(replacement);
+    await act(async () => {
+      finishRefresh({ ok: false, error: { code: 'HTTP_503', message: 'Refresh unavailable', status: 503, retryable: true }, meta: {} });
+    });
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    expect(clear).not.toHaveBeenCalled();
+    expect(await environment.sessions.loadSession()).toEqual(replacement);
+    view.unmount();
+  });
+
+  it.each([403, 503])('withholds previous account capabilities while replacement /me is pending or fails with %s', async (status) => {
+    const environment = await createEnvironment({ storedSession: true });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    expect(view.getByText('Live')).toBeTruthy();
+    const replacement = { ...SESSION, accessToken: 'replacement-access', principalId: 'user-b', sessionId: 'session-b' };
+    jest.spyOn(environment.sessions, 'bootstrapForForeground').mockResolvedValueOnce({
+      status: 'authenticated', session: replacement, source: 'refreshed',
+    });
+    type AccessResult = Awaited<ReturnType<VeyvizApiPorts['me']>>;
+    let finish!: (result: AccessResult) => void;
+    jest.spyOn(environment.dependencies.api!, 'me').mockImplementationOnce(
+      () => new Promise<AccessResult>((resolve) => { finish = resolve; }),
+    );
+    await act(async () => { environment.appState.emit('active'); });
+    await waitFor(() => expect(environment.api.me).toHaveBeenLastCalledWith(replacement));
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+    expect(view.queryByText('Live')).toBeNull();
+    await act(async () => {
+      finish({ ok: false, error: { code: `HTTP_${status}`, message: 'Account unavailable', retryable: status === 503, status }, meta: {} });
+    });
+    expect(await view.findByText(status === 403 ? 'No mobile access' : 'Unable to load your account')).toBeTruthy();
+    expect(view.queryByText('Live')).toBeNull();
+    view.unmount();
+  });
+
+  it('keeps the selected tab inside the available parent height after a viewport change', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    const tabsFrame = () =>
+      view.UNSAFE_getAllByType(ScreenStackItem).find((item) =>
+        item.props.screenId?.startsWith('Tabs-'),
+      )!;
+    const routeKey = tabsFrame().props.screenId;
+    const accountRequests = environment.api.me.mock.calls.length;
+
+    fireEvent(view.getByTestId('navigation-viewport'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 720 } },
+    });
+    expect(StyleSheet.flatten(view.getByTestId('tabs-content-frame').props.style).height).toBe(720);
+    expect(view.getByTestId('tabs-content-frame').props.collapsable).toBe(false);
+    fireEvent.press(view.getByText('Live'));
+    expect(await view.findByText('Search cameras or sites')).toBeTruthy();
+
+    fireEvent(view.getByTestId('navigation-viewport'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 720, height: 360 } },
+    });
+    expect(StyleSheet.flatten(view.getByTestId('tabs-content-frame').props.style).height).toBe(360);
+    expect(tabsFrame().props.screenId).toBe(routeKey);
+    expect(view.getByText('Search cameras or sites')).toBeTruthy();
+    expect(environment.api.me).toHaveBeenCalledTimes(accountRequests);
+  });
+
   it('lets a fully entitled authenticated account reach the Live tab', async () => {
     const environment = await createEnvironment({ storedSession: true });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);

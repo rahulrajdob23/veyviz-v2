@@ -105,6 +105,8 @@ export function AlertsListScreen({
   onRefresh,
   onLoadMore,
   onRetry,
+  onViewIncidents,
+  scopeSubtitle,
 }: {
   // `refreshing` and `moreFailed` ride along on the object `useResource`
   // already returns, so the navigator passes nothing new. `refreshing` is
@@ -141,6 +143,8 @@ export function AlertsListScreen({
   onRefresh?: () => void;
   onLoadMore?: () => void;
   onRetry: () => void;
+  onViewIncidents?: () => void;
+  scopeSubtitle?: string;
 }) {
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRefresh ?? onRetry);
@@ -176,6 +180,7 @@ export function AlertsListScreen({
 
   return (
     <AppShell title="Alerts">
+      {onViewIncidents ? <SecondaryButton label="View grouped incidents" onPress={onViewIncidents} /> : null}
       {/* Pinned above the list rather than inside ResourceBoundary's own place
           in ListHeaderComponent (below): that copy scrolled away the moment
           the owner read into the rows, leaving nothing on screen to say the
@@ -193,9 +198,9 @@ export function AlertsListScreen({
         // all the tab needs to draw before it can be read. The default window of
         // twenty-one screenfuls would keep most of a 78-alert queue alive at
         // once, so it is cut to three screens either side of the one being read.
-        // `removeClippedSubviews` is deliberately left off: on Android it has a
-        // history of swallowing taps on rows it has clipped, and losing a tap on
-        // an alert is a worse defect than the memory it would save.
+        // Android enables clipping by default. Keep loaded rows attached so a
+        // native frame change cannot leave a populated list blank or untappable.
+        removeClippedSubviews={false}
         initialNumToRender={8}
         windowSize={7}
         // With the keyboard up, the first tap on a card used to be swallowed
@@ -228,6 +233,11 @@ export function AlertsListScreen({
               }}
             >
               {formatAlertsSubtitle(categoryChips, criticalCount)}
+            </Text>
+            <Text
+              style={{ color: theme.color.text2, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.caption, paddingHorizontal: theme.spacing.md }}
+            >
+              {scopeSubtitle ?? 'Active alert events · All time'}
             </Text>
 
             {cameraScope ? (

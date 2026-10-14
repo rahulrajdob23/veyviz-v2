@@ -23,7 +23,7 @@ export function useNotificationPreferences() {
   const loader = useCallback(async () => {
     const result = await services.api.getPreferences(services.session);
     if (!result.ok) {
-      setLastRequestId(result.error.requestId);
+      setLastRequestId(result.error.requestId, services.session);
       return result;
     }
     return { ok: true as const, data: readNotificationPreferences(result.data.notificationPrefs) };
@@ -35,6 +35,7 @@ export function useNotificationPreferences() {
 
   const setPreference = useCallback(
     async (key: NotificationPrefKey, next: boolean) => {
+      const previous = values[key];
       setChanged((current) => ({ ...current, [key]: next }));
       setSaving(true);
       try {
@@ -42,7 +43,7 @@ export function useNotificationPreferences() {
           notificationPrefs: { [key]: next },
         });
         if (!result.ok) {
-          setLastRequestId(result.error.requestId);
+          setLastRequestId(result.error.requestId, services.session);
           throw new Error(result.error.message);
         }
         // Show what came back, not what was sent. The server is the authority on
@@ -54,7 +55,9 @@ export function useNotificationPreferences() {
       } catch {
         setChanged((current) => {
           const rest = { ...current };
-          delete rest[key];
+          // A prior save may be newer than the original fetched preferences.
+          if (typeof previous === 'boolean') rest[key] = previous;
+          else delete rest[key];
           return rest;
         });
         Alert.alert(
@@ -65,7 +68,7 @@ export function useNotificationPreferences() {
         setSaving(false);
       }
     },
-    [services],
+    [services, values],
   );
 
   return { ...state, values, saving, setPreference };

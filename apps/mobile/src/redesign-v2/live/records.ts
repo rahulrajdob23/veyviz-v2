@@ -67,6 +67,6 @@ export function streamingHealthLabel(health: CameraStreamingHealth): string {
     streaming: 'Streaming',
     stream_fault: 'Stream fault',
     offline: 'Offline',
-    status_unavailable: 'Status unavailable',
+    status_unavailable: 'Streaming status unavailable',
   }[health];
 }

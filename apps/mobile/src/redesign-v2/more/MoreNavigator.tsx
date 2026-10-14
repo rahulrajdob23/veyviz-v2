@@ -1,7 +1,9 @@
 import React from 'react';
+import { useWindowDimensions } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { useTheme } from '../design-system/theme';
+import { IconButton } from '../design-system/components/IconButton';
 import { useCapability } from '../state/CapabilityContext';
 // useServices is called here (not just imported) so a MoreNavigator mounted
 // outside ServicesProvider fails fast, exactly as its own doc comment on
@@ -12,7 +14,7 @@ import { HelpScreen } from './HelpScreen';
 import { MoreHubScreen } from './MoreHubScreen';
 import { NotificationsScreen } from './NotificationsScreen';
 import { RecordingPlayerScreen } from './RecordingPlayerScreen';
-import { RecordingsScreen } from './RecordingsScreen';
+import { RecordingsScreen, returnToRecordingOrigin } from './RecordingsScreen';
 import { ReportsScreen } from './ReportsScreen';
 import { SettingsScreen } from './SettingsScreen';
 
@@ -33,7 +35,7 @@ export type MoreStackParamList = {
   // Opened from a camera, the list holds that camera's recordings. Opened from
   // More it holds everything, as before. The name rides along because this tab
   // cannot resolve it from the id the Live tab addresses a camera by.
-  Recordings: { cameraId?: string; cameraName?: string } | undefined;
+  Recordings: { cameraId?: string; cameraName?: string; returnTab?: 'Home' | 'Live' } | undefined;
   RecordingPlayer: { recordingId: string };
   Notifications: undefined;
   Reports: undefined;
@@ -46,12 +48,14 @@ const Stack = createNativeStackNavigator<MoreStackParamList>();
 export default function MoreNavigator() {
   useServices();
   const theme = useTheme();
+  const { width, height } = useWindowDimensions();
   const hasRecordings = useCapability('recordings');
   const hasNotifications = useCapability('notifications');
   const hasReports = useCapability('reports');
 
   return (
     <Stack.Navigator
+      initialRouteName="MoreHub"
       screenOptions={{
         headerStyle: { backgroundColor: theme.color.surface },
         headerTintColor: theme.color.text,
@@ -74,14 +78,24 @@ export default function MoreNavigator() {
         <Stack.Screen
           component={RecordingsScreen}
           name="Recordings"
-          options={{ title: 'Recordings' }}
+          options={({ navigation, route }) => ({
+            title: 'Recordings',
+            ...(route.params?.returnTab ? {
+              headerBackVisible: false,
+              gestureEnabled: false,
+              headerLeft: () => (
+                <IconButton accessibilityLabel="Go back" icon="back"
+                  onPress={() => returnToRecordingOrigin(navigation, route.params!.returnTab!)} />
+              ),
+            } : {}),
+          })}
         />
       ) : null}
       {hasRecordings ? (
         <Stack.Screen
           component={RecordingPlayerScreen}
           name="RecordingPlayer"
-          options={{ title: 'Recording' }}
+          options={{ title: 'Recording', headerShown: width <= height }}
         />
       ) : null}
       {hasNotifications ? (

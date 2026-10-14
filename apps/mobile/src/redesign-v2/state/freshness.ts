@@ -1,35 +1,11 @@
+import { calendarDay, localizedCalendarDate, localizedClock, type DateFormatting } from './localizedFormatting';
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-const MONTH_ABBR = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
 function plural(value: number, unit: string): string {
   return `${value} ${unit}${value === 1 ? '' : 's'}`;
-}
-
-function pad2(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
-// Midnight of the day `d` falls on, in the device's own timezone - the only
-// stable anchor for "is this today/yesterday" instead of a raw 24h subtraction,
-// which would call 11pm-to-1am "yesterday" even though it is one hour ago.
-function startOfDay(d: Date): number {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
 
 // The one word for "we never got a timestamp for this", shared by `age()` and
@@ -57,19 +33,27 @@ export function age(observedAt: string | null | undefined, now: Date = new Date(
 }
 
 // The exact-time form for a detail screen header or a screen-reader label -
-// 'Today \u00b7 21:04', 'Yesterday \u00b7 21:04', '26 Jul \u00b7 21:04'. Never seconds: a
+// 'Today \u00b7 21:04', 'Yesterday \u00b7 21:04', or a regional calendar date. Never seconds: a
 // security event is not a stopwatch, and showing them invites the owner to
 // trust a precision the ingest pipeline doesn't promise.
-export function whenExact(observedAt: string | null | undefined, now: Date = new Date()): string {
+export function whenExact(
+  observedAt: string | null | undefined,
+  now: Date = new Date(),
+  context: DateFormatting = {},
+): string {
   if (!observedAt) return TIME_UNKNOWN;
   const parsed = new Date(observedAt);
   if (Number.isNaN(parsed.getTime())) return TIME_UNKNOWN;
 
-  const time = `${pad2(parsed.getHours())}:${pad2(parsed.getMinutes())}`;
-  const dayDiff = Math.round((startOfDay(now) - startOfDay(parsed)) / DAY);
+  const time = localizedClock(parsed, context);
+  const currentDay = calendarDay(now, context.timeZone);
+  const observedDay = calendarDay(parsed, context.timeZone);
+  if (time === null || currentDay === null || observedDay === null) return TIME_UNKNOWN;
+  const dayDiff = currentDay - observedDay;
   if (dayDiff === 0) return `Today \u00b7 ${time}`;
   if (dayDiff === 1) return `Yesterday \u00b7 ${time}`;
-  return `${parsed.getDate()} ${MONTH_ABBR[parsed.getMonth()]} \u00b7 ${time}`;
+  const date = localizedCalendarDate(parsed, context);
+  return date === null ? TIME_UNKNOWN : `${date} \u00b7 ${time}`;
 }
 
 // Kept for the one place "Last seen" is true: a camera reporting its own

@@ -6,11 +6,14 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
 const m = loadServiceModule('../redesign-v2/live/cameraDetailProjection.ts');
 
-// ux-audit finding: a bare "-" in the Status card reads as a rendering glitch,
-// not a fact. Owner must see a sentence, not a mark to decode.
-test('cameraHealthLabel prints an honest sentence, not a bare dash, when health is unknown', () => {
-  assert.equal(m.cameraHealthLabel(null), 'Status not reported');
-  assert.equal(m.cameraHealthLabel('online'), 'Live · healthy');
+test('source and stream labels stay independent', () => {
+  assert.equal(m.cameraHealthLabel(null), 'Not reported');
+  assert.equal(m.cameraHealthLabel('online'), 'Online');
+  assert.equal(m.cameraHealthLabel('offline'), 'Offline');
+  assert.equal(m.cameraHealthLabel('degraded'), 'Degraded');
+  assert.equal(m.cameraStreamPresentation('status_unavailable').label, 'Unavailable');
+  assert.equal(m.cameraStreamPresentation('streaming').label, 'Streaming');
+  assert.equal(m.cameraStreamPresentation(null).label, 'Not reported');
 });
 
 // The alert list under a camera called both Critical and High "Urgent" in the
@@ -84,16 +87,32 @@ test('projectCameraDetail falls back to the live row health when the detail row 
   assert.equal(model.health, 'online');
 });
 
-// The detail endpoint's own status is ground truth for this screen when present -
-// the live row is only a fallback, never an override of a real answer.
-test('projectCameraDetail prefers the detail row health over the live row when both are present', () => {
+// The registry answer can be stale while the live endpoint is reporting current
+// source health. The Live answer must win when both are available.
+test('projectCameraDetail prefers live source health over registry status', () => {
   const model = m.projectCameraDetail(
     baseInput({
       camera: { id: 'cam-1', name: 'Front Door', status: 'offline' },
       liveHealth: 'online',
     }),
   );
-  assert.equal(model.health, 'offline');
+  assert.equal(model.health, 'online');
+});
+
+test('a fresh unknown live answer does not resurrect registry online status', () => {
+  const model = m.projectCameraDetail(
+    baseInput({ camera: { id: 'camera-1', status: 'online' }, liveHealth: null }),
+  );
+  assert.equal(model.health, null);
+});
+
+test('camera detail preserves stream health separately from source health', () => {
+  const model = m.projectCameraDetail(
+    baseInput({ liveHealth: 'online', streamHealth: 'status_unavailable' }),
+  );
+  assert.equal(model.health, 'online');
+  assert.equal(model.streamHealth, 'status_unavailable');
+  assert.equal(model.lastFrameAt, null);
 });
 
 // No live row was passed at all (liveHealth omitted) - health must stay null, never
@@ -101,4 +120,16 @@ test('projectCameraDetail prefers the detail row health over the live row when b
 test('projectCameraDetail stays null when neither the detail row nor a live row has a status', () => {
   const model = m.projectCameraDetail(baseInput());
   assert.equal(model.health, null);
+});
+
+test('recordings query uses the canonical registry resource ID, not the Live source ID', () => {
+  assert.equal(m.recordingResourceId({ id: 'camera-1', cameraId: 'cam-01' }, 'cam-01'), 'camera-1');
+  assert.equal(m.recordingResourceId({ cameraId: 'cam-01' }, 'cam-01'), 'cam-01');
+});
+
+test('camera metadata updatedAt is not presented as a last frame timestamp', () => {
+  const model = m.projectCameraDetail(
+    baseInput({ camera: { id: 'camera-1', updatedAt: '2026-10-13T10:00:00Z' } }),
+  );
+  assert.equal(model.lastFrameAt, null);
 });

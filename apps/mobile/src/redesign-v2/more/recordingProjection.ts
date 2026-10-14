@@ -7,6 +7,7 @@
 // authority (see this task's report) and it does not send them.
 import { readBoolean, readNumber, readString } from '../state/records';
 import { whenExact } from '../state/freshness';
+import { calendarDay, localizedCalendarDate, localizedClock, type DateFormatting } from '../state/localizedFormatting';
 
 export type RecordingListItem = {
   id: string;
@@ -64,32 +65,25 @@ export function formatDuration(seconds: number | null): string {
   return `${minutes}:${String(secs).padStart(2, '0')}`;
 }
 
-// 'Today · 21:04' / 'Yesterday · 21:04' / '26 Jul · 21:04' / '26 Jul 2025 · 21:04' -
-// never the machine locale string with seconds, which ran to two lines at this row's
-// caption size and made the timestamp taller than the camera name above it. `whenExact`
-// is the shared day-relative formatter every other screen's timestamp uses, but every
-// other screen only ever shows something hours old - Recordings is the one list an
-// owner scrolls back through across months and years, so a clip from last July and one
-// from this July must not both read '26 Jul · 21:04' with nothing, spoken or printed,
-// telling them apart. The year is layered on here rather than in `whenExact` itself so
-// alerts and plates keep their short form; this is the only caller of `whenExact` that
-// needs it.
-export function formatStartedAt(value: string | null, now: Date = new Date()): string {
-  const short = whenExact(value, now);
+// Keep the shared relative-day labels and compact clock. Older recordings need
+// the year as part of the regional date, so clips a year apart remain distinct.
+export function formatStartedAt(
+  value: string | null,
+  now: Date = new Date(),
+  context: DateFormatting = {},
+): string {
+  const short = whenExact(value, now, context);
   if (!value) return short;
   const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return short;
-  if (parsed.getFullYear() === now.getFullYear()) return short;
-  // 'Today'/'Yesterday' are unambiguous on their own - New Year's Day still
-  // means "the day before" without a year attached, and appending one reads
-  // as a garbled 'Yesterday 2025' rather than a date. Only the bare
-  // 'DD Mon' form (the branch below) needs the year spliced in.
-  // 'Today'/'Yesterday' are unambiguous on their own - New Year's Day still
-  // means "the day before" without a year attached, and appending one reads
-  // as a garbled 'Yesterday 2025' rather than a date. Only the bare
-  // 'DD Mon' form (the branch below) needs the year spliced in.
-  if (short.startsWith('Today') || short.startsWith('Yesterday')) return short;
-  const separator = short.indexOf(' · ');
-  if (separator === -1) return short;
-  return `${short.slice(0, separator)} ${parsed.getFullYear()}${short.slice(separator)}`;
+  const observedDay = calendarDay(parsed, context.timeZone);
+  const currentDay = calendarDay(now, context.timeZone);
+  if (observedDay === null || currentDay === null) return short;
+  const dayDiff = currentDay - observedDay;
+  // Yesterday across New Year is already unambiguous; do not attach a bare year.
+  if (dayDiff === 0 || dayDiff === 1) return short;
+  const civilYear = (day: number) => new Date(day * 86_400_000).getUTCFullYear();
+  if (civilYear(observedDay) === civilYear(currentDay)) return short;
+  const date = localizedCalendarDate(parsed, context, true);
+  const time = localizedClock(parsed, context);
+  return date === null || time === null ? short : `${date} \u00b7 ${time}`;
 }

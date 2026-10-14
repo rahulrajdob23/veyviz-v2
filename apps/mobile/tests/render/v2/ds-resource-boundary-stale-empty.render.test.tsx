@@ -6,7 +6,7 @@
 // security app answering "everything is fine" at the one moment nobody knows
 // whether it is. "There is nothing to show" and "we could not ask" now read
 // differently.
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
 import { Text } from 'react-native';
 
@@ -48,5 +48,38 @@ describe('ResourceBoundary on an empty list that could not be refreshed', () => 
 
     expect(view.getByText('No alerts right now')).toBeTruthy();
     expect(view.queryByText('Showing saved information · may be out of date')).toBeNull();
+    expect(view.queryByLabelText('Refresh')).toBeNull();
+  });
+
+  it('reloads an empty list without substituting retry and keeps stale information visible', () => {
+    const onRefresh = jest.fn();
+    const onRetry = jest.fn();
+    const state = resolveResourceState<string[]>({
+      result: { ok: true, data: [] },
+      isEmpty: (rows) => rows.length === 0,
+      isStale: true,
+    });
+    const content = (refreshing: boolean) => (
+      <ThemeProvider scheme="dark">
+        <ResourceBoundary
+          state={{ ...state, refreshing }}
+          emptyTitle="No rows"
+          emptyBody="No rows in this view."
+          onRetry={onRetry}
+          onRefresh={onRefresh}
+        >
+          {() => <Text>Rows</Text>}
+        </ResourceBoundary>
+      </ThemeProvider>
+    );
+    const view = render(content(false));
+    expect(view.getByText('Showing saved information · may be out of date')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Refresh'));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(onRetry).not.toHaveBeenCalled();
+    view.rerender(content(true));
+    expect(view.getByLabelText('Refreshing').props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(view.getByLabelText('Refreshing'));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 });

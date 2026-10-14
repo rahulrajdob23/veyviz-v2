@@ -5,6 +5,7 @@
 // Insights tab in the slot the design gives to Plates
 // (Veyviz Mobile v2.dc.html line 1315). This file is that connection.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useIsFocused } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -19,16 +20,15 @@ import {
   type ProjectedPlateSummary,
 } from './analyticsProjection';
 import { LnprListScreen } from './LnprListScreen';
-import {
-  projectLnprVisits,
-  type ProjectedVehicleVisit,
-  type VehicleVisitEvidenceDestination,
-} from './lnprProjection';
+import { usePagedVisits } from './usePagedVisits';
+import { projectLnprVisits, type ProjectedVehicleVisit } from './lnprProjection';
 import { VehicleVisitDetailScreen } from './VehicleVisitDetailScreen';
+import { VehicleVisitEvidenceScreen } from './VehicleVisitEvidenceScreen';
 
 export type PlatesStackParamList = {
   PlatesList: undefined;
   VehicleVisitDetail: { visitId: string };
+  VehicleVisitEvidence: { visitId: string };
 };
 
 const Stack = createNativeStackNavigator<PlatesStackParamList>();
@@ -47,32 +47,22 @@ function useVehicleVisits(search: string) {
   const { scope } = useScope();
   const siteId = scope.kind === 'site' ? scope.siteId : undefined;
 
-  const loader = useCallback(async (): Promise<LoaderResult<ProjectedVehicleVisit[]>> => {
+  const fetchPage = useCallback(async (page: number) => {
     const result = await services.api.getLnprVisits(
       services.session,
       siteId,
-      1,
+      page,
       search ? { plateText: search } : undefined,
     );
-    if (!result.ok) return { ok: false, error: result.error };
+    if (!result.ok) return result;
     const visits = projectLnprVisits(result.data, services.names);
-    return {
-      ok: true,
-      data: visits,
-      // One page is a floor, not a total. The banner has to say so, or the
-      // search box quietly lies about what it is searching.
-      truncation:
-        result.data.length >= PAGE_LIMIT ? { shown: visits.length, capped: true } : undefined,
-    };
+    return { ...result, data: visits };
   }, [services, siteId, search]);
 
   // Keyed on the site and the search together: a new search term is a new
   // question, not a retry of the old one, so a failed search must not show
   // stale rows an earlier, different query happened to answer.
-  return useResource<ProjectedVehicleVisit[]>(loader, {
-    isEmpty: (rows) => rows.length === 0,
-    key: `${siteId ?? ''}|${search}`,
-  });
+  return usePagedVisits(JSON.stringify([siteId, search]), fetchPage);
 }
 
 // The design's Plates header carries a total and a watchlist count above the
@@ -117,27 +107,18 @@ function openRelatedAlert(navigation: NavigatesAcrossTabs, alertRef: string) {
   });
 }
 
-function openVisitEvidence(
-  navigation: NavigatesAcrossTabs,
-  destination: VehicleVisitEvidenceDestination,
-) {
-  const parent = navigation.getParent() as
-    | { navigate: (name: string, params?: unknown) => void }
-    | undefined;
-  parent?.navigate(
-    'Tabs',
-    destination.kind === 'alert'
-      ? {
-          screen: 'Alerts',
-          params: {
-            screen: 'AlertDetail',
-            params: { alertId: destination.alertId, openEvidence: true },
-          },
-        }
-      : {
-          screen: 'More',
-          params: { screen: 'RecordingPlayer', params: { recordingId: destination.recordingId } },
-        },
+function VehicleVisitDetailRoute({ navigation, route }: NativeStackScreenProps<PlatesStackParamList, 'VehicleVisitDetail'>) {
+  const services = useServices();
+  const focused = useIsFocused();
+  return (
+    <VehicleVisitDetailScreen
+      onBack={() => navigation.goBack()}
+      onOpenEvidence={(visitId) => navigation.navigate('VehicleVisitEvidence', { visitId })}
+      onOpenRelatedAlert={(alertRef) => openRelatedAlert(navigation, alertRef)}
+      onReauthenticate={services.onRequestReauth}
+      photoActive={focused}
+      visitId={route.params.visitId}
+    />
   );
 }
 
@@ -213,6 +194,8 @@ export default function PlatesNavigator() {
             }
             onReauthenticate={services.onRequestReauth}
             onRetry={reload}
+            onLoadMore={state.loadMore}
+            hasMore={state.hasMore}
             onSearchChange={setSearch}
             /* The design's subtitle reads "LNPR · Mehta Group · {{currentSite}}".
                The acronym is off-limits and no tenant display name is on the
@@ -227,16 +210,11 @@ export default function PlatesNavigator() {
           />
         )}
       </Stack.Screen>
-      <Stack.Screen name="VehicleVisitDetail">
-        {({
-          navigation,
-          route,
-        }: NativeStackScreenProps<PlatesStackParamList, 'VehicleVisitDetail'>) => (
-          <VehicleVisitDetailScreen
+      <Stack.Screen name="VehicleVisitDetail" component={VehicleVisitDetailRoute} />
+      <Stack.Screen name="VehicleVisitEvidence">
+        {({ navigation, route }: NativeStackScreenProps<PlatesStackParamList, 'VehicleVisitEvidence'>) => (
+          <VehicleVisitEvidenceScreen
             onBack={() => navigation.goBack()}
-            onOpenEvidence={(destination) => openVisitEvidence(navigation, destination)}
-            onOpenRelatedAlert={(alertRef: string) => openRelatedAlert(navigation, alertRef)}
-            onReauthenticate={services.onRequestReauth}
             visitId={route.params.visitId}
           />
         )}
