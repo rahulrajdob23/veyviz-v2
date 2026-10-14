@@ -141,7 +141,7 @@ export function readMobilePushTrialPolicy(now = new Date()): MobilePushTrialPoli
   }
 }
 
-export function matchesMobilePushTrialJob(job: DeliveryJobRecord, now = new Date()) {
+export function matchesMobilePushTrialJob(job: Pick<DeliveryJobRecord, 'channel' | 'provider' | 'tenantId' | 'sourceDomain' | 'sourceId' | 'recipientHash' | 'payload'>, now = new Date()) {
   const policy = readMobilePushTrialPolicy(now);
   const payload = job.payload;
   return Boolean(policy && payload && job.channel === 'push' && job.provider === 'expo' &&
@@ -761,7 +761,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     return this.mobilePushActive() && matchesMobilePushTrialJob({
       ...input,
       recipientHash: hashDeliveryRecipient(input.recipient),
-    } as DeliveryJobRecord, now);
+    }, now);
   }
 
   private trialJobFilter(registration: RegisteredAdapter, now: Date): Record<string, unknown> | undefined {
