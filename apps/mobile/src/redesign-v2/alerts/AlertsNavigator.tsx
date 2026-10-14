@@ -184,6 +184,7 @@ function RawAlertsListRoute({
       />
       <AlertFilterSheet
         filters={filters}
+        onApplyWithIntent={shared?.applyPlaceFilters ? (next, intent) => { shared.applyPlaceFilters!(next, intent); setFilterOpen(false); } : undefined}
         onApply={(next) => {
           setFilters((current) => ({ ...current, ...next }));
           setFilterOpen(false);
@@ -219,6 +220,10 @@ function AlertsListRoute({ navigation, route }: {
   const shared: SharedIncidentFilters = {
     filters, search: selected.search, querySearch: searchQuery.key === selectionKey ? searchQuery.value : '', siteId,
     setSearch: search => setSelection(current => ({ ...current, search })),
+    applyPlaceFilters: (next, intent) => {
+      if (intent === 'default') setSelection(current => ({ ...current, filters: { ...current.filters, siteId: null, zoneId: next.zoneId }, siteOverride: undefined }));
+      else shared.setFilters(current => ({ ...current, ...next }));
+    },
     setFilters: update => setSelection(current => {
       const previous = { ...current.filters, siteId: siteId ?? null };
       const next = typeof update === 'function' ? update(previous) : update;

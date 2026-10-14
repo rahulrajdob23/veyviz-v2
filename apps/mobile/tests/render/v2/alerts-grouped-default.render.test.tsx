@@ -70,6 +70,20 @@ describe('Alerts follows the grouped web default', () => {
     expect(view.getByText('Site: Aluva')).toBeTruthy();
     expect(view.queryByText('Site: a1')).toBeNull();
     expect(view.getByRole('button', { name: 'Go back' })).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Filter incidents' }));
+    fireEvent.press(view.getByRole('button', { name: 'All sites' }));
+    fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
+    await waitFor(() => expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ siteId: undefined, status: 'active', from: window.from, to: window.to })));
+    expect(view.getByText('All sites')).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'View raw alert events' }));
+    await waitFor(() => expect(services.api.getAlerts).toHaveBeenLastCalledWith(services.session, undefined, 1, expect.objectContaining({ status: undefined, from: window.from, to: window.to }), expect.any(AbortSignal)));
+    fireEvent.press(view.getByRole('button', { name: /^Filter/ }));
+    fireEvent.press(view.getByRole('button', { name: 'Clear' }));
+    fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
+    await waitFor(() => expect(services.api.getAlerts).toHaveBeenLastCalledWith(services.session, 'site-1', 1, expect.objectContaining({ status: undefined, from: window.from, to: window.to }), expect.any(AbortSignal)));
+    fireEvent.press(view.getByRole('button', { name: 'View grouped incidents' }));
+    await waitFor(() => expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ siteId: 'site-1', status: 'active', from: window.from, to: window.to })));
+    expect(view.getByText('Site: Aluva')).toBeTruthy();
   });
 
   it('defaults to grouped all-time/all-status data and its matching server total, without raw-event stats', async () => {
@@ -100,7 +114,7 @@ describe('Alerts follows the grouped web default', () => {
     await view.findByText('Showing incidents from Gate camera only.');
     fireEvent.press(view.getByRole('button', { name: 'View raw alert events' }));
     await waitFor(() => expect(services.api.getAlerts).toHaveBeenCalledWith(services.session, undefined, 1, expect.objectContaining({ cameraId: 'camera-1' }), expect.any(AbortSignal)));
-    expect(view.getByText('Active alert events · All time')).toBeTruthy();
+    expect(view.getByText('All alert events · All time · All statuses')).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: 'View grouped incidents' }));
     await view.findByText('Showing incidents from Gate camera only.');
     expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ cameraId: 'camera-1', status: undefined, from: undefined, to: undefined }));
@@ -169,7 +183,8 @@ describe('Alerts follows the grouped web default', () => {
     fireEvent.press(view.getByTestId('alert-chip-high'));
     await view.findByText('2 grouped incidents match this view');
     fireEvent.press(view.getByTestId('alert-chip-low'));
-    await view.findByText('No matching incidents');
+    await view.findByText('No incidents match your filters');
+    expect(view.getByText('No incidents match your filters. Try changing or clearing them.')).toBeTruthy();
     expect(view.getByText('Incident total unavailable')).toBeTruthy();
     expect(view.queryByText('2 grouped incidents match this view')).toBeNull();
     expect(services.api.getAlertAggregate).not.toHaveBeenCalled();

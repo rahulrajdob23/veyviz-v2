@@ -1187,12 +1187,9 @@ describe('v2 auth controller bootstrap and unlock', () => {
     ).toBe('tenant-b');
   });
 
-  it('never offers a business named after the key it is filed under', async () => {
+  it('keeps the server workspace label when its name is also its realm identifier', async () => {
     // Nothing remembered on this phone, so the first screen is the email box.
     const environment = await createEnvironment({ selectedAccount: false });
-    // What the live server actually sends: a business whose only "name" is its own
-    // identifier. That string was the first thing this app ever offered the owner, and the
-    // password screen then repeated it as the largest text on the page.
     environment.api.discoverTenants.mockResolvedValue({
       ok: true as const,
       data: { tenants: [{ tenantId: 'kgf-studio', displayLabel: 'kgf-studio' }] },
@@ -1203,44 +1200,46 @@ describe('v2 auth controller bootstrap and unlock', () => {
     fireEvent.changeText(await view.findByLabelText('Email or username'), 'owner@example.com');
     fireEvent.press(view.getByRole('button', { name: 'Continue' }));
 
-    expect(await view.findByText('Your business')).toBeTruthy();
-    expect(view.queryByText('kgf-studio')).toBeNull();
+    expect(await view.findByRole('button', { name: 'kgf-studio' })).toBeTruthy();
+    expect(view.queryByText('Your business')).toBeNull();
 
-    fireEvent.press(view.getByRole('button', { name: 'Your business' }));
+    fireEvent.press(view.getByRole('button', { name: 'kgf-studio' }));
 
-    // The heading above the password box says the same honest thing the picker did.
+    // The password heading identifies the same workspace the owner selected.
     expect(await view.findByLabelText('Password')).toBeTruthy();
-    expect(view.getAllByText('Your business').length).toBeGreaterThan(0);
-    expect(view.queryByText('kgf-studio')).toBeNull();
+    expect(view.getAllByText('kgf-studio').length).toBeGreaterThan(0);
+    expect(view.queryByText('Your business')).toBeNull();
   });
 
-  it('tells two unnamed businesses apart instead of stacking two identical rows', async () => {
+  it.each(['realmtesting', 'test-an'])('shows both workspace names and sends the shared-email password only to selected %s', async (tenantId) => {
     const environment = await createEnvironment({ selectedAccount: false });
-    // Two businesses, neither of which the server has been given a name for. Both used to be
-    // rewritten to the same honest stand-in and listed one under the other, so the owner had
-    // two rows reading exactly the same thing, no way to choose between them, and no way to
-    // tell which one they had already tried after guessing wrong.
     environment.api.discoverTenants.mockResolvedValue({
       ok: true as const,
       data: {
         tenants: [
-          { tenantId: 'kgf-studio', displayLabel: 'kgf-studio' },
-          { tenantId: 'pukalakkatt', displayLabel: 'pukalakkatt' },
+          { tenantId: 'realmtesting', displayLabel: 'realmtesting' },
+          { tenantId: 'test-an', displayLabel: 'test-an' },
         ],
       },
       meta: {},
     });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    fireEvent.changeText(await view.findByLabelText('Email or username'), 'owner@example.com');
+    environment.api.signIn.mockResolvedValue(REFUSED);
+    fireEvent.changeText(await view.findByLabelText('Email or username'), 'shared@example.com');
     fireEvent.press(view.getByRole('button', { name: 'Continue' }));
 
-    expect(await view.findByRole('button', { name: 'Your business 1' })).toBeTruthy();
-    expect(view.getByRole('button', { name: 'Your business 2' })).toBeTruthy();
-    // A number says nothing about either business, which is the honest position. What must
-    // never appear is the key they are filed under.
-    expect(view.queryByText('kgf-studio')).toBeNull();
-    expect(view.queryByText('pukalakkatt')).toBeNull();
+    expect(await view.findByRole('button', { name: 'realmtesting' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'test-an' })).toBeTruthy();
+    expect(view.queryByText('Your business 1')).toBeNull();
+    expect(view.queryByText('Your business 2')).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: tenantId }));
+    fireEvent.changeText(await view.findByLabelText('Password'), 'realm-specific-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+    expect(environment.api.signIn).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId, email: 'shared@example.com', password: 'realm-specific-password',
+    }));
   });
 
   it('asks only for the password when the session cannot be renewed, and keeps the fingerprint', async () => {

@@ -58,22 +58,8 @@ const BIOMETRIC_PROTECTION_LOST_MESSAGE =
 const BIOMETRIC_STORAGE_RECOVERY_MESSAGE =
   'Fingerprint unlock needs to be set up again on this phone. Turn it on below to restore secure unlock.';
 
-// The discovery response is meant to carry a business name. When it carries the tenant's own
-// identifier instead - "kgf-studio" - that is not a name, and printing it puts an internal
-// key on Home and on the More hub. Returning null lets those screens do what they already do
-// when no name arrived: name the person, or say nothing. Compared as written, so a real name
-// whose slug happens to be the identifier ("KGF Studio") is kept.
-function humanWorkspaceLabel(tenantId: string, displayLabel: string): string | null {
-  const label = displayLabel.trim();
-  if (!label || label.toLowerCase() === tenantId.trim().toLowerCase()) return null;
-  return label;
-}
-
-// The sign-in screens have no choice but to print something where the business name goes -
-// the picker row, and the heading above the password box - so they get an honest stand-in
-// instead of the identifier. This is deliberately not what humanWorkspaceLabel returns:
-// null there is what tells the workspace switcher to list nothing at all, and a switcher
-// offering two rows both reading "Your business" would be worse than one offering none.
+// Only a genuinely absent stored name needs a fallback. The server's display label can
+// legitimately be the realm name; hiding it makes different accounts indistinguishable.
 const UNNAMED_WORKSPACE = 'Your business';
 
 export type AuthControllerDependencies = {
@@ -461,38 +447,11 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         const result = await runtime.api.discoverTenants({ email });
         if (request !== discoveryRequest.current) return superseded();
         if (!result.ok) return result;
-        const tenants = result.data.tenants.filter(
-          (tenant) => tenant.tenantId.trim() && tenant.displayLabel.trim(),
-        );
-        // What the sign-in screen lists and what the rest of the app calls "your business"
-        // are not the same thing. The picker needs every workspace this login can reach;
-        // Home and the More hub need a name, and a workspace whose only label is its own
-        // identifier has not got one.
-        setWorkspaces(
-          tenants.filter((tenant) => humanWorkspaceLabel(tenant.tenantId, tenant.displayLabel)),
-        );
-        // These labels are the very first list anyone sees in this app, and whichever row is
-        // tapped becomes the heading above the password box. A workspace whose only label is
-        // its own identifier would put that identifier in both places, so it is replaced here,
-        // once, rather than at each screen that happens to render it.
-        const labelled = tenants.map((tenant) => ({
-          ...tenant,
-          displayLabel:
-            humanWorkspaceLabel(tenant.tenantId, tenant.displayLabel) ?? UNNAMED_WORKSPACE,
-        }));
-        // Two businesses that both arrived without a name were both listed as "Your business",
-        // one above the other, and there is no picking between two rows that read identically -
-        // nor, after guessing wrong, any way to tell which one has already been tried. A number
-        // claims nothing about either business, which is the honest position: the app has not
-        // been told their names. Only applied when there is genuinely more than one, so a
-        // single unnamed business still reads as a sentence rather than as a list entry.
-        const unnamed = labelled.filter((tenant) => tenant.displayLabel === UNNAMED_WORKSPACE);
-        if (unnamed.length > 1) {
-          unnamed.forEach((tenant, index) => {
-            tenant.displayLabel = `${UNNAMED_WORKSPACE} ${index + 1}`;
-          });
-        }
-        return { ...result, data: { tenants: labelled } };
+        const tenants = result.data.tenants
+          .filter((tenant) => tenant.tenantId.trim() && tenant.displayLabel.trim())
+          .map((tenant) => ({ ...tenant, displayLabel: tenant.displayLabel.trim() }));
+        setWorkspaces(tenants);
+        return { ...result, data: { tenants } };
       } catch {
         if (request !== discoveryRequest.current) return superseded();
         return mobileLocalFailure('Account discovery is unavailable.');
@@ -519,12 +478,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       if (cancelled) return;
 
       const nextAvailability = resolveAvailability(biometricCapability);
-      const storedLabel = storedAccount
-        ? humanWorkspaceLabel(storedAccount.tenantId, storedAccount.tenantLabel)
-        : null;
-      // A phone that signed in before any of this existed has the identifier written into the
-      // account it remembers, and that account is what the lock screen greets the owner with
-      // every time they come back. Cleaned once on the way out of storage.
+      const storedLabel = storedAccount?.tenantLabel.trim() || null;
       const remembered = storedAccount
         ? { ...storedAccount, tenantLabel: storedLabel ?? UNNAMED_WORKSPACE }
         : null;

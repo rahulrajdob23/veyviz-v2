@@ -18,7 +18,7 @@ import { humanizeKey } from './alertProjection';
 
 export type IncidentListParams = { view: 'incidents'; windowIntent?: 'today' | 'absolute'; entryRevision?: number; from?: number; to?: number; timeBasis?: 'detection_event_time' | 'last_seen'; status?: 'active'; siteId?: string; cameraId?: string; returnTab?: 'Home' };
 
-export type SharedIncidentFilters = { filters: AlertFilterState; setFilters: Dispatch<SetStateAction<AlertFilterState>>; search: string; setSearch: (value: string) => void; querySearch: string; siteId?: string };
+export type SharedIncidentFilters = { filters: AlertFilterState; setFilters: Dispatch<SetStateAction<AlertFilterState>>; search: string; setSearch: (value: string) => void; querySearch: string; siteId?: string; applyPlaceFilters?: (next: Pick<AlertFilterState, 'siteId' | 'zoneId'>, siteIntent: 'default' | 'explicit') => void };
 
 export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearCamera, shared }: { params: IncidentListParams; onOpen: (incidentId: string) => void; onBack?: () => void; onOpenRaw?: () => void; onClearCamera?: () => void; shared?: SharedIncidentFilters }) {
   const services = useServices();
@@ -69,7 +69,7 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
       <LoadMoreFooter hasMore={state.hasMore} moreFailed={state.moreFailed} loading={state.refreshing} label="Show older incidents" failureMessage="Older incidents could not be loaded." onPress={state.loadMore} />
       {onOpenRaw ? <SecondaryButton label="View raw alert events" onPress={onOpenRaw} /> : null}
     </ScrollView>
-    <AlertFilterSheet filters={filters} onApply={next => { setFilters(current => ({ ...current, ...next, zoneId: next.siteId === current.siteId ? next.zoneId : null })); setFilterOpen(false); }} onClose={() => setFilterOpen(false)} sites={services.sites} zones={Array.from(services.names.zone, ([id, name]) => ({ id, name }))} visible={filterOpen} />
+    <AlertFilterSheet filters={filters} onApplyWithIntent={shared?.applyPlaceFilters ? (next, intent) => { shared.applyPlaceFilters!(next, intent); setFilterOpen(false); } : undefined} onApply={next => { setFilters(current => ({ ...current, ...next, zoneId: next.siteId === current.siteId ? next.zoneId : null })); setFilterOpen(false); }} onClose={() => setFilterOpen(false)} sites={services.sites} zones={Array.from(services.names.zone, ([id, name]) => ({ id, name }))} visible={filterOpen} />
   </AppShell>;
 }
 

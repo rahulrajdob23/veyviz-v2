@@ -110,6 +110,7 @@ export function AlertFilterSheet({
   sites,
   zones,
   onApply,
+  onApplyWithIntent,
   onClose,
 }: {
   visible: boolean;
@@ -117,6 +118,7 @@ export function AlertFilterSheet({
   sites: readonly AlertFilterFacet[];
   zones: readonly AlertFilterFacet[];
   onApply: (next: Pick<AlertFilterState, 'siteId' | 'zoneId'>) => void;
+  onApplyWithIntent?: (next: Pick<AlertFilterState, 'siteId' | 'zoneId'>, siteIntent: 'default' | 'explicit') => void;
   onClose: () => void;
 }) {
   const theme = useTheme();
@@ -125,13 +127,14 @@ export function AlertFilterSheet({
   // gesture bar and a tap can dismiss the app instead of applying the filter.
   const insetBottom = useScreenInsets().bottom;
   const [draft, setDraft] = useState({ siteId: filters.siteId, zoneId: filters.zoneId });
+  const [siteIntent, setSiteIntent] = useState<'default' | 'explicit'>('explicit');
 
   // Reopening shows what is actually applied, not the draft abandoned last time.
   useEffect(() => {
-    if (visible) setDraft({ siteId: filters.siteId, zoneId: filters.zoneId });
+    if (visible) { setDraft({ siteId: filters.siteId, zoneId: filters.zoneId }); setSiteIntent('explicit'); }
   }, [visible, filters.siteId, filters.zoneId]);
 
-  const clear = () => setDraft({ siteId: null, zoneId: null });
+  const clear = () => { setDraft({ siteId: null, zoneId: null }); setSiteIntent('default'); };
 
   // An owner who turned on "remove animations" in Android accessibility settings
   // gets the sheet without the slide.
@@ -221,7 +224,7 @@ export function AlertFilterSheet({
         >
           <ChipGroup
             allLabel="All sites"
-            onSelect={(siteId) => setDraft((current) => ({ ...current, siteId }))}
+            onSelect={(siteId) => { setDraft((current) => ({ ...current, siteId })); setSiteIntent('explicit'); }}
             options={sites}
             selected={draft.siteId}
             title="Site"
@@ -246,7 +249,7 @@ export function AlertFilterSheet({
             <SecondaryButton label="Clear" onPress={clear} />
           </View>
           <View style={{ flex: 2 }}>
-            <PrimaryButton label="Apply filters" onPress={() => onApply(draft)} />
+            <PrimaryButton label="Apply filters" onPress={() => onApplyWithIntent ? onApplyWithIntent(draft, siteIntent) : onApply(draft)} />
           </View>
         </View>
       </View>

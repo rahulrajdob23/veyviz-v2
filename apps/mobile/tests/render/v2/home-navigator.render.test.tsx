@@ -277,11 +277,11 @@ describe('HomeNavigator', () => {
     const window = scopedCall[2] as unknown as { from: number; to: number };
     fireEvent.press(view.getByLabelText('Incidents today: 217'));
     expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Alerts', 'AlertsList', {
-      view: 'incidents', from: window.from, to: window.to, siteId: 'site-1', timeBasis: 'detection_event_time', returnTab: 'Home',
+      view: 'incidents', windowIntent: 'today', from: window.from, to: window.to, siteId: 'site-1', timeBasis: 'detection_event_time', returnTab: 'Home',
     });
     fireEvent.press(view.getByLabelText('Open incidents today: 3'));
     expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Alerts', 'AlertsList', {
-      view: 'incidents', from: window.from, to: window.to, siteId: 'site-1', timeBasis: 'detection_event_time', status: 'active', returnTab: 'Home',
+      view: 'incidents', windowIntent: 'today', from: window.from, to: window.to, siteId: 'site-1', timeBasis: 'detection_event_time', status: 'active', returnTab: 'Home',
     });
     fireEvent.press(view.getByLabelText('Cam 1. Online'));
     expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Live', 'CameraDetail', { cameraId: 'cam-1', returnTab: 'Home' });
@@ -301,7 +301,7 @@ describe('HomeNavigator', () => {
     await waitFor(() => expect(view.getByTestId('home-test-scope').props.children).toBe(JSON.stringify({ kind: 'all-sites' })));
     fireEvent.press(view.getByLabelText("Open incidents today: 3. Opens today's open incidents"));
     expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Alerts', 'AlertsList', {
-      view: 'incidents', from: counted.from, to: counted.to, timeBasis: 'detection_event_time', status: 'active', returnTab: 'Home',
+      view: 'incidents', windowIntent: 'today', from: counted.from, to: counted.to, timeBasis: 'detection_event_time', status: 'active', returnTab: 'Home',
     });
     view.unmount();
   });
@@ -503,7 +503,7 @@ describe('HomeNavigator', () => {
       expect(first.from).toBe(Date.parse('2026-03-08T05:00:00Z'));
       fireEvent.press(view.getByLabelText('Incidents today: 217'));
       expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Alerts', 'AlertsList', {
-        view: 'incidents', from: first.from, to: first.to, siteId: 'site-1', timeBasis: 'detection_event_time', returnTab: 'Home',
+        view: 'incidents', windowIntent: 'today', from: first.from, to: first.to, siteId: 'site-1', timeBasis: 'detection_event_time', returnTab: 'Home',
       });
       await act(async () => { jest.advanceTimersByTime(30_001); });
       await waitFor(() => expect(api.getAlertAggregate.mock.calls.some((call) =>
