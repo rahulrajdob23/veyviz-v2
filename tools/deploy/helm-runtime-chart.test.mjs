@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
 import yaml from 'js-yaml';
@@ -40,6 +42,7 @@ const CONTROLLER_OWNED_RUNTIME_CONFIGMAPS = [
 const helmRenderCache = new Map();
 
 function renderHelmChart({
+  chart = 'deploy/helm/veyviz-hub',
   production = false,
   staging = false,
   upgrade = false,
@@ -48,7 +51,7 @@ function renderHelmChart({
 } = {}) {
   assert.equal(production && staging, false, 'choose one product values profile');
   const cacheKey =
-    `${production ? 'production' : staging ? 'staging' : 'default'}-${upgrade ? 'upgrade' : 'install'}-` +
+    `${chart}-${production ? 'production' : staging ? 'staging' : 'default'}-${upgrade ? 'upgrade' : 'install'}-` +
     `${cloudProcessorEnabled === undefined ? 'profile' : cloudProcessorEnabled}-` +
     `${(set ?? []).join(',')}`;
   if (helmRenderCache.has(cacheKey)) return helmRenderCache.get(cacheKey);
@@ -56,7 +59,7 @@ function renderHelmChart({
   const args = [
     'template',
     'runtime-config-lifecycle',
-    'deploy/helm/veyviz-hub',
+    chart,
     '--namespace',
     staging ? 'veyviz-staging' : 'veyviz-product',
     '-f',
@@ -7914,8 +7917,8 @@ function assertIntegrationHubWiring(on, productValuesFile) {
  * way tools/deploy/audit-helm-runtime-bundle-parity.mjs reads them, because the body is a Helm
  * template and `cidr: {{ ... }}/32` is not loadable YAML.
  */
-function runtimeBundleDocuments(bundlePath) {
-  const lines = fs.readFileSync(bundlePath, 'utf8').replace(/\r\n/gu, '\n').split('\n');
+function runtimeBundleDocuments(bundlePath, source = fs.readFileSync(bundlePath, 'utf8')) {
+  const lines = source.replace(/\r\n/gu, '\n').split('\n');
   const documents = [];
   const gates = [];
   let body = [];
@@ -7934,14 +7937,24 @@ function runtimeBundleDocuments(bundlePath) {
   };
 
   for (const line of lines) {
-    const opener = /^\{\{-\s*if\s+(.+?)\s*\}\}$/u.exec(line);
-    if (opener) {
-      gates.push(opener[1]);
-      continue;
-    }
-    if (/^\{\{-\s*end\s*\}\}$/u.test(line)) {
-      assert.ok(gates.length > 0, `${bundlePath} has a {{- end }} that closes nothing`);
-      gates.pop();
+    // Validation preambles can place several balanced actions on one line.
+    if (line.startsWith('{{')) {
+      const actionPattern = /\{\{-?\s*((?:"(?:\\.|[^"\\])*"|[^{}"])+?)\s*-?\}\}/gu;
+      const actions = [...line.matchAll(actionPattern)];
+      assert.equal(line.replace(actionPattern, '').trim(), '',
+        `${bundlePath} has an unsupported top-level template line`);
+      for (const [, raw] of actions) {
+        const action = raw.trim().replace(/\s+-$/u, '');
+        const opener = /^(?:if|range|with)\s+(.+)$/u.exec(action);
+        if (opener) gates.push(opener[1]);
+        else if (action === 'end') {
+          assert.ok(gates.length > 0, `${bundlePath} has a {{- end }} that closes nothing`);
+          gates.pop();
+        } else if (/^else(?:\s|$)/u.test(action)) {
+          assert.ok(gates.length > 0, `${bundlePath} has an else outside a block`);
+          gates[gates.length - 1] = `else ${gates.at(-1)}`;
+        }
+      }
       continue;
     }
     if (/^---\s*$/u.test(line)) {
@@ -7958,6 +7971,32 @@ function runtimeBundleDocuments(bundlePath) {
   assert.equal(gates.length, 0, `${bundlePath} leaves a {{- if }} unclosed`);
   return documents;
 }
+
+test('runtime document gates balance compact validation actions without swallowing adjacent documents', () => {
+  const source = `{{- if .Values.runtimeBundle.enabled }}
+{{- range $item := list "a" -}}{{- if not $item -}}{{ fail "invalid item" }}{{- end -}}{{- end -}}
+{{- if not (regexMatch "^[a-z]{0,179}$" "a") -}}{{ fail "invalid name" }}{{- end -}}
+{{- if .Values.integrationHub.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: protected
+{{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: adjacent
+{{- end }}`;
+  const documents = runtimeBundleDocuments('compact fixture', source);
+  assert.deepEqual(documents, [
+    { key: 'ConfigMap/protected', gates: ['.Values.runtimeBundle.enabled', '.Values.integrationHub.enabled'] },
+    { key: 'ConfigMap/adjacent', gates: ['.Values.runtimeBundle.enabled'] },
+  ]);
+  assert.throws(() => runtimeBundleDocuments('unclosed fixture', source.replace(/\{\{- end \}\}$/u, '')),
+    /leaves a .* unclosed/u);
+  assert.throws(() => runtimeBundleDocuments('extra end fixture', `${source}\n{{- end }}`), /closes nothing/u);
+});
 
 /**
  * The documents the integration hub's kustomize source produces, DERIVED rather than listed.
@@ -9238,10 +9277,32 @@ test('setting platformOperator.realm rolls every pod that reads it', () => {
   }
 });
 
-test('mobile push encryption key stays private and limited to its owner', () => {
-  const defaults = renderHelmChart({ staging: true });
+function withDeterministicPushChart(assertRender) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'veyviz-push-chart-'));
+  try {
+    const chart = path.join(directory, 'chart');
+    fs.cpSync('deploy/helm/veyviz-hub', chart, { recursive: true });
+    const pki = path.join(chart, 'templates/internal-http-pki.yaml');
+    let fixture = fs.readFileSync(pki, 'utf8');
+    for (const [original, deterministic] of [
+      ['genCA (printf "%s-internal-http-ca" .Release.Name) $days', '(dict "Cert" "SOURCE-DIFF-CA-CERT" "Key" "SOURCE-DIFF-CA-KEY")'],
+      ['genSignedCert $service nil $dns $days $ca', '(dict "Cert" "SOURCE-DIFF-SERVICE-CERT" "Key" "SOURCE-DIFF-SERVICE-KEY")'],
+    ]) {
+      assert.equal(fixture.split(original).length - 1, 1);
+      fixture = fixture.replace(original, deterministic);
+    }
+    fs.writeFileSync(pki, fixture);
+    return assertRender((options) => renderHelmChart({ ...options, chart }));
+  } finally {
+    assert(path.dirname(directory) === fs.realpathSync(os.tmpdir()) && path.basename(directory).startsWith('veyviz-push-chart-') && !fs.lstatSync(directory).isSymbolicLink());
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+test('mobile push encryption key stays private and limited to its owner', () => withDeterministicPushChart((render) => {
+  const defaults = render({ staging: true });
   const resource = 'projects/veyviz-staging/secrets/render-only-mobile-push-key/versions/7';
-  const documents = renderHelmChart({ staging: true, set: [
+  const documents = render({ staging: true, set: [
     'mobileApi.pushKeySecretEnabled=true',
     `mobileApi.pushKeySecretResource=${resource}`,
     'mobileApi.pushKeyVersion=v1',
@@ -9283,7 +9344,7 @@ test('mobile push encryption key stays private and limited to its owner', () => 
       assert.deepEqual(doc, defaults.find((d) => d.kind === doc.kind && d.metadata?.name === doc.metadata?.name));
     }
   }
-});
+}));
 
 test('mobile push key rendering refuses missing or unpinned key configuration', () => {
   for (const extra of [[], ['mobileApi.pushKeySecretResource=projects/veyviz-staging/secrets/render-only-mobile-push-key/versions/7'],
@@ -9300,7 +9361,7 @@ test('mobile push trial policy rendering refuses missing or unpinned private con
   }
 });
 
-test('empty-only first use mounts temporary source URI only into ME and removes it after cutover', () => {
+test('empty-only first use mounts temporary source URI only into ME and removes it after cutover', () => withDeterministicPushChart((render) => {
   const source = 'projects/veyviz-staging/secrets/render-only-alerts-uri/versions/3';
   const set = ['mobileApi.pushRegistrationMigrationEmptyOnly=true',
     'autoscaling.hpa.workloads.mobile-experience-service.minReplicas=1',
@@ -9308,8 +9369,8 @@ test('empty-only first use mounts temporary source URI only into ME and removes 
     'mobileApi.pushRegistrationMigrationEnabled=true',
     'mobileApi.pushRegistrationAuthority=mobile-experience',
     `mobileApi.pushRegistrationMigrationSourceSecretResource=${source}`];
-  const firstUse = renderHelmChart({ staging: true, set });
-  const postCutover = renderHelmChart({ staging: true, set: ['mobileApi.pushRegistrationAuthority=mobile-experience'] });
+  const firstUse = render({ staging: true, set });
+  const postCutover = render({ staging: true, set: ['mobileApi.pushRegistrationAuthority=mobile-experience'] });
   const deployment = (docs) => docs.find((d) => d.kind === 'Deployment' && d.metadata.name === 'mobile-experience-service');
   const provider = (docs) => docs.find((d) => d.kind === 'SecretProviderClass' && d.metadata.name === 'mobile-experience-secret-manager-placeholder');
   const env = deployment(firstUse).spec.template.spec.containers[0].env;
@@ -9318,7 +9379,7 @@ test('empty-only first use mounts temporary source URI only into ME and removes 
   const hpa = (docs) => docs.find((d) => d.kind === 'HorizontalPodAutoscaler' && d.metadata.name === 'mobile-experience-service-hpa');
   assert.equal(hpa(firstUse).spec.minReplicas, 1);
   assert.equal(hpa(firstUse).spec.maxReplicas, 1);
-  const defaults = renderHelmChart({ staging: true });
+  const defaults = render({ staging: true });
   assert.deepEqual(deployment(postCutover).spec.strategy, deployment(defaults).spec.strategy);
   assert.deepEqual(deployment(postCutover).spec.replicas, deployment(defaults).spec.replicas);
   assert.deepEqual(hpa(postCutover), hpa(defaults));
@@ -9341,7 +9402,7 @@ test('empty-only first use mounts temporary source URI only into ME and removes 
       assert.deepEqual(doc, postCutover.find((d) => d.kind === doc.kind && d.metadata?.name === doc.metadata?.name));
     }
   }
-});
+}));
 
 test('empty-only first use rejects missing source, wrong authority, migration off, sending and retained temporary source', () => {
   const valid = ['mobileApi.pushRegistrationMigrationEmptyOnly=true',

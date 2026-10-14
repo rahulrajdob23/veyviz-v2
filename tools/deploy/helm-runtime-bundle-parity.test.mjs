@@ -95,7 +95,7 @@ test('Measurement V2 default bytes are held in both profiles and enabled output 
       const prior = spawnSync('git', ['show', OWNER_BASE + ':deploy/helm/veyviz-hub/' + name], {
         maxBuffer: 8 * 1024 * 1024,
       });
-      assert.equal(prior.status, 0);
+      assert.equal(prior.status, 0, [prior.error?.message, prior.stderr?.toString()].filter(Boolean).join('\n'));
       fs.writeFileSync(path.join(oldChart, name), prior.stdout);
     }
     const currentChart = path.join(directory, 'current-chart');
@@ -870,8 +870,10 @@ test('bundle transform retains dashboard and topology alert owner settings', () 
   assert.deepEqual(documents, before);
   for (const document of transformed) {
     const expected = { EXISTING: 'unchanged' };
-    if (document.metadata.name.startsWith('api-gateway-'))
+    if (document.metadata.name.startsWith('api-gateway-')) {
       expected.DASHBOARD_STATS_STREAM_ENABLED = '<dashboard-stats-stream-enabled>';
+      expected.AI_SERVICE_DEPLOYMENT_MODE = '<ai-service-deployment-mode>';
+    }
     if (document.metadata.name === 'topology-service-config')
       Object.assign(expected, {
         ALERTS_SERVICE_HOST: 'alerts-service',
