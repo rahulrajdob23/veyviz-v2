@@ -58,6 +58,28 @@ const wrap = (node: React.ReactElement, granted: string[] = ['live', 'recordings
   );
 
 describe('v2 home detail screens', () => {
+  it('opens the current site online subset and separates today/open intent with unknown counts', () => {
+    const site = { id: 'site-1', name: 'Warehouse', camerasOnline: null, camerasTotal: 0, openAlerts: null, tone: 'unknown' as const, cameras: [] };
+    const onOpenOnlineCameras = jest.fn();
+    const onOpenIncidents = jest.fn();
+    const onRetryIncidents = jest.fn();
+    const onRetry = jest.fn();
+    const view = wrap(<SiteOverviewScreen site={site}
+      state={{ status: 'ready', data: { ...model, sites: [site] }, error: null, truncated: null }}
+      incidentsState={{ status: 'error', data: null, error: { code: 'HTTP_502', message: 'Unavailable', retryable: true }, truncated: null }}
+      onOpenAttention={jest.fn()} onBack={jest.fn()} onOpenCamera={jest.fn()}
+      onOpenLive={jest.fn()} onOpenRecordings={jest.fn()} onRetry={onRetry} onRetryIncidents={onRetryIncidents}
+      onOpenOnlineCameras={onOpenOnlineCameras} onOpenIncidents={onOpenIncidents} />);
+    fireEvent.press(view.getByLabelText('Cameras online: not available of 0'));
+    fireEvent.press(view.getByLabelText('Incidents today: not available'));
+    fireEvent.press(view.getByLabelText('Open incidents today: not available'));
+    expect(onOpenOnlineCameras).toHaveBeenCalledWith(site);
+    expect(onOpenIncidents.mock.calls).toEqual([[false], [true]]);
+    fireEvent.press(view.getByText('Try again'));
+    expect(onRetryIncidents).toHaveBeenCalledTimes(1);
+    expect(onRetry).not.toHaveBeenCalled();
+    expect(view.getByText('No cameras in your scope at this site.')).toBeTruthy();
+  });
   it.each(['error', 'denied'] as const)('a %s incident-count response leaves readable metrics and cameras outside the error panel', (status) => {
     const onOpenCamera = jest.fn();
     const site = { id: 'aluva', name: 'Aluva', camerasOnline: null, camerasTotal: 14,
@@ -71,11 +93,11 @@ describe('v2 home detail screens', () => {
     const metrics = within(view.getByTestId('site-metrics'));
     expect(metrics.getByLabelText('Known online. 9. of 14 · 5 statuses not reported')).toBeTruthy();
     expect(metrics.getByLabelText('Incidents today. not available')).toBeTruthy();
-    const errorTitle = status === 'error' ? 'Could not load' : 'Not available to you';
+    const errorTitle = status === 'error' ? "Could not load today's incident counts" : 'Not available to you';
     expect(metrics.queryByText(errorTitle)).toBeNull();
     expect(metrics.queryByLabelText('Incidents today. 0')).toBeNull();
     expect(view.getByText(errorTitle)).toBeTruthy();
-    expect(view.getByText(status === 'error' ? 'Something went wrong on our side. This is not an empty result.' : 'Your account cannot view this.')).toBeTruthy();
+    expect(view.getByText(status === 'error' ? 'The counts for this site could not be confirmed. You can still open its incident list.' : 'Your account cannot view this.')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Dubbing Studio. Online'));
     expect(onOpenCamera).toHaveBeenCalledWith('camera-1');
     if (status === 'error') expect(view.getByText('Try again')).toBeTruthy();
@@ -158,7 +180,7 @@ describe('v2 home detail screens', () => {
         onRetry={jest.fn()}
       />,
     );
-    expect(view.getByText('Warehouse')).toBeTruthy();
+    expect(view.getAllByText('Warehouse').length).toBeGreaterThan(0);
     expect(view.getByText('12')).toBeTruthy();
     // "12" on its own says nothing. The denominator is what makes it readable.
     expect(view.getByText('of 14')).toBeTruthy();

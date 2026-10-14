@@ -40,6 +40,7 @@ const SENSOR_ICON_SIZE = 52;
 function fallbackCopy(reason: PasswordFallbackReason): string {
   switch (reason) {
     case 'cancelled':
+    case 'use-password':
       return 'Use your password to continue.';
     case 'lockout':
       return 'Too many fingerprint attempts. Use your password to continue.';
@@ -118,7 +119,7 @@ export function FingerprintUnlockScreen({
   // `accountName` for callers, but it is never read in this component (see
   // the comment on the prop type below), and the repo's lint rule ignores
   // `_`-prefixed names rather than flagging an intentionally unused prop.
-  accountName: _accountName,
+  accountName,
   workspaceName,
   displayName,
   state,
@@ -152,7 +153,7 @@ export function FingerprintUnlockScreen({
   onRetry: () => void;
   onUsePassword: () => void;
   onSwitchAccount: () => void;
-  onSubmitPassword: (password: string) => Promise<{ ok: boolean; message?: string }>;
+  onSubmitPassword: (password: string, username?: string) => Promise<{ ok: boolean; message?: string }>;
 }) {
   const theme = useTheme();
   // This screen fills the window edge to edge, so without these the logo and the top of the
@@ -160,6 +161,7 @@ export function FingerprintUnlockScreen({
   // the home-gesture strip where a press either misses or swipes the app away.
   const insets = useScreenInsets();
   const [password, setPassword] = useState('');
+  const [username, setUsername] = useState(accountName);
   const [secure, setSecure] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
@@ -184,9 +186,10 @@ export function FingerprintUnlockScreen({
   }, [onRetry, state.phase]);
 
   async function submit() {
+    if (busy) return;
     setBusy(true);
     setError(undefined);
-    const result = await onSubmitPassword(password);
+    const result = await onSubmitPassword(password, username);
     setBusy(false);
     setPassword('');
     if (!result.ok) setError(result.message ?? 'We could not sign you in. Please try again.');
@@ -306,6 +309,7 @@ export function FingerprintUnlockScreen({
             </>
           ) : needsPassword ? (
             <View style={{ width: '100%', gap: theme.spacing.md }}>
+              <TextField label="Email or username" value={username} onChangeText={setUsername} autoComplete="email" />
               <TextField
                 autoComplete="password"
                 error={error}

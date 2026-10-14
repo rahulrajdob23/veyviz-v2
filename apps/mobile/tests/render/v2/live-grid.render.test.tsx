@@ -103,6 +103,28 @@ function reportOnScreen(
 }
 
 describe('v2 LiveGridScreen', () => {
+  it('an online intent includes known online cameras only, and clearing returns offline and unknown rows', () => {
+    const data = [
+      camera({ id: 'online', cameraId: 'online', name: 'Online gate', health: 'online' }),
+      camera({ id: 'offline', cameraId: 'offline', name: 'Offline gate', health: 'offline' }),
+      camera({ id: 'unknown', cameraId: 'unknown', name: 'Unreported gate', health: null }),
+    ];
+    function ControlledGrid() {
+      const [cameraHealth, setCameraHealth] = React.useState<'online' | undefined>('online');
+      return <LiveGridScreen {...baseProps} cameraHealth={cameraHealth} onClearCameraHealth={() => setCameraHealth(undefined)}
+        state={{ status: 'ready', data, error: null, truncated: null }} />;
+    }
+    const view = wrap(<ControlledGrid />);
+    expect(view.getByText('Online gate')).toBeTruthy();
+    expect(view.queryByText('Offline gate')).toBeNull();
+    expect(view.queryByText('Unreported gate')).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'Show all cameras' }));
+    expect(view.getByText('Online gate')).toBeTruthy();
+    expect(view.getByText('Offline gate')).toBeTruthy();
+    expect(view.getByText('Unreported gate')).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Show all cameras' })).toBeNull();
+  });
+
   it('fits healthy video and names the actual site, floor and area below it', () => {
     mockVideoSession.streamUrl = 'local-stream';
     const view = wrap(

@@ -95,8 +95,8 @@ export function createSecureStore() {
           values.set(key, value);
         },
       ),
-      deleteItemAsync: jest.fn(async (key: string) => {
-        values.delete(key);
+      deleteItemAsync: jest.fn(async (key: string, options?: { requireAuthentication?: boolean }) => {
+        if (!(key === 'veyviz.mobile.v2.biometric-session' && options?.requireAuthentication)) values.delete(key);
       }),
     },
   };
@@ -197,6 +197,19 @@ export async function createEnvironment({
   });
   const biometric = new BiometricSessionStore({
     secureStore: secureStore.module,
+    hardwareModule: {
+      read: async (_id: string, key: string) => {
+        const value = await secureStore.module.getItemAsync(key, { requireAuthentication: true });
+        return value === null ? { status: 'absent' } : { status: 'ok', value, hardwareVerified: true };
+      },
+      write: async (_id: string, key: string, value: string) => {
+        await secureStore.module.setItemAsync(key, value, { requireAuthentication: true });
+        return { status: 'ok', hardwareVerified: true };
+      },
+      delete: async (key: string) => { secureStore.values.delete(key); },
+      cancel: async () => undefined,
+      canUseBiometrics: async () => secureStore.module.canUseBiometricAuthentication(),
+    },
     sessions,
   });
   const account = createSelectedAccount({

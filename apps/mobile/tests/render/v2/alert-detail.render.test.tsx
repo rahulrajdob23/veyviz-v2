@@ -1,6 +1,6 @@
 // apps/mobile/tests/render/v2/alert-detail.render.test.tsx
 import React from 'react';
-import { render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 // useConnectivity loads this lazily; the installed native module has no
 // native side under jest, so it is stubbed to report "online" rather than
@@ -72,6 +72,33 @@ function wrap(node: React.ReactElement, services: unknown, granted: string[] = [
 }
 
 describe('AlertDetailScreen', () => {
+  it('returns a Home attention alert to its retained Home context, while an ordinary alert goes back in its stack', async () => {
+    const services = buildServices({ id: 'alert-1', title: 'Gate alert', hasPreview: false, hasClip: false });
+    const tabs = { navigate: jest.fn() };
+    const navigation = { goBack: jest.fn(), getParent: () => tabs };
+    const homeView = wrap(<AlertDetailScreen navigation={navigation} route={{ params: { alertId: 'alert-1', returnTab: 'Home' } }} />, services);
+    await waitFor(() => expect(homeView.getByText('Gate alert')).toBeTruthy());
+    fireEvent.press(homeView.getByRole('button', { name: 'Go back' }));
+    expect(tabs.navigate).toHaveBeenCalledWith('Home');
+    expect(navigation.goBack).not.toHaveBeenCalled();
+    homeView.unmount();
+    const normalView = wrap(<AlertDetailScreen navigation={navigation} route={{ params: { alertId: 'alert-1' } }} />, services);
+    await waitFor(() => expect(normalView.getByText('Gate alert')).toBeTruthy());
+    fireEvent.press(normalView.getByRole('button', { name: 'Go back' }));
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('Open live dispatches the exact camera fullscreen intent to the tab router', async () => {
+    const services = buildServices({ id: 'alert-1', title: 'Gate alert', cameraId: 'camera-1', hasPreview: false, hasClip: false });
+    const tabs = { navigate: jest.fn(), getState: () => ({ routeNames: ['Home', 'Live', 'Alerts'] }) };
+    const view = wrap(<AlertDetailScreen navigation={{ goBack: jest.fn(), getParent: () => tabs }} route={{ params: { alertId: 'alert-1' } }} />, services);
+    await waitFor(() => expect(view.getByRole('button', { name: 'Open live' })).toBeTruthy());
+    fireEvent.press(view.getByRole('button', { name: 'Open live' }));
+    expect(tabs.navigate).toHaveBeenCalledWith('Live', {
+      screen: 'LiveGrid', initial: false, params: { openCameraId: 'camera-1', returnTab: 'Alerts' },
+    });
+  });
+
   it('renders correctly when mounted directly at AlertDetail with route params, not only via navigation', async () => {
     const services = buildServices({
       id: 'alert-1',

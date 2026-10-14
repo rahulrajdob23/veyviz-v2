@@ -1,6 +1,6 @@
 // apps/mobile/tests/render/v2/home-navigator.render.test.tsx
 import React from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
@@ -27,8 +27,16 @@ jest.mock('expo-secure-store', () => ({
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import HomeNavigator, { todayIncidentWindow } from '../../../src/redesign-v2/home/HomeNavigator';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
-import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
+import { ScopeProvider, useScope } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
+import { navigateToTabScreen } from '../../../src/redesign-v2/navigation/crossTabNavigation';
+
+jest.mock('../../../src/redesign-v2/navigation/crossTabNavigation', () => ({ navigateToTabScreen: jest.fn() }));
+
+function ScopeProbe() {
+  const { scope } = useScope();
+  return <Text testID="home-test-scope">{JSON.stringify(scope)}</Text>;
+}
 
 function apiResult<T>(data: T) {
   return Promise.resolve({ ok: true as const, data, meta: {} });
@@ -84,6 +92,7 @@ function tree(node: React.ReactElement) {
       <ServicesProvider value={services as never}>
         <CapabilityProvider granted={['live', 'recordings']}>
           <ScopeProvider>
+            <ScopeProbe />
             <NavigationContainer>{node}</NavigationContainer>
           </ScopeProvider>
         </CapabilityProvider>
@@ -219,6 +228,72 @@ function servesSitesNobodyCanName() {
 }
 
 describe('HomeNavigator', () => {
+  it('the portfolio attention remainder opens all-site alerts despite a remembered site', async () => {
+    mockStoredScope = JSON.stringify({ kind: 'site', siteId: 'site-1', siteName: 'Warehouse' });
+    api.getAlerts.mockImplementation(() => apiResult(openPage));
+    api.getAlertAggregate.mockImplementation(() => apiResult(largeRollup(78)));
+    const view = wrap(<HomeNavigator />);
+    await view.findByText('78 incidents today.');
+    await waitFor(() => expect(view.getByTestId('home-test-scope').props.children).toContain('site-1'));
+    fireEvent.press(view.getByLabelText('View alerts and camera issues'));
+    fireEvent.press(await view.findByText('Showing 50 of 78 open alerts. Open the Alerts tab for the rest.'));
+    expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Alerts', 'AlertsList', { returnTab: 'Home' });
+    await waitFor(() => expect(view.getByTestId('home-test-scope').props.children).toBe(JSON.stringify({ kind: 'all-sites' })));
+    view.unmount();
+  });
+
+  it('keeps named-site online cameras and grouped incident drilldowns in the counted scope/window', async () => {
+    api.getAlertAggregate.mockClear();
+    api.getAlertAggregate.mockImplementation((...args: unknown[]) => apiResult({ ...largeRollup(217), openTotal: 3 }));
+    const view = wrap(<HomeNavigator />);
+    await view.findByText('217 incidents today.');
+    fireEvent.press(view.getByLabelText(/^Warehouse\./));
+    await view.findByLabelText('Incidents today: 217');
+    await waitFor(() => expect(view.getByTestId('home-test-scope').props.children).toBe(JSON.stringify({ kind: 'site', siteId: 'site-1', siteName: 'Warehouse' })));
+    fireEvent.press(view.getByLabelText('Cameras online: 1 of 1'));
+    expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Live', 'LiveGrid', { siteId: 'site-1', cameraHealth: 'online' });
+    const scopedCall = api.getAlertAggregate.mock.calls.find((call) => call[1] === 'site-1')!;
+    const window = scopedCall[2] as unknown as { from: number; to: number };
+    fireEvent.press(view.getByLabelText('Incidents today: 217'));
+    expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Alerts', 'AlertsList', {
+      view: 'incidents', from: window.from, to: window.to, siteId: 'site-1', timeBasis: 'detection_event_time', returnTab: 'Home',
+    });
+    fireEvent.press(view.getByLabelText('Open incidents today: 3'));
+    expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Alerts', 'AlertsList', {
+      view: 'incidents', from: window.from, to: window.to, siteId: 'site-1', timeBasis: 'detection_event_time', status: 'active', returnTab: 'Home',
+    });
+    fireEvent.press(view.getByLabelText('Cam 1. Online'));
+    expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Live', 'CameraDetail', { cameraId: 'cam-1', returnTab: 'Home' });
+    view.unmount();
+  });
+
+  it('portfolio camera and today doors explicitly clear a remembered site and retain counted bounds', async () => {
+    mockStoredScope = JSON.stringify({ kind: 'site', siteId: 'site-1', siteName: 'Warehouse' });
+    api.getAlertAggregate.mockClear();
+    api.getAlertAggregate.mockImplementation(() => apiResult({ ...largeRollup(217), openTotal: 3 }));
+    const view = wrap(<HomeNavigator />);
+    await view.findByText('217 incidents today.');
+    await waitFor(() => expect(view.getByTestId('home-test-scope').props.children).toContain('site-1'));
+    const counted = api.getAlertAggregate.mock.calls.find((call) => (call[2] as unknown as { view?: string })?.view === 'incidents')![2] as unknown as { from: number; to: number };
+    fireEvent.press(view.getByLabelText('Cameras online: 1 of 1. Opens live cameras'));
+    expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Live', 'LiveGrid', { cameraHealth: 'online' });
+    await waitFor(() => expect(view.getByTestId('home-test-scope').props.children).toBe(JSON.stringify({ kind: 'all-sites' })));
+    fireEvent.press(view.getByLabelText("Open incidents today: 3. Opens today's open incidents"));
+    expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Alerts', 'AlertsList', {
+      view: 'incidents', from: counted.from, to: counted.to, timeBasis: 'detection_event_time', status: 'active', returnTab: 'Home',
+    });
+    view.unmount();
+  });
+
+  it('the shared helper preserves tab landing roots through direct and root-fallback navigation', () => {
+    const actual = jest.requireActual('../../../src/redesign-v2/navigation/crossTabNavigation') as { navigateToTabScreen: typeof navigateToTabScreen };
+    const navigate = jest.fn();
+    actual.navigateToTabScreen({ getParent: () => ({ navigate, getState: () => ({ routeNames: ['Home', 'Live'] }) }) }, 'Live', 'CameraDetail', { cameraId: 'cam-1', returnTab: 'Home' });
+    expect(navigate).toHaveBeenLastCalledWith('Live', { screen: 'CameraDetail', params: { cameraId: 'cam-1', returnTab: 'Home' }, initial: false });
+    actual.navigateToTabScreen({ getParent: () => ({ navigate }) }, 'More', 'Recordings', { returnTab: 'Home' });
+    expect(navigate).toHaveBeenLastCalledWith('Tabs', { screen: 'More', initial: false, params: { screen: 'Recordings', params: { returnTab: 'Home' }, initial: false } });
+  });
+
   it('uses local midnight and a rounded current minute for the explicit today window', () => {
     const now = new Date(2026, 9, 13, 21, 17, 43, 789);
     expect(todayIncidentWindow(now)).toEqual({
@@ -240,14 +315,14 @@ describe('HomeNavigator', () => {
     });
     const view = wrap(<HomeNavigator />);
     expect(await view.findByText('217 incidents today.')).toBeTruthy();
-    expect(view.getByLabelText('Incidents today. 217')).toBeTruthy();
-    expect(view.getByLabelText('Open incidents today. 3')).toBeTruthy();
+    expect(view.getByLabelText(/^Incidents today: 217(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
+    expect(view.getByLabelText(/^Open incidents today: 3(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
     expect(view.queryByLabelText('Open alerts: 54884. Opens alerts')).toBeNull();
     expect(view.queryByText('3553 urgent')).toBeNull();
     expect(view.getByText('Alerts and camera issues')).toBeTruthy();
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
-    expect(await view.findByLabelText('Incidents today. 217')).toBeTruthy();
-    expect(view.getByLabelText('Open incidents today. 3')).toBeTruthy();
+    expect(await view.findByLabelText(/^Incidents today: 217(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
+    expect(view.getByLabelText(/^Open incidents today: 3(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
     const siteCall = api.getAlertAggregate.mock.calls.find((call) => call[1] === 'site-1') as unknown[] | undefined;
     expect(siteCall).toBeDefined();
     expect(siteCall![2]).toEqual({ view: 'incidents', ...todayIncidentWindow() });
@@ -295,7 +370,7 @@ describe('HomeNavigator', () => {
     await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
     expect(api.getAlertAggregate).not.toHaveBeenCalledWith(services.session, 'site-1', expect.anything());
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
-    await waitFor(() => expect(view.getByLabelText('Incidents today. 5123')).toBeTruthy());
+    await waitFor(() => expect(view.getByLabelText(/^Incidents today: 5123(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy());
     expect(api.getAlertAggregate).toHaveBeenCalledWith(services.session, 'site-1', expect.objectContaining({ view: 'incidents', from: expect.any(Number), to: expect.any(Number) }));
     expect(api.getAlerts).toHaveBeenCalledTimes(4);
     fireEvent.press(view.getByLabelText('Go back'));
@@ -311,12 +386,12 @@ describe('HomeNavigator', () => {
     const view = wrap(<HomeNavigator />);
     await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
-    expect(await view.findByText(status === 403 ? 'Not available to you' : 'Could not load')).toBeTruthy();
-    expect(view.queryByLabelText('Incidents today. 50')).toBeNull();
+    expect(await view.findByText(status === 403 ? 'Not available to you' : "Could not load today's incident counts")).toBeTruthy();
+    expect(view.queryByLabelText(/^Incidents today: 50(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeNull();
     if (status === 503) {
       api.getAlertAggregate.mockImplementation((...args: unknown[]) => apiResult(largeRollup(args[1] ? 0 : 71658)));
       fireEvent.press(view.getByText('Try again'));
-      expect(await view.findByLabelText('Incidents today. 0')).toBeTruthy();
+      expect(await view.findByLabelText(/^Incidents today: 0(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
     }
     view.unmount();
   });
@@ -332,13 +407,13 @@ describe('HomeNavigator', () => {
     const view = wrap(<HomeNavigator />);
     await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
-    await waitFor(() => expect(view.getByRole('header', { name: 'Warehouse' })).toBeTruthy());
+    await waitFor(() => expect(view.getAllByRole('header', { name: 'Warehouse' })[0]).toBeTruthy());
     fireEvent.press(view.getByLabelText('Go back'));
     fireEvent.press(view.getByLabelText(/^Depot\./));
-    expect(await view.findByLabelText('Incidents today. 9')).toBeTruthy();
+    expect(await view.findByLabelText(/^Incidents today: 9(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
     await act(async () => { finishOld({ ok: true, data: largeRollup(5123), meta: {} }); });
-    expect(view.getByLabelText('Incidents today. 9')).toBeTruthy();
-    expect(view.queryByLabelText('Incidents today. 5123')).toBeNull();
+    expect(view.getByLabelText(/^Incidents today: 9(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
+    expect(view.queryByLabelText(/^Incidents today: 5123(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeNull();
     view.unmount();
   });
 
@@ -360,7 +435,7 @@ describe('HomeNavigator', () => {
     try {
       await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
       fireEvent.press(view.getByLabelText(/^Warehouse\./));
-      expect(await view.findByLabelText('Incidents today. 5123')).toBeTruthy();
+      expect(await view.findByLabelText(/^Incidents today: 5123(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
       // Pull-to-refresh starts an old actor's request while retaining its same-question count.
       await act(async () => {
         view.UNSAFE_getAllByType(ScrollView).slice(-1)[0].props.refreshControl.props.onRefresh();
@@ -370,9 +445,9 @@ describe('HomeNavigator', () => {
       services.activeWorkspaceId = 'new-workspace';
       view.rerender(tree(<HomeNavigator />));
       expect(await view.findByText('Not available to you')).toBeTruthy();
-      expect(view.queryByLabelText('Incidents today. 5123')).toBeNull();
+      expect(view.queryByLabelText(/^Incidents today: 5123(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeNull();
       await act(async () => { finishOld({ ok: true, data: largeRollup(9999), meta: {} }); });
-      expect(view.queryByLabelText('Incidents today. 9999')).toBeNull();
+      expect(view.queryByLabelText(/^Incidents today: 9999(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeNull();
       expect(view.getByText('Not available to you')).toBeTruthy();
     } finally {
       services.session = previousSession;
@@ -387,12 +462,13 @@ describe('HomeNavigator', () => {
     const view = wrap(<HomeNavigator />);
     await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
-    expect(await view.findByText('Could not load')).toBeTruthy();
-    expect(view.queryByLabelText('Incidents today. 0')).toBeNull();
+    expect(await view.findByText("Could not load today's incident counts")).toBeTruthy();
+    expect(view.queryByLabelText(/^Incidents today: 0(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeNull();
     view.unmount();
   });
 
   afterEach(() => {
+    jest.mocked(navigateToTabScreen).mockClear();
     mockStoredScope = null;
     // ScopeContext now only restores a stored site if it is on this same list
     // (the fix for the "remembered site the owner no longer has" defect), so
@@ -624,7 +700,7 @@ describe('HomeNavigator', () => {
     // sighted owner reading the tile but not to a screen reader, where a bare number could
     // be five of five or five of four hundred. The door speaks the caption too.
     expect(view.getByLabelText('Cameras online: 5 of 5. Opens live cameras')).toBeTruthy();
-    expect(view.getByLabelText('Incidents today. 78')).toBeTruthy();
+    expect(view.getByLabelText(/^Incidents today: 78(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
     // A screen reader hears "not available", not the raw em dash sighted
     // owners see on the tile - the same word MetricCard already uses for an
     // unknown count, so this door does not invent a second way to say it.
@@ -652,9 +728,9 @@ describe('HomeNavigator', () => {
     expect(view.queryByText('No sites yet')).toBeNull();
     expect(view.getByLabelText('Sites. 2')).toBeTruthy();
     expect(view.queryByLabelText('Urgent. 77')).toBeNull();
-    expect(view.getByLabelText('Incidents today. 78')).toBeTruthy();
-    expect(view.getByLabelText('Open incidents today. not available')).toBeTruthy();
-    expect(view.getByLabelText('Cameras online. 5. of 5')).toBeTruthy();
+    expect(view.getByLabelText(/^Incidents today: 78(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
+    expect(view.getByLabelText(/^Open incidents today: not available(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
+    expect(view.getByLabelText('Cameras online: 5 of 5')).toBeTruthy();
     expect(view.getByText('Sites could not be named.')).toBeTruthy();
     expect(view.getAllByText('Sites').length).toBe(1);
   });
@@ -708,7 +784,7 @@ describe('HomeNavigator', () => {
 
     fireEvent.press(view.getByText('Warehouse'));
 
-    await waitFor(() => expect(view.getByRole('header', { name: 'Warehouse' })).toBeTruthy());
+    await waitFor(() => expect(view.getAllByRole('header', { name: 'Warehouse' })[0]).toBeTruthy());
     expect(view.getByLabelText('Go back')).toBeTruthy();
   });
 });

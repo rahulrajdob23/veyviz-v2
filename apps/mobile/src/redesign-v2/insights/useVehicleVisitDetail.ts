@@ -7,7 +7,8 @@
 // target (navigation/linking.ts: `lnpr` -> Insights / VehicleVisitDetail /
 // visitId) - a tap from a notification can never assume the list screen ever
 // ran in this session.
-import { useCallback } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { mergeVisitPages, visitPageHasMore } from './visitPaging';
 
 import { PAGE_LIMIT, useResource, type LoaderResult } from '../state/useResource';
 import { useServices } from '../state/ServicesContext';
@@ -35,8 +36,12 @@ export type VehicleVisitDetailModel = ProjectedVehicleVisit &
 
 export function useVehicleVisitDetail(visitId: string) {
   const services = useServices();
+  const identity = JSON.stringify([services.activeWorkspaceId, services.session.tenantId, services.session.principalId, visitId]);
+  const pages = useRef({ identity, rows: new Map<number, ProjectedVehicleVisit[]>() });
+  const [cursor, setCursor] = useState({ identity, page: 1 });
+  const page = cursor.identity === identity ? cursor.page : 1;
 
-  const loader = useCallback(async (): Promise<LoaderResult<VehicleVisitDetailModel>> => {
+  const loader = useCallback(async (signal: AbortSignal): Promise<LoaderResult<VehicleVisitDetailModel>> => {
     const detailResult = await services.api.getLnprVisitDetail(services.session, visitId);
     if (!detailResult.ok) return { ok: false, error: detailResult.error };
     const visit = detailResult.data;
@@ -46,7 +51,7 @@ export function useVehicleVisitDetail(visitId: string) {
       services.api.listSites(services.session),
       services.api.listZones(services.session),
       services.api.getCameras(services.session, siteId),
-      services.api.getVehicleHistory(services.session, visitId),
+      services.api.getVehicleHistory(services.session, visitId, { page, limit: PAGE_LIMIT }),
     ]);
 
     const sites = sitesResult.ok ? sitesResult.data : [];
@@ -77,7 +82,10 @@ export function useVehicleVisitDetail(visitId: string) {
     // a fact it does not have. The rows are still kept as [] so the rest of the
     // page renders, and the failure is carried alongside them instead.
     const historyRows = historyResult.ok ? historyResult.data : [];
-    const history = projectLnprVisits(historyRows, names);
+    if (signal.aborted) return { ok: false, error: { code: 'cancelled', message: 'Request cancelled', retryable: true } };
+    if (pages.current.identity !== identity || (page === 1 && historyResult.ok)) pages.current = { identity, rows: new Map() };
+    if (historyResult.ok) pages.current.rows.set(page, projectLnprVisits(historyRows, names));
+    const history = mergeVisitPages(pages.current.rows);
 
     return {
       ok: true,
@@ -85,11 +93,21 @@ export function useVehicleVisitDetail(visitId: string) {
         ...core,
         ...facts,
         history,
-        historyCapped: historyRows.length >= PAGE_LIMIT,
+        historyCapped: historyResult.ok ? visitPageHasMore(historyResult.meta, page, historyRows.length) : page > 1,
         historyUnavailable: !historyResult.ok,
       },
     };
-  }, [services, visitId]);
+  }, [services, visitId, identity, page]);
 
-  return useResource<VehicleVisitDetailModel>(loader);
+  const state = useResource<VehicleVisitDetailModel>(loader, { key: identity });
+  const loadMoreHistory = useCallback(() => {
+    if (state.refreshing || state.status === 'loading') return;
+    if (state.data?.historyUnavailable) state.reload();
+    else if (state.data?.historyCapped) setCursor({ identity, page: page + 1 });
+  }, [state.refreshing, state.status, state.data, state.reload, identity, page]);
+  const reload = useCallback(() => {
+    if (page !== 1) setCursor({ identity, page: 1 });
+    else state.reload();
+  }, [page, identity, state.reload]);
+  return { ...state, reload, loadMoreHistory };
 }

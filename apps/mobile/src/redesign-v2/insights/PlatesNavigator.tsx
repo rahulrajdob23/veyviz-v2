@@ -20,6 +20,7 @@ import {
   type ProjectedPlateSummary,
 } from './analyticsProjection';
 import { LnprListScreen } from './LnprListScreen';
+import { usePagedVisits } from './usePagedVisits';
 import { projectLnprVisits, type ProjectedVehicleVisit } from './lnprProjection';
 import { VehicleVisitDetailScreen } from './VehicleVisitDetailScreen';
 import { VehicleVisitEvidenceScreen } from './VehicleVisitEvidenceScreen';
@@ -46,32 +47,22 @@ function useVehicleVisits(search: string) {
   const { scope } = useScope();
   const siteId = scope.kind === 'site' ? scope.siteId : undefined;
 
-  const loader = useCallback(async (): Promise<LoaderResult<ProjectedVehicleVisit[]>> => {
+  const fetchPage = useCallback(async (page: number) => {
     const result = await services.api.getLnprVisits(
       services.session,
       siteId,
-      1,
+      page,
       search ? { plateText: search } : undefined,
     );
-    if (!result.ok) return { ok: false, error: result.error };
+    if (!result.ok) return result;
     const visits = projectLnprVisits(result.data, services.names);
-    return {
-      ok: true,
-      data: visits,
-      // One page is a floor, not a total. The banner has to say so, or the
-      // search box quietly lies about what it is searching.
-      truncation:
-        result.data.length >= PAGE_LIMIT ? { shown: visits.length, capped: true } : undefined,
-    };
+    return { ...result, data: visits };
   }, [services, siteId, search]);
 
   // Keyed on the site and the search together: a new search term is a new
   // question, not a retry of the old one, so a failed search must not show
   // stale rows an earlier, different query happened to answer.
-  return useResource<ProjectedVehicleVisit[]>(loader, {
-    isEmpty: (rows) => rows.length === 0,
-    key: `${siteId ?? ''}|${search}`,
-  });
+  return usePagedVisits(JSON.stringify([siteId, search]), fetchPage);
 }
 
 // The design's Plates header carries a total and a watchlist count above the
@@ -203,6 +194,8 @@ export default function PlatesNavigator() {
             }
             onReauthenticate={services.onRequestReauth}
             onRetry={reload}
+            onLoadMore={state.loadMore}
+            hasMore={state.hasMore}
             onSearchChange={setSearch}
             /* The design's subtitle reads "LNPR · Mehta Group · {{currentSite}}".
                The acronym is off-limits and no tenant display name is on the

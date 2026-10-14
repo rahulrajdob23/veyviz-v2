@@ -27,7 +27,6 @@ import {
 import { resolveLaunchDestination, type LaunchDestination } from './authFlow';
 import {
   GRACE_PERIODS,
-  nextUnlockState,
   resolveAvailability,
   shouldRequireUnlock,
   type BiometricAvailability,
@@ -158,6 +157,16 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   const accountRef = useRef<SelectedAccount | null>(null);
   const discoveryRequest = useRef(0);
   const signInRequest = useRef(0);
+  const signInFlight = useRef<number | null>(null);
+  const unlockGeneration = useRef(0);
+  const unlockInFlight = useRef<number | null>(null);
+  const authPhase = useRef<UnlockState['phase']>('prompting');
+  const invalidateUnlock = useCallback(() => {
+    unlockGeneration.current += 1;
+    unlockedRefreshContext.current = null;
+    runtime.sessions.cancelPendingAuthority();
+    void runtime.biometric.cancel().catch(() => undefined);
+  }, [runtime]);
   const sessionRef = useRef<AuthSession | null>(null);
   const biometricEnabledRef = useRef(false);
   // Refresh-token rotation is kept only in live memory until the next unlock gesture. Writing
@@ -192,7 +201,12 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   const [session, setSessionState] = useState<AuthSession | null>(null);
   const [workspaces, setWorkspaces] = useState<MobileTenantDiscovery['tenants']>([]);
   const [availability, setAvailability] = useState<BiometricAvailability>('no-hardware');
-  const [unlockState, setUnlockState] = useState<UnlockState>({ phase: 'prompting' });
+  const [unlockState, setUnlockStateRaw] = useState<UnlockState>({ phase: 'prompting' });
+  const setUnlockState = useCallback((next: UnlockState) => {
+    authPhase.current = next.phase;
+    setUnlockStateRaw(next);
+  }, []);
+  const [logoutNotice, setLogoutNotice] = useState<string | null>(null);
   const [biometricRecoveryMessage, setBiometricRecoveryMessage] = useState<string | null>(null);
   // Whether the sensor is still a way in from the password screen. See askForPassword.
   const [canRetryFingerprint, setCanRetryFingerprint] = useState(false);
@@ -219,7 +233,10 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
 
   const clearAuthority = useCallback(
     async (nextUnlockState?: UnlockState) => {
+      invalidateUnlock();
+      const generation = unlockGeneration.current;
       await Promise.allSettled([runtime.biometric.disable(), runtime.sessions.clearLocalState()]);
+      if (generation !== unlockGeneration.current) return;
       biometricEnabledRef.current = false;
       pendingBiometricSession.current = null;
       unlockedRefreshContext.current = null;
@@ -230,7 +247,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       setSession(null);
       if (nextUnlockState) setUnlockState(nextUnlockState);
     },
-    [runtime.biometric, runtime.sessions, setSession],
+    [invalidateUnlock, runtime.biometric, runtime.sessions, setSession, setUnlockState],
   );
 
   const settleReauth = useCallback((confirmed: boolean) => {
@@ -256,10 +273,11 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   // them to the screen they pressed it on.
   const askForPassword = useCallback(
     (reason: PasswordFallbackReason, sensorStillOpensThis: boolean) => {
-      setCanRetryFingerprint(sensorStillOpensThis && !sealedTokenRefused.current);
+      invalidateUnlock();
+      setCanRetryFingerprint(reason !== 'lockout' && sensorStillOpensThis && !sealedTokenRefused.current);
       setUnlockState({ phase: 'password-fallback', reason });
     },
-    [],
+    [invalidateUnlock, setUnlockState],
   );
 
   const rememberRotatedBiometricSession = useCallback(
@@ -275,9 +293,11 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   );
 
   const markBiometricProtectionLost = useCallback(async () => {
+    const generation = unlockGeneration.current;
     // A failed protected write leaves no honest enrolment to promise. Remove both persistent
     // copies, keep the live session only in memory, and require re-enrolment before Tabs.
     await Promise.allSettled([runtime.biometric.disable(), runtime.sessions.clearLocalState()]);
+    if (generation !== unlockGeneration.current) return;
     biometricEnabledRef.current = false;
     pendingBiometricSession.current = null;
     protectedSessionStale.current = false;
@@ -346,12 +366,14 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   const revalidateSession = useCallback(
     async (
       candidate: AuthSession,
+      isCurrent: () => boolean = () => true,
     ): Promise<
       { status: 'ok'; session: AuthSession } | { status: 'offline' } | { status: 'rejected' }
     > => {
       try {
         if (biometricEnabledRef.current) {
           const result = await runtime.sessions.revalidateProtectedSession(candidate);
+          if (!isCurrent()) return { status: 'rejected' };
           if (!result.ok) {
             if (result.retainedSession) {
               rememberRotatedBiometricSession(candidate, result.retainedSession);
@@ -367,7 +389,9 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
           return { status: 'ok', session: result.data };
         }
         await runtime.sessions.saveSession(candidate);
+        if (!isCurrent()) return { status: 'rejected' };
         const result = await runtime.sessions.bootstrapForForeground();
+        if (!isCurrent()) return { status: 'rejected' };
         if (result.session) return { status: 'ok', session: result.session };
         return result.status === 'error' && result.error.retryable
           ? { status: 'offline' }
@@ -385,11 +409,13 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   const resumeProtectedSession = useCallback(
     async (
       candidate: BiometricStoredSession,
+      isCurrent: () => boolean = () => true,
     ): Promise<
       { status: 'ok'; session: AuthSession } | { status: 'offline' } | { status: 'rejected' }
     > => {
       try {
         const result = await runtime.sessions.refreshProtectedSession(candidate);
+        if (!isCurrent()) return { status: 'rejected' };
         if (result.ok) {
           rememberRotatedBiometricSession(candidate, result.data);
           return { status: 'ok', session: result.data };
@@ -572,6 +598,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   // whether to remove a security control from what it resolves to. It used to be handed a
   // literal true without anything having been checked at all.
   const requestReauth = useCallback(async (): Promise<boolean> => {
+    invalidateUnlock();
     settleReauth(false);
     const selected = accountRef.current;
     // Nothing is known about who this is, so there is nothing to ask for short of everything.
@@ -602,6 +629,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     () =>
       subscribeToAppState((status) => {
         if (status === 'inactive' || status === 'background') {
+          invalidateUnlock();
           backgroundedAt.current = now();
           if (biometricEnabledRef.current) void runtime.sessions.clearLocalState();
           return;
@@ -721,9 +749,12 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     }): Promise<SelectedAccount | null> => {
       const selected = createSelectedAccount(input);
       if (!selected) return null;
-      signInRequest.current += 1;
+      invalidateUnlock();
+      const generation = unlockGeneration.current;
+      const request = ++signInRequest.current;
       try {
         await saveSelectedAccount(runtime.secureStorage, selected);
+        if (generation !== unlockGeneration.current || request !== signInRequest.current) return null;
       } catch {
         return null;
       }
@@ -731,15 +762,32 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       setAccount(selected);
       return selected;
     },
-    [runtime.secureStorage],
+    [invalidateUnlock, runtime.secureStorage],
   );
 
   const signIn = useCallback(
-    async (password: string): Promise<{ ok: boolean; message?: string }> => {
-      const selected = accountRef.current;
-      if (!selected) return { ok: false, message: SELECT_WORKSPACE };
+    async (password: string, username?: string): Promise<{ ok: boolean; message?: string }> => {
+      if (signInFlight.current === unlockGeneration.current) return { ok: false, message: 'Sign-in is already in progress.' };
+      invalidateUnlock();
+      const generation = unlockGeneration.current;
+      signInFlight.current = generation;
+      try {
+      const phase = authPhase.current;
       const request = ++signInRequest.current;
-      const isCurrent = () => request === signInRequest.current && accountRef.current === selected;
+      let selected = accountRef.current;
+      if (!selected) return { ok: false, message: SELECT_WORKSPACE };
+      if (username !== undefined && username.trim().toLowerCase() !== selected.email.toLowerCase()) {
+        const changed = createSelectedAccount({ ...selected, email: username.trim() });
+        if (!changed) return { ok: false, message: 'Enter a valid username.' };
+        await runtime.biometric.disable();
+        if (request !== signInRequest.current || generation !== unlockGeneration.current || accountRef.current !== selected) return { ok: false, message: SIGN_IN_FAILURE };
+        biometricEnabledRef.current = false;
+        selected = changed;
+        accountRef.current = changed;
+        setAccount(changed);
+      }
+      setLogoutNotice(null);
+      const isCurrent = () => request === signInRequest.current && generation === unlockGeneration.current && authPhase.current === phase && accountRef.current === selected;
       try {
         const device = await deviceInfo();
         if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
@@ -763,23 +811,32 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         sealedTokenRefused.current = false;
         await runtime.sessions.saveSession(result.data);
         if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
+        await saveSelectedAccount(runtime.secureStorage, selected);
+        if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
         setSession(result.data);
+        protectedSessionStale.current = biometricEnabledRef.current;
         return { ok: true };
       } catch {
         if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
         await runtime.sessions.clearLocalState().catch(() => undefined);
+        if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
         setSession(null);
         return { ok: false, message: SIGN_IN_FAILURE };
       }
+      } catch { return { ok: false, message: SIGN_IN_FAILURE }; }
+      finally { if (signInFlight.current === generation) signInFlight.current = null; }
     },
-    [deviceInfo, runtime.api, runtime.sessions, setSession],
+    [deviceInfo, invalidateUnlock, runtime.api, runtime.biometric, runtime.secureStorage, runtime.sessions, setSession],
   );
 
   const enableBiometric = useCallback(async (): Promise<boolean> => {
     const current = sessionRef.current;
     if (!current) return false;
+    const generation = unlockGeneration.current;
+    const selected = accountRef.current;
     try {
       await runtime.biometric.enable(current);
+      if (generation !== unlockGeneration.current || sessionRef.current !== current || accountRef.current !== selected) return false;
       biometricEnabledRef.current = true;
       pendingBiometricSession.current = null;
       protectedSessionStale.current = false;
@@ -787,21 +844,35 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       setDestination({ route: 'Tabs' });
       return true;
     } catch {
+      if (generation !== unlockGeneration.current) return false;
+      setBiometricRecoveryMessage('Biometric protection could not be saved on this device. Your sign-in stays in memory only.');
       return false;
     }
   }, [runtime.biometric]);
 
   const continueWithoutBiometric = useCallback(() => {
-    if (sessionRef.current) setDestination({ route: 'Tabs' });
-  }, []);
+    const current = sessionRef.current;
+    if (!current) return;
+    invalidateUnlock();
+    void runtime.biometric.disable().then(() => {
+      if (sessionRef.current !== current) return;
+      biometricEnabledRef.current = false;
+      pendingBiometricSession.current = null;
+      setDestination({ route: 'Tabs' });
+    });
+  }, [invalidateUnlock, runtime.biometric]);
 
   const completePasswordFallback = useCallback(async (): Promise<boolean> => {
     const current = sessionRef.current;
     if (!current) return false;
+    const generation = unlockGeneration.current;
+    const selected = accountRef.current;
+    const isCurrent = () => generation === unlockGeneration.current && sessionRef.current === current && accountRef.current === selected;
     // The password has just been accepted, so whatever was waiting on proof of identity has
     // it - including Settings, which will not turn fingerprint unlock off without one.
     settleReauth(true);
     if (await runtime.biometric.isEnabled()) {
+      if (!isCurrent()) return false;
       // Re-sealing the protected key raises a fingerprint dialog of its own, because that key
       // can only be written behind a gesture. That is worth one prompt when the session
       // sealed inside it is known to be dead, and it is a third prompt for nothing when the
@@ -812,6 +883,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       }
       try {
         await runtime.biometric.enable(current);
+        if (!isCurrent()) return false;
         protectedSessionStale.current = false;
         pendingBiometricSession.current = null;
         biometricEnabledRef.current = true;
@@ -819,6 +891,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         setDestination({ route: 'Tabs' });
         return true;
       } catch {
+        if (!isCurrent()) return false;
         await markBiometricProtectionLost();
       }
     }
@@ -839,6 +912,13 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   // keystore is still the thing standing between an attacker and the session, and
   // requireAuthentication stays on. It removes a prompt, not a lock.
   const unlock = useCallback(async () => {
+    if (unlockInFlight.current !== null) return;
+    const generation = ++unlockGeneration.current;
+    unlockInFlight.current = generation;
+    const selectedAtStart = accountRef.current;
+    const current = () => unlockGeneration.current === generation && accountRef.current === selectedAtStart && authPhase.current === 'prompting';
+    const checkpoint = () => { if (!current()) throw new Error('STALE_UNLOCK'); };
+    try {
     setUnlockState({ phase: 'prompting' });
 
     const selected = accountRef.current;
@@ -855,10 +935,12 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         });
         return;
       }
-      const checked = await revalidateSession(pending);
+      const checked = await revalidateSession(pending, current);
+      checkpoint();
       if (checked.status !== 'ok') {
         protectedSessionStale.current = true;
         await runtime.sessions.clearLocalState();
+        checkpoint();
         setSession(null);
         // Nothing went wrong with the sensor here, so the owner must not be told it did. A
         // refused token means the sign-in has ended and only a password replaces it; a flat
@@ -872,8 +954,11 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       }
       try {
         await runtime.biometric.enable(checked.session);
+        checkpoint();
       } catch {
+        if (!current()) return;
         await markBiometricProtectionLost();
+        if (!current()) return;
         setSession(null);
         setUnlockState({
           phase: 'reauthenticate-required',
@@ -894,14 +979,14 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     const stored = unlockedRefreshContext.current
       ? { status: 'ok' as const, session: unlockedRefreshContext.current }
       : await runtime.biometric.read();
+    checkpoint();
 
     // Could not read it this time, but the enrolment survives: say what happened and leave
     // the owner able to try the sensor again. This is the branch that used to un-enrol them.
     if (stored.status === 'retry') {
       // Nothing is wrong with the enrolment, so the sensor stays on offer beside the password -
       // except after a lockout, where the phone itself will refuse the next few gestures.
-      setCanRetryFingerprint(stored.reason !== 'lockout');
-      setUnlockState(nextUnlockState(stored.reason));
+      askForPassword(stored.reason, stored.reason !== 'lockout');
       return;
     }
 
@@ -921,6 +1006,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     if (stored.status === 'ok' && selected && !sessionMatchesAccount(stored.session, selected)) {
       protectedSessionStale.current = true;
       await runtime.sessions.clearLocalState();
+      checkpoint();
       setSession(null);
       // The sensor works; what it opens belongs to the other business. Offering it again here
       // would return the owner to this same screen, so the password is the only way onward.
@@ -941,7 +1027,8 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     // alive. A session sealed away yesterday is expired today, and restoring it unchecked is
     // how an unlock landed the owner inside an app where nothing loaded.
     unlockedRefreshContext.current = stored.session;
-    const checked = await resumeProtectedSession(stored.session);
+    const checked = await resumeProtectedSession(stored.session, current);
+    checkpoint();
     if (checked.status !== 'ok') {
       if (checked.status === 'offline') {
         setSession(null);
@@ -953,6 +1040,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       // cases password sign-in may replace the session and must re-seal the protected copy.
       protectedSessionStale.current = true;
       await runtime.sessions.clearLocalState();
+      checkpoint();
       setSession(null);
       // The gesture succeeded, so neither of these may be worded as a fingerprint problem.
       // A refused token means a second gesture hands over the same dead credential, and only
@@ -967,6 +1055,11 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     setUnlockState({ phase: 'unlocked' });
     setSession(checked.session);
     setDestination({ route: 'Tabs' });
+    } catch {
+      if (current()) askForPassword('failed', false);
+    } finally {
+      if (unlockInFlight.current === generation) unlockInFlight.current = null;
+    }
   }, [
     askForPassword,
     clearAuthority,
@@ -985,20 +1078,35 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   }, [askForPassword]);
 
   const signOut = useCallback(async () => {
+    invalidateUnlock();
     // Invalidate discovery before awaiting logout so old account metadata cannot return.
     discoveryRequest.current += 1;
     signInRequest.current += 1;
     const current = sessionRef.current;
     settleReauth(false);
+    const generation = unlockGeneration.current;
+    biometricEnabledRef.current = false;
+    pendingBiometricSession.current = null;
+    unlockedRefreshContext.current = null;
+    accountRef.current = null;
+    setAccount(null);
+    setWorkspaces([]);
+    setSession(null);
+    setUnlockState({ phase: 'prompting' });
+    setDestination({ route: 'Discovery' });
     // Take the handset off the notification list before the session goes, or the account
     // keeps a phone registered that nobody is signed in on any more.
     if (current) void unregisterDeviceForPush(pushPorts, current);
     registeredSessionId.current = null;
-    await Promise.allSettled([
-      runtime.sessions.logoutCurrentSession(),
+    const outcomes = await Promise.allSettled([
+      runtime.sessions.logoutCurrentSession(current),
       runtime.biometric.disable(),
       clearSelectedAccount(runtime.secureStorage),
     ]);
+    if (generation !== unlockGeneration.current) return;
+    const revocation = outcomes[0];
+    setLogoutNotice(revocation.status === 'rejected' || !revocation.value.ok
+      ? 'Signed out on this phone. We could not confirm sign-out with the server.' : null);
     biometricEnabledRef.current = false;
     pendingBiometricSession.current = null;
     unlockedRefreshContext.current = null;
@@ -1080,6 +1188,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     requestReauth,
     refreshSession,
     signOut,
+    logoutNotice,
     switchAccount,
     switchWorkspace,
   };

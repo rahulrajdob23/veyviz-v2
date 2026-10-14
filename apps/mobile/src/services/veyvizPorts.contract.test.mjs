@@ -5,6 +5,63 @@ import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
 const loadPorts = () => loadServiceModule('veyvizPorts.ts');
 
+test('fresh complete empty inventory stays distinct from partial and missing owner metadata', async () => {
+  for (const [meta, expected] of [
+    [{ page: 1, limit: 50, total: 0 }, 'complete'],
+    [{ page: 1, limit: 50, total: 1 }, 'partial'],
+    [{}, 'unknown'],
+    [{ page: 1, limit: 50, total: 0, p0State: { completeness: 'unavailable' } }, 'unavailable'],
+    [{ page: 2, limit: 50, total: 0 }, 'unknown'],
+  ]) {
+    const { api } = createHarness({ handler: (url) => url.pathname === '/api/mobile/v1/cameras'
+      ? json({ data: [], meta }) : undefined });
+    const result = await api.getCameras(session);
+    assert.equal(result.ok, true);
+    assert.equal(result.meta.completeness, expected);
+  }
+});
+
+test('grouped incidents preserve genuine incident identity, window, active status and pagination', async () => {
+  const { api, calls } = createHarness({ handler: (url) => url.pathname === '/api/alerts'
+    ? json({ data: [{ id: 'latest-event', incidentId: 'incident-1', detectionCount: 8 }],
+        meta: { page: 2, limit: 10, total: 31 } }) : undefined });
+  const result = await api.listIncidents(session, { siteId: 'site-1', from: 1000, to: 2000,
+    status: 'active', page: 2, limit: 10 });
+  assert.equal(result.ok, true);
+  assert.equal(result.data[0].id, 'incident-1');
+  assert.equal(result.data[0].latestEventId, 'latest-event');
+  assert.equal(result.meta.hasMore, true);
+  const query = new URL(calls[0].url).searchParams;
+  for (const [key, value] of Object.entries({ view: 'incidents', projection: 'summary',
+    timeBasis: 'detection_event_time', status: 'active', from: '1000', to: '2000', page: '2', limit: '10' })) {
+    assert.equal(query.get(key), value);
+  }
+});
+
+test('grouped incident ports reject raw rows and mismatched detail identity', async () => {
+  const { api } = createHarness({ handler: (url) => url.pathname === '/api/alerts'
+    ? json({ data: [{ id: 'raw-event' }], meta: { page: 1, limit: 50, total: 1 } })
+    : url.pathname.startsWith('/api/alerts/incidents/')
+      ? json({ data: { id: 'other-incident', sourceEvents: [] } }) : undefined });
+  assert.equal((await api.listIncidents(session, { from: 1000, to: 2000 })).ok, false);
+  assert.equal((await api.getIncident(session, 'incident-1')).ok, false);
+});
+
+test('plate readers preserve paging metadata without inventing completeness when owner omits it', async () => {
+  const { api, calls } = createHarness({ handler: (url) => url.pathname === '/api/mobile/v1/lpr/visits/search'
+    ? json({ data: [{ id: 'visit-1' }], meta: { page: 3, limit: 10, total: 21 } }) : undefined });
+  const result = await api.getLnprVisits(session, 'site-1', 3, { limit: 10, search: 'AB' });
+  assert.equal(result.ok, true);
+  assert.equal(calls[0].body.limit, 10);
+  assert.equal(result.meta.hasMore, false);
+  assert.equal(result.meta.completeness, 'complete');
+  const { api: unknown } = createHarness({ handler: (url) => url.pathname === '/api/mobile/v1/lpr/visits/search'
+    ? json({ data: [] }) : undefined });
+  const empty = await unknown.getLnprVisits(session);
+  assert.equal(empty.meta.hasMore, undefined);
+  assert.equal(empty.meta.completeness, 'unknown');
+});
+
 // `handler` lets one test stand a differently-behaved server in front of the shared one,
 // for the cases where the defect being guarded against is the server misbehaving. Returning
 // undefined from it falls through to the normal fixture.

@@ -8,7 +8,7 @@
 // Regional Manager"). Both are omitted rather than shown as a placeholder;
 // see this screen's render test for the assertion that neither ever renders.
 import React from 'react';
-import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import {
   AppShell,
@@ -61,6 +61,8 @@ function toneForBusiness(
 export function BusinessOverviewScreen({
   state,
   onOpenSite,
+  onOpenCameras,
+  onOpenIncidents,
   onBack,
   onRetry,
 }: {
@@ -69,6 +71,8 @@ export function BusinessOverviewScreen({
   // spin a pull gesture, and pulling down did nothing at all.
   state: ResourceState<HomeModel> & { refreshing?: boolean };
   onOpenSite: (site: SiteSummary) => void;
+  onOpenCameras?: () => void;
+  onOpenIncidents?: (openOnly: boolean) => void;
   onBack?: () => void;
   onRetry: () => void;
 }) {
@@ -117,10 +121,10 @@ export function BusinessOverviewScreen({
           {(model) => {
             const tone = toneForBusiness(model.sites, model.unavailable);
             const metrics = [
-              { label: 'Sites', value: model.siteCount },
-              { label: model.incidentsToday === undefined ? 'Urgent' : 'Incidents today', value: model.incidentsToday === undefined ? model.urgentCount : model.incidentsToday },
-              ...(model.incidentsToday === undefined ? [] : [{ label: 'Open incidents today', value: model.openIncidentsToday ?? null }]),
-              cameraOnlineMetric(model),
+              { label: 'Sites', value: model.siteCount, onPress: undefined },
+              { label: model.incidentsToday === undefined ? 'Urgent' : 'Incidents today', value: model.incidentsToday === undefined ? model.urgentCount : model.incidentsToday, onPress: model.incidentsToday !== undefined && onOpenIncidents ? () => onOpenIncidents(false) : undefined },
+              ...(model.incidentsToday === undefined ? [] : [{ label: 'Open incidents today', value: model.openIncidentsToday ?? null, onPress: onOpenIncidents ? () => onOpenIncidents(true) : undefined }]),
+              { ...cameraOnlineMetric(model), onPress: onOpenCameras },
             ];
             return (
               <View style={{ gap: theme.spacing.md }}>
@@ -159,9 +163,9 @@ export function BusinessOverviewScreen({
                   }}
                 >
                   {metrics.map((metric, index) => (
-                    <View key={metric.label} testID={`business-metric-${index}`} style={{ width: metricWidth }}>
+                    <Pressable key={metric.label} testID={`business-metric-${index}`} accessible={Boolean(metric.onPress)} accessibilityRole={metric.onPress ? 'button' : undefined} accessibilityLabel={`${metric.label}: ${metric.value === null ? 'not available' : metric.value}${'caption' in metric && metric.caption ? ` ${metric.caption}` : ''}`} onPress={metric.onPress} style={({ pressed }) => ({ width: metricWidth, opacity: pressed && metric.onPress ? 0.7 : 1 })}>
                       <MetricCard {...metric} />
-                    </View>
+                    </Pressable>
                   ))}
                 </View>
 

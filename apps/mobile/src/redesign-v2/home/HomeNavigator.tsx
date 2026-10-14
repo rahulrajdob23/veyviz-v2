@@ -17,6 +17,8 @@ import { projectHome, type HomeModel, type SiteSummary } from './homeProjection'
 import { PortfolioHomeScreen } from './PortfolioHomeScreen';
 import { buildNameMaps } from '../state/records';
 import { SiteOverviewScreen } from './SiteOverviewScreen';
+import { navigateToTabScreen } from '../navigation/crossTabNavigation';
+import { ALL_SITES, useScope } from '../state/ScopeContext';
 
 // This tab's own pushed-screen param list, matching the pattern every other
 // tab's own Navigator uses (see MoreNavigator.tsx).
@@ -201,22 +203,23 @@ function useHomeModel() {
   // back to Home used to turn a six-site business into a one-site one everywhere Home
   // speaks. Home therefore never asks any of the calls below for a siteId.
   const askAbout = useCallback(
-    () =>
+    (window: { from: number; to: number }) =>
       Promise.all([
         services.api.getCameras(services.session, undefined),
         services.api.getAlerts(services.session, undefined, 1, OPEN_ALERT_STATUSES),
         services.api.getAlertAggregate(services.session, undefined, OPEN_ALERT_STATUSES),
-        services.api.getAlertAggregate(services.session, undefined, { view: 'incidents', ...todayIncidentWindow() }),
+        services.api.getAlertAggregate(services.session, undefined, { view: 'incidents', ...window }),
       ]),
     [services.api, services.session, services.activeWorkspaceId, incidentDay],
   );
 
   const loader = useCallback(async (): Promise<LoaderResult<HomeModel>> => {
+    const incidentWindow = todayIncidentWindow();
     const [sitesResult, zonesResult, [camerasResult, alertsResult, aggregateResult, incidentsResult]] =
       await Promise.all([
         services.api.listSites(services.session),
         services.api.listZones(services.session),
-        askAbout(),
+        askAbout(incidentWindow),
       ]);
 
     // Sites are the backbone of Home - without them there is nothing to
@@ -306,6 +309,10 @@ function useHomeModel() {
       capped,
       incidentsToday,
       openIncidentsToday: incidentsResult.ok && incidentsResult.data.completeness === 'complete' ? incidentsResult.data.openTotal ?? null : null,
+      incidentWindow,
+      cameraInventoryComplete: camerasResult.ok && camerasResult.meta?.completeness === 'complete',
+      cameraInventoryTotal: camerasResult.ok && Number.isSafeInteger(camerasResult.meta?.total) && Number(camerasResult.meta?.total) >= 0
+        ? Number(camerasResult.meta.total) : null,
     });
 
     return {
@@ -346,10 +353,7 @@ function openCrossTab(
   screen: string,
   params: Record<string, string>,
 ) {
-  const parent = navigation.getParent() as
-    | { navigate: (name: string, params?: unknown) => void }
-    | undefined;
-  parent?.navigate('Tabs', { screen: tab, params: { screen, params } });
+  navigateToTabScreen(navigation, tab, screen, params);
 }
 
 function openAttentionTarget(navigation: NavigatesAcrossTabs, target: AttentionTarget | null) {
@@ -357,9 +361,9 @@ function openAttentionTarget(navigation: NavigatesAcrossTabs, target: AttentionT
   // honest destination, so pressing it does nothing rather than guessing.
   if (!target) return;
   if (target.screen === 'AlertDetail') {
-    openCrossTab(navigation, 'Alerts', 'AlertDetail', { alertId: target.alertId });
+    openCrossTab(navigation, 'Alerts', 'AlertDetail', { alertId: target.alertId, returnTab: 'Home' });
   } else {
-    openCrossTab(navigation, 'Live', 'CameraDetail', { cameraId: target.cameraId });
+    openCrossTab(navigation, 'Live', 'CameraDetail', { cameraId: target.cameraId, returnTab: 'Home' });
   }
 }
 
@@ -367,15 +371,17 @@ function SiteOverviewRoute({ navigation, route, model }: NativeStackScreenProps<
   model: ReturnType<typeof useHomeModel>;
 }) {
   const services = useServices();
+  const { setScope } = useScope();
   const siteId = route.params.site.id;
   const incidentDay = useIncidentDay();
-  const loader = useCallback(async (): Promise<LoaderResult<{ total: number; openTotal: number | null }>> => {
-    const result = await services.api.getAlertAggregate(services.session, siteId, { view: 'incidents', ...todayIncidentWindow() });
+  const loader = useCallback(async (): Promise<LoaderResult<{ total: number; openTotal: number | null; window: { from: number; to: number } }>> => {
+    const window = todayIncidentWindow();
+    const result = await services.api.getAlertAggregate(services.session, siteId, { view: 'incidents', ...window });
     if (!result.ok) return result;
     if (!Number.isSafeInteger(result.data?.total) || result.data.total < 0 || result.data.completeness !== 'complete') {
       return { ok: false, error: { code: 'MOBILE_INVALID_ALERT_AGGREGATE', message: 'Site incident totals today could not be confirmed.', retryable: true } };
     }
-    return { ok: true, data: { total: result.data.total, openTotal: result.data.openTotal ?? null } };
+    return { ok: true, data: { total: result.data.total, openTotal: result.data.openTotal ?? null, window } };
   }, [services.api, services.session, services.activeWorkspaceId, siteId, incidentDay]);
   // Loader identity includes the current session and site; useResource drops older questions.
   const incidents = useResource(loader);
@@ -383,11 +389,36 @@ function SiteOverviewRoute({ navigation, route, model }: NativeStackScreenProps<
   return (
     <SiteOverviewScreen
       onBack={() => navigation.goBack()}
-      onOpenAttention={(item) => openAttentionTarget(navigation, item.target)}
-      onOpenCamera={(cameraId) => openCrossTab(navigation, 'Live', 'CameraDetail', { cameraId })}
-      onOpenLive={(site) => openCrossTab(navigation, 'Live', 'LiveGrid', { siteId: site.id })}
-      onOpenRecordings={() => openCrossTab(navigation, 'More', 'Recordings', {})}
+      onOpenAttention={(item) => {
+        setScope({ kind: 'site', siteId, siteName: route.params.site.name });
+        openAttentionTarget(navigation, item.target);
+      }}
+      onOpenCamera={(cameraId) => {
+        setScope({ kind: 'site', siteId, siteName: route.params.site.name });
+        navigateToTabScreen(navigation, 'Live', 'CameraDetail', { cameraId, returnTab: 'Home' });
+      }}
+      onOpenLive={(site) => {
+        setScope({ kind: 'site', siteId: site.id, siteName: site.name });
+        navigateToTabScreen(navigation, 'Live', 'LiveGrid', { siteId: site.id });
+      }}
+      onOpenOnlineCameras={(site) => {
+        setScope({ kind: 'site', siteId: site.id, siteName: site.name });
+        navigateToTabScreen(navigation, 'Live', 'LiveGrid', { siteId: site.id, cameraHealth: 'online' });
+      }}
+      onOpenIncidents={(openOnly) => {
+        const window = incidents.data?.window ?? todayIncidentWindow();
+        setScope({ kind: 'site', siteId: route.params.site.id, siteName: route.params.site.name });
+        navigateToTabScreen(navigation, 'Alerts', 'AlertsList', {
+          view: 'incidents', ...window, siteId, timeBasis: 'detection_event_time',
+          ...(openOnly ? { status: 'active' } : {}), returnTab: 'Home',
+        });
+      }}
+      onOpenRecordings={(site) => {
+        setScope({ kind: 'site', siteId: site.id, siteName: site.name });
+        navigateToTabScreen(navigation, 'More', 'Recordings', { returnTab: 'Home' });
+      }}
       onRetry={retry}
+      onRetryIncidents={incidents.reload}
       site={route.params.site}
       state={model}
       incidentsState={incidents}
@@ -397,8 +428,28 @@ function SiteOverviewRoute({ navigation, route, model }: NativeStackScreenProps<
 
 export default function HomeNavigator() {
   const model = useHomeModel();
+  const { setScope } = useScope();
   const greeting = greetingForNow(useOwnerFirstName());
   const hasUnreadNotifications = useUnreadNotifications();
+  const openSite = (navigation: { navigate: (name: 'SiteOverview', params: { site: SiteSummary }) => void }, site: SiteSummary) => {
+    setScope({ kind: 'site', siteId: site.id, siteName: site.name });
+    navigation.navigate('SiteOverview', { site });
+  };
+  const openPortfolioCameras = (navigation: NavigatesAcrossTabs) => {
+    setScope(ALL_SITES);
+    navigateToTabScreen(navigation, 'Live', 'LiveGrid', { cameraHealth: 'online' });
+  };
+  const openPortfolioAlerts = (navigation: NavigatesAcrossTabs) => {
+    setScope(ALL_SITES);
+    navigateToTabScreen(navigation, 'Alerts', 'AlertsList', { returnTab: 'Home' });
+  };
+  const openPortfolioIncidents = (navigation: NavigatesAcrossTabs, openOnly: boolean) => {
+    setScope(ALL_SITES);
+    navigateToTabScreen(navigation, 'Alerts', 'AlertsList', {
+      view: 'incidents', ...(model.data?.incidentWindow ?? todayIncidentWindow()),
+      timeBasis: 'detection_event_time', ...(openOnly ? { status: 'active' } : {}), returnTab: 'Home',
+    });
+  };
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -407,19 +458,20 @@ export default function HomeNavigator() {
           <PortfolioHomeScreen
             greeting={greeting}
             hasUnreadNotifications={hasUnreadNotifications}
-            onOpenAlerts={() => openCrossTab(navigation, 'Alerts', 'AlertsList', {})}
+            onOpenAlerts={() => openPortfolioAlerts(navigation)}
             onOpenAttention={(item: AttentionItem) => openAttentionTarget(navigation, item.target)}
             onOpenAttentionCentre={() => navigation.navigate('AttentionCentre')}
             // The workspace badge is the design's `openSwitcher` (prototype 212). With
             // one business there is nothing to switch to, so it opens that business
             // instead of a picker that can only re-pick what is already picked.
             onOpenBusiness={() => navigation.navigate('BusinessOverview')}
-            onOpenCameras={() => openCrossTab(navigation, 'Live', 'LiveGrid', {})}
+            onOpenCameras={() => openPortfolioCameras(navigation)}
+            onOpenIncidents={(openOnly) => openPortfolioIncidents(navigation, openOnly)}
             onOpenNotifications={() => openCrossTab(navigation, 'More', 'Notifications', {})}
             // The design's eighth Home section is quick access to Insights and Reports.
             // Insights is the header button; Reports had no way in from Home at all.
             onOpenReports={() => openCrossTab(navigation, 'More', 'Reports', {})}
-            onOpenSite={(site: SiteSummary) => navigation.navigate('SiteOverview', { site })}
+            onOpenSite={(site: SiteSummary) => openSite(navigation, site)}
             onRetry={model.reload}
             state={model}
           />
@@ -429,7 +481,9 @@ export default function HomeNavigator() {
         {({ navigation }: NativeStackScreenProps<HomeStackParamList, 'BusinessOverview'>) => (
           <BusinessOverviewScreen
             onBack={() => navigation.goBack()}
-            onOpenSite={(site: SiteSummary) => navigation.navigate('SiteOverview', { site })}
+            onOpenSite={(site: SiteSummary) => openSite(navigation, site)}
+            onOpenCameras={() => openPortfolioCameras(navigation)}
+            onOpenIncidents={(openOnly) => openPortfolioIncidents(navigation, openOnly)}
             onRetry={model.reload}
             state={model}
           />
@@ -444,7 +498,7 @@ export default function HomeNavigator() {
         {({ navigation }: NativeStackScreenProps<HomeStackParamList, 'AttentionCentre'>) => (
           <AttentionCentreScreen
             onBack={() => navigation.goBack()}
-            onOpenAlerts={() => openCrossTab(navigation, 'Alerts', 'AlertsList', {})}
+            onOpenAlerts={() => openPortfolioAlerts(navigation)}
             onOpenAttention={(item: AttentionItem) => openAttentionTarget(navigation, item.target)}
             onRetry={model.reload}
             state={model}

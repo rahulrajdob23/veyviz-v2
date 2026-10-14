@@ -1,10 +1,11 @@
 // apps/mobile/src/redesign-v2/home/SiteOverviewScreen.tsx
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import {
   AppShell,
   EmptyState,
+  ErrorState,
   MetricCard,
   ResourceBoundary,
   SecondaryButton,
@@ -77,7 +78,6 @@ function CameraRow({
       })}
     >
       <Text
-        numberOfLines={1}
         style={{
           color: theme.color.text,
           fontSize: theme.fontSize.body,
@@ -100,8 +100,11 @@ export function SiteOverviewScreen({
   onBack,
   onOpenCamera,
   onOpenLive,
+  onOpenOnlineCameras,
+  onOpenIncidents,
   onOpenRecordings,
   onRetry,
+  onRetryIncidents,
 }: {
   // The site tapped to get here. Only used before the first load answers, and as
   // the fallback if this site has since dropped out of the model entirely - once
@@ -115,12 +118,18 @@ export function SiteOverviewScreen({
   onBack: () => void;
   onOpenCamera: (cameraId: string) => void;
   onOpenLive: (site: SiteSummary) => void;
+  onOpenOnlineCameras?: (site: SiteSummary) => void;
+  onOpenIncidents?: (openOnly: boolean) => void;
   onOpenRecordings: (site: SiteSummary) => void;
   onRetry: () => void;
+  onRetryIncidents?: () => void;
 }) {
   const theme = useTheme();
   const liveEnabled = useCapability('live');
   const recordingsEnabled = useCapability('recordings');
+  const { fontScale, width } = useWindowDimensions();
+  const metricColumns = fontScale >= 1.3 ? 1 : width >= 600 ? 3 : 2;
+  const metricWidth = (width - 2 * theme.spacing.md - (metricColumns - 1) * theme.spacing.xs) / metricColumns;
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
   // A ready model is the current truth; the route param is only what the tap
   // carried at the moment it was pressed, which the design already treats as
@@ -130,6 +139,13 @@ export function SiteOverviewScreen({
   const current = state.data?.sites.find((candidate) => candidate.id === site.id) ?? site;
   const incidentCounts = incidentsState && ['ready', 'partial', 'stale'].includes(incidentsState.status)
     ? incidentsState.data : null;
+  const metrics = [
+    { ...cameraOnlineMetric(current), onPress: liveEnabled && onOpenOnlineCameras ? () => onOpenOnlineCameras(current) : undefined },
+    ...(incidentsState ? [
+      { label: 'Incidents today', value: incidentCounts?.total ?? null, onPress: onOpenIncidents ? () => onOpenIncidents(false) : undefined },
+      { label: 'Open incidents today', value: incidentCounts?.openTotal ?? null, onPress: onOpenIncidents ? () => onOpenIncidents(true) : undefined },
+    ] : [{ label: 'Open alerts', value: current.openAlerts, onPress: undefined }]),
+  ];
 
   return (
     <AppShell title={current.name} onBack={onBack}>
@@ -137,19 +153,20 @@ export function SiteOverviewScreen({
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
         refreshControl={refreshControl}
       >
-        <View testID="site-metrics" style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
-          {/* The denominator is not decoration: "26" alone says nothing, "26 of 27"
-              says the site is fine and "26 of 84" says half of it is dark. */}
-          <View style={{ flex: 1, minWidth: 0 }}><MetricCard {...cameraOnlineMetric(current)} /></View>
-          {incidentsState ? (
-            <View style={{ flex: 1, minWidth: 0, gap: theme.spacing.xs }}>
-              <MetricCard label="Incidents today" value={incidentCounts?.total ?? null} />
-              <MetricCard label="Open incidents today" value={incidentCounts?.openTotal ?? null} />
-            </View>
-          ) : <MetricCard label="Open alerts" value={current.openAlerts} />}
+        <Text accessibilityRole="header" style={{ color: theme.color.text, fontSize: theme.fontSize.section, lineHeight: theme.lineHeight.section, fontFamily: theme.fontFamily.bold }}>
+          {current.name}
+        </Text>
+        <View testID="site-metrics" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs }}>
+          {metrics.map((metric) => (
+            <Pressable key={metric.label} accessible={Boolean(metric.onPress)} accessibilityRole={metric.onPress ? 'button' : undefined} accessibilityLabel={`${metric.label}: ${metric.value === null ? 'not available' : metric.value}${'caption' in metric && metric.caption ? ` ${metric.caption}` : ''}`} onPress={metric.onPress} style={({ pressed }) => ({ width: metricWidth, opacity: pressed && metric.onPress ? 0.7 : 1 })}>
+              <MetricCard {...metric} />
+            </Pressable>
+          ))}
         </View>
-        {incidentsState ? (
-          <ResourceBoundary state={incidentsState} emptyTitle="No incidents today" emptyBody="" onRetry={onRetry}>
+        {incidentsState?.status === 'error' ? (
+          <ErrorState title="Could not load today's incident counts" body="The counts for this site could not be confirmed. You can still open its incident list." onRetry={incidentsState.error?.retryable ? onRetryIncidents ?? onRetry : undefined} />
+        ) : incidentsState ? (
+          <ResourceBoundary state={incidentsState} emptyTitle="No incidents today" emptyBody="" onRetry={onRetryIncidents ?? onRetry}>
             {() => null}
           </ResourceBoundary>
         ) : null}
@@ -169,13 +186,10 @@ export function SiteOverviewScreen({
         <View style={{ gap: theme.spacing.xs }}>
           <SectionHeader title="Cameras" />
           {current.cameras.length === 0 ? (
-            // Both reasons in one line, because the payload cannot tell them apart: a
-            // site with no cameras and a site whose cameras did not fit on the page
-            // both arrive as an empty list. Claiming either one would be a guess.
             <EmptyState
               icon="live"
-              title="No cameras to show here."
-              body="Either this site has none yet, or they could not be read this time."
+              title={current.camerasTotal === 0 ? 'No cameras in your scope at this site.' : 'No cameras to show here.'}
+              body={current.camerasTotal === 0 ? 'Live view and recordings will show cameras when they are available to your account.' : 'Camera details could not be confirmed for this site.'}
             />
           ) : (
             current.cameras.map((camera) => (

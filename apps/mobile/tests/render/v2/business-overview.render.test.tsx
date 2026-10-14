@@ -1,7 +1,7 @@
 // apps/mobile/tests/render/v2/business-overview.render.test.tsx
 import React from 'react';
 import { Dimensions, StyleSheet } from 'react-native';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
@@ -66,6 +66,18 @@ const wrap = (node: React.ReactElement, servicesOverride = services) =>
   );
 
 describe('BusinessOverviewScreen', () => {
+  it('opens the online camera scope and separate today incident views', () => {
+    const onOpenCameras = jest.fn();
+    const onOpenIncidents = jest.fn();
+    const view = wrap(<BusinessOverviewScreen {...props} onOpenCameras={onOpenCameras} onOpenIncidents={onOpenIncidents} state={{ status: 'ready', data: {
+      ...model, incidentsToday: 217, openIncidentsToday: null,
+    }, error: null, truncated: null }} />);
+    fireEvent.press(view.getByLabelText('Cameras online: 40 of 42'));
+    fireEvent.press(view.getByLabelText('Incidents today: 217'));
+    fireEvent.press(view.getByLabelText('Open incidents today: not available'));
+    expect(onOpenCameras).toHaveBeenCalledTimes(1);
+    expect(onOpenIncidents.mock.calls).toEqual([[false], [true]]);
+  });
   it.each([[393, 1, 2], [720, 1, 4], [720, 1.5, 1]])(
     'readable metric cells use %sdp at font %s with %s columns',
     (width, fontScale, columns) => {

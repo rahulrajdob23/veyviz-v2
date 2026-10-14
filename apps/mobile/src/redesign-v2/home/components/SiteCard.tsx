@@ -126,8 +126,10 @@ export function SiteCard({
           marginTop: theme.spacing.sm,
           color: theme.color.text,
           fontSize: theme.fontSize.section,
+          lineHeight: theme.lineHeight.section,
           fontWeight: theme.fontWeight.bold,
           fontFamily: theme.fontFamily.bold,
+          flexShrink: 1,
         }}
       >
         {site.name}

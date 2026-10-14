@@ -71,6 +71,7 @@ export class NativeMobileSessionRuntime {
   private authorityQueue: Promise<void> = Promise.resolve();
   private refreshInFlight: Promise<NativeSessionRefreshResult> | null = null;
   private stateEpoch = 0;
+  private memorySession: AuthSession | null = null;
 
   constructor(options: NativeSessionRuntimeOptions) {
     this.api = options.api;
@@ -98,19 +99,25 @@ export class NativeMobileSessionRuntime {
 
   async saveSession(session: AuthSession) {
     assertPersistableSession(session);
-    this.stateEpoch += 1;
+    const epoch = ++this.stateEpoch;
     this.refreshInFlight = null;
-    return this.enqueueAuthorityMutation(() => this.persistSessionLocked(session));
+    return this.enqueueAuthorityMutation(async () => {
+      if (epoch !== this.stateEpoch) return;
+      await this.persistSessionLocked(session, epoch);
+    });
   }
 
-  private async persistSessionLocked(session: AuthSession) {
+  private async persistSessionLocked(session: AuthSession, epoch = this.stateEpoch) {
     const previous = await this.readStoredSessionWithoutCleanup();
     if (previous && sessionContextChanged(previous, session)) {
       await this.secureStorage.deleteItemAsync(SESSION_KEY);
       this.mediaHandoffs.clear();
       await this.metadataCache?.clear(scopeFromSession(previous) ?? undefined);
     }
-    await this.secureStorage.setItemAsync(SESSION_KEY, JSON.stringify(session));
+    // Password authority is memory-only. Remove legacy noninteractive token copies.
+    await this.secureStorage.deleteItemAsync(SESSION_KEY);
+    if (epoch !== this.stateEpoch) return;
+    this.memorySession = session;
   }
 
   async loadSession() {
@@ -118,24 +125,8 @@ export class NativeMobileSessionRuntime {
   }
 
   private async loadSessionLocked() {
-    const stored = await this.secureStorage.getItemAsync(SESSION_KEY);
-    if (!stored) {
-      return null;
-    }
-
-    try {
-      const parsed = JSON.parse(stored) as AuthSession;
-      if (!isPersistableSession(parsed)) {
-        this.stateEpoch += 1;
-        await this.clearLocalStateLocked();
-        return null;
-      }
-      return parsed;
-    } catch {
-      this.stateEpoch += 1;
-      await this.clearLocalStateLocked();
-      return null;
-    }
+    await this.secureStorage.deleteItemAsync(SESSION_KEY);
+    return this.memorySession;
   }
 
   async refreshStoredSession(): Promise<NativeSessionRefreshResult> {
@@ -261,7 +252,7 @@ export class NativeMobileSessionRuntime {
       if (persistResult) {
         await this.enqueueAuthorityMutation(async () => {
           if (epoch !== this.stateEpoch) return;
-          await this.persistSessionLocked(result.data);
+          await this.persistSessionLocked(result.data, epoch);
         });
         if (epoch !== this.stateEpoch) return contextChangedError();
       }
@@ -300,9 +291,14 @@ export class NativeMobileSessionRuntime {
     return this.bootstrapStoredSession();
   }
 
-  async logoutCurrentSession() {
+  async logoutCurrentSession(held?: AuthSession | null) {
     const authority = await this.clearLocalAuthorityForLogout();
-    return this.revokeCapturedSession(authority.session);
+    return this.revokeCapturedSession(held ?? authority.session);
+  }
+
+  cancelPendingAuthority() {
+    this.stateEpoch += 1;
+    this.refreshInFlight = null;
   }
 
   async clearLocalAuthorityForLogout(): Promise<NativeLocalLogoutAuthority> {
@@ -356,6 +352,7 @@ export class NativeMobileSessionRuntime {
     const session =
       knownSession === undefined ? await this.readStoredSessionWithoutCleanup() : knownSession;
     await this.secureStorage.deleteItemAsync(SESSION_KEY);
+    this.memorySession = null;
     this.mediaHandoffs.clear();
     await this.metadataCache?.clear(scopeFromSession(session) ?? undefined);
   }
@@ -462,14 +459,7 @@ export class NativeMobileSessionRuntime {
   }
 
   private async readStoredSessionWithoutCleanup() {
-    const stored = await this.secureStorage.getItemAsync(SESSION_KEY);
-    if (!stored) return null;
-    try {
-      const parsed = JSON.parse(stored) as AuthSession;
-      return isPersistableSession(parsed) ? parsed : null;
-    } catch {
-      return null;
-    }
+    return this.memorySession;
   }
 
   private enqueueAuthorityMutation<T>(operation: () => Promise<T>): Promise<T> {

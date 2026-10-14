@@ -23,7 +23,7 @@ export function useNotificationPreferences() {
   const loader = useCallback(async () => {
     const result = await services.api.getPreferences(services.session);
     if (!result.ok) {
-      setLastRequestId(result.error.requestId);
+      setLastRequestId(result.error.requestId, services.session);
       return result;
     }
     return { ok: true as const, data: readNotificationPreferences(result.data.notificationPrefs) };
@@ -42,7 +42,7 @@ export function useNotificationPreferences() {
           notificationPrefs: { [key]: next },
         });
         if (!result.ok) {
-          setLastRequestId(result.error.requestId);
+          setLastRequestId(result.error.requestId, services.session);
           throw new Error(result.error.message);
         }
         // Show what came back, not what was sent. The server is the authority on

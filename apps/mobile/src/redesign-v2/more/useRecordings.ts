@@ -55,7 +55,7 @@ export function useRecordings(siteId: string | undefined, cameraId?: string) {
         // A request nobody is waiting for any more must not become the support
         // reference Help shows: the owner would quote a cancelled request's id to
         // support for a failure they never saw.
-        if (!signal.aborted) setLastRequestId(result.error.requestId);
+        if (!signal.aborted) setLastRequestId(result.error.requestId, services.session);
         return result;
       }
       // Already given up on - a different site or camera was picked while this

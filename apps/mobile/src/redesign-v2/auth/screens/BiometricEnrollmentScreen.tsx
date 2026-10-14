@@ -191,14 +191,8 @@ export function BiometricEnrollmentScreen({
       <View style={{ flex: 1, minHeight: theme.spacing.lg }} />
 
       <View style={{ width: '100%', gap: theme.spacing.sm }}>
-        {recoveryRequired ? (
-          <PrimaryButton busy={busy} label={'Enable fingerprint'} onPress={onEnable} />
-        ) : (
-          <>
-            <PrimaryButton busy={busy} label="Enable fingerprint" onPress={onEnable} />
-            <SecondaryButton label="Not now" onPress={onSkip} />
-          </>
-        )}
+        <PrimaryButton busy={busy} label="Enable fingerprint" onPress={onEnable} />
+        <SecondaryButton label={recoveryRequired ? 'Continue for this session' : 'Not now'} onPress={onSkip} />
       </View>
     </ScrollView>
   );

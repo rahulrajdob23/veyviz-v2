@@ -39,6 +39,37 @@ const empty = {
   capped: { sites: false, cameras: false, alerts: false },
 };
 
+test('authoritative complete empty inventory proves zero without promoting site health', () => {
+  const model = projectHome({ ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }],
+    cameraInventoryComplete: true, cameraInventoryTotal: 0, failed: ['incident totals today'], incidentsToday: null });
+  for (const summary of [model, model.sites[0]]) {
+    assert.equal(summary.camerasTotal, 0);
+    assert.equal(summary.camerasOnline, 0);
+    assert.equal(summary.camerasKnownOnline, 0);
+    assert.equal(summary.camerasStatusNotReported, 0);
+  }
+  assert.equal(model.sites[0].tone, 'unknown');
+  for (const override of [{ cameraInventoryComplete: false }, { cameraInventoryTotal: 1 },
+    { failed: ['cameras'] }, { capped: { sites: false, cameras: true, alerts: false } }]) {
+    const unknown = projectHome({ ...empty, cameraInventoryComplete: true, cameraInventoryTotal: 0, ...override });
+    assert.equal(unknown.camerasTotal, null);
+    assert.equal(unknown.camerasOnline, null);
+  }
+});
+
+test('a complete attributed camera inventory proves zero at another site, incomplete attribution does not', () => {
+  const input = { ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }], cameraInventoryComplete: true,
+    cameraInventoryTotal: 1, cameras: [{ id: 'camera-1', siteId: 'site-2', status: 'online' }] };
+  assert.equal(projectHome(input).sites[0].camerasTotal, 0);
+  assert.equal(projectHome({ ...input, cameras: [{ id: 'camera-1', status: 'online' }] }).sites[0].camerasTotal, null);
+  assert.equal(projectHome({ ...input, cameraInventoryTotal: 2 }).sites[0].camerasTotal, null);
+});
+
+test('the counted incident window is preserved for drilldown rather than recomputed', () => {
+  const window = { from: 1760409000000, to: 1760495400000 };
+  assert.deepEqual(plain(projectHome({ ...empty, incidentWindow: window }).incidentWindow), window);
+});
+
 test('grouped today headline never derives its unit, open state or urgency from raw all-time alerts', () => {
   const model = projectHome({ ...empty, alerts: Array.from({ length: 50 }, (_, index) => ({ id: `raw-${index}`, title: 'Raw detection', status: 'new', siteId: 'site-1' })),
     alertAggregate: { byStatus: [{ status: 'new', count: 54884 }], bySeverity: [{ severity: 'high', count: 3553 }] },

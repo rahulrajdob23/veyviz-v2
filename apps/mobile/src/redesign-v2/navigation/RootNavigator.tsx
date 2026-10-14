@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { NavigationContainer, type NavigationState } from '@react-navigation/native';
+import { NavigationContainer, type NavigationState, type NavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { AuthNavigator } from '../auth/AuthNavigator';
@@ -44,10 +44,14 @@ export function RootNavigator({
   controller,
   initialState,
   onStateChange,
+  navigationRef,
+  onReady,
 }: {
   controller: AuthController;
   initialState?: NavigationState;
   onStateChange?: (state: NavigationState | undefined) => void;
+  navigationRef?: React.Ref<NavigationContainerRef<RootStackParamList>>;
+  onReady?: () => void;
 }) {
   const [availableHeight, setAvailableHeight] = useState<number>();
   const destination = controller.destination;
@@ -65,9 +69,11 @@ export function RootNavigator({
       }}
     >
       <NavigationContainer<RootStackParamList>
+        ref={navigationRef}
         initialState={initialState}
         linking={buildLinkingConfig()}
         onStateChange={onStateChange}
+        onReady={onReady}
       >
         {/* headerShown is not polish: native-stack would otherwise draw a title
             bar above the tab bar and above all five tabs, which today render

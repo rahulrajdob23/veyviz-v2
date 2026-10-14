@@ -37,6 +37,7 @@ import { formatOccurredAt } from './alertProjection';
 // Type-only, so the viewer's own module (and the native video surface it
 // lazily reaches for) is never pulled into this screen's graph.
 import type { EvidenceViewerAlert } from './EvidenceViewerScreen';
+import { navigateToTabScreen } from '../navigation/crossTabNavigation';
 
 declare const require: (specifier: string) => unknown;
 
@@ -101,7 +102,7 @@ const TONE_ICON: Record<StatusTone, string> = {
   neutral: 'notifications',
 };
 
-export type AlertDetailRouteParams = { alertId: string };
+export type AlertDetailRouteParams = { alertId: string; returnTab?: 'Home' };
 
 // The parent stack (AlertsNavigator) is built by a sibling task and is not
 // typed here - this screen only ever needs `route.params` and a way back,
@@ -112,11 +113,7 @@ export type AlertDetailNavigation = {
 };
 
 function openLiveCamera(navigation: AlertDetailNavigation, cameraId: string): void {
-  const parent = navigation.getParent?.();
-  parent?.navigate('Tabs', {
-    screen: 'Live',
-    params: { screen: 'CameraDetail', params: { cameraId } },
-  });
+  navigateToTabScreen(navigation, 'Live', 'LiveGrid', { openCameraId: cameraId, returnTab: 'Alerts' });
 }
 
 // The evidence viewer takes an already-human record and resolves nothing for
@@ -150,6 +147,11 @@ export function AlertDetailScreen({
   const services = useServices();
   const liveEnabled = useCapability('live');
   const alertId = route.params.alertId;
+  const onBack = useCallback(() => {
+    const parent = navigation.getParent?.();
+    if (route.params.returnTab === 'Home' && parent) parent.navigate('Home');
+    else navigation.goBack();
+  }, [navigation, route.params.returnTab]);
   const canAcknowledge = services.access?.canAcknowledge === true;
   const actionAuthority = useRef({
     active: true,
@@ -198,6 +200,8 @@ export function AlertDetailScreen({
   const hasPreview = resource.data?.hasPreview ?? false;
 
   useEffect(() => {
+    setPreviewUri(null);
+    setPreviewFailed(false);
     if (!hasPreview) return undefined;
     let cancelled = false;
     setPreviewFailed(false);
@@ -381,7 +385,7 @@ export function AlertDetailScreen({
     // alert's own headline up here printed it twice: once in the bar and
     // again as the heading below the photograph. The heading below is the
     // one the design has, and it is the first thing read after the image.
-    <AppShell title="Alert detail" onBack={navigation.goBack}>
+    <AppShell title="Alert detail" onBack={onBack}>
       <ScrollView
         contentContainerStyle={{ gap: theme.spacing.md, paddingBottom: theme.spacing.md }}
       >
@@ -446,7 +450,7 @@ export function AlertDetailScreen({
                       >
                         {previewFailed
                           ? 'Evidence could not be loaded'
-                          : 'Evidence is being prepared'}
+                          : 'Loading available evidence'}
                       </Text>
                     </View>
                   )}

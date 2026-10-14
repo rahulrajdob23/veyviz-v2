@@ -92,6 +92,26 @@ const wrap = (node: React.ReactElement, granted: string[] = ['live']) =>
   );
 
 describe('PortfolioHomeScreen', () => {
+  it('opens today and open today with separate intent even when the open total is unavailable', () => {
+    const onOpenIncidents = jest.fn();
+    const view = wrap(<PortfolioHomeScreen {...props} onOpenIncidents={onOpenIncidents} state={{ status: 'ready', data: {
+      ...model, incidentsToday: 217, openIncidentsToday: null,
+    }, error: null, truncated: null }} />);
+    fireEvent.press(view.getByLabelText("Incidents today: 217. Opens today's incidents"));
+    fireEvent.press(view.getByLabelText("Open incidents today: not available. Opens today's open incidents"));
+    expect(onOpenIncidents.mock.calls).toEqual([[false], [true]]);
+  });
+
+  it('uses balanced cards and explains a missing today count only once', () => {
+    const view = wrap(<PortfolioHomeScreen {...props} state={{ status: 'partial', data: {
+      ...model, summary: 'Incidents today could not be confirmed.', incidentsToday: null, openIncidentsToday: null,
+      unavailable: ['incident totals today', 'cameras'],
+    }, error: null, truncated: null }} />);
+    expect(view.getByText('Incidents today could not be confirmed.')).toBeTruthy();
+    expect(view.queryByText('Incident totals today could not be loaded.')).toBeNull();
+    expect(view.getByText('Cameras could not be loaded.')).toBeTruthy();
+    expect(StyleSheet.flatten(view.getByLabelText('Cameras online: 18 of 21. Opens live cameras').props.style).flexBasis).toBe('48%');
+  });
   it('labels grouped today counts and keeps raw detections and unsupported urgency separate', () => {
     const view = wrap(<PortfolioHomeScreen {...props} state={{ status: 'ready', data: {
       ...model, incidentsToday: 217, openIncidentsToday: 3, openAlerts: 54884, urgentCount: 3553,

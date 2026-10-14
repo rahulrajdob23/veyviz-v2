@@ -27,6 +27,16 @@ export type ProtectedStorage = {
   setItemAsync(key: string, value: string): Promise<void>;
   deleteItemAsync(key: string): Promise<void>;
   canUseBiometrics(): Promise<boolean>;
+  cancel(): Promise<void>;
+};
+
+type NativeResult = { status: string; reason?: string; value?: string; hardwareVerified?: boolean };
+export type HardwareSessionModule = {
+  read(id: string, key: string): Promise<NativeResult>;
+  write(id: string, key: string, value: string): Promise<NativeResult>;
+  delete(key: string): Promise<void>;
+  cancel(id: string): Promise<void>;
+  canUseBiometrics(): Promise<boolean>;
 };
 
 export type BiometricFlagStorage = {
@@ -70,29 +80,47 @@ export function protectedOptions(
 }
 
 export function createProtectedStorage(injected?: unknown): ProtectedStorage {
-  const secureStore = resolveSecureStore(injected);
-  if (!secureStore) {
+  let native: HardwareSessionModule | undefined;
+  try {
+    const bridge = require('react-native') as { NativeModules: { VeyvizSecureSession?: HardwareSessionModule }; Platform: { OS: string } };
+    native = injected as HardwareSessionModule | undefined;
+    if (!native && bridge.Platform.OS === 'android') native = bridge.NativeModules.VeyvizSecureSession;
+  } catch { native = injected as HardwareSessionModule | undefined; }
+  if (!native || typeof native.read !== 'function' || typeof native.write !== 'function' || typeof native.cancel !== 'function') {
     return {
       getItemAsync: unavailable,
       setItemAsync: unavailable,
       deleteItemAsync: unavailable,
       canUseBiometrics: async () => false,
+      cancel: async () => undefined,
     };
   }
-
-  const options = protectedOptions(secureStore);
-  return {
-    getItemAsync: (key) => secureStore.getItemAsync(key, options),
-    setItemAsync: (key, value) => secureStore.setItemAsync(key, value, options),
-    deleteItemAsync: (key) => secureStore.deleteItemAsync(key, options),
-    canUseBiometrics: async () => {
-      try {
-        return typeof secureStore.canUseBiometricAuthentication === 'function'
-          ? Boolean(await secureStore.canUseBiometricAuthentication())
-          : false;
-      } catch {
-        return false;
+  const module = native;
+  let serial = 0;
+  let active: string | null = null;
+  const transact = async (key: string, value?: string): Promise<string | null> => {
+    if (active) throw { code: 'busy', message: 'Biometric authentication is already in progress.' };
+    const id = `session-${Date.now()}-${++serial}`;
+    active = id;
+    try {
+      const result = value === undefined ? await module.read(id, key) : await module.write(id, key, value);
+      if (active !== id) throw { code: 'cancelled', message: 'Biometric authentication cancelled.' };
+      if (result.status === 'absent' && value === undefined) return null;
+      if (result.status !== 'ok' || result.hardwareVerified !== true) {
+        throw { code: result.reason ?? result.status, message: 'Protected session operation did not complete.' };
       }
+      return result.value ?? null;
+    } finally { if (active === id) active = null; }
+  };
+  return {
+    getItemAsync: (key) => transact(key),
+    setItemAsync: async (key, value) => { await transact(key, value); },
+    deleteItemAsync: (key) => module.delete(key),
+    canUseBiometrics: async () => { try { return await module.canUseBiometrics(); } catch { return false; } },
+    cancel: async () => {
+      const id = active;
+      active = null;
+      if (id) await module.cancel(id);
     },
   };
 }
@@ -115,4 +143,9 @@ export function createBiometricFlagStorage(injected?: unknown): BiometricFlagSto
     setItemAsync: (key, value) => secureStore.setItemAsync(key, value, options),
     deleteItemAsync: (key) => secureStore.deleteItemAsync(key, options),
   };
+}
+
+export async function clearLegacyProtectedSession(injected?: unknown): Promise<void> {
+  const store = resolveSecureStore(injected);
+  if (store) await store.deleteItemAsync('veyviz.mobile.v2.biometric-session', protectedOptions(store));
 }

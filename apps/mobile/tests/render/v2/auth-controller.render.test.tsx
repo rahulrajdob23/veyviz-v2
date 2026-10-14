@@ -61,19 +61,68 @@ beforeEach(() => {
 });
 
 describe('v2 auth controller bootstrap and unlock', () => {
+  it('one owned unlock cancels before fallback and ignores a late protected read', async () => {
+    const environment = await createEnvironment({ biometricEnabled: true });
+    let finish!: (value: Awaited<ReturnType<typeof environment.biometric.read>>) => void;
+    const read = jest.spyOn(environment.biometric, 'read').mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const cancel = jest.spyOn(environment.biometric, 'cancel');
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
+    let first!: Promise<void>;
+    await act(async () => { first = controller.unlock(); void controller.unlock(); });
+    expect(read).toHaveBeenCalledTimes(1);
+    await act(async () => { controller.usePassword(); });
+    expect(cancel).toHaveBeenCalled();
+    await act(async () => { finish({ status: 'ok', session: SESSION }); await first; });
+    expect(environment.api.refreshSession).not.toHaveBeenCalled();
+    expect(controller.session).toBeNull();
+    expect(controller.unlockState.phase).toBe('password-fallback');
+    view.unmount();
+  });
+
+  it('enrolled sign-out revokes held authority without an ordinary persisted copy', async () => {
+    const environment = await createEnvironment({ biometricEnabled: true });
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
+    await act(async () => { await controller.unlock(); });
+    expect(controller.session).toEqual(RENEWED_SESSION);
+    expect(environment.secureStore.values.has('veyviz.mobile.session.v1')).toBe(false);
+    await act(async () => { await controller.signOut(); });
+    expect(environment.api.logout).toHaveBeenCalledWith(RENEWED_SESSION);
+    expect(controller.session).toBeNull();
+    view.unmount();
+  });
+
+  it('an overlapping password submit does not start a second backend login', async () => {
+    const environment = await createEnvironment();
+    let finish!: (value: Awaited<ReturnType<typeof environment.api.signIn>>) => void;
+    environment.api.signIn.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+    let first!: ReturnType<AuthController['signIn']>;
+    await act(async () => { first = controller.signIn('password'); });
+    await act(async () => { expect((await controller.signIn('password')).ok).toBe(false); });
+    expect(environment.api.signIn).toHaveBeenCalledTimes(1);
+    await act(async () => { finish({ ok: true, data: SESSION, meta: {} }); await first; });
+    view.unmount();
+  });
+
   it('a renewal write already in progress cannot overwrite a later password replacement through the real authority queue', async () => {
     const environment = await createEnvironment({ storedSession: true });
     const replacement = { ...SESSION, accessToken: 'password-replacement-access', refreshToken: 'password-replacement-refresh' };
-    const originalWrite = environment.secureStore.module.setItemAsync.getMockImplementation()!;
+    const originalWrite = environment.secureStore.module.deleteItemAsync.getMockImplementation()!;
     let releaseWrite!: () => void;
     const writeGate = new Promise<void>((resolve) => { releaseWrite = resolve; });
     let renewalWriting = false;
-    environment.secureStore.module.setItemAsync.mockImplementation(async (key, value, options) => {
-      if (key === 'veyviz.mobile.session.v1' && value === JSON.stringify(RENEWED_SESSION)) {
+    environment.secureStore.module.deleteItemAsync.mockImplementation(async (key) => {
+      if (key === 'veyviz.mobile.session.v1' && environment.api.refreshSession.mock.calls.length > 0 && !renewalWriting) {
         renewalWriting = true;
         await writeGate;
       }
-      await originalWrite(key, value, options);
+      await originalWrite(key);
     });
     const saves = jest.spyOn(environment.sessions, 'saveSession');
     environment.api.signIn.mockResolvedValueOnce({ ok: true, data: replacement, meta: {} });
@@ -128,16 +177,16 @@ describe('v2 auth controller bootstrap and unlock', () => {
     async (change) => {
       const environment = await createEnvironment({ storedSession: false });
       const newer = { ...SESSION, sessionId: 'session-b', accessToken: 'newer-access', refreshToken: 'newer-refresh' };
-      const originalWrite = environment.secureStore.module.setItemAsync.getMockImplementation()!;
+      const originalWrite = environment.secureStore.module.deleteItemAsync.getMockImplementation()!;
       let releaseWrite!: () => void;
       const writeGate = new Promise<void>((resolve) => { releaseWrite = resolve; });
       let firstSessionWrite = true;
-      environment.secureStore.module.setItemAsync.mockImplementation(async (key, value, options) => {
-        if (key === 'veyviz.mobile.session.v1' && firstSessionWrite) {
+      environment.secureStore.module.deleteItemAsync.mockImplementation(async (key) => {
+        if (key === 'veyviz.mobile.session.v1' && environment.api.signIn.mock.calls.length > 0 && firstSessionWrite) {
           firstSessionWrite = false;
           await writeGate;
         }
-        await originalWrite(key, value, options);
+        await originalWrite(key);
       });
       const saves = jest.spyOn(environment.sessions, 'saveSession');
       environment.api.signIn.mockResolvedValueOnce({ ok: true, data: SESSION, meta: {} });
@@ -150,6 +199,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
       await waitFor(() => expect(firstSessionWrite).toBe(false));
       let laterRequest!: Promise<unknown>;
       await act(async () => {
+        if (change === 'newer-sign-in') controller.usePassword();
         laterRequest = change === 'sign-out' ? controller.signOut() : controller.signIn('current-password');
       });
       if (change === 'newer-sign-in') await waitFor(() => expect(saves).toHaveBeenCalledTimes(2));
@@ -169,7 +219,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     const clearGate = new Promise<void>((resolve) => { releaseClear = resolve; });
     let clearing = false;
     environment.secureStore.module.deleteItemAsync.mockImplementation(async (key) => {
-      if (key === 'veyviz.mobile.session.v1' && !clearing) {
+      if (key === 'veyviz.mobile.session.v1' && environment.api.signIn.mock.calls.length > 0 && !clearing) {
         clearing = true;
         await clearGate;
       }
@@ -185,7 +235,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     await act(async () => { failedRequest = controller.signIn('older-password'); });
     await waitFor(() => expect(clearing).toBe(true));
     let currentRequest!: ReturnType<AuthController['signIn']>;
-    await act(async () => { currentRequest = controller.signIn('current-password'); });
+    await act(async () => { controller.usePassword(); currentRequest = controller.signIn('current-password'); });
     await waitFor(() => expect(saves).toHaveBeenCalledTimes(1));
     await act(async () => { releaseClear(); await Promise.all([failedRequest, currentRequest]); });
     expect(await failedRequest).toMatchObject({ ok: false });
@@ -239,7 +289,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     let oldRequest!: ReturnType<AuthController['signIn']>;
     await act(async () => { oldRequest = controller.signIn('older-password'); });
     await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
-    await act(async () => { expect(await controller.signIn('current-password')).toEqual({ ok: true }); });
+    await act(async () => { controller.usePassword(); expect(await controller.signIn('current-password')).toEqual({ ok: true }); });
     await act(async () => { rejectOld(new Error('Superseded network failure')); await oldRequest; });
     expect(controller.session).toEqual(SESSION);
     expect(await environment.sessions.loadSession()).toEqual(SESSION);

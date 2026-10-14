@@ -38,7 +38,7 @@ export function useNotifications() {
       if (!result.ok) {
         // A request already given up on must not leave its id behind as the
         // support reference for a failure the owner never saw.
-        if (!signal.aborted) setLastRequestId(result.error.requestId);
+        if (!signal.aborted) setLastRequestId(result.error.requestId, services.session);
         return result;
       }
       // Already given up on - a pull-to-refresh landed while "Show older" was
@@ -119,7 +119,7 @@ export function useNotifications() {
     async (id: string) => {
       const result = await services.api.markNotificationsRead(services.session, [id]);
       if (!result.ok) {
-        setLastRequestId(result.error.requestId);
+        setLastRequestId(result.error.requestId, services.session);
         return;
       }
       setReadIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
@@ -130,7 +130,7 @@ export function useNotifications() {
   const markAllRead = useCallback(async () => {
     const result = await services.api.markAllNotificationsRead(services.session);
     if (!result.ok) {
-      setLastRequestId(result.error.requestId);
+      setLastRequestId(result.error.requestId, services.session);
       // "Read all" is a deliberate press, and a failed one used to leave the
       // screen exactly as it was with nothing said - indistinguishable from a
       // button that does not work. The rows correctly stay unread; this is the

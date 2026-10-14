@@ -50,6 +50,7 @@ function MetricDoor({
   caption,
   onPress,
   stacked,
+  paired = false,
 }: {
   children: React.ReactNode;
   label: string;
@@ -58,16 +59,17 @@ function MetricDoor({
   // Spoken form of MetricCard's own caption ("of 27", "of 50+"), so the door's one
   // announcement carries the same total a sighted owner reads beside the number.
   caption?: string;
-  onPress: () => void;
+  onPress?: () => void;
   // One tile per row rather than three across. `flex: 1` has to come off with it:
   // inside a scrolling column a flex child is given no height of its own to share,
   // and the tile would collapse to nothing.
   stacked: boolean;
+  paired?: boolean;
 }) {
   return (
     <Pressable
-      accessible
-      accessibilityRole="button"
+      accessible={Boolean(onPress)}
+      accessibilityRole={onPress ? 'button' : undefined}
       // This Pressable being `accessible` collapses the whole tile into one
       // screen-reader stop, which means MetricCard's own accessibility label
       // underneath - the one that already says "not available" for a null
@@ -77,10 +79,12 @@ function MetricDoor({
       // nothing about the count being unknown rather than zero. "Not
       // available" is MetricCard's own wording for the same case, repeated
       // rather than reinvented.
-      accessibilityLabel={`${label}: ${value === null ? 'not available' : String(value)}${caption ? ` ${caption}` : ''}. ${destination}`}
+      accessibilityLabel={`${label}: ${value === null ? 'not available' : String(value)}${caption ? ` ${caption}` : ''}${onPress ? `. ${destination}` : ''}`}
       onPress={onPress}
       style={({ pressed }) => ({
-        flex: stacked ? undefined : 1,
+        flex: stacked || paired ? undefined : 1,
+        flexBasis: paired && !stacked ? '48%' : undefined,
+        flexGrow: paired && !stacked ? 1 : undefined,
         opacity: pressed ? 0.7 : 1,
       })}
     >
@@ -98,6 +102,7 @@ export function PortfolioHomeScreen({
   onOpenAttentionCentre,
   onOpenBusiness,
   onOpenCameras,
+  onOpenIncidents,
   onOpenNotifications,
   onOpenSite,
   onRetry,
@@ -110,6 +115,7 @@ export function PortfolioHomeScreen({
   onOpenAttentionCentre: () => void;
   onOpenBusiness: () => void;
   onOpenCameras: () => void;
+  onOpenIncidents?: (openOnly: boolean) => void;
   onOpenNotifications: () => void;
   // Home's own scroll ends on the site cards in the design (prototype 296-311); there
   // is no Reports button anywhere on it, and Reports already has a real home in the
@@ -206,6 +212,8 @@ export function PortfolioHomeScreen({
             // spoken label - see the MetricDoor for "Cameras online" below.
             const cameraMetric = cameraOnlineMetric(model);
             const cameraCaption = cameraMetric.caption;
+            const pairedMetrics = model.incidentsToday !== undefined;
+            const unavailable = model.unavailable.filter((source) => source !== 'incident totals today' || model.incidentsToday !== null);
             return (
               // Whole sections are separated by this gap; inside each section below, the
               // heading sits hard against the content it names. Every heading used to be
@@ -215,9 +223,9 @@ export function PortfolioHomeScreen({
               <View style={{ gap: theme.spacing.lg }}>
                 {/* Naming what is missing is the difference between "nothing is wrong" and
                   "we could not check". Only one of those is true here. */}
-                {model.unavailable.length > 0 ? (
+                {unavailable.length > 0 ? (
                   <View style={{ gap: theme.spacing.xxs }}>
-                    {model.unavailable.map((source) => (
+                    {unavailable.map((source) => (
                       <Text
                         key={source}
                         style={{
@@ -328,6 +336,7 @@ export function PortfolioHomeScreen({
                   <View
                     style={{
                       flexDirection: stackMetrics ? 'column' : 'row',
+                      flexWrap: pairedMetrics && !stackMetrics ? 'wrap' : 'nowrap',
                       gap: theme.spacing.xs,
                     }}
                   >
@@ -342,6 +351,7 @@ export function PortfolioHomeScreen({
                       label={cameraMetric.label}
                       onPress={onOpenCameras}
                       stacked={stackMetrics}
+                      paired={pairedMetrics}
                       value={cameraMetric.value}
                     >
                       <MetricCard
@@ -351,10 +361,14 @@ export function PortfolioHomeScreen({
                       />
                     </MetricDoor>
                     {model.incidentsToday !== undefined ? (
-                      <View style={{ gap: theme.spacing.xs }}>
-                        <MetricCard label="Incidents today" value={model.incidentsToday} />
-                        <MetricCard label="Open incidents today" value={model.openIncidentsToday ?? null} />
-                      </View>
+                      <>
+                        <MetricDoor label="Incidents today" value={model.incidentsToday} destination="Opens today's incidents" onPress={onOpenIncidents ? () => onOpenIncidents(false) : undefined} stacked={stackMetrics} paired>
+                          <MetricCard label="Incidents today" value={model.incidentsToday} />
+                        </MetricDoor>
+                        <MetricDoor label="Open incidents today" value={model.openIncidentsToday ?? null} destination="Opens today's open incidents" onPress={onOpenIncidents ? () => onOpenIncidents(true) : undefined} stacked={stackMetrics} paired>
+                          <MetricCard label="Open incidents today" value={model.openIncidentsToday ?? null} />
+                        </MetricDoor>
+                      </>
                     ) : <MetricDoor
                       destination="Opens alerts"
                       label="Open alerts"
@@ -375,6 +389,7 @@ export function PortfolioHomeScreen({
                     <MetricDoor
                       destination="Opens everything needing attention"
                       label="Sites need attention"
+                      paired={pairedMetrics}
                       onPress={onOpenAttentionCentre}
                       stacked={stackMetrics}
                       value={model.sitesNeedingAttention}

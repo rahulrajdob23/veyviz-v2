@@ -23,7 +23,8 @@
       ],
       "@config-plugins/react-native-webrtc",
       "./plugins/withIosPrivacyManifest",
-      "./plugins/withAndroidSecurity.js"
+      "./plugins/withAndroidSecurity.js",
+      "./plugins/withSecureSession.js"
     ],
     "assetBundlePatterns": [
       "**/*"
@@ -39,7 +40,7 @@
     },
     "android": {
       "package": "ai.veyviz.mobile.v1",
-      "versionCode": 18,
+      "versionCode": 19,
       "icon": "./assets/branding/app-icon.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/adaptive-icon-light.png",

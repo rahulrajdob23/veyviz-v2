@@ -10,6 +10,7 @@ import {
   Icon,
   IconButton,
   ResourceBoundary,
+  SecondaryButton,
   TextField,
 } from '../design-system/components';
 import { InsightsButton } from '../insights/InsightsOverlay';
@@ -458,6 +459,8 @@ export function LiveGridScreen({
   onReauthenticate,
   screenFocused = true,
   appActive = true,
+  cameraHealth,
+  onClearCameraHealth,
 }: {
   state: ResourceState<LiveCamera[]> & { refreshing?: boolean };
   search: string;
@@ -467,6 +470,8 @@ export function LiveGridScreen({
   onReauthenticate?: () => void;
   screenFocused?: boolean;
   appActive?: boolean;
+  cameraHealth?: 'online';
+  onClearCameraHealth?: () => void;
 }) {
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
@@ -531,13 +536,14 @@ export function LiveGridScreen({
   // must never decide what a site is said to contain.
   const sites = useMemo(() => buildLiveTree(cameras), [cameras]);
   const shown = useMemo(() => {
-    if (!search.trim() && !filterActive) return null;
+    if (!search.trim() && !filterActive && !cameraHealth) return null;
     return new Set(
       filterLiveCameras(cameras, search)
         .filter((camera) => matchesLiveFilter(camera, filter))
+        .filter((camera) => !cameraHealth || camera.health === cameraHealth)
         .map((camera) => camera.id),
     );
-  }, [cameras, filter, filterActive, search]);
+  }, [cameras, filter, filterActive, search, cameraHealth]);
   // While the owner is narrowing, every place opens. Typing the name of a camera that
   // happens to sit inside a zone they folded earlier used to return nothing at all - no
   // tile, and no "nothing matched" line either, because the folded site still drew its
@@ -776,6 +782,7 @@ export function LiveGridScreen({
             .join(' · ')}
         </Text>
 
+        {cameraHealth ? <SecondaryButton label="Show all cameras" onPress={onClearCameraHealth ?? (() => {})} /> : null}
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.xs }}>
           <View style={{ flex: 1 }}>
             <TextField
@@ -869,7 +876,7 @@ export function LiveGridScreen({
             // styled span with no handler and no results state - so this is the build's
             // copy for the hole it left.
             ListEmptyComponent={
-              search.trim() || filterActive ? (
+              search.trim() || filterActive || cameraHealth ? (
                 <Text
                   style={{
                     color: theme.color.text2,

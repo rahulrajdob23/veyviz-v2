@@ -63,7 +63,7 @@ export const TAB_ICONS: Record<keyof TabParamList, string> = {
 // notification destination is allowed to point at (linking.ts), so a
 // destination can never name a screen nothing mounts.
 export const REGISTERED_ROUTES = {
-  Alerts: ['AlertsList', 'AlertDetail'],
+  Alerts: ['AlertsList', 'AlertDetail', 'IncidentDetail'],
   Live: ['LiveGrid', 'CameraDetail'],
   Plates: ['PlatesList', 'VehicleVisitDetail'],
   More: [

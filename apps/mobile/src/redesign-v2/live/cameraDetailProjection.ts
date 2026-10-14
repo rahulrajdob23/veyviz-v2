@@ -6,6 +6,7 @@
 // There is no agentId here - it only ever arrives from the live endpoint
 // (getLiveGroups) - and there is no listFloors port, so floorId can never be
 // turned into a floor name. Both gaps are reported by the screen, not hidden.
+import { humanizeAlertTitle } from '../alerts/alertProjection';
 import type { StatusTone } from '../design-system/components';
 import type { RecordingListItem } from '../more/recordingProjection';
 import { readString, type CameraHealth, type NameMaps } from '../state/records';
@@ -82,7 +83,7 @@ export function projectCameraAlert(row: unknown): CameraDetailAlert | null {
   const { toneLabel, tone } = alertTone(readString(row, 'severity'));
   return {
     id,
-    title: readString(row, 'title') ?? 'Something needs review',
+    title: humanizeAlertTitle(readString(row, 'title')),
     toneLabel,
     tone,
     occurredAt: readString(row, 'occurredAt'),

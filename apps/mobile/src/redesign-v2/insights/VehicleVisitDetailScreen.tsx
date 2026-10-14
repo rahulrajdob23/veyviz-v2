@@ -104,6 +104,8 @@ export function VehicleVisitDetailScreen({
               onOpenEvidence={() => onOpenEvidence(visitId)}
               onOpenRelatedAlert={onOpenRelatedAlert}
               photoActive={photoActive}
+              onLoadMoreHistory={state.loadMoreHistory}
+              historyLoading={state.refreshing}
             />
           )}
         </ResourceBoundary>
@@ -117,16 +119,20 @@ function VehicleVisitDetailBody({
   onOpenEvidence,
   onOpenRelatedAlert,
   photoActive,
+  onLoadMoreHistory,
+  historyLoading,
 }: {
   model: VehicleVisitDetailModel;
   onOpenEvidence: () => void;
   onOpenRelatedAlert: (alertRef: string) => void;
   photoActive: boolean;
+  onLoadMoreHistory: () => void;
+  historyLoading: boolean;
 }) {
   const theme = useTheme();
   const disposition = presentDisposition(model.disposition);
   const time = formatLnprOccurredAt(model.occurredAt);
-  const direction = model.direction ?? '—';
+  const direction = model.direction && model.direction.toLowerCase() !== 'unknown' ? model.direction : 'Direction unknown';
   const where = model.where || '—';
   const plate = model.plateText ?? '—';
   // hasRelatedAlert and alertRef always agree (projectVehicleVisitDetail sets
@@ -209,6 +215,8 @@ function VehicleVisitDetailBody({
 
       <View style={{ gap: theme.spacing.xs }}>
         <SectionHeader title="Visit history" />
+        {model.historyUnavailable && model.history.length > 0 ? <Text style={{ color: theme.color.warning }}>Older visit history could not be loaded.</Text> : null}
+        {model.historyCapped || model.historyUnavailable ? <SecondaryButton disabled={historyLoading} disabledHint="Still loading" label={model.historyUnavailable ? 'Retry visit history' : 'Show older visits'} onPress={onLoadMoreHistory} /> : null}
         {model.history.length === 0 ? (
           <Text
             style={{
@@ -244,7 +252,7 @@ function VehicleVisitDetailBody({
                   fontSize: theme.fontSize.body,
                 }}
               >
-                {`${entry.direction ?? '—'} · ${entry.where || '—'}`}
+                {`${entry.direction && entry.direction.toLowerCase() !== 'unknown' ? entry.direction : 'Direction unknown'} · ${entry.where || '—'}`}
               </Text>
               <Text
                 style={{

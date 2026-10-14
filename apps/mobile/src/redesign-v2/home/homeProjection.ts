@@ -38,6 +38,7 @@ export type SiteSummary = {
 
 export type HomeModel = {
   summary: string;
+  incidentWindow?: { from: number; to: number };
   incidentsToday?: number | null;
   openIncidentsToday?: number | null;
   attention: AttentionItem[];
@@ -147,17 +148,22 @@ export function projectHome(input: {
   capped: { sites: boolean; cameras: boolean; alerts: boolean };
   incidentsToday?: number | null;
   openIncidentsToday?: number | null;
+  incidentWindow?: { from: number; to: number };
+  cameraInventoryComplete?: boolean;
+  cameraInventoryTotal?: number | null;
 }): HomeModel {
   const { names, sites, cameras, alerts, alertAggregate, failed, capped } = input;
 
   // A count is only claimed when there was something to count. Otherwise it stays unknown.
   // When the page was capped the number is a floor, which `camerasPartial` says out loud
   // so the screen can render "50+" instead of a total the payload does not support.
-  const camerasTotal = cameras.length > 0 ? cameras.length : null;
+  const completeCameraInventory = input.cameraInventoryComplete === true && !capped.cameras && !failed.includes('cameras');
+  const confirmedEmpty = completeCameraInventory && input.cameraInventoryTotal === 0 && cameras.length === 0;
+  const camerasTotal = cameras.length > 0 ? cameras.length : confirmedEmpty ? 0 : null;
   const currentCameraStatus = !capped.cameras && !failed.includes('cameras') && !failed.includes('camera status');
-  const camerasOnline = currentCameraStatus ? countOnline(cameras) : null;
-  const camerasKnownOnline = currentCameraStatus && cameras.length > 0 ? cameras.filter((camera) => readCameraHealth(camera) === 'online').length : null;
-  const camerasStatusNotReported = currentCameraStatus && cameras.length > 0 ? cameras.filter((camera) => readCameraHealth(camera) === null).length : null;
+  const camerasOnline = confirmedEmpty ? 0 : currentCameraStatus ? countOnline(cameras) : null;
+  const camerasKnownOnline = confirmedEmpty ? 0 : currentCameraStatus && cameras.length > 0 ? cameras.filter((camera) => readCameraHealth(camera) === 'online').length : null;
+  const camerasStatusNotReported = confirmedEmpty ? 0 : currentCameraStatus && cameras.length > 0 ? cameras.filter((camera) => readCameraHealth(camera) === null).length : null;
 
   // The headline open-alert count is the server's rollup. Counting the alerts list
   // instead would silently cap the headline at one page of 50 and call it the total.
@@ -181,6 +187,8 @@ export function projectHome(input: {
     if (!id || !name) continue;
 
     const siteCameras = cameras.filter((camera) => readString(camera, 'siteId') === id);
+    const siteEmpty = completeCameraInventory && siteCameras.length === 0 &&
+      (confirmedEmpty || (cameras.length > 0 && input.cameraInventoryTotal === cameras.length && cameras.every((camera) => readString(camera, 'siteId') !== null)));
     const siteAlerts = alerts.filter(
       (alert) => readString(alert, 'siteId') === id && isOpen(alert),
     );
@@ -211,10 +219,10 @@ export function projectHome(input: {
       // rows landed here understates the site, so the counts are withheld rather than
       // stated as totals. The fault count above still stands, because a camera that did
       // arrive and is down is a fact.
-      camerasTotal: !capped.cameras && siteCameras.length > 0 ? siteCameras.length : null,
-      camerasOnline: currentCameraStatus ? countOnline(siteCameras) : null,
-      camerasKnownOnline: currentCameraStatus && siteCameras.length > 0 ? siteCameras.filter((camera) => readCameraHealth(camera) === 'online').length : null,
-      camerasStatusNotReported: currentCameraStatus && siteCameras.length > 0 ? siteCameras.filter((camera) => readCameraHealth(camera) === null).length : null,
+      camerasTotal: !capped.cameras && siteCameras.length > 0 ? siteCameras.length : siteEmpty ? 0 : null,
+      camerasOnline: siteEmpty ? 0 : currentCameraStatus ? countOnline(siteCameras) : null,
+      camerasKnownOnline: siteEmpty ? 0 : currentCameraStatus && siteCameras.length > 0 ? siteCameras.filter((camera) => readCameraHealth(camera) === 'online').length : null,
+      camerasStatusNotReported: siteEmpty ? 0 : currentCameraStatus && siteCameras.length > 0 ? siteCameras.filter((camera) => readCameraHealth(camera) === null).length : null,
       // Exactly the same rule for alerts, and for the same reason. This printed the
       // share of one fifty-row page that happened to land at this site and called it
       // the site's total - "12 need attention" over a site with thirty. The portfolio
@@ -296,6 +304,7 @@ export function projectHome(input: {
   const siteCount = !capped.sites && sites.length > 0 ? sites.length : null;
 
   return {
+    ...(input.incidentWindow === undefined ? {} : { incidentWindow: input.incidentWindow }),
     summary: input.incidentsToday === undefined
       ? summariseAttention(attention, siteCount, unavailable, attentionTotal)
       : input.incidentsToday === null ? 'Incidents today could not be confirmed.' : `${input.incidentsToday} incidents today.`,

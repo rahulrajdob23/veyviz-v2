@@ -2,7 +2,7 @@
 import React from 'react';
 import { useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
+import { CommonActions, StackActions, getFocusedRouteNameFromRoute } from '@react-navigation/native';
 
 import { Icon } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
@@ -91,7 +91,23 @@ export function AppTabs() {
         }}
       >
         {TAB_ORDER.map((name) => (
-          <Tab.Screen component={TAB_SCREENS[name]} key={name} name={name} />
+          <Tab.Screen component={TAB_SCREENS[name]} key={name} name={name}
+            listeners={({ navigation, route }) => ({
+              tabPress: (event) => {
+                const landing = name === 'Live' ? 'LiveGrid' : name === 'More' ? 'MoreHub' : null;
+                if (!landing) return;
+                event.preventDefault();
+                const state = navigation.getState();
+                const stackKey = state.routes.find((tab) => tab.key === route.key)?.state?.key;
+                // Only a user tab press clears this stack; crosslinks still open their exact child.
+                if (stackKey) navigation.dispatch({ ...StackActions.popToTop(), target: stackKey });
+                navigation.dispatch({
+                  ...CommonActions.navigate({ name, params: { screen: landing, initial: false } }),
+                  target: state.key,
+                });
+              },
+            })}
+          />
         ))}
       </Tab.Navigator>
     </InsightsOverlayProvider>

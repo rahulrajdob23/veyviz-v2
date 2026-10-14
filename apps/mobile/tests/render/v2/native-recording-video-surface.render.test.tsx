@@ -114,13 +114,13 @@ describe('NativeRecordingVideoSurface', () => {
     }
   });
 
-  it('keeps the ordinary embedded layout when held upright', () => {
+  it('uses the navigator header when embedded upright and retains the playback note', () => {
     const dimensions = jest.spyOn(Dimensions, 'get').mockReturnValue({
       width: 720, height: 1600, scale: 2, fontScale: 1,
     } as ReturnType<typeof Dimensions.get>);
     try {
       const view = wrap(<NativeRecordingVideoSurface embedded onClose={jest.fn()} onPlaybackError={jest.fn()} source={source} />);
-      expect(StyleSheet.flatten(view.getByTestId('recording-surface-header').props.style).display).toBeUndefined();
+      expect(StyleSheet.flatten(view.getByTestId('recording-surface-header').props.style).display).toBe('none');
       expect(StyleSheet.flatten(view.getByTestId('recording-surface-note').props.style).display).toBeUndefined();
       expect(view.queryByTestId('recording-landscape-close')).toBeNull();
     } finally {

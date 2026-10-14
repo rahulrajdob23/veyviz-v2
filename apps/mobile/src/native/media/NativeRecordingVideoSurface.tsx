@@ -61,7 +61,7 @@ export function NativeRecordingVideoSurface(props: {
       }
       style={styles.surface}
     >
-      <View style={[styles.header, landscapePlayer && styles.hidden]} testID="recording-surface-header">
+      <View style={[styles.header, props.embedded === true && styles.hidden]} testID="recording-surface-header">
         <View style={styles.headingCopy}>
           <Text numberOfLines={1} style={styles.title}>
             {props.cameraName ?? 'Recording'}

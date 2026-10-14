@@ -1,6 +1,8 @@
 // apps/mobile/tests/render/v2/live-navigator.render.test.tsx
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { BackHandler, Text } from 'react-native';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 
 // useConnectivity loads this lazily; the installed native module has no native
@@ -119,6 +121,36 @@ function wrap(initialState?: object) {
   return render(tree('tenant-1', initialState));
 }
 
+const Tabs = createBottomTabNavigator();
+function HomeDestination() { return <Text>Retained Home destination</Text>; }
+function AlertsDestination() { return <Text>Retained Alerts destination</Text>; }
+
+function wrapTabs(returnTab: 'Home' | 'Alerts', initiallyFocused = true) {
+  const navigation = createNavigationContainerRef();
+  const view = render(
+    <ThemeProvider scheme="light">
+      <ServicesProvider value={services as never}>
+        <CapabilityProvider granted={['live', 'recordings']}>
+          <ScopeProvider>
+            <NavigationContainer ref={navigation} initialState={{ index: initiallyFocused ? 1 : 0, routes: [
+              { name: 'Home' },
+              { name: 'Live', state: { index: 0, routes: [{ name: 'LiveGrid', params: { openCameraId: 'cam-01', returnTab } }] } },
+              { name: 'Alerts' },
+            ] } as never}>
+              <Tabs.Navigator screenOptions={{ headerShown: false, lazy: false }}>
+                <Tabs.Screen name="Home" component={HomeDestination} />
+                <Tabs.Screen name="Live" component={LiveNavigator} />
+                <Tabs.Screen name="Alerts" component={AlertsDestination} />
+              </Tabs.Navigator>
+            </NavigationContainer>
+          </ScopeProvider>
+        </CapabilityProvider>
+      </ServicesProvider>
+    </ThemeProvider>,
+  );
+  return { view, navigation };
+}
+
 beforeEach(() => {
   mockVideoSession.status = 'connecting';
   mockVideoSession.streamUrl = undefined;
@@ -150,6 +182,75 @@ function fullscreenConnecting(view: ReturnType<typeof wrap>) {
 }
 
 describe('LiveNavigator', () => {
+  it.each(['Home', 'Alerts'] as const)('consumes an exact camera intent once and closes back to %s', async (returnTab) => {
+    const { view, navigation } = wrapTabs(returnTab);
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+    const rootState = navigation.getRootState();
+    const live = rootState.routes.find(route => route.name === 'Live');
+    const grid = live?.state?.routes.find(route => route.name === 'LiveGrid');
+    expect(grid?.params).toEqual(expect.objectContaining({ openCameraId: undefined, returnTab }));
+    fireEvent.press(view.getByLabelText('Exit fullscreen'));
+    await waitFor(() => expect(view.getByText(`Retained ${returnTab} destination`)).toBeTruthy());
+    expect(navigation.getCurrentRoute()?.name).toBe(returnTab);
+    const callsAfterClose = api.getLiveGroups.mock.calls.length;
+    await act(async () => navigation.navigate('Live'));
+    await showCameras(view);
+    expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
+    expect(api.getLiveGroups.mock.calls.length).toBe(callsAfterClose);
+  });
+
+  it('keeps a camera intent pending while Live is blurred, then consumes it on focus', async () => {
+    const { view, navigation } = wrapTabs('Home', false);
+    await waitFor(() => expect(api.getLiveGroups).toHaveBeenCalled());
+    expect(navigation.getCurrentRoute()?.name).toBe('Home');
+    expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
+    const live = navigation.getRootState().routes.find(route => route.name === 'Live');
+    expect(live?.state?.routes.find(route => route.name === 'LiveGrid')?.params).toEqual(expect.objectContaining({ openCameraId: 'cam-01' }));
+    await act(async () => navigation.navigate('Live'));
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Exit fullscreen'));
+    await waitFor(() => expect(navigation.getCurrentRoute()?.name).toBe('Home'));
+  });
+
+  it.each(['Home', 'Alerts'] as const)('camera Details carries its %s origin into focused hardware Back', async (returnTab) => {
+    const listener = jest.spyOn(BackHandler, 'addEventListener');
+    try {
+      const { view, navigation } = wrapTabs(returnTab);
+      await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+      const registrationsBeforeDetails = listener.mock.calls.length;
+      fireEvent.press(view.getByRole('button', { name: 'Details' }));
+      await waitFor(() => expect(view.getByRole('button', { name: 'Go back' })).toBeTruthy());
+      const handler = listener.mock.calls.slice(registrationsBeforeDetails).find(([event]) => event === 'hardwareBackPress')?.[1];
+      expect(handler).toBeDefined();
+      act(() => expect(handler?.()).toBe(true));
+      await waitFor(() => expect(view.getByText(`Retained ${returnTab} destination`)).toBeTruthy());
+      expect(navigation.getCurrentRoute()?.name).toBe(returnTab);
+      view.unmount();
+    } finally {
+      listener.mockRestore();
+    }
+  });
+
+  it('a new online route intent replaces a remembered zone filter and can clear to every camera', async () => {
+    api.getLiveGroups.mockImplementation(() => apiResult([LIVE_ROWS[0], { ...LIVE_ROWS[1], status: 'offline' }]));
+    const { view, navigation } = wrapTabs('Home');
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Exit fullscreen'));
+    await act(async () => navigation.navigate('Live'));
+    await showCameras(view);
+    fireEvent.press(view.getByRole('button', { name: 'Filter cameras' }));
+    fireEvent.press(view.getByRole('button', { name: 'Entrance' }));
+    fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
+    expect(view.queryByText('Loading Dock C')).toBeNull();
+    await act(async () => navigation.navigate('Live', { screen: 'LiveGrid', params: { siteId: 'site-1', cameraHealth: 'online' }, initial: false }));
+    await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
+    expect(view.queryByText('Side Gate')).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'Show all cameras' }));
+    await waitFor(() => expect(view.getByText('Side Gate')).toBeTruthy());
+    expect(view.getByText('Loading Dock C')).toBeTruthy();
+    expect(view.queryByTestId('live-filter-active-dot')).toBeNull();
+  });
+
   it('closes a fullscreen camera when the workspace changes under the mounted navigator', async () => {
     const view = wrap();
     await showCameras(view);

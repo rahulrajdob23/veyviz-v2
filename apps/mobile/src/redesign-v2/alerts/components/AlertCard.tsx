@@ -55,7 +55,7 @@ function presentSeverity(severity: string | null): {
 const EVIDENCE_PRESENTATION: Record<AlertEvidenceState, { icon: string; label: string }> = {
   clip: { icon: 'play-circle-filled', label: 'Play video' },
   still: { icon: 'image', label: 'Still image' },
-  preparing: { icon: 'hourglass-empty', label: 'Evidence is being prepared' },
+  unavailable: { icon: 'image-not-supported', label: 'No evidence available' },
 };
 
 export function AlertCard({

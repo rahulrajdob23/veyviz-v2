@@ -1,5 +1,5 @@
-import React from 'react';
-import { FlatList, Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { BackHandler, FlatList, Text, View } from 'react-native';
 import type {
   NativeStackNavigationProp,
   NativeStackScreenProps,
@@ -15,6 +15,25 @@ import { RecordingCard } from './components';
 import type { MoreStackParamList } from './MoreNavigator';
 import { useRecordings } from './useRecordings';
 import { useRefreshControl } from '../state/useRefreshControl';
+import { navigateToTabScreen } from '../navigation/crossTabNavigation';
+
+export function returnToRecordingOrigin(
+  navigation: Pick<NativeStackNavigationProp<MoreStackParamList, 'Recordings'>, 'getParent'>,
+  tab: 'Home' | 'Live',
+) {
+  let parent = navigation.getParent?.();
+  for (let depth = 0; parent && depth < 4; depth += 1) {
+    const origin = parent.getState().routes.find((candidate) => candidate.name === tab);
+    const state = origin?.state;
+    const destination = state?.routes[state.index ?? 0];
+    if (origin) {
+      navigateToTabScreen(navigation, tab, destination?.name ?? (tab === 'Home' ? 'PortfolioHome' : 'LiveGrid'), (destination?.params as Record<string, unknown> | undefined) ?? {});
+      return;
+    }
+    parent = parent.getParent();
+  }
+  navigateToTabScreen(navigation, tab, tab === 'Home' ? 'PortfolioHome' : 'LiveGrid');
+}
 
 export function RecordingsScreen({
   navigation,
@@ -31,6 +50,25 @@ export function RecordingsScreen({
   const cameraId = route.params?.cameraId?.trim() || undefined;
   const state = useRecordings(siteId, cameraId);
   const refreshControl = useRefreshControl(state.refreshing, state.reload);
+  const returnTab = route.params?.returnTab;
+  useEffect(() => {
+    if (!returnTab) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!navigation.isFocused()) return false;
+      returnToRecordingOrigin(navigation, returnTab);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [navigation, returnTab]);
+
+  const clearParentIntent = () => {
+    // The tab's nested params otherwise replay a cleared camera on remount.
+    navigation.getParent?.()?.setParams({ screen: undefined, params: undefined, initial: undefined });
+  };
+  const clearCamera = () => {
+    clearParentIntent();
+    navigation.setParams({ cameraId: undefined, cameraName: undefined });
+  };
   // A camera the app cannot name is described without one. An empty list under a
   // silent camera filter reads as "this business has no recordings", which is the
   // wrong thing to conclude and the owner has no way to see why.
@@ -57,7 +95,10 @@ export function RecordingsScreen({
               <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
                 {`Showing recordings at ${siteName} only.`}
               </Text>
-              <SecondaryButton label="Show all sites" onPress={() => setScope(ALL_SITES)} />
+              <SecondaryButton label="Show all sites" onPress={() => {
+                clearParentIntent();
+                setScope(ALL_SITES);
+              }} />
             </>
           ) : null}
           {cameraId ? (
@@ -75,7 +116,7 @@ export function RecordingsScreen({
               </Text>
               <SecondaryButton
                 label={siteName ? `Show all cameras at ${siteName}` : 'Show all recordings'}
-                onPress={() => navigation.setParams({ cameraId: undefined, cameraName: undefined })}
+                onPress={clearCamera}
               />
             </>
           ) : null}

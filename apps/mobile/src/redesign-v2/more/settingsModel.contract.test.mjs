@@ -68,9 +68,7 @@ test('every notification switch names a real server preference key, in plain wor
 });
 
 test('the notification section never claims anything will actually be delivered', () => {
-  // Nothing on this handset is registered for push yet. The note has to say so,
-  // or a switch left on is a promise the app cannot keep.
-  assert.ok(/not switched on yet/i.test(m.NOTIFICATION_DELIVERY_NOTE));
+  assert.ok(/does not confirm notification delivery/i.test(m.NOTIFICATION_DELIVERY_NOTE));
   assert.ok(!/will be sent|you will receive|delivered to you/i.test(m.NOTIFICATION_DELIVERY_NOTE));
 });
 

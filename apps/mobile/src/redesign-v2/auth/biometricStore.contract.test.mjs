@@ -39,8 +39,23 @@ function createRuntime(options = {}) {
     async deleteItemAsync(key, secureOptions) {
       calls.push({ kind: 'delete', key, options: secureOptions });
       if (options.throwOnDelete) throw new Error('secure store delete failed');
+      if (key !== BIOMETRIC_SESSION_KEY) values.delete(key);
+    },
+    async read(_id, key) {
+      const value = await this.getItemAsync(key, protectedOptions(this));
+      return value === null ? { status: 'absent' } : { status: 'ok', value, hardwareVerified: true };
+    },
+    async write(_id, key, value) {
+      await this.setItemAsync(key, value, protectedOptions(this));
+      return { status: 'ok', hardwareVerified: true };
+    },
+    async delete(key) {
+      calls.push({ kind: 'delete', key });
+      if (options.throwOnDelete) throw new Error('native delete failed');
       values.delete(key);
     },
+    async cancel() {},
+    async canUseBiometrics() { return this.canUseBiometricAuthentication?.() ?? false; },
   };
   const sessions = {
     async clearLocalState() {
@@ -62,10 +77,11 @@ const session = {
   authMode: 'native-credential',
 };
 
-test('production store wiring reaches expo-secure-store with authenticated options', async () => {
+test('store wiring uses the injected authenticated native boundary', async () => {
   const runtime = createRuntime();
   const store = new BiometricSessionStore({
     secureStore: runtime.secureStore,
+    hardwareModule: runtime.secureStore,
     sessions: runtime.sessions,
   });
   await store.enable(session);
@@ -84,6 +100,7 @@ test('enabling clears the resumable unprotected session only after protected wri
   const runtime = createRuntime();
   const store = new BiometricSessionStore({
     secureStore: runtime.secureStore,
+    hardwareModule: runtime.secureStore,
     sessions: runtime.sessions,
   });
   await store.enable(session);
@@ -107,6 +124,7 @@ test('launch capability checks read only the unprotected enabled flag', async ()
   runtime.values.set(BIOMETRIC_ENABLED_KEY, 'true');
   const store = new BiometricSessionStore({
     secureStore: runtime.secureStore,
+    hardwareModule: runtime.secureStore,
     sessions: runtime.sessions,
   });
 
@@ -125,6 +143,7 @@ test('stored material contains only resumable session fields and never a passwor
   const runtime = createRuntime();
   const store = new BiometricSessionStore({
     secureStore: runtime.secureStore,
+    hardwareModule: runtime.secureStore,
     sessions: runtime.sessions,
   });
   await store.enable({
@@ -153,6 +172,7 @@ test('a valid protected session round-trips only while biometric mode is enabled
   const runtime = createRuntime();
   const store = new BiometricSessionStore({
     secureStore: runtime.secureStore,
+    hardwareModule: runtime.secureStore,
     sessions: runtime.sessions,
   });
   await store.enable(session);
@@ -198,6 +218,7 @@ test('an undecryptable protected entry returns unreadable and invalidates biomet
   };
   const store = new BiometricSessionStore({
     secureStore: runtime.secureStore,
+    hardwareModule: runtime.secureStore,
     sessions: runtime.sessions,
   });
 
@@ -211,6 +232,7 @@ test('a missing protected entry reports storage failure without blaming fingerpr
   runtime.values.set(BIOMETRIC_ENABLED_KEY, 'true');
   const store = new BiometricSessionStore({
     secureStore: runtime.secureStore,
+    hardwareModule: runtime.secureStore,
     sessions: runtime.sessions,
   });
 
@@ -225,6 +247,7 @@ test('a readable legacy entry is normalized so its access token never leaves pro
   runtime.values.set(BIOMETRIC_SESSION_KEY, JSON.stringify(session));
   const store = new BiometricSessionStore({
     secureStore: runtime.secureStore,
+    hardwareModule: runtime.secureStore,
     sessions: runtime.sessions,
   });
 
@@ -249,6 +272,7 @@ test('corrupt or incomplete protected material is never partially trusted', asyn
     runtime.values.set(BIOMETRIC_SESSION_KEY, stored);
     const store = new BiometricSessionStore({
       secureStore: runtime.secureStore,
+    hardwareModule: runtime.secureStore,
       sessions: runtime.sessions,
     });
 
@@ -262,6 +286,7 @@ test('unavailable secure storage and unusable biometrics return no session', asy
   const unavailable = createRuntime({ throwOnAccess: true });
   const unavailableStore = new BiometricSessionStore({
     secureStore: unavailable.secureStore,
+    hardwareModule: unavailable.secureStore,
     sessions: unavailable.sessions,
   });
   assert.deepEqual(normalize(await unavailableStore.read()), { status: 'absent' });
@@ -275,6 +300,7 @@ test('unavailable secure storage and unusable biometrics return no session', asy
   unusable.values.set(BIOMETRIC_SESSION_KEY, JSON.stringify(session));
   const unusableStore = new BiometricSessionStore({
     secureStore: unusable.secureStore,
+    hardwareModule: unusable.secureStore,
     sessions: unusable.sessions,
   });
   // A sensor that cannot be used RIGHT NOW is not evidence that the owner's fingerprint
@@ -296,6 +322,7 @@ test('failed duplicate cleanup rolls back the biometric copy and enabled flag', 
   const runtime = createRuntime({ throwOnClear: true });
   const store = new BiometricSessionStore({
     secureStore: runtime.secureStore,
+    hardwareModule: runtime.secureStore,
     sessions: runtime.sessions,
   });
 
@@ -308,6 +335,7 @@ test('enable refuses a value the store would silently drop and preserves the loc
   const runtime = createRuntime({ dropOversizedWrites: true });
   const store = new BiometricSessionStore({
     secureStore: runtime.secureStore,
+    hardwareModule: runtime.secureStore,
     sessions: runtime.sessions,
   });
 

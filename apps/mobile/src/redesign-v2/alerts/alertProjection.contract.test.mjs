@@ -12,6 +12,11 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 
 const m = loadServiceModule('../redesign-v2/alerts/alertProjection.ts');
 const { buildNameMaps } = loadServiceModule('../redesign-v2/state/records.ts');
+test('machine alert labels use human titles and preserve supplied prose', () => {
+  assert.equal(m.humanizeAlertTitle('ai_rule_restricted_presence'), 'Restricted zone presence');
+  assert.equal(m.humanizeAlertTitle('ai_rule_custom'), 'AI rule custom');
+  assert.equal(m.humanizeAlertTitle('Loading bay camera offline'), 'Loading bay camera offline');
+});
 
 // The real getAlerts row as projectedAlertSchema (contracts.ts:307-323) emits it,
 // .strict(): exactly fifteen fields, and cameraName arrives directly.
@@ -192,11 +197,11 @@ test('hasPreview/hasClip default to false, never true, when unreadable', () => {
   assert.equal(alert.hasClip, false);
 });
 
-test('evidence state: a clip outranks a still, and neither means evidence is being prepared', () => {
+test('evidence state: a clip outranks a still, and neither means no evidence available', () => {
   assert.equal(m.resolveAlertEvidenceState({ hasPreview: false, hasClip: true }), 'clip');
   assert.equal(m.resolveAlertEvidenceState({ hasPreview: true, hasClip: true }), 'clip');
   assert.equal(m.resolveAlertEvidenceState({ hasPreview: true, hasClip: false }), 'still');
-  assert.equal(m.resolveAlertEvidenceState({ hasPreview: false, hasClip: false }), 'preparing');
+  assert.equal(m.resolveAlertEvidenceState({ hasPreview: false, hasClip: false }), 'unavailable');
 });
 
 test('the card names the workflow state in the words the design uses, never a clipped machine one', () => {
@@ -205,20 +210,20 @@ test('the card names the workflow state in the words the design uses, never a cl
   // "Ack" on the card - a clipped machine word in front of the owner.
   assert.equal(
     m.formatAlertStatusLine({ status: 'new', acknowledgedAt: null, ...evidence }),
-    'New · evidence is being prepared',
+    'New · no evidence available',
   );
   assert.equal(
     m.formatAlertStatusLine({ status: 'ack', acknowledgedAt: null, ...evidence }),
-    'Acknowledged · evidence is being prepared',
+    'Acknowledged · no evidence available',
   );
   assert.equal(
     m.formatAlertStatusLine({ status: 'closed', acknowledgedAt: null, ...evidence }),
-    'Closed · evidence is being prepared',
+    'Closed · no evidence available',
   );
   // A status this build has never met still reaches the owner in its own word.
   assert.equal(
     m.formatAlertStatusLine({ status: 'under_review', acknowledgedAt: null, ...evidence }),
-    'Under review · evidence is being prepared',
+    'Under review · no evidence available',
   );
   // An acknowledgement that has actually happened outranks whatever status says.
   assert.equal(

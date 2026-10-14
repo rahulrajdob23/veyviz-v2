@@ -62,6 +62,20 @@ export type CanonicalAlertAggregate = {
   completeness: 'complete' | 'unavailable';
 };
 
+// An incident identifies the grouped owner record, not its latest detection.
+export type CanonicalIncident = CanonicalAlert & {
+  incidentId: string;
+  latestEventId?: string;
+  firstSeenAt?: string;
+  lastSeenAt?: string;
+  detectionCount?: number;
+  summary?: string;
+};
+
+export type CanonicalIncidentDetail = CanonicalIncident & {
+  sourceEvents: Array<CanonicalRecord & { id: string }>;
+};
+
 export type CanonicalAlertDetail = {
   alert: CanonicalAlert;
   evidence: {

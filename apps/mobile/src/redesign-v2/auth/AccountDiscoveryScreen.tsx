@@ -39,9 +39,11 @@ const EMAIL_PLACEHOLDER = 'you@company.com';
 export function AccountDiscoveryScreen({
   onDiscover,
   onSelectTenant,
+  notice,
 }: {
   onDiscover: (email: string) => Promise<MobileApiResult<MobileTenantDiscovery>>;
   onSelectTenant: (input: { tenantId: string; tenantLabel: string; email: string }) => void;
+  notice?: string;
 }) {
   const theme = useTheme();
   const [email, setEmail] = useState('');
@@ -123,6 +125,7 @@ export function AccountDiscoveryScreen({
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
       >
+        {notice ? <Text accessibilityRole="alert" style={{ color: theme.color.warning, fontFamily: theme.fontFamily.regular }}>{notice}</Text> : null}
         <Image
           accessibilityLabel="Veyviz logo"
           resizeMode="contain"

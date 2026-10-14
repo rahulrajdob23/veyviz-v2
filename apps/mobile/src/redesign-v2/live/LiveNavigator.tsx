@@ -8,13 +8,14 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
+  BackHandler,
   Modal,
   StyleSheet,
   Text,
   View,
   type AppStateStatus,
 } from 'react-native';
-import { useIsFocused } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type {
   NativeStackNavigationProp,
@@ -36,6 +37,7 @@ import { LiveGridScreen } from './LiveGridScreen';
 import { projectLiveCameras, UNNAMED_CAMERA_LABEL, type LiveCamera } from './liveProjection';
 import { decidePreview } from './previewPolicy';
 import { useLiveVideoSession } from './useLiveVideoSession';
+import { navigateToTabScreen } from '../navigation/crossTabNavigation';
 
 // Camera detail is reached from a notification tap and from a deep link, both
 // of which arrive with a cameraId and no loaded list, so the id travels in the
@@ -51,8 +53,8 @@ import { useLiveVideoSession } from './useLiveVideoSession';
 // nothing was added to REGISTERED_ROUTES: no notification and no deep link
 // names a screen that does not exist.
 export type LiveStackParamList = {
-  LiveGrid: undefined;
-  CameraDetail: { cameraId: string };
+  LiveGrid: { siteId?: string; cameraHealth?: 'online'; openCameraId?: string; returnTab?: 'Home' | 'Alerts' } | undefined;
+  CameraDetail: { cameraId: string; returnTab?: 'Home' | 'Alerts' };
 };
 
 const Stack = createNativeStackNavigator<LiveStackParamList>();
@@ -84,10 +86,7 @@ function navigateAcrossTabs(
   screen: string,
   params?: Record<string, string>,
 ) {
-  const parent = navigation.getParent() as
-    | { navigate: (name: string, params?: unknown) => void }
-    | undefined;
-  parent?.navigate('Tabs', { screen: tab, params: { screen, params } });
+  navigateToTabScreen(navigation, tab, screen, params);
 }
 
 // Only a state that really says the app is away pauses the stream. The first
@@ -219,12 +218,48 @@ function FullscreenLiveOverlay({
 // throw for want of a navigation context.
 function LiveGridRoute({
   fullscreenOpen,
+  route,
+  navigation,
+  onOpenIntent,
+  scopeKey,
   ...rest
 }: Omit<React.ComponentProps<typeof LiveGridScreen>, 'screenFocused'> & {
   fullscreenOpen: boolean;
+  route: NativeStackScreenProps<LiveStackParamList, 'LiveGrid'>['route'];
+  navigation: LiveNavigation;
+  onOpenIntent: (cameraId: string, returnTab?: 'Home' | 'Alerts') => void;
+  scopeKey: string;
 }) {
   const focused = useIsFocused();
-  return <LiveGridScreen {...rest} screenFocused={focused && !fullscreenOpen} />;
+  const cameraId = route.params?.openCameraId;
+  useEffect(() => {
+    rest.onSearchChange('');
+  }, [scopeKey, route.params?.siteId, route.params?.cameraHealth, rest.onSearchChange]);
+  useEffect(() => {
+    if (!focused || !cameraId) return;
+    navigation.setParams({ openCameraId: undefined });
+    onOpenIntent(cameraId, route.params?.returnTab);
+  }, [cameraId, focused, navigation, onOpenIntent, route.params?.returnTab]);
+  return <LiveGridScreen {...rest} key={`${scopeKey}:${route.params?.cameraHealth ?? ''}`}
+    cameraHealth={route.params?.cameraHealth}
+    onClearCameraHealth={() => navigation.setParams({ cameraHealth: undefined })}
+    screenFocused={focused && !fullscreenOpen} />;
+}
+
+function CameraDetailRoute({ navigation, returnTab, ...props }: Omit<React.ComponentProps<typeof CameraDetailScreen>, 'onBack'> & {
+  navigation: NativeStackNavigationProp<LiveStackParamList, 'CameraDetail'>;
+  returnTab?: 'Home' | 'Alerts';
+}) {
+  const onBack = useCallback(() => {
+    if (returnTab) navigation.getParent()?.navigate(returnTab);
+    else navigation.goBack();
+  }, [navigation, returnTab]);
+  useFocusEffect(useCallback(() => {
+    if (!returnTab) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => { onBack(); return true; });
+    return () => subscription.remove();
+  }, [onBack, returnTab]));
+  return <CameraDetailScreen {...props} onBack={onBack} />;
 }
 
 // A DEFAULT export taking no props: everything comes from useServices(), so
@@ -250,12 +285,14 @@ export default function LiveNavigator() {
   const [fullscreen, setFullscreen] = useState<{ camera: LiveCamera; key: string } | null>(null);
   const visibleFullscreen = fullscreen?.key === authorityKey ? fullscreen.camera : null;
   const openKnownCamera = useCallback((camera: LiveCamera) => {
+    returnTabRef.current = undefined;
     setFullscreen({ camera, key: authorityKey });
   }, [authorityKey]);
   // The overlay is a Modal beside the stack, so it has no navigation of its
   // own. LiveGrid is the stack's first screen and stays mounted underneath
   // everything, so its navigation object is always the current one.
   const navigationRef = useRef<LiveNavigation | null>(null);
+  const returnTabRef = useRef<'Home' | 'Alerts' | undefined>(undefined);
 
   const cameras = state.data ?? [];
 
@@ -356,6 +393,9 @@ export default function LiveNavigator() {
   const cancelOpening = useCallback(() => {
     openToken.current += 1;
     setOpening(null);
+    const returnTab = returnTabRef.current;
+    returnTabRef.current = undefined;
+    if (returnTab) navigationRef.current?.getParent()?.navigate(returnTab);
   }, []);
 
   const visibleOpening = opening?.key === authorityKey ? opening : null;
@@ -364,17 +404,34 @@ export default function LiveNavigator() {
     if (openingCameraId) void openLive(openingCameraId);
   }, [openLive, openingCameraId]);
 
-  const closeFullscreen = useCallback(() => setFullscreen(null), []);
+  const closeFullscreen = useCallback(() => {
+    setFullscreen(null);
+    const returnTab = returnTabRef.current;
+    returnTabRef.current = undefined;
+    if (returnTab && navigationRef.current) {
+      const parent = navigationRef.current.getParent();
+      parent?.navigate(returnTab);
+    }
+  }, []);
+  const openIntent = useCallback((cameraId: string, returnTab?: 'Home' | 'Alerts') => {
+    returnTabRef.current = returnTab;
+    setSearch('');
+    void openLive(cameraId);
+  }, [openLive]);
   const modalAnimation = useModalAnimationType('fade');
 
   return (
     <>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="LiveGrid">
-          {({ navigation }: NativeStackScreenProps<LiveStackParamList, 'LiveGrid'>) => {
+          {({ navigation, route }: NativeStackScreenProps<LiveStackParamList, 'LiveGrid'>) => {
             navigationRef.current = navigation;
             return (
               <LiveGridRoute
+                navigation={navigation}
+                route={route}
+                onOpenIntent={openIntent}
+                scopeKey={authorityKey}
                 appActive={appActive}
                 fullscreenOpen={visibleFullscreen !== null}
                 onOpenCamera={openKnownCamera}
@@ -392,7 +449,9 @@ export default function LiveNavigator() {
 
         <Stack.Screen name="CameraDetail">
           {({ navigation, route }: NativeStackScreenProps<LiveStackParamList, 'CameraDetail'>) => (
-            <CameraDetailScreen
+            <CameraDetailRoute
+              navigation={navigation}
+              returnTab={route.params.returnTab}
               cameraId={route.params.cameraId}
               // The detail endpoint's row carries no agent id, so on its own the
               // screen cannot tell a playable camera from an unplayable one. When
@@ -401,7 +460,6 @@ export default function LiveNavigator() {
               liveCamera={cameras.find(
                 (row) => row.cameraId === route.params.cameraId || row.id === route.params.cameraId,
               )}
-              onBack={() => navigation.goBack()}
               onOpenLive={openLive}
               onOpenRecording={(recordingId: string) =>
                 navigateAcrossTabs(navigation, 'More', 'RecordingPlayer', { recordingId })
@@ -422,6 +480,7 @@ export default function LiveNavigator() {
             onClose={closeFullscreen}
             onOpenAlerts={() => {
               const camera = visibleFullscreen;
+              returnTabRef.current = undefined;
               closeFullscreen();
               if (navigationRef.current) {
                 // The camera travels with the jump. Without it, "Alerts" from one camera
@@ -435,8 +494,10 @@ export default function LiveNavigator() {
             }}
             onOpenDetails={() => {
               const camera = visibleFullscreen;
+              const returnTab = returnTabRef.current;
+              returnTabRef.current = undefined;
               closeFullscreen();
-              navigationRef.current?.navigate('CameraDetail', { cameraId: camera.cameraId });
+              navigationRef.current?.navigate('CameraDetail', { cameraId: camera.cameraId, returnTab });
             }}
             // Undefined, not a no-op: MoreNavigator only registers the
             // Recordings screen when this account has recordings, so without
@@ -446,6 +507,7 @@ export default function LiveNavigator() {
               recordingsEnabled
                 ? () => {
                     const camera = visibleFullscreen;
+                    returnTabRef.current = undefined;
                     closeFullscreen();
                     if (navigationRef.current) {
                       navigateAcrossTabs(navigationRef.current, 'More', 'Recordings', {

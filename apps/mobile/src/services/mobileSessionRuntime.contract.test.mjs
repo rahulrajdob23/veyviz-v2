@@ -82,7 +82,7 @@ const sessionTwo = {
   expiresAt: '2030-07-10T12:30:00.000Z',
 };
 
-test('stores session material only through secure storage', async () => {
+test('password session material stays in memory and never reaches persistent storage', async () => {
   const { NativeMobileSessionRuntime } = loadRuntime();
   const secureStorage = createSecureStorage();
   const cacheStorage = createCacheStorage();
@@ -96,8 +96,38 @@ test('stores session material only through secure storage', async () => {
   const loaded = await runtime.loadSession();
 
   assert.deepEqual(plain(loaded), sessionOne);
-  assert.equal(secureStorage.values.size, 1);
+  assert.equal(secureStorage.values.size, 0);
   assert.equal(cacheStorage.values.size, 0);
+});
+
+test('a new runtime cannot restore a password session and removes legacy ungated material', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const secureStorage = createSecureStorage();
+  secureStorage.values.set('veyviz.mobile.session.v1', JSON.stringify(sessionOne));
+  const runtime = new NativeMobileSessionRuntime({ api: createApi(), secureStorage });
+  assert.equal(await runtime.loadSession(), null);
+  assert.equal(secureStorage.values.has('veyviz.mobile.session.v1'), false);
+});
+
+test('logout revokes the held enrolled session after ordinary local storage was cleared', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const revoked = [];
+  const runtime = new NativeMobileSessionRuntime({ api: createApi({ logout: async (session) => { revoked.push(session); return ok({}); } }), secureStorage: createSecureStorage() });
+  await runtime.saveSession(sessionOne);
+  await runtime.clearLocalState();
+  assert.equal((await runtime.logoutCurrentSession(sessionOne)).ok, true);
+  assert.deepEqual(plain(revoked), [sessionOne]);
+});
+
+test('cancelled protected refresh cannot publish renewed authority', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  let finish;
+  const runtime = new NativeMobileSessionRuntime({ api: createApi({ refreshSession: () => new Promise((resolve) => { finish = resolve; }) }), secureStorage: createSecureStorage() });
+  const pending = runtime.refreshProtectedSession(sessionOne);
+  runtime.cancelPendingAuthority();
+  finish(ok(sessionTwo));
+  assert.equal((await pending).ok, false);
+  assert.equal(await runtime.loadSession(), null);
 });
 
 test('refresh success rotates stored session atomically through the BFF port', async () => {

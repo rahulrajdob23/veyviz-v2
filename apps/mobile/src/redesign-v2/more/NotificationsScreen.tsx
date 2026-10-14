@@ -7,6 +7,8 @@ import { LoadMoreFooter } from '../design-system/components/LoadMoreFooter';
 import { ResourceBoundary } from '../design-system/components/ResourceBoundary';
 import { useTheme } from '../design-system/theme';
 import type { RootStackParamList } from '../navigation/routes';
+import { navigateToTabScreen } from '../navigation/crossTabNavigation';
+import type { NotificationDestination } from '../navigation/linking';
 import { NotificationRow } from './components';
 import type { MoreStackParamList } from './MoreNavigator';
 import { useNotifications } from './useNotifications';
@@ -25,22 +27,8 @@ export function NotificationsScreen({
   const refreshControl = useRefreshControl(state.refreshing, state.reload);
   const canReadAll = state.hasMore || state.data?.some((item) => !item.read);
 
-  const openDestination = (destination: {
-    tab: string;
-    screen: string;
-    params: Record<string, string>;
-  }) => {
-    // ponytail: a notification's destination tab/screen is chosen at runtime
-    // from data, not from a literal route name this stack knows about, so a
-    // typed call is not possible here - see routes.ts's own comment on this
-    // exact cross-tab shape (R7 Step 2).
-    const parent = navigation.getParent() as
-      | { navigate: (name: string, params?: unknown) => void }
-      | undefined;
-    parent?.navigate('Tabs', {
-      screen: destination.tab,
-      params: { screen: destination.screen, params: destination.params },
-    });
+  const openDestination = (destination: NotificationDestination) => {
+    navigateToTabScreen(navigation, destination.tab, destination.screen, destination.params);
   };
 
   return (
