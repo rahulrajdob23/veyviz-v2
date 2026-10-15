@@ -872,7 +872,7 @@ describe('Live empty scope copy', () => {
       const view = wrap(<LiveGridScreen {...baseProps}
         state={{ status: 'empty', data: [], error: null, truncated: null }} />);
       expect(view.getByText(kind === 'site'
-        ? 'No cameras are available to your account at this site.'
+        ? 'No cameras are available to your account in this site.'
         : 'No cameras are available to your account in this business.')).toBeTruthy();
       expect(view.queryByText(/Once cameras are added/)).toBeNull();
       expect(view.queryByText('Could not load')).toBeNull();

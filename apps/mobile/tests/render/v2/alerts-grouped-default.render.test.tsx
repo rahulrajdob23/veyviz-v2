@@ -91,7 +91,7 @@ describe('Alerts follows the grouped web default', () => {
     const { view, navigation } = wrap(services);
     await waitFor(() => expect(view.getByText('Gate motion')).toBeTruthy());
     expect(view.getByText('Grouped incidents · All time · All statuses')).toBeTruthy();
-    expect(view.getByText('1 grouped incidents match this view')).toBeTruthy();
+    expect(view.getByText('1 grouped incident matches this view')).toBeTruthy();
     expect(services.api.listIncidents).toHaveBeenCalledWith(services.session, expect.objectContaining({ from: undefined, to: undefined, timeBasis: undefined, status: undefined, page: 1 }));
     expect(services.api.getAlerts).not.toHaveBeenCalled();
     expect(services.api.getAlertAggregate).not.toHaveBeenCalled();
@@ -179,7 +179,7 @@ describe('Alerts follows the grouped web default', () => {
       ? result([incident, { ...incident, id: 'group-2', incidentId: 'group-2', summary: 'Second incident' }], { total: 2, hasMore: false })
       : query.severity === 'low' ? result([]) : result([incident], { total: 1, hasMore: false }));
     const { view } = wrap(services);
-    await view.findByText('1 grouped incidents match this view');
+    await view.findByText('1 grouped incident matches this view');
     fireEvent.press(view.getByTestId('alert-chip-high'));
     await view.findByText('2 grouped incidents match this view');
     fireEvent.press(view.getByTestId('alert-chip-low'));

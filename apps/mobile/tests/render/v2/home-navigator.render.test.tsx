@@ -388,14 +388,14 @@ describe('HomeNavigator', () => {
     api.getAlerts.mockImplementation((...args: unknown[]) => apiResult(openPage.map((row, index) => ({ ...row, id: `page-${args[2]}-${index}` }))));
     api.getAlertAggregate.mockImplementation((...args: unknown[]) => apiResult(largeRollup(args[1] === 'site-1' ? 5123 : 71658)));
     const view = wrap(<HomeNavigator />);
-    await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('71,658 incidents today.')).toBeTruthy());
     expect(api.getAlertAggregate).not.toHaveBeenCalledWith(services.session, 'site-1', expect.anything());
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
-    await waitFor(() => expect(view.getByLabelText(/^Incidents today: 5123(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy());
+    await waitFor(() => expect(view.getByLabelText(/^Incidents today: 5,123(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy());
     expect(api.getAlertAggregate).toHaveBeenCalledWith(services.session, 'site-1', expect.objectContaining({ view: 'incidents', from: expect.any(Number), to: expect.any(Number) }));
     expect(api.getAlerts).toHaveBeenCalledTimes(4);
     fireEvent.press(view.getByLabelText('Go back'));
-    expect(await view.findByText('71658 incidents today.')).toBeTruthy();
+    expect(await view.findByText('71,658 incidents today.')).toBeTruthy();
     view.unmount();
   });
 
@@ -405,7 +405,7 @@ describe('HomeNavigator', () => {
       : apiResult(largeRollup(71658)));
     api.getAlerts.mockImplementation(() => apiResult(openPage));
     const view = wrap(<HomeNavigator />);
-    await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('71,658 incidents today.')).toBeTruthy());
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
     expect(await view.findByText(status === 403 ? 'Not available to you' : "We couldn’t load today’s incident count")).toBeTruthy();
     expect(view.queryByLabelText(/^Incidents today: 50(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeNull();
@@ -426,7 +426,7 @@ describe('HomeNavigator', () => {
       : apiResult(largeRollup(args[1] === 'site-2' ? 9 : 71658)));
     api.getAlerts.mockImplementation(() => apiResult(openPage));
     const view = wrap(<HomeNavigator />);
-    await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('71,658 incidents today.')).toBeTruthy());
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
     await waitFor(() => expect(view.getAllByRole('header', { name: 'Warehouse' })[0]).toBeTruthy());
     fireEvent.press(view.getByLabelText('Go back'));
@@ -434,7 +434,7 @@ describe('HomeNavigator', () => {
     expect(await view.findByLabelText(/^Incidents today: 9(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
     await act(async () => { finishOld({ ok: true, data: largeRollup(5123), meta: {} }); });
     expect(view.getByLabelText(/^Incidents today: 9(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
-    expect(view.queryByLabelText(/^Incidents today: 5123(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeNull();
+    expect(view.queryByLabelText(/^Incidents today: 5,123(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeNull();
     view.unmount();
   });
 
@@ -454,9 +454,9 @@ describe('HomeNavigator', () => {
     api.getAlerts.mockImplementation(() => apiResult(openPage));
     const view = wrap(<HomeNavigator />);
     try {
-      await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
+      await waitFor(() => expect(view.getByText('71,658 incidents today.')).toBeTruthy());
       fireEvent.press(view.getByLabelText(/^Warehouse\./));
-      expect(await view.findByLabelText(/^Incidents today: 5123(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
+      expect(await view.findByLabelText(/^Incidents today: 5,123(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
       // Pull-to-refresh starts an old actor's request while retaining its same-question count.
       await act(async () => {
         view.UNSAFE_getAllByType(ScrollView).slice(-1)[0].props.refreshControl.props.onRefresh();
@@ -466,9 +466,9 @@ describe('HomeNavigator', () => {
       services.activeWorkspaceId = 'new-workspace';
       view.rerender(tree(<HomeNavigator />));
       expect(await view.findByText('Not available to you')).toBeTruthy();
-      expect(view.queryByLabelText(/^Incidents today: 5123(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeNull();
+      expect(view.queryByLabelText(/^Incidents today: 5,123(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeNull();
       await act(async () => { finishOld({ ok: true, data: largeRollup(9999), meta: {} }); });
-      expect(view.queryByLabelText(/^Incidents today: 9999(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeNull();
+      expect(view.queryByLabelText(/^Incidents today: 9,999(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeNull();
       expect(view.getByText('Not available to you')).toBeTruthy();
     } finally {
       services.session = previousSession;
@@ -481,7 +481,7 @@ describe('HomeNavigator', () => {
     api.getAlerts.mockImplementation(() => apiResult(openPage));
     api.getAlertAggregate.mockImplementation((...args: unknown[]) => apiResult(args[1] ? { ...largeRollup(5123), total } : largeRollup(71658)) as never);
     const view = wrap(<HomeNavigator />);
-    await waitFor(() => expect(view.getByText('71658 incidents today.')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('71,658 incidents today.')).toBeTruthy());
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
     expect(await view.findByText("We couldn’t load today’s incident count")).toBeTruthy();
     expect(view.queryByLabelText(/^Incidents today: 0(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeNull();

@@ -318,8 +318,8 @@ describe('RedesignV2App account sheet', () => {
 
     await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(1));
     const [title, message, buttons] = alertSpy.mock.calls[0];
-    expect(title).toBe('Switch to Mehta Group?');
-    expect(message).toContain('you will need your password for Mehta Group');
+    expect(title).toBe('Switch to \u2068Mehta Group\u2069?');
+    expect(message).toContain('you will need your password for \u2068Mehta Group\u2069');
     expect(message).not.toContain('ingerprint');
     // The tap alone changed nothing - the owner is still where they were.
     expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();

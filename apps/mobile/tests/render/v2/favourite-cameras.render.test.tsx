@@ -131,7 +131,7 @@ describe('camera favourites', () => {
     expect(selected.props.accessibilityState.checked).toBe(true);
     expect(within(view.getAllByTestId('camera-preview-media-frame')[0]).queryByRole('checkbox')).toBeNull();
     expect(within(view.getAllByTestId('camera-favourite-caption')[0]).getByRole('checkbox')).toBeTruthy();
-    fireEvent.press(view.getByRole('checkbox', { name: 'Favourite cameras only' }));
+    fireEvent.press(view.getByRole('checkbox', { name: 'Show favourite cameras only' }));
     const rows = view.UNSAFE_getByType(FlatList).props.data;
     const cameras = rows.filter((row: { kind: string }) => row.kind === 'tiles').flatMap((row: { cameras: LiveCamera[] }) => row.cameras);
     expect(cameras.map((row: LiveCamera) => row.resourceId)).toEqual(['registry-A']);
@@ -147,7 +147,7 @@ describe('camera favourites', () => {
     await waitFor(() => expect(f.api.upsertPin).toHaveBeenCalledWith(actor(), { targetType: 'camera', targetId: 'registry-A' }));
     await view.findByRole('checkbox', { name: 'Dock A. Remove from favourites' });
     expect(open).not.toHaveBeenCalled();
-    fireEvent.press(view.getByRole('checkbox', { name: 'Favourite cameras only' }));
+    fireEvent.press(view.getByRole('checkbox', { name: 'Show favourite cameras only' }));
     expect(view.getByText('Level 2 · North bay · Warehouse')).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: /Dock A.*Warehouse.*Level 2.*North bay/ }));
     expect(open).toHaveBeenCalledWith(dock);
