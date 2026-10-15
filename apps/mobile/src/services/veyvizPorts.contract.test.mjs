@@ -1565,3 +1565,17 @@ test('drops an unrecognised authMode rather than carrying it into the session', 
   assert.equal(signedIn.ok, true);
   assert.equal(signedIn.data.authMode, undefined);
 });
+
+test('live port requests negotiated frame receipt without changing canonical identity', async () => {
+  const timestamp = '2026-10-15T07:00:00.123Z';
+  const { api, calls } = createHarness({ handler: (url) => url.pathname === '/api/mobile/v1/live/cameras'
+    ? json({ data: [{ id: 'resource-1', cameraId: 'source-1', lastFrameAt: timestamp }] }) : undefined });
+  const result = await api.getLiveGroups(session, { siteId: 'site-1' });
+  assert.equal(result.ok, true);
+  assert.equal(result.data[0].id, 'resource-1');
+  assert.equal(result.data[0].cameraId, 'source-1');
+  assert.equal(result.data[0].lastFrameAt, timestamp);
+  assert.equal(calls[0].headers['x-veyviz-last-frame-version'], '1');
+  assert.equal(calls[0].headers['x-veyviz-camera-health-version'], '1');
+  assert.equal(new URL(calls[0].url).searchParams.get('siteId'), 'site-1');
+});

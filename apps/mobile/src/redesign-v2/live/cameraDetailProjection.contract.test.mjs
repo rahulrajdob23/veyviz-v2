@@ -164,3 +164,14 @@ test('camera metadata updatedAt is not presented as a last frame timestamp', () 
   );
   assert.equal(model.lastFrameAt, null);
 });
+
+test('detail keeps an aged offline Hub receipt and rejects fabricated registry time', () => {
+  const receipt = '2026-10-10T07:00:00.123Z';
+  const model = m.projectCameraDetail(baseInput({ liveHealth: 'offline', lastFrameAt: receipt }));
+  assert.equal(model.lastFrameAt, receipt);
+  assert.equal(model.health, 'offline');
+  for (const lastFrameAt of [undefined, null, 'invalid', '2026-02-30T00:00:00.000Z']) {
+    assert.equal(m.projectCameraDetail(baseInput({ lastFrameAt,
+      camera: { id: 'cam-1', updatedAt: receipt, lastFrameAt: receipt } })).lastFrameAt, null);
+  }
+});

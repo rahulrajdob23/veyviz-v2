@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
@@ -66,6 +67,19 @@ test('native locale calls are bounded and reject an unavailable Android bridge',
   assert.match(source, /withDeadline\(bridge\(\)\.getApplicationLocale\(\)\)/);
   assert.match(source, /withDeadline\(bridge\(\)\.setApplicationLocale\(selection\)\)/);
   assert.match(source, /throw new Error\('Native application locale bridge is unavailable'\)/);
+});
+
+test('the installed Expo SDK selects only patched Expo Video for Android source compilation', async () => {
+  const require = createRequire(import.meta.url);
+  const expoRequire = createRequire(require.resolve('expo/package.json'));
+  const sdkRoot = path.dirname(expoRequire.resolve('expo-modules-autolinking/package.json'));
+  const sdk = JSON.parse(fs.readFileSync(path.join(sdkRoot, 'package.json'), 'utf8'));
+  assert.equal(sdk.version, '3.0.26');
+  const { createAutolinkingOptionsLoader } = require(path.join(sdkRoot, 'build/commands/autolinkingOptions.js'));
+  const options = await createAutolinkingOptionsLoader({ projectRoot: mobileRoot, platform: 'android' }).getPlatformOptions();
+  assert.deepEqual(options.buildFromSource, ['expo-video']);
+  const { getConfiguration } = require(path.join(sdkRoot, 'build/autolinking/getConfiguration.js'));
+  assert.deepEqual(getConfiguration({ autolinkingOptions: options }), { buildFromSource: ['expo-video'] });
 });
 
 test('locked Expo Video patch uses Activity-localized native controls and matches pnpm integrity', () => {

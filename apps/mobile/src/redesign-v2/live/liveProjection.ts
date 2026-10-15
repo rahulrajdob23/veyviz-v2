@@ -26,6 +26,7 @@ export type LiveCamera = {
   // how a genuinely degraded camera gets painted as "Status unknown".
   health: CameraHealth | null;
   healthState?: CameraStreamingHealth;
+  lastFrameAt?: string | null;
 };
 
 // The Live tab is a place tree, not a camera wall. The prototype computes a flat
@@ -153,6 +154,14 @@ function normaliseLiveRow(row: unknown): unknown {
   };
 }
 
+// Matches LastFrameAtSchema: only the owner's canonical UTC Hub receipt is a frame time.
+export function readLastFrameAt(value: unknown): string | null {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return null;
+  const epoch = Date.parse(value);
+  return Number.isFinite(epoch) && epoch > 0 && new Date(epoch).toISOString() === value
+    ? value : null;
+}
+
 export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[] {
   const cameras: LiveCamera[] = [];
   for (const rawRow of rows) {
@@ -199,8 +208,7 @@ export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[
       site: resolveSiteName(maps, row),
       floor: resolveFloorName(row),
       zone,
-      // The row carries no timestamp of any kind, so this projection emits none. A
-      // freshness field here would be null for every camera in every tenant.
+      lastFrameAt: readLastFrameAt((row as Record<string, unknown>).lastFrameAt),
       health: readCameraHealth(row),
       ...(readStreamingHealth(row) ? { healthState: readStreamingHealth(row) } : {}),
     });

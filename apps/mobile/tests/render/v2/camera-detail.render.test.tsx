@@ -19,6 +19,7 @@ import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { formatOccurredAt } from '../../../src/redesign-v2/alerts/alertProjection';
 import { changeAppLanguage } from '../../../src/redesign-v2/i18n/translate';
+import { age, whenExact } from '../../../src/redesign-v2/state/freshness';
 
 const ALERT_OCCURRED_AT = '2026-10-14T10:00:00Z';
 
@@ -96,6 +97,43 @@ function wrap(node: React.ReactElement, api = buildApi()) {
 }
 
 describe('CameraDetailScreen', () => {
+  it.each(['en', 'ar'] as const)('shows the matched aged receipt offline in %s', async (language) => {
+    const locale = language === 'ar' ? 'ar-SA' : 'en-US';
+    const receipt = '2026-10-01T07:00:00.123Z';
+    await act(async () => { await changeAppLanguage(language, locale); });
+    try {
+      const api = buildApi({ getLiveGroups: jest.fn(() => apiResult([
+        { identity: { resourceId: 'another-camera', cameraId: 'cam-01' }, lastFrameAt: '2026-10-15T07:00:00.000Z' },
+        { identity: { resourceId: 'camera-1', cameraId: 'cam-01', siteId: 'site-1' }, sourceStatus: 'offline', lastFrameAt: receipt },
+      ])) });
+      const view = wrap(<CameraDetailScreen cameraId="cam-01" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} />, api);
+      expect(await view.findByText(language === 'ar' ? 'آخر إطار تم استلامه' : 'Last frame received')).toBeTruthy();
+      expect(await view.findByText(`${age(receipt, undefined, { locale })} · ${whenExact(receipt, undefined, { locale })}`)).toBeTruthy();
+      expect(view.getByText(language === 'ar' ? 'غير متصلة' : 'Offline')).toBeTruthy();
+      expect(api.getLiveGroups).toHaveBeenCalledWith({}, { siteId: 'site-1' });
+    } finally {
+      await act(async () => { await changeAppLanguage('en', 'en-US'); });
+    }
+  });
+
+  it.each([
+    ['en', undefined], ['en', 'invalid'], ['en', '2026-02-30T00:00:00.000Z'],
+    ['ar', undefined], ['ar', 'invalid'], ['ar', '2026-02-30T00:00:00.000Z'],
+  ] as const)('keeps an absent or invalid receipt honest in %s: %s', async (language, lastFrameAt) => {
+    await act(async () => { await changeAppLanguage(language, language === 'ar' ? 'ar-SA' : 'en-US'); });
+    try {
+    const api = buildApi({ getLiveGroups: jest.fn(() => apiResult([
+      { identity: { resourceId: 'camera-1', cameraId: 'cam-01' }, sourceStatus: 'online', healthState: 'streaming', lastFrameAt },
+    ])) });
+    const view = wrap(<CameraDetailScreen cameraId="camera-1" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} />, api);
+    expect(await view.findByText(language === 'ar' ? 'آخر إطار تم استلامه' : 'Last frame received')).toBeTruthy();
+    expect(view.getByText(language === 'ar' ? 'لم يتم الإبلاغ' : 'Not reported')).toBeTruthy();
+    expect(view.queryByText(/Invalid Date/)).toBeNull();
+    } finally {
+      await act(async () => { await changeAppLanguage('en', 'en-US'); });
+    }
+  });
+
   it('translates the held camera detail without another request', async () => {
     const api = buildApi();
     const view = wrap(<CameraDetailScreen cameraId="camera-1" onBack={jest.fn()}

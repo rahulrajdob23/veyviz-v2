@@ -78,6 +78,7 @@ export function useCameraDetail(cameraId: string) {
       // may reuse a prior Live-tab observation as though it were current.
       liveHealth: liveResult?.ok ? liveRow?.health ?? null : null,
       streamHealth: liveResult?.ok ? liveRow?.healthState ?? null : null,
+      lastFrameAt: liveResult?.ok ? liveRow?.lastFrameAt ?? null : null,
     });
 
     return {

@@ -1,4 +1,5 @@
 import { liveText } from './copy';
+import { readLastFrameAt } from './liveProjection';
 // apps/mobile/src/redesign-v2/live/cameraDetailProjection.ts
 //
 // Pure projection for the C3 Camera detail screen. getCameraDetail shares
@@ -127,6 +128,7 @@ export function projectCameraDetail(input: {
   // fall back to an older registry value.
   liveHealth?: CameraHealth | null;
   streamHealth?: CameraStreamingHealth | null;
+  lastFrameAt?: string | null;
 }): CameraDetailModel {
   const {
     cameraId,
@@ -155,9 +157,8 @@ export function projectCameraDetail(input: {
     // placeholder "unknown" (or an older reading) for this same camera.
     health: liveHealth === undefined ? readCameraHealth(camera) : liveHealth,
     streamHealth: streamHealth ?? null,
-    // Registry updatedAt is a metadata/health update, not proof of a frame.
-    // The current camera contract supplies no frame timestamp.
-    lastFrameAt: null,
+    // Registry metadata and source-health timestamps cannot stand in for a frame receipt.
+    lastFrameAt: readLastFrameAt(input.lastFrameAt),
     alerts: input.alerts
       .map(projectCameraAlert)
       .filter((alert): alert is CameraDetailAlert => alert !== null),

@@ -21,7 +21,7 @@ import {
 import { PrimaryButton } from '../design-system/components/PrimaryButton';
 import { useTheme } from '../design-system/theme';
 import { RecordingCard } from '../more/components';
-import { formatFreshness } from '../state/freshness';
+import { age, whenExact } from '../state/freshness';
 import { humanizeAlertTitle, formatOccurredAt } from '../alerts/alertProjection';
 import { useRefreshControl } from '../state/useRefreshControl';
 import {
@@ -302,7 +302,9 @@ function CameraDetailBody({
           {t('lastFrame')}
         </Text>
         <Text style={{ color: theme.color.text, fontSize: theme.fontSize.section, fontFamily: theme.fontFamily.bold }}>
-          {model.lastFrameAt ? formatFreshness(model.lastFrameAt) : t('notReported')}
+          {model.lastFrameAt
+            ? `${age(model.lastFrameAt, undefined, { locale })} · ${whenExact(model.lastFrameAt, undefined, { locale })}`
+            : t('notReported')}
         </Text>
       </View>
 
