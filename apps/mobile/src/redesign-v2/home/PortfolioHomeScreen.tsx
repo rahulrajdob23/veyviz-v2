@@ -66,12 +66,14 @@ function MetricDoor({
   stacked: boolean;
   paired?: boolean;
 }) {
+  const spokenValue = `${value === null ? stateLabel : String(value)}${caption ? ` ${caption}` : ''}`;
+  const destinationSeparator = /[.!?]$/u.test(spokenValue) ? ' ' : '. ';
   return (
     <Pressable
       accessible={Boolean(onPress)}
       accessibilityRole={onPress ? 'button' : undefined}
       // The wrapper groups the tile, so its spoken state must match the card.
-      accessibilityLabel={`${label}: ${value === null ? stateLabel : String(value)}${caption ? ` ${caption}` : ''}${onPress ? `. ${destination}` : ''}`}
+      accessibilityLabel={`${label}: ${spokenValue}${onPress ? `${destinationSeparator}${destination}` : ''}`}
       onPress={onPress}
       style={({ pressed }) => ({
         flex: stacked || paired ? undefined : 1,

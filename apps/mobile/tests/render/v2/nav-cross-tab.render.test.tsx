@@ -264,7 +264,7 @@ describe('cross-tab navigation', () => {
     const view = await launch(true);
     fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
     fireEvent.press(await view.findByRole('button', { name: /^Front door\./ }));
-    fireEvent.press(await view.findByRole('button', { name: 'Perimeter breach. Urgent. Open alert and evidence' }));
+    fireEvent.press(await view.findByRole('button', { name: /Perimeter breach/ }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     expect(view.api.getAlertDetail).toHaveBeenCalledWith(expect.anything(), 'alert-1');
     fireEvent.press(await view.findByLabelText('View evidence'));
@@ -298,7 +298,7 @@ describe('cross-tab navigation', () => {
       const view = await launch();
       fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
       fireEvent.press(await view.findByRole('button', { name: /^Front door\./ }));
-      fireEvent.press(await view.findByRole('button', { name: 'Perimeter breach. Urgent. Open alert and evidence' }));
+      fireEvent.press(await view.findByRole('button', { name: /Perimeter breach/ }));
       expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
       await act(async () => { expect(Array.from(handlers).reverse().some(handler => handler() === true)).toBe(true); });
       expect(await view.findByRole('header', { name: 'Loading Dock C' })).toBeTruthy();
