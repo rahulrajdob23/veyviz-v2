@@ -1,5 +1,0 @@
-2026-10-04T22:28:50.773+05:30 status=held_no_remaining_probes_started target=67885b8f3d33d7762a4c85ec07b0dfe820c724f9
-selector candidates build=iam-service,tenancy-service reuse=25
-prior alerts-service digest probe exit=0 elapsedMs=8365
-remaining probes=24 attempted=0; no active child processes
-Hold: Astra W06 resource lease; no Cloud Build/deploy/source change

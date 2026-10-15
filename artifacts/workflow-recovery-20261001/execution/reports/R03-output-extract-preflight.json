@@ -1,8 +1,0 @@
-{
-  "pages": 2,
-  "characters": 2536,
-  "textSha256": "7d791df426914f30cdd0c0be68de28a649f4b82a7ff170f6f197e09f2701aa0a",
-  "extractor": "pypdf",
-  "version": "6.10.0",
-  "pdfSha256": "18056ba0f44d36fe618f5f14209a8895e51e31b31389e86520c17eeaf98b4c36"
-}

@@ -1,8 +1,0 @@
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "{\"model\":\"typesafe/jev-1.13-20260917\",\"answers\":{\"next\":{\"type\":\"choice\",\"choice\":\"nativePortsClone\",\"probabilities\":{\"nativePortsClone\":1,\"stop\":0,\"ownerExpansion\":0},\"confidence\":1}},\"usage\":{\"input_tokens\":738,\"output_tokens\":50,\"cost\":0.000030996},\"id\":\"gen-dec-1791100284-IOQCONOjlrnQdoxGOkuQ\",\"provider\":\"TypeSafe\"}"
-    }
-  ]
-}

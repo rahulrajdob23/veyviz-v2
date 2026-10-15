@@ -1,9 +1,0 @@
-{
-  "kind": "Astra-medium-focused-runtime-convergence",
-  "acceptanceProof": false,
-  "model": "gpt-6-astra",
-  "reasoningEffort": "medium",
-  "observations": "Four DA06 setup failures were preserved: copied mapper IDs, metrics token/double Nest initialization, wrong camera fixture slug, missing receipt.auth array. Cleanup restored native resources and original data. A02 has completed main proof and pending independent cold.",
-  "guidance": "Finish A02 cold-only first with durable diagnostics and retained IDs. Sweep DA06 required inputs and receipt arrays through first native ticket/relay assertions once; then execute with retained fixtures and existing cleanup. Classify any next first exception before retrying. Preparation does not close DA06.",
-  "rootAction": "Exclusive Keycloak lease assigned to A02. DA06 authentication paused; one bounded fixture and receipt sweep permitted. Own-clone native scope correction retains type ID and prefix. Product source/build frozen until runtime release."
-}

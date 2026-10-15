@@ -1,2 +1,0 @@
-validating 111 kustomize entrypoints
-kustomize validation failed: deploy/k8s: spawnSync kubectl EPERM

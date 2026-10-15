@@ -1,4 +1,0 @@
-[recipient-authority] loopback SMTP
-[recipient-authority] native Topology and empty Alerts
-[recipient-authority] generation-independence
-{"status":"reproduced_gap","receipt":"recipient-site-authority-after-2026-10-02T14-01-25.939Z-8f7fc6f1-7ec6-4c79-baab-5bd64884bb52.json","cases":[{"name":"generation-independence","status":"failed_oracle"}]}

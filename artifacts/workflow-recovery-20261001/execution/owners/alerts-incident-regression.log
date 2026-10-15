@@ -1,6 +1,0 @@
-PASS src/app.service.incidents.spec.ts (8.363 s)
-
-Test Suites: 1 passed, 1 total
-Tests:       10 passed, 10 total
-Snapshots:   0 total
-Time:        8.723 s

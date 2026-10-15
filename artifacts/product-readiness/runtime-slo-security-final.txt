@@ -1,4 +1,0 @@
-PASS gateway-health status=200 latencyMs=191 url=https://app.veyviz.com/api/healthz
-PASS login-page status=200 latencyMs=177 url=https://app.veyviz.com/login
-PASS bff-browser-block status=403 latencyMs=38 url=https://app.veyviz.com/api/cameras/registry
-PASS query-token-rejection status=400 latencyMs=130 url=https://app.veyviz.com/web-api/alerts?access_token=blocked

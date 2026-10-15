@@ -1,4 +1,0 @@
-[Nest] 27940  - 02/10/2026, 11:10:28 pm   ERROR [DeliveryOutboxService] Delivery worker drain failed: Operation interrupted because client was closed
-[Nest] 27940  - 02/10/2026, 11:10:28 pm   ERROR [DeliveryOutboxService] Delivery worker drain failed: Client must be connected before running operations
-[Nest] 27940  - 02/10/2026, 11:10:28 pm   ERROR [DeliveryOutboxService] Delivery worker drain failed: Client must be connected before running operations
-{"artifact":"meta-callback-connected-owner-2026-10-02T17-40-28.815Z-70598dad-0a94-4967-9177-efb57d263391.json","completed":false,"checks":[],"provider":{"media":0,"messages":0,"snapshots":0},"failure":{"name":"TypeError","message":"Cannot read properties of undefined (reading '_id')"}}

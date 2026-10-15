@@ -1,7 +1,0 @@
-{
-  "exitCode": 0,
-  "sourceSha": "6a965e8278591f53155a5ae280f3c8db3b07146d",
-  "finishedAt": "2026-09-05T17:30:26.7631331Z",
-  "command": "node node_modules/jest/bin/jest.js --runInBand --runTestsByPath src/operator-first/exact-crossing-ledger.spec.ts src/operator-first/exact-crossing-ledger.mongo.spec.ts --json --outputFile E:/vw/integration/.worktrees/operator-r1a-audit-data/artifacts/operator-first/local-mongo/final-jest-result.json",
-  "mongoUri": "mongodb://127.0.0.1:51888/?replicaSet=operatorFirstLocalProof"
-}

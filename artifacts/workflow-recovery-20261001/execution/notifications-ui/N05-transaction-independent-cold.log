@@ -1,1 +1,0 @@
-{"artifact":"N05-transaction-independent-cold-2026-10-03T00-15-36.797Z.json","completed":true,"checks":[{"name":"Fresh-process native owner and whole raw rows retain committed/rejected/race/outage outcomes","passed":true,"jobs":3,"attempts":3,"A":"read","B":"read","retry":"queued","wholeSha":"6e7ab0c7b42a0ded62b604595f9618aa058ba2f5d1a0ca3c1a096fa81f7a642d","noWrites":true}]}

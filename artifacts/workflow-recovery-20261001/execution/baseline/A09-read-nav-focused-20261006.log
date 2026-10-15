@@ -1,8 +1,0 @@
-PASS lib/access-control.spec.ts
-PASS lib/menu-config.spec.ts
-
-Test Suites: 2 passed, 2 total
-Tests:       48 passed, 48 total
-Snapshots:   0 total
-Time:        4.666 s
-Ran all test suites matching /lib\\access-control.spec.ts|lib\\menu-config.spec.ts/i.

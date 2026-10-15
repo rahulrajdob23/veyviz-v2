@@ -1,3 +1,0 @@
-[Nest] 17852  - 03/10/2026, 6:51:18 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
-[Nest] 17852  - 03/10/2026, 6:51:18 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
-{"file":"A06-adjacent-window-native-2026-10-03T01-21-18.654Z-7d07b593-53bf-4409-9699-53fac53143b8.json","status":"failed","checks":[{"name":"DST25-hour-day independent half-open membership","passed":false},{"name":"adjacent-next-day independent half-open membership","passed":false},{"name":"No boundary incident counted in both adjacent windows","passed":false}],"overlap":["end"]}

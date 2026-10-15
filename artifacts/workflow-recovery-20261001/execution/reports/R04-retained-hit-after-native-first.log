@@ -1,1 +1,0 @@
-{"status":"failed","receipt":"artifacts\\workflow-recovery-20261001\\execution\\reports\\R04-retained-hit-after-2026-10-03T00-44-31.899Z-15e2f60f-c798-4582-bfaa-6d9eaf153050.json","checks":11,"failure":{"stage":"R04_legacy_native_report","name":"AssertionError","message":"Expected values to be strictly equal:\n\n6 !== 0\n"}}

@@ -1,7 +1,0 @@
-{
-  "services/alerts/src/app.service.ts": {
-    "sourceSha256": "cf4b8552a18bfc649b9941529dc4f2c33d9a71faa90d90266b99a08936b6f892",
-    "dist": "services/alerts/dist/app.service.js",
-    "distSha256": "f89bf9e4e1ce40d8f951f95dc4912ca933b47ae6df600fc8df20514cd966886b"
-  }
-}

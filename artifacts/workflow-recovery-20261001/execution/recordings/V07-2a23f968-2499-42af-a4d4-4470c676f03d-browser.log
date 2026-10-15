@@ -1,1 +1,0 @@
-{"status":"failed","checks":[],"requests":0,"error":{"name":"AssertionError","message":"Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'collision'\n","stack":["AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:","+ actual - expected","","+ undefined"]}}

@@ -1,6 +1,0 @@
-{
-  "original": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D12-D13-taxonomy-lifecycle-connected-browser.cjs",
-  "sha256": "7cc08385b46e29af5d41fb74a554cf087575a304bc8d59c7a773e8c640150307",
-  "newHelper": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D01-D02-D04-D05-connected.cjs",
-  "qualification": "Current loaded source graph captured independently; no historical whole graph claim."
-}

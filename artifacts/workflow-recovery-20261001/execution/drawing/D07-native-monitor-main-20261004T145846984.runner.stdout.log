@@ -1,1 +1,0 @@
-{"receipt":"D07-native-2026-10-04T14-58-48.538Z-70591cf3-217a-423c-ad28-765887a35997.json","status":"fail","phase":"stale_V2_identity_denied_before_business_effects","nativeExit":1,"checks":7,"cleanupSuccess":true,"error":{"name":"AssertionError","code":"ERR_ASSERTION","message":"Expected values to be strictly deep-equal:"}}

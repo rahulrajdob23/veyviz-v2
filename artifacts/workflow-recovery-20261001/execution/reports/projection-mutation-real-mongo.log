@@ -1,9 +1,0 @@
-PASS services/reports/src/services/report-incident-projection.mongo.spec.ts (11.988 s)
-  Reports real Mongo detection mutation contract (controlled owner writer)
-    √ applies correction/reassignment/deletion once and aborts buckets/detection/receipt/cursor together (1603 ms)
-
-Test Suites: 1 passed, 1 total
-Tests:       1 passed, 1 total
-Snapshots:   0 total
-Time:        12.274 s
-Ran all test suites within paths "services/reports/src/services/report-incident-projection.mongo.spec.ts".

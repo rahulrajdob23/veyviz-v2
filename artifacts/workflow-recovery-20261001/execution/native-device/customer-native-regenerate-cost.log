@@ -1,3 +1,0 @@
-FAIL helm runtime bundle render
-- unknown argument --output
-- unknown argument deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml

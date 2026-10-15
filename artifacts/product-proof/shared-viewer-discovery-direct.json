@@ -1,8 +1,0 @@
-{
-  "capturedAtUtc": "2026-07-04T20:00:29.600Z",
-  "target": "https://app.veyviz.com/api/auth/discovery",
-  "method": "POST",
-  "status": 200,
-  "ok": true,
-  "body": "{\"status\":\"multiple\",\"tenants\":[{\"realm\":\"kgf-studio\",\"displayName\":\"Full Screen Cinemas\"},{\"realm\":\"pukalakkatt-builders\",\"displayName\":\"Pukalakkatt Builders\"}]}"
-}

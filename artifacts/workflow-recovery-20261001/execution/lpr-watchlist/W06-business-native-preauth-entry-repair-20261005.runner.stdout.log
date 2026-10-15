@@ -1,3 +1,0 @@
-{"type":"w06_business_progress","phase":"supervision_requested","pid":36000,"parentPid":23392,"mode":"business","actualPty":true}
-{"type":"w06_business_progress","phase":"supervision_admitted_before_effects","pid":36000,"mode":"business","creationDate":"2026-10-05T06:52:38.5586320Z","authOwnersStarted":false}
-{"type":"w06_native_preauth_final","preauthOnly":true,"fullW06Accepted":false,"artifact":"W06-native-preauth-only-2026-10-05T06-52-42.898Z.json","completed":false,"nativeExit":1,"failedStage":"all_native_preauth_chain_reads","error":{"name":"AssertionError","code":"ERR_ASSERTION","message":"Expected values to be strictly equal:"},"codeFlows":0,"keycloakStarts":0,"browserStarts":0,"credentialRecoveries":0,"reportGenerations":0,"newFixtures":0,"resourcesClosed":true}

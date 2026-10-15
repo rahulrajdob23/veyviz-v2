@@ -1,7 +1,0 @@
-'use strict';
-// Trusted parent records a direct human reply; this file never enrolls or grants principals.
-const fs=require('node:fs'),path=require('node:path'),c=require('./W06-runtime-common.cjs'),proposal=c.scopeProposal();
-const file=path.join(__dirname,'W06-admission-tenant-scope-approval.json');
-const approval={planId:proposal.planId,approved:true,authorizationEvidence:'Parent /root reported direct human approval for the specific Watchlist/Reports tenant-level expansion and the minimum six-role split on 2026-10-04.',originalPacketSha256:c.packetSha,scopeProposalSha256:c.scopeProposalSha,exactRoles:proposal.roles.map(({id,bindingId,humanKey,tenantId,scope,scopeId,permissionIds})=>({id,bindingId,humanKey,tenantId,scope,scopeId,permissionIds})),scope:'Operator four Watchlist/Reports actions tenant-wide; viewer/foreign three read actions only within each own new realm. Alerts/Recordings/Analytics and topology reads remain SITE scoped. Same three humans/two realms/clone/five catalog additions; no existing role expansion.',execution:false,originalRealmAndUserChanges:false,machineIdentityChanges:false,resourceHold:true,reportsFinalFreeze:false,productLease:false};
-if(fs.existsSync(file)){require('node:assert/strict').deepEqual(JSON.parse(fs.readFileSync(file,'utf8')),approval);}else fs.writeFileSync(file,JSON.stringify(approval,null,2)+'\n',{flag:'wx'});
-console.log(JSON.stringify({file:path.basename(file),sha256:c.sha(fs.readFileSync(file)),approved:true,roles:approval.exactRoles.length,executed:false}));

@@ -1,8 +1,0 @@
-PTY_request_timeout
-At E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\cross-feature\C01-C02-root-owned-monitor5-
-20261006.ps1:27 char:135
-+ ... {if((Get-Date) -ge $taskDeadline){throw 'PTY_request_timeout'};Start- ...
-+                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : OperationStopped: (PTY_request_timeout:String) [], RuntimeException
-    + FullyQualifiedErrorId : PTY_request_timeout
- 

@@ -1,9 +1,0 @@
-﻿{
-    "observedAtUtc":  "2026-10-05T17:35:22.4789674Z",
-    "sourceHead":  "ca3e0df5d75328ddda6256c5b43eadce64235e09",
-    "target":  "https://staging.veyviz.com",
-    "command":  "rtk proxy node tools/quality/runtime-slo-security-check.mjs --json",
-    "exitCode":  0,
-    "authentication":  "anonymous GET requests only",
-    "scope":  "B04 runtime baseline only; no source/deployed digest correspondence, feature acceptance, role matrix, or rollback claim"
-}

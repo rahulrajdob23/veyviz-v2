@@ -1,8 +1,0 @@
-{
-  "at": "2026-10-05T16:03:02.255Z",
-  "hostAvailableMiB": 2329,
-  "actualVmAvailableMiB": 3090,
-  "minimumMiB": 1800,
-  "passed": true,
-  "codeFlows": 0
-}

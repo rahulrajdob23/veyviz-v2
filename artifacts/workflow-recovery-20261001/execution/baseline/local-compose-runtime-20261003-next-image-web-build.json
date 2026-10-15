@@ -1,8 +1,0 @@
-{
-  "capturedUtc": "2026-10-02T22:31:26.7226287Z",
-  "service": "web",
-  "exitCode": 0,
-  "log": "artifacts/workflow-recovery-20261001/execution/baseline/local-compose-runtime-20261003-next-image-web-build.log",
-  "startup": false,
-  "sourceDelta": "only-approved-A01-alerts-page"
-}

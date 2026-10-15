@@ -1,7 +1,0 @@
-tests/e2e/drawing-all-inputs-connected-owner.spec.ts(127,162): error TS18046: 'reviewed.audit' is of type 'unknown'.
-tests/e2e/drawing-clean-publication-inputs-connected-owner.spec.ts(117,162): error TS18046: 'reviewed.audit' is of type 'unknown'.
-tests/e2e/drawing-d09-connected-owner.spec.ts(145,162): error TS18046: 'reviewed.audit' is of type 'unknown'.
-tests/e2e/drawing-d09-delete-confirmation-connected-owner.spec.ts(149,162): error TS18046: 'reviewed.audit' is of type 'unknown'.
-tests/e2e/drawing-d10-d11-taxonomy-connected-owner.spec.ts(59,21): error TS2339: Property 'mode' does not exist on type '{ tenantId: string; registryId: string; webUrl: string; gatewayUrl: string; leafControl: string; initialEvents: number; evidencePrefix: string; }'.
-tests/e2e/drawing-d10-d11-taxonomy-connected-owner.spec.ts(125,21): error TS2339: Property 'mode' does not exist on type '{ tenantId: string; registryId: string; webUrl: string; gatewayUrl: string; leafControl: string; initialEvents: number; evidencePrefix: string; }'.
-tests/e2e/drawing-d10-d11-taxonomy-connected-owner.spec.ts(135,11): error TS2367: This comparison appears to be unintentional because the types '"dismiss"' and '"accept"' have no overlap.

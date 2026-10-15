@@ -1,7 +1,0 @@
-{
-  "relative": "deploy/helm/veyviz-hub/templates/runtime-bundle.yaml",
-  "before": "2ce82dfc5486ab8c2cc271b97ae041e493a6d69d579d3f3fc6d6e934afb9ab09",
-  "after": "31dd85de63086a6393074ee172478d80a468f3bca0086fde71c9030b5102f2cc",
-  "additionSha256": "86b071d13c54bd7a0ee391ba81444bf9047716ce56f708070bbe98b51a566809",
-  "existingDirtyBytesPreserved": true
-}

@@ -1,9 +1,0 @@
-# V04 resource-release after: insufficient for corrupt retry
-
-Immutable receipt `v04-native-2026-10-02T21-18-33.946Z-6df774e4-9609-49e1-8cbc-c6b4b8180324.json`, matching `-browser.json`. Reviewed Web BUILD_ID `0jjnd6Ox7Mx3xMjeZsLO-`, source SHA256 `18a6a0058421b25d610bdd05ae0580fc436eccf4407d5ee2c80d6c2f85006fae`. Original browser SHA256 `c8c6c89f9f2b0fab078db5725cce74f512da10200b49945a8335814040b62f29` and four canonical URL oracles remain unchanged.
-
-The approved source experiment removes the failed video's src and calls load before showing the unavailable state. Actual native execution still fails corrupt retry: honest unavailable text appears, but restored healthy bytes receive no second clip response, and the replacement video times out20s. Pending/missing/network cases pass exact intended asset/scope and decode19/19/20 frames at1.020/1.035/1.098 seconds respectively. No successful product responses were fabricated.
-
-Independent cold native reads retain three originals exactly plus one supported pending ingest. Original-row hash before/after `2022324326d6c3af3e3e3e34f2c70e40c1fca5d26c5f8262a1518b90900f5a8d`.25 direct/169 loaded native pins and all Web hashes stayed stable. Runtime exited1 and closed only owned children/apps/clients/connections; isolated dataset remains. Fixed ports3001/3100 and shared-catalog HOLD were released.
-
-This disproves source release as a sufficient repair. The next proposed change is an explicit Refresh token in the video URL on the same authorized native asset path, while retaining the canonical copied URL. It requires a reviewed NEW browser oracle clone to assert exact origin/path, bounded retry token, unchanged recording/camera/time scope and actual decode. Frozen original evidence and browser remain untouched. No V04 completion is claimed.

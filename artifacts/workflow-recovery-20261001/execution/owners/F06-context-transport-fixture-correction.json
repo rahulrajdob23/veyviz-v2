@@ -1,6 +1,0 @@
-{
-  "capturedAt": "2026-10-03T05:45:56.698Z",
-  "beforeSha256": "ee26fde6d7fa1efe507bd2a13e0008249055267f5ae5b26c37613e7ba3097f9c",
-  "afterSha256": "0d0b7cce019ec00d02ce8bcf25a0312db96808a759956339a3bee54a0eadaf09",
-  "reason": "Actual ReportOwnerRead consumes unwrapped aggregate; raw Forensics TCP owner returns data envelope. This fixture now adapts its actual response the same way as native Gateway internal summary route. Golden counts/scope/PII/source pairs unchanged."
-}

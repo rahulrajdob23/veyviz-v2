@@ -1,3 +1,0 @@
-{"phase":"waiting_for_explicit_PTY_request","monitorPid":3052,"mode":"business"}
-{"dockerNativeExit":0,"creationDate":"2026-10-05T13:50:32.5647400Z","parentPid":10796,"pid":21244,"hostFreeMiB":1716,"actualVmFreeMiB":3088,"phase":"exact_PTY_node_ACK"}
-{"passed":false,"receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A02-additional-three-main-20261005-current-inventory.monitor.json","nativeExit":1,"abortReason":null,"phase":"final_business_monitor_receipt","closed":true}

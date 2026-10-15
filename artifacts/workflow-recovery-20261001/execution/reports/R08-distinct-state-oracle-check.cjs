@@ -1,8 +1,0 @@
-'use strict';
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{EJSON}=require('bson'),{assertNativeState,assertStateOracles}=require('./R08-native-parity-tail.cjs');
-const rows=EJSON.parse(fs.readFileSync(path.join(__dirname,'R09-original-six-before.ejson'),'utf8'),{relaxed:true}),zero=rows.find(row=>row.reportRunId==='RPT-tenanta-IDEM-7de752ed7df736119b19da1b'),missing=rows.find(row=>row.reportRunId==='RPT-tenanta-IDEM-659a79499a169ce413702a60'),stale=JSON.parse(fs.readFileSync(path.join(__dirname,'R09-native-bson-cold-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.json'),'utf8')).ownerResponses.coldNativeRow;
-assertNativeState('valid_zero',zero);assertNativeState('missing_owner',missing);assertNativeState('stale_owner',stale);
-assert.throws(()=>assertNativeState('valid_zero',missing));const incomplete=structuredClone(zero);incomplete.snapshot.template.incidentFacts.completeness='partial';assert.throws(()=>assertNativeState('valid_zero',incomplete));
-assert.throws(()=>assertStateOracles([{state:'missing_owner',row:missing},{state:'valid_zero',row:stale},{state:'stale_owner',row:stale},{state:'partial_retained_history',row:zero},{state:'historical_lpr_unavailable',row:zero}]),/five_distinct_native_fact_inputs_required/);
-assert.throws(()=>assertStateOracles([{state:'missing_owner',row:missing}]));
-console.log(JSON.stringify({nativeExit:0,checks:7,actualRetainedStates:['missing_owner','valid_zero','stale_owner'],negativeControls:['nonzero_not_zero','partial_not_complete_zero','duplicate_zero_stale_refused','five_states_required'],remainingActualStates:'Native partial row and actual native LPR response checked by same function before Web at runtime',ownersStarted:0,auth:0,dbWrites:0,browserStarts:0}));

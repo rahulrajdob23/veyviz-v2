@@ -1,7 +1,0 @@
-{
-  "targetPrincipal": "veyviz-reports-service-d0a5b3@veyviz-staging.iam.gserviceaccount.com",
-  "token": false,
-  "signing": false,
-  "tokenErrorCode": 403,
-  "signingErrorCode": 403
-}

@@ -1,2 +1,0 @@
-[Nest] 20612  - 04/10/2026, 10:39:49 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
-{"receipt":"MR05-missing-exact-retry-2026-10-04T05-07-35.207Z-7da67bf7-4c33-4087-9723-24296cf5221c-independent-cold.json","completed":false,"checks":3,"connectionsClosed":true,"error":{"name":"AssertionError","code":"ERR_ASSERTION","message":"Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'c46f4574-a0ce-49cb-b1c6-89491a092986'\n"}}

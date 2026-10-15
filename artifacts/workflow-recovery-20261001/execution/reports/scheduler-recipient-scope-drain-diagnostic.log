@@ -1,5 +1,0 @@
-[scheduler-site] verify and load current compiled owners
-[scheduler-site] start verified loopback SMTP
-[scheduler-site] start actual Topology and empty Alerts TCP owners
-[scheduler-site] post-commit settings outage and cold same-tick recovery
-{"status":"failed_setup_or_oracle","receipt":"scheduler-recipient-scope-real-owner-2026-10-02T14-37-43.776Z-5037a036-1db1-48d1-b9de-78286f3758b7.json","cases":[{"name":"retryable-settings-reader-outage","status":"running"}]}

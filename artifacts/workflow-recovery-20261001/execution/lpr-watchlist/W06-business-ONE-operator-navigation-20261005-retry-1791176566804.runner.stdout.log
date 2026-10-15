@@ -1,3 +1,0 @@
-{"type":"w06_business_progress","phase":"supervision_requested","pid":8476,"parentPid":1120,"mode":"business","actualPty":true}
-{"type":"w06_business_progress","phase":"supervision_admitted_before_effects","pid":8476,"mode":"business","creationDate":"2026-10-05T05:03:07.6823340Z","authOwnersStarted":false}
-{"artifact":"W06-resume-first-failure-2026-10-05T05-03-15.764Z.json","completed":false,"error":{"name":"MongoServerSelectionError","code":null,"message":"connect ECONNREFUSED 127.0.0.1:51469"}}

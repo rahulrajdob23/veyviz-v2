@@ -1,5 +1,0 @@
-{
-  "passed": false,
-  "execution": false,
-  "error": "SyntaxError Unexpected token ) in pure lifecycle assertion; corrected one extra parenthesis; no runtime started"
-}

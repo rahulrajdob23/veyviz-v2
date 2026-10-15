@@ -1,8 +1,0 @@
-{
-  "hostAvailableMiB": 1350.0,
-  "container": "WSL docker-desktop (actual inventory; Mongo is host-owned)",
-  "vmAvailableMiB": 5821,
-  "heapMiB": 512,
-  "capturedAt": "2026-10-04T08:14:43.9265819Z",
-  "admitted": true
-}

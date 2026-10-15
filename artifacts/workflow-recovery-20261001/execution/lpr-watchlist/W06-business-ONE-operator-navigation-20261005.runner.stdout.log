@@ -1,6 +1,0 @@
-{"type":"w06_business_progress","phase":"supervision_requested","pid":36028,"parentPid":11416,"mode":"business","actualPty":true}
-{"type":"w06_business_progress","phase":"supervision_admitted_before_effects","pid":36028,"mode":"business","creationDate":"2026-10-05T04:22:07.2623090Z","authOwnersStarted":false}
-{"type":"w06_navigation_probe_progress","stage":"same_owned_reuse_sealed","pid":36028}
-{"type":"w06_navigation_probe_final","artifact":"W06-operator-nav-probe-2026-10-05T04-22-30.112Z.json","probeCompleted":false,"failedStage":"same_owned_reuse_sealed","error":{"name":"AssertionError","code":"ERR_ASSERTION","message":"host_memory_below_1536MiB"},"codeFlowsObserved":0,"resourcesClosed":true,"fullW06Accepted":false}
-{"state":"live_PTY_private_memory","ownedHeavyResourcesClosed":true,"commands":["quit"],"pid":36028}
-{"type":"w06_business_final","artifact":"W06-operator-nav-probe-2026-10-05T04-22-30.112Z.json","completed":false,"phaseComplete":false,"resourcesClosed":true,"coldExit":null,"finalGuardError":null,"fullW06Accepted":false}

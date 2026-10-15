@@ -1,1 +1,0 @@
-{"completed":true,"nativeExit":0,"phase":"complete","finding":{"staleQualifierLost":true,"slotValue":"Unavailable","quality":{"state":"stale"},"enterprisePdfParity":"Same native HTML renderer is used by Chromium PDF; no PDF execution claimed"},"receipt":"artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-html-stale-admitted.json"}

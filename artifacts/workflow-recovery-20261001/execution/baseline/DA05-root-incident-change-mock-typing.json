@@ -1,7 +1,0 @@
-{
-  "file": "services/alerts/src/app.service.incident-change.spec.ts",
-  "beforeSha256": "a3a893a03d00f44377091489b4ac3695d97b9726e4a83a12789032afbd768d41",
-  "afterSha256": "2fe66f6577df69925f285d9c361df389bd958b99796574db6add10395ba0e51d",
-  "onlyChange": "Type the two arguments of existing appendLegacy mock; preserves second-argument session assertion and all runtime behavior.",
-  "beforeCopy": "artifacts/workflow-recovery-20261001/execution/baseline/DA05-root-incident-change-spec-before.ts"
-}

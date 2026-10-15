@@ -1,8 +1,0 @@
-PASS services/topology/src/domains/topology/topology.service.spec.ts (8.615 s)
-PASS services/topology/src/services/site-operator-fact-configuration.service.spec.ts
-
-Test Suites: 2 passed, 2 total
-Tests:       60 passed, 60 total
-Snapshots:   0 total
-Time:        9.642 s, estimated 15 s
-Ran all test suites within paths "services/topology/src/domains/topology/topology.service.spec.ts", "services/topology/src/services/site-operator-fact-configuration.service.spec.ts".

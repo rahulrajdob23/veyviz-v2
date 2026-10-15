@@ -1,8 +1,0 @@
-{
-  "source": "E:/vw/v41-evidence/mock-rtsp-20260912/synthetic-people-vehicles.mp4",
-  "fixture": "artifacts/workflow-recovery-20261001/execution/fixtures/synthetic-people-vehicles.mp4",
-  "bytes": 4392489,
-  "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
-  "provenance": "Existing synthetic RTSP test clip from prior local testing; decoded playback still to be checked",
-  "copiedAt": "2026-10-01T19:06:44.413Z"
-}

@@ -1,9 +1,0 @@
-﻿{
-    "buildId":  "YE4-u9WrQisMPZSWnPnOB",
-    "nativeExit":  0,
-    "command":  "pnpm --filter @veyviz/web build",
-    "heapMiB":  1536,
-    "startedAt":  "2026-10-05T05:35:51.8946198Z",
-    "finishedAt":  "2026-10-05T05:36:43.6756000Z",
-    "log":  "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-redirect-web-build-heap1536-20261005.log"
-}

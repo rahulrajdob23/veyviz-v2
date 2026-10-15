@@ -1,8 +1,0 @@
-2026-10-04T19:32:28.206+05:30 context=desktop-linux daemon=fd85d8c1-ea3f-4633-aaba-42b08e0623b0/29.3.1
-Both exact expected IDs/images/mounts/loopback ports matched; both stopped with exit255
-docker start called once with the two exact IDs; native outputs confirmed both started
-PostgreSQL pg_isready -U postgres: exit0, accepting connections
-Redis redis-cli ping: exit0, PONG
-Mongo 127.0.0.1:51469 TCP open=True
-D07 PostgreSQL native identity/CA/client and Redis retained-state pre-read still required; no reseed or acceptance
-Earlier mistyped-ID receipt retained unchanged

@@ -1,4 +1,0 @@
-This is a preserved historical handover snapshot from before source consolidation.
-For the current release source and branch dispositions, read docs/operations/acceptance-source-consolidation-20261008.md and context/CURRENT_TASK.md.
-Historical statements about unmerged source, primary index state, deployment and acceptance describe the snapshot date; they do not replace the consolidation record.
-The Git bundle, source ZIP, original ignored runtime evidence, media and secure files remain in the named local custody locations. They are not uploaded with this document snapshot.

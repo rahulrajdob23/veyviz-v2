@@ -1,9 +1,0 @@
-{
-  "status": "failed",
-  "stage": "owner_bootstrap_or_final_cleanup",
-  "errorName": "Error",
-  "message": "Internal server error",
-  "driverHash": "cc01c803ab7561c6570bc4491c431ba36f1309d4cb17f7ded9b1896ee745e94c",
-  "anchorsHash": "9982f65b41f58e4ce4dce8723da038703c7f0b735b1a90b75b7d6e42dc44a406",
-  "capturedAt": "2026-10-02T22:28:21.296Z"
-}

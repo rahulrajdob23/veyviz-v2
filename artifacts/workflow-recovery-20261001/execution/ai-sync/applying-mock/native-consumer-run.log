@@ -1,1 +1,0 @@
-{"receipt":"native-consumer-2026-10-03T16-55-52.034Z-01e1801c-e397-4c36-a471-99a78d9f3e35.json","status":"fail","stage":"native_isolated_setup","checks":0,"error":{"name":"ValidationError","message":"AgentEntity validation failed: lastSeen: Path `lastSeen` is required."},"cleanup":[]}

@@ -1,8 +1,0 @@
-PASS src/services/report-metrics.spec.ts
-PASS src/services/report-snapshots.service.spec.ts
-
-Test Suites: 2 passed, 2 total
-Tests:       17 passed, 17 total
-Snapshots:   0 total
-Time:        5.203 s, estimated 7 s
-Ran all test suites within paths "src/services/report-metrics.spec.ts", "src/services/report-snapshots.service.spec.ts".

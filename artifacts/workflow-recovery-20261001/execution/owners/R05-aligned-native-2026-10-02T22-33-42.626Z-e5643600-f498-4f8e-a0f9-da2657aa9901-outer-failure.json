@@ -1,9 +1,0 @@
-{
-  "status": "failed",
-  "stage": "owner_bootstrap_or_final_cleanup",
-  "errorName": "Error",
-  "message": "Forensics topology scope validation is unavailable",
-  "driverHash": "0369b8e722ed9e747a180981e463bedf2de9a19ab57e55ea015ff1bfdefdb4c9",
-  "anchorsHash": "b136f5217f11f8df2c067326e0931f984f7da7c2ff17545e6af7258e2f08f6f0",
-  "capturedAt": "2026-10-02T22:34:01.241Z"
-}

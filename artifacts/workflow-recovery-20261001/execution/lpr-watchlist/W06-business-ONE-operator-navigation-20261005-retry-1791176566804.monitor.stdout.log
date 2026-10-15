@@ -1,3 +1,0 @@
-{"phase":"waiting_for_explicit_PTY_request","monitorPid":28896,"mode":"business"}
-{"dockerNativeExit":0,"creationDate":"2026-10-05T05:03:07.6823340Z","parentPid":1120,"pid":8476,"hostFreeMiB":2362,"actualVmFreeMiB":2509,"phase":"exact_PTY_node_ACK"}
-{"passed":false,"receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-ONE-operator-navigation-20261005-retry-1791176566804.monitor.json","nativeExit":1,"abortReason":null,"phase":"final_business_monitor_receipt","closed":true}

@@ -1,4 +1,0 @@
-[AI08] source_dist_guard_passed
-[AI08] readiness_setup
-[AI08] readiness_actual_path
-{"status":"passed_with_declared_boundaries","receipt":"ai08-same-cursor-conflict-0831c91a-a6b8-42e0-807a-ceea0c4900ab.json","cases":[{"name":"readiness","status":"passed_with_declared_boundaries"}]}

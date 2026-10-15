@@ -1,3 +1,0 @@
-
-Error: Failed to open state file at gs://veyviz-tfstate-veyviz-staging/premium-shared-cost/default.tfstate: googleapi: got HTTP response code 403 with body: <?xml version='1.0' encoding='UTF-8'?><Error><Code>AccessDenied</Code><Message>Access denied.</Message><Details>cloud.admin@veyviz.com does not have storage.objects.get access to the Google Cloud Storage object. Permission 'storage.objects.get' denied on resource '//storage.googleapis.com/projects/_/buckets/veyviz-tfstate-veyviz-staging/objects/premium-shared-cost/default.tfstate' (or it may not exist).</Details></Error>
-

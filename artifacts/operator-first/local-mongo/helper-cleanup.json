@@ -1,9 +1,0 @@
-{
-  "loopbackPortClosed": true,
-  "originalStartTime": "2026-09-05T17:28:57.1094627Z",
-  "processExited": true,
-  "shutdown": "Mongo admin shutdown on recorded loopback replica set after PID/executable/start-time verification",
-  "stoppedPid": 16344,
-  "executable": "E:\\vw\\integration\\.worktrees\\operator-r1a-audit-data\\artifacts\\operator-first\\local-mongo\\package\\mongodb-win32-x86_64-windows-8.0.29\\bin\\mongod.exe",
-  "recordedAt": "2026-09-05T17:30:45.6791724Z"
-}

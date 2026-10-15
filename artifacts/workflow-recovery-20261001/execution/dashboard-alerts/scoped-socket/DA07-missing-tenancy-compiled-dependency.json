@@ -1,8 +1,0 @@
-{
-  "stage": "static assembly preflight",
-  "runtimeStarted": false,
-  "failure": {"code": "MODULE_NOT_FOUND", "module": "services/tenancy/dist/tenancy.service.js"},
-  "exactSeamCheck": "services/tenancy/dist directory absent; canonical build owned and authorized by root",
-  "fixtureGatewayConstructorPreflight": "passed",
-  "resolutionConstraint": "Actual TenancyCommandController/TenantCatalogService/PlatformCommandGuard required; no canned catalog or authorization substitution"
-}

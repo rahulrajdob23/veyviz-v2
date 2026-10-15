@@ -1,4 +1,0 @@
-[Nest] 35908  - 03/10/2026, 11:12:27 am     LOG [ForensicsDbService] Forensics PostgreSQL connected and migrations are current.
-(node:35908) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
-(Use `node --trace-deprecation ...` to show where the warning was created)
-{"output":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\F06-native-report-context-2026-10-03T05-42-25.294Z-495450a9-7c0a-406f-b79a-3c1f2a02449b.json","status":"fixture_or_runtime_failure","checks":[],"error":{"name":"AssertionError","code":"ERR_ASSERTION","message":"Expected values to be strictly equal:\n+ actual - expected\n\n+ 'unavailable'\n- 'partial'\n"},"cleanupErrors":[]}

@@ -1,5 +1,0 @@
-Internal command catalog is current.
-- commands: 416
-- commands with handlers: 413
-- commands with gateway senders: 157
-- exempted: 259 without a gateway sender, 3 without a handler

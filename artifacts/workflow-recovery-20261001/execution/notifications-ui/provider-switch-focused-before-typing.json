@@ -1,1 +1,0 @@
-{"result":"fixture TypeScript failure before outbox suite execution","error":"TS2493 spec428 mock.calls inferred empty argument tuple","notificationSuitePassed":35,"fix":"use toHaveBeenNthCalledWith rather than index untyped call tuple; no product change"}

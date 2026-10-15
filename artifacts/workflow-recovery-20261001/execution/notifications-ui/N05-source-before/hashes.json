@@ -1,6 +1,0 @@
-{
-  "services/alerts/src/domains/meta-delivery-callback.controller.ts": "2ab2b1a513aafcf8a3f77971ced734ee871390af7cd7a3df9a348ae8b515c228",
-  "services/alerts/src/domains/meta-delivery-callback.controller.spec.ts": "62b9880dc92a329b000b7f0e506cef5cd6d2cfb47e6991920c65c9122b6926d2",
-  "services/alerts/src/services/delivery-outbox.service.ts": "7c8f455b8c333a01ccec51087d6b450942efa031f2e1e3dd26c0f1865fb688a8",
-  "services/alerts/src/services/delivery-outbox.service.spec.ts": "df2256f89529d5754010a3df67e67a994a09379275682e5de97a9fddf618b9a8"
-}

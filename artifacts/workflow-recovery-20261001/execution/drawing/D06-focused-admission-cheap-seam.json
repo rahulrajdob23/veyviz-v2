@@ -1,7 +1,0 @@
-{
-  "passed": true,
-  "actualExportChecks": 3,
-  "tenant": "master",
-  "allowedTenants": "master",
-  "qualification": "actual source exports transpiled for cheap environment seam; no browser success claim"
-}

@@ -1,6 +1,0 @@
-'use strict';
-const structural=new Set(['topAlertCategory','topEntryLocation','analytics.topConversionStore','alerts.queueBreaches','analytics.hotColdZones','analytics.conversionFunnel','analytics.leaderboards','analytics.footfall.peakHour']);
-function control(p){return p[0]==='meta'||p.includes('metricAudit')||p.includes('journalCursor')||p.includes('reportSnapshot')||p.includes('scope')||p.includes('reportingTime')||p.includes('method')||p.includes('provenance')||p.includes('sourceAudit')||p.includes('calibration')||p.includes('heldOutCoverage')||['dataThrough','observedFrom','evaluatedFrom','evaluatedThrough'].includes(p.at(-1))||/^(?:.*Id|.*Ids|.*Version|.*Revision|.*At|from|to|ts|revision|version|cursor|timestamp|bucketStart|horizon|rank|length)$/.test(p.at(-1));}
-function trace(data,seen,p=[]){return new Proxy(data,{get(t,k,r){const v=Reflect.get(t,k,r);if(typeof k==='symbol')return v;const q=[...p,String(k)],key=q.join('.');if((typeof v==='number'&&Number.isFinite(v)||v===null)&&!control(q)&&!structural.has(key))seen.set(key,{key,segments:q,value:v});return v&&typeof v==='object'?trace(v,seen,q):v;}});}
-function resolve(input,pointer){return pointer.slice(1).split('/').reduce((v,k)=>v[k.replace(/~1/g,'/').replace(/~0/g,'~')],input);}
-module.exports={trace,resolve};

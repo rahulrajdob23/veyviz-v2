@@ -1,8 +1,0 @@
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "{\"model\":\"typesafe/jev-1.13-20260917\",\"answers\":{\"next_report_check\":{\"type\":\"choice\",\"choice\":\"delayed_same_key\",\"probabilities\":{\"artifact_hash\":0.01,\"delayed_same_key\":0.99,\"none_match\":0,\"insufficient_evidence\":0,\"parallel_preview\":0},\"confidence\":0.98}},\"usage\":{\"input_tokens\":604,\"output_tokens\":69,\"cost\":0.000025368},\"id\":\"gen-dec-1790877842-ZGgPBOKMxLz8KPsCQ571\",\"provider\":\"TypeSafe\"}"
-    }
-  ]
-}

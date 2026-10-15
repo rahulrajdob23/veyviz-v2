@@ -1,1 +1,0 @@
-{"name":"Error","message":"expect(locator).toBeVisible() failed\n\nLocator: getByRole('dialog', { name: 'Confirm visit decision', exact: true }).getByText('Decision saved and read back from visit history.', { exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not"}

@@ -1,3 +1,0 @@
-Listing tests:
-  [chromium] › drawing-ai-rules.spec.ts:556:5 › D08 undo to saved canonical content ignores the tool render color (routed API)
-Total: 1 test in 1 file

@@ -1,7 +1,0 @@
-{
-  "capturedUtc": "2026-10-02T22:14:06.9882754Z",
-  "service": "api-gateway-alerts",
-  "exitCode": 0,
-  "log": "artifacts/workflow-recovery-20261001/execution/baseline/local-compose-runtime-20261003-next-image-gateway-alerts-build.log",
-  "startup": false
-}

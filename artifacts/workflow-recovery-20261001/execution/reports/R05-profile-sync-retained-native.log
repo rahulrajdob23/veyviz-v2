@@ -1,3 +1,0 @@
-[Nest] 3816  - 03/10/2026, 4:56:12 am     LOG [WatchlistStore] Watchlist Redis connected (redis://127.0.0.1:51471/1)
-[Nest] 3816  - 03/10/2026, 4:56:15 am     LOG [WatchlistStore] Watchlist Redis connected (redis://127.0.0.1:51471/1)
-{"receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R05-profile-sync-retained-2026-10-02T23-26-12.237Z-6eb88499-3108-4d38-ae40-bd1073d03b11.json","status":"passed_retained_sync_boundary","checks":15}

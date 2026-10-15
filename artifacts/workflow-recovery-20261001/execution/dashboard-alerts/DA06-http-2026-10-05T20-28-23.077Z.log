@@ -1,5 +1,0 @@
-[Nest] 11704  - 06/10/2026, 1:58:24 am   ERROR [I18nService] No resolvers provided! nestjs-i18n won't work properly, please follow the quick-start guide: https://nestjs-i18n.com/quick-start
-[Nest] 11704  - 06/10/2026, 1:58:24 am     LOG [NestFactory] Starting Nest application... +410ms
-[Nest] 11704  - 06/10/2026, 1:58:24 am     LOG [CamerasService] cameras service forwarding enabled
-[Nest] 11704  - 06/10/2026, 1:58:24 am     LOG [InstanceLoader] I18nModule dependencies initialized +7ms
-[Nest] 11704  - 06/10/2026, 1:58:24 am     LOG [InstanceLoader] DA06NativeGatewayModule dependencies initialized +1ms

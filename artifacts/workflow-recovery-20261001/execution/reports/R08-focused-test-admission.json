@@ -1,7 +1,0 @@
-{
-  "admitted": true,
-  "phase": "resource_admission",
-  "heapMiB": 1024,
-  "hostFreeMiB": 2215.0,
-  "requiredHostFreeMiB": 1536
-}
