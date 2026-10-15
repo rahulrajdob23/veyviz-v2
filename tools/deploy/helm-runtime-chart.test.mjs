@@ -289,6 +289,9 @@ test('reports owner facts have matching staging transports, scoped ingress, and 
 test('Reports contained printer preserves the combined cost-cell budget and sibling boundary', () => {
   const settings = ['runtimeBundle.profile=cost-cell', 'reportsSeccomp.enabled=true', 'internalHttpPki.enabled=false'];
   const baseline = renderHelmChart({ staging: true, set: settings });
+  const installerBoundary = baseline.find(document => document.kind === 'NetworkPolicy' && document.metadata?.name === 'reports-profile-installer-deny-all');
+  assert.deepEqual(installerBoundary?.spec, { podSelector: {}, policyTypes: ['Ingress', 'Egress'] },
+    'installer keeps both directions isolated with the API-canonical empty-rule representation');
   assert.deepEqual(renderHelmChart({ staging: true, set: [...settings, 'reportsPrinter.enabled=false'] }), baseline);
   const enabled = renderHelmChart({ staging: true, set: [...settings, 'reportsPrinter.enabled=true'] });
   const report = documents => documents.find(document => document.kind === 'Deployment' && document.metadata?.name === 'reports-service');
