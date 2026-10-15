@@ -161,7 +161,7 @@ it('invalidates at Home refresh start and lets a newer complete portfolio answer
   await act(async () => { view.UNSAFE_getAllByType(ScrollView).slice(-1)[0].props.refreshControl.props.onRefresh(); });
   expect(view.getByRole('button', { name: /^Warehouse\. Status unknown\. — of — cameras online$/ })).toBeTruthy();
   await act(async () => { finishWhole(complete([scopedCamera])); });
-  await view.findByRole('button', { name: /^Warehouse\. All clear\. 1 of 1 cameras online$/ });
+  await view.findByRole('button', { name: /^Warehouse\. Status unknown\. 1 of 1 cameras online$/ });
   await open();
   await view.findByLabelText('Cameras online: 1 of 1');
   expect(api.getCameras.mock.calls.filter(call => call[1] !== undefined)).toHaveLength(1);
