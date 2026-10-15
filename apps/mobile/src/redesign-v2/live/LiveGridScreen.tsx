@@ -870,10 +870,10 @@ export function LiveGridScreen({
       </View>
 
       <View style={{ paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.sm, gap: theme.spacing.xs }}>
-        <Pressable accessibilityRole="checkbox" accessibilityLabel={t('favouritesOnly')} accessibilityState={{ checked: favouritesOnly, disabled: pins.ids === null }} disabled={pins.ids === null} onPress={() => setFavouritesOnly((value) => !value)} style={{ minHeight: 44, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="checkbox" accessibilityLabel={t('favouritesOnly')} accessibilityHint={t('favouritesOnDevice')} accessibilityState={{ checked: favouritesOnly, disabled: pins.ids === null }} disabled={pins.ids === null} onPress={() => setFavouritesOnly((value) => !value)} style={{ minHeight: 44, justifyContent: 'center' }}>
           <Text style={{ color: favouritesOnly ? theme.color.primary : theme.color.text2, fontSize: theme.fontSize.label, fontFamily: theme.fontFamily.medium }}>{favouritesOnly ? t('favouritesOnlySelected') : t('showFavourites')}</Text>
         </Pressable>
-        <Text style={{ color: theme.color.text3 }}>{favouritesOnly ? t('favouritesScope') : t('favouritesOnDevice')}</Text>
+        {favouritesOnly ? <Text style={{ color: theme.color.text3 }}>{t('favouritesScope')}</Text> : null}
         {pins.error ? <><Text accessibilityLiveRegion="polite" style={{ color: theme.color.danger }}>{pins.error}</Text><SecondaryButton label={t('retryFavourites')} onPress={pins.retry} /></> : null}
       </View>
 

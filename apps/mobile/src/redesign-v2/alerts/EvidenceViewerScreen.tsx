@@ -28,12 +28,8 @@ import { useServices } from '../state/ServicesContext';
 
 declare const require: (specifier: string) => unknown;
 
-// The picture is the point of this screen, and every word here is drawn either on
-// top of it or in the fixed-height frame around it. Words follow the owner's own
-// text-size setting up to half again the normal size; past that the caption starts
-// covering the evidence it labels and the "no evidence" sentence runs out of frame
-// mid-word. The owner who enlarged their text is the one who most needs to see the
-// picture, so the text stops growing and the picture stays a picture.
+// Caption and tab text grow up to 1.5x while their separate bands leave room for
+// the evidence viewport. Placeholder and error copy remain freely scrollable.
 const EVIDENCE_MAX_FONT_SCALE = 1.5;
 
 // ponytail: required lazily rather than imported at the top of the file, for the
@@ -187,7 +183,7 @@ export function EvidenceViewerScreen({
           nothing below it can be pushed off the screen. */}
       <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: theme.spacing.md }}>
         {/* The frame is always a dark backdrop for evidence media, in both app themes,
-            so the scrim, the placeholder icon/text, and any error copy inside it need
+            so the placeholder icon/text and any error copy inside it need
             reliably light-on-dark contrast. Forcing the dark scheme here reuses the
             shared text/state components instead of adding a new colour token - the
             same approach live/components/CameraPreviewCard.tsx already takes for its
@@ -198,7 +194,6 @@ export function EvidenceViewerScreen({
             cameraName={evidence.cameraName}
             clip={clip}
             evidence={evidence}
-            location={evidence.location}
             onReauthenticate={onReauthenticate}
             onRetryClip={startClip}
             onRetryPreview={loadPreview}
@@ -206,6 +201,48 @@ export function EvidenceViewerScreen({
           />
         </ThemeProvider>
       </View>
+
+      {/* Metadata gets its own band so it cannot hide evidence pixels or playback controls. */}
+      {(activeMedia === 'still' ? preview.status === 'ready' : clip.status === 'ready') ? (
+        <View
+          testID="evidence-viewer.caption"
+          style={{
+            flexShrink: 0,
+            marginHorizontal: theme.spacing.md,
+            marginTop: theme.spacing.xs,
+            backgroundColor: theme.color.surface2,
+            paddingHorizontal: theme.spacing.sm,
+            paddingVertical: theme.spacing.xs,
+            gap: theme.spacing.xxs,
+          }}
+        >
+          <Text
+            maxFontSizeMultiplier={EVIDENCE_MAX_FONT_SCALE}
+            numberOfLines={1}
+            style={{
+              color: theme.color.text,
+              fontSize: theme.fontSize.body,
+              fontWeight: theme.fontWeight.bold,
+              fontFamily: theme.fontFamily.bold,
+            }}
+          >
+            {evidence.cameraName?.trim() || t('cameraUnavailable')}
+          </Text>
+          {evidence.location ? (
+            <Text
+              maxFontSizeMultiplier={EVIDENCE_MAX_FONT_SCALE}
+              numberOfLines={2}
+              style={{
+                color: theme.color.text,
+                fontSize: theme.fontSize.label,
+                fontFamily: theme.fontFamily.regular,
+              }}
+            >
+              {evidence.location}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
 
       {evidence.hasPreview && evidence.hasClip ? (
         <View
@@ -295,7 +332,6 @@ function MediaFrame({
   cameraName,
   clip,
   evidence,
-  location,
   onReauthenticate,
   onRetryClip,
   onRetryPreview,
@@ -305,13 +341,11 @@ function MediaFrame({
   cameraName?: string | null;
   clip: MediaResult<LocalAlertEvidenceClip>;
   evidence: EvidenceViewerAlert;
-  location?: string | null;
   onReauthenticate?: () => void;
   onRetryClip: () => void;
   onRetryPreview: () => void;
   preview: MediaResult<LocalAlertEvidencePreview>;
 }) {
-  const { t } = useTranslation('alerts');
   const theme = useTheme();
   // A ready still or clip is the only thing the fixed 16:9 crop is for. Error
   // copy and placeholders vary in height with the owner's own text size, and
@@ -379,60 +413,7 @@ function MediaFrame({
         )}
       </View>
 
-      {/* Camera name and human location are always present over evidence media,
-          per DESIGN_SYSTEM.md's media treatment rule - never overlaid without this scrim.
 
-          Both lines are set in the full text colour, not the softer secondary one.
-          The scrim over a daylight camera - a loading bay, a forecourt, a gate -
-          only darkens white to mid-grey, and the secondary colour on that measured
-          3.1:1, unreadable in exactly the sunlight a security app gets used in.
-          The full colour measures 6.2:1 against that same worst case. The two lines
-          are still told apart the way the design tells them apart, by size and
-          weight: the name is larger and bold, the place smaller and regular.
-
-          Not HumanLocationLabel: `location` arrives here already joined into one
-          human string, so none of that component's site/floor/zone joining applies,
-          and this line needs the scale cap and the lighter colour that a label on a
-          plain background does not - the same call live/components/CameraPreviewCard
-          already makes for its own caption over media. */}
-      <View
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: theme.color.scrim,
-          paddingHorizontal: theme.spacing.sm,
-          paddingVertical: theme.spacing.xs,
-          gap: theme.spacing.xxs,
-        }}
-      >
-        <Text
-          maxFontSizeMultiplier={EVIDENCE_MAX_FONT_SCALE}
-          numberOfLines={1}
-          style={{
-            color: theme.color.text,
-            fontSize: theme.fontSize.body,
-            fontWeight: theme.fontWeight.bold,
-            fontFamily: theme.fontFamily.bold,
-          }}
-        >
-          {cameraName?.trim() || t('cameraUnavailable')}
-        </Text>
-        {location ? (
-          <Text
-            maxFontSizeMultiplier={EVIDENCE_MAX_FONT_SCALE}
-            numberOfLines={2}
-            style={{
-              color: theme.color.text,
-              fontSize: theme.fontSize.label,
-              fontFamily: theme.fontFamily.regular,
-            }}
-          >
-            {location}
-          </Text>
-        ) : null}
-      </View>
     </View>
   );
 }
