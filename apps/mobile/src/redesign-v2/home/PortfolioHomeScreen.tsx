@@ -67,7 +67,7 @@ function MetricDoor({
   paired?: boolean;
 }) {
   const spokenValue = `${value === null ? stateLabel : String(value)}${caption ? ` ${caption}` : ''}`;
-  const destinationSeparator = /[.!?]$/u.test(spokenValue) ? ' ' : '. ';
+  const destinationSeparator = /[.!?]$/.test(spokenValue) ? ' ' : '. ';
   return (
     <Pressable
       accessible={Boolean(onPress)}
