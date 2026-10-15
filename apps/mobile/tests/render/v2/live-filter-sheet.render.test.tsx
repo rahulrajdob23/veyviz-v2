@@ -2,15 +2,15 @@
 import React from 'react';
 import {
   AccessibilityInfo,
+  DeviceEventEmitter,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
 } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 
 import {
   LiveFilterSheet,
@@ -141,34 +141,52 @@ describe('v2 LiveFilterSheet', () => {
     },
   );
 
-  it('keeps full similar labels available to wrap and choices tappable with the keyboard open', () => {
+  it('keeps full similar labels available to wrap and choices tappable with the keyboard open', async () => {
     const labels = [
       'Warehouse — loading and dispatch, north entrance',
       'Warehouse — loading and dispatch, south entrance',
     ];
+    const onChange = jest.fn();
     const view = render(
       <ThemeProvider scheme="light">
         <LiveFilterSheet
           cameras={labels.map((site) => ({ site, floor: null, zone: null }) as LiveCamera)}
           filter={NO_LIVE_FILTER}
-          onChange={jest.fn()}
+          onChange={onChange}
           onClose={jest.fn()}
           visible
         />
       </ThemeProvider>,
     );
-    for (const label of labels) {
-      const text = view.getByText(label);
-      expect(text.props.numberOfLines).toBeUndefined();
-      expect(text.props.allowFontScaling).not.toBe(false);
-      const choice = view
-        .UNSAFE_getAllByType(Pressable)
-        .find((node) => node.props.accessibilityLabel === label)!;
-      expect(StyleSheet.flatten(choice.props.style).maxWidth).toBe('100%');
-      expect(StyleSheet.flatten(choice.props.style).height).toBeUndefined();
+    await act(async () => {
+      const event = {
+        duration: 0,
+        easing: 'keyboard',
+        endCoordinates: { screenX: 0, screenY: 420, width: 360, height: 300 },
+      };
+      DeviceEventEmitter.emit('keyboardWillShow', event);
+      DeviceEventEmitter.emit('keyboardDidShow', event);
+    });
+    try {
+      for (const label of labels) {
+        const text = view.getByText(label);
+        expect(text.props.numberOfLines).toBeUndefined();
+        expect(text.props.allowFontScaling).not.toBe(false);
+        const choice = view.getByRole('button', { name: label });
+        expect(StyleSheet.flatten(choice.props.style).maxWidth).toBe('100%');
+        expect(StyleSheet.flatten(choice.props.style).height).toBeUndefined();
+        fireEvent.press(choice);
+        expect(onChange).toHaveBeenLastCalledWith({ ...NO_LIVE_FILTER, site: label });
+      }
+      expect(view.UNSAFE_getByType(ScrollView).props.keyboardShouldPersistTaps).toBe('handled');
+      expect(view.UNSAFE_getByType(KeyboardAvoidingView).props.behavior).toBeTruthy();
+    } finally {
+      await act(async () => {
+        DeviceEventEmitter.emit('keyboardWillHide', { duration: 0 });
+        DeviceEventEmitter.emit('keyboardDidHide', { duration: 0 });
+      });
+      view.unmount();
     }
-    expect(view.UNSAFE_getByType(ScrollView).props.keyboardShouldPersistTaps).toBe('handled');
-    expect(view.UNSAFE_getByType(KeyboardAvoidingView).props.behavior).toBeTruthy();
   });
 
   it('drops the slide when the phone has "remove animations" turned on', async () => {
