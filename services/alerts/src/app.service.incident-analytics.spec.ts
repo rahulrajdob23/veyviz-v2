@@ -475,9 +475,10 @@ describe('alerts.stats incident view boundary', () => {
     expect(appService.incidentAnalytics).not.toHaveBeenCalled();
   });
 
-  it('forwards the detection-time basis to the incident list', async () => {
+  it.each([undefined, 'incident-list-request'])('forwards the detection-time basis and optional request correlation to the incident list (%s)', async (requestId) => {
     await service.list({
       tenantId: 'tenant-a',
+      requestId,
       internalToken: payload.internalToken,
       query: {
         page: 1,
@@ -498,6 +499,7 @@ describe('alerts.stats incident view boundary', () => {
         to: 200,
       }),
       'tenant-a',
+      requestId,
     );
   });
 });
