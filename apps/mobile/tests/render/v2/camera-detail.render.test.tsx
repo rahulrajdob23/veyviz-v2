@@ -17,6 +17,9 @@ import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { fontFamily, fontSize } from '../../../src/redesign-v2/design-system/tokens';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
+import { formatOccurredAt } from '../../../src/redesign-v2/alerts/alertProjection';
+
+const ALERT_OCCURRED_AT = '2026-10-14T10:00:00Z';
 
 function apiResult<T>(data: T) {
   return Promise.resolve({ ok: true as const, data, meta: {} });
@@ -43,7 +46,7 @@ function buildApi(overrides: Partial<Record<string, jest.Mock>> = {}) {
           title: 'Person detected after hours',
           severity: 'critical',
           status: 'open',
-          occurredAt: new Date(Date.now() - 4 * 60_000).toISOString(),
+          occurredAt: ALERT_OCCURRED_AT,
         },
       ]),
     ),
@@ -95,8 +98,44 @@ describe('CameraDetailScreen', () => {
   it('opens a recent alert by its genuine ID through an accessible row', async () => {
     const onOpenAlert = jest.fn();
     const view = wrap(<CameraDetailScreen cameraId="camera-1" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} onOpenAlert={onOpenAlert} />);
-    fireEvent.press(await view.findByRole('button', { name: 'Person detected after hours. Urgent. Open alert and evidence' }));
+    fireEvent.press(await view.findByRole('button', { name: `Person detected after hours. Urgent. ${formatOccurredAt(ALERT_OCCURRED_AT)}. New. Open alert details` }));
     expect(onOpenAlert).toHaveBeenCalledWith('alert-1');
+  });
+
+  it('keeps offline incident workflow separate from current health and distinguishes repeated alert rows', async () => {
+    const onOpenAlert = jest.fn();
+    const rows = [
+      { id: 'offline-new', title: 'Cameras Offline', severity: 'high', status: 'open', occurredAt: ALERT_OCCURRED_AT },
+      { id: 'offline-closed', title: 'Cameras Offline', severity: 'high', status: 'resolved', occurredAt: '2026-10-13T10:00:00Z' },
+      { id: 'offline-acknowledged', title: 'Cameras Offline', severity: 'high', status: 'acknowledged', occurredAt: '2026-10-12T10:00:00Z' },
+    ];
+    const view = wrap(
+      <CameraDetailScreen cameraId="camera-1" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} onOpenAlert={onOpenAlert} />,
+      buildApi({ getAlerts: jest.fn(() => apiResult(rows)) }),
+    );
+    await view.findByText('Online');
+    expect(view.getByText('Streaming')).toBeTruthy();
+    expect(view.getByText('Not reported')).toBeTruthy();
+    for (const [index, row] of rows.entries()) {
+      const label = `Cameras Offline. High priority. ${formatOccurredAt(row.occurredAt)}. ${['New', 'Closed', 'Acknowledged'][index]}. Open alert details`;
+      fireEvent.press(view.getByRole('button', { name: label }));
+      expect(onOpenAlert).toHaveBeenLastCalledWith(row.id);
+    }
+    expect(view.getAllByRole('button', { name: /Open alert details$/ })).toHaveLength(3);
+    expect(view.queryByRole('text', { name: 'High priority' })).toBeNull();
+    expect(view.queryByText(/Last seen/)).toBeNull();
+  });
+
+  it('states missing workflow and occurrence without treating the online camera as resolution', async () => {
+    const view = wrap(
+      <CameraDetailScreen cameraId="camera-1" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} />,
+      buildApi({ getAlerts: jest.fn(() => apiResult([{ id: 'unknown-status', title: 'Cameras Offline', occurredAt: 'invalid' }])) }),
+    );
+    expect(await view.findByText('Status not reported')).toBeTruthy();
+    expect(view.getByText('Time unknown')).toBeTruthy();
+    expect(view.getByText('Online')).toBeTruthy();
+    expect(view.queryByText('Closed')).toBeNull();
+    expect(view.queryByText('Acknowledged')).toBeNull();
   });
 
   it('keeps capped alerts and recordings notices in their respective sections', async () => {
@@ -130,7 +169,9 @@ describe('CameraDetailScreen', () => {
     expect(view.getByText('Not reported')).toBeTruthy();
     expect(view.getByText('Recent alerts')).toBeTruthy();
     expect(view.getByText('Person detected after hours')).toBeTruthy();
-    expect(view.getByText('Last seen 4 minutes ago')).toBeTruthy();
+    expect(view.getByText(formatOccurredAt(ALERT_OCCURRED_AT))).toBeTruthy();
+    expect(view.getByText('New')).toBeTruthy();
+    expect(view.queryByText(/Last seen/)).toBeNull();
     expect(view.getByText('Urgent')).toBeTruthy();
     expect(view.getByText('Recordings from this camera')).toBeTruthy();
     expect(view.getByRole('button', { name: 'Open live view' })).toBeTruthy();

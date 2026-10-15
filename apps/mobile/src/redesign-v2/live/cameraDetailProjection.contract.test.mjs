@@ -54,6 +54,37 @@ function baseInput(overrides) {
   };
 }
 
+test('camera alert history preserves reported workflow independently of current camera health', () => {
+  const acknowledgedAt = '2026-10-14T10:15:00Z';
+  const cases = [
+    { status: 'open', expected: 'New' },
+    { status: 'acknowledged', expected: 'Acknowledged' },
+    { status: 'resolved', expected: 'Closed' },
+    { status: 'new', expected: 'New' },
+    { status: 'ack', expected: 'Acknowledged' },
+    { status: 'closed', expected: 'Closed' },
+    { status: 'open', acknowledgedAt, expected: 'Acknowledged' },
+    { status: 'resolved', acknowledgedAt, expected: 'Closed' },
+    { status: 'closed', acknowledgedAt, expected: 'Closed' },
+    { status: null, expected: 'Status not reported' },
+    { status: 'under_review', expected: 'Status not reported' },
+  ];
+  for (const { expected, ...metadata } of cases) {
+    const model = m.projectCameraDetail(baseInput({
+      liveHealth: 'online',
+      streamHealth: 'streaming',
+      alerts: [{ id: 'offline-event', title: 'Cameras Offline', occurredAt: '2026-10-13T10:00:00Z', ...metadata }],
+    }));
+    assert.equal(model.alerts[0].statusLabel, expected);
+    assert.equal(model.alerts[0].status, metadata.status);
+    assert.equal(model.alerts[0].acknowledgedAt, metadata.acknowledgedAt ?? null);
+    assert.equal(model.alerts[0].id, 'offline-event');
+    assert.equal(model.health, 'online');
+    assert.equal(model.streamHealth, 'streaming');
+    assert.equal(model.lastFrameAt, null);
+  }
+});
+
 // A read that failed is not an empty result. useCameraDetail turns a failed
 // recordings or alerts read into [] and names the source in `unavailable`, so
 // without consulting that list the screen answered "No recordings for this

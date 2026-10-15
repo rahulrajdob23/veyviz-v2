@@ -5,6 +5,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { ScreenStackItem } from 'react-native-screens';
 
 import { RedesignV2App } from '../../../src/redesign-v2/RedesignV2App';
+import { ACCOUNT_CONTEXT_KEY } from '../../../src/redesign-v2/auth/authAccount';
 import type { VeyvizApiPorts } from '../../../src/services/veyvizPorts';
 import type { NativeSessionRefreshResult } from '../../../src/services/mobileSessionRuntime';
 import { ACCESS, HOME_HEADER_NAME, SESSION, createEnvironment } from './authControllerHarness';
@@ -164,6 +165,54 @@ describe('RedesignV2App', () => {
     expect(await view.findByText(status === 403 ? 'No mobile access' : 'Unable to load your account')).toBeTruthy();
     expect(view.queryByText('Live')).toBeNull();
     view.unmount();
+  });
+
+  it.each([404, 503, 403, 'no-grants'] as const)('can switch accounts after bootstrap returns %s, including with a late foreground response', async (status) => {
+    const environment = await createEnvironment({ storedSession: true });
+    jest.spyOn(environment.dependencies.api!, 'me').mockResolvedValue(status === 'no-grants'
+      ? { ok: true, data: { ...ACCESS, permissions: [], scopedPermissions: [] }, meta: {} }
+      : { ok: false, error: { code: `HTTP_${status}`, message: 'Account unavailable', retryable: status === 503, status }, meta: {} });
+    const confirmation = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    const title = status === 403 || status === 'no-grants' ? 'No mobile access' : 'Unable to load your account';
+    try {
+      expect(await view.findByText(title)).toBeTruthy();
+      const requests = environment.api.me.mock.calls.length;
+      fireEvent.press(view.getByRole('button', { name: status === 403 || status === 'no-grants' ? 'Check access again' : 'Try again' }));
+      await waitFor(() => expect(environment.api.me).toHaveBeenCalledTimes(requests + 1));
+      expect(await view.findByText(title)).toBeTruthy();
+
+      let finish!: (value: Awaited<ReturnType<typeof environment.sessions.bootstrapForForeground>>) => void;
+      const checking = jest.spyOn(environment.sessions, 'bootstrapForForeground').mockImplementationOnce(
+        () => new Promise((resolve) => { finish = resolve; }),
+      );
+      await act(async () => { environment.appState.emit('active'); });
+      await waitFor(() => expect(checking).toHaveBeenCalledTimes(1));
+      fireEvent.press(view.getByRole('button', { name: 'Switch account' }));
+      await waitFor(() => expect(confirmation).toHaveBeenCalledWith('Switch account?', expect.any(String), expect.any(Array)));
+      expect(view.queryByText('Welcome back')).toBeNull();
+      const confirm = confirmation.mock.calls.at(-1)?.[2]?.find((option) => option.text === 'Switch');
+      expect(confirm).toBeTruthy();
+      await act(async () => { confirm!.onPress!(); });
+
+      expect(await view.findByText('Welcome back')).toBeTruthy();
+      await waitFor(async () => {
+        expect(await environment.sessions.loadSession()).toBeNull();
+        expect(environment.secureStore.values.has(ACCOUNT_CONTEXT_KEY)).toBe(false);
+      });
+      expect(environment.api.logout).toHaveBeenCalledWith(SESSION);
+      await act(async () => { finish({ status: 'authenticated', session: SESSION, source: 'stored' }); });
+      expect(view.getByText('Welcome back')).toBeTruthy();
+      expect(view.queryByText(title)).toBeNull();
+      expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+    } finally {
+      view.unmount();
+      confirmation.mockRestore();
+    }
+    const relaunched = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    expect(await relaunched.findByText('Welcome back')).toBeTruthy();
+    expect(relaunched.queryByText(title)).toBeNull();
+    relaunched.unmount();
   });
 
   it('keeps the selected tab inside the available parent height after a viewport change', async () => {

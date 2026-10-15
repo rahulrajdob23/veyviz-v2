@@ -210,6 +210,16 @@ export function PortfolioHomeScreen({
             // spoken label - see the MetricDoor for "Cameras online" below.
             const cameraMetric = cameraOnlineMetric(model);
             const cameraCaption = cameraMetric.caption;
+            const knownAttentionSites = model.sites.filter(
+              (site) => site.tone === 'danger' || site.tone === 'warning',
+            ).length;
+            const attentionValue = model.sitesNeedingAttention;
+            const attentionStateLabel = model.sitesNeedingAttention === null && knownAttentionSites > 0
+              ? `At least ${knownAttentionSites} site${knownAttentionSites === 1 ? '' : 's'}`
+              : 'Unavailable';
+            const attentionCaption = model.sitesNeedingAttention === null && knownAttentionSites > 0
+              ? 'The total isn’t available yet.'
+              : undefined;
             const pairedMetrics = model.incidentsToday !== undefined;
             const unavailable = model.unavailable.filter((source) => source !== 'incident totals today');
             return (
@@ -312,11 +322,15 @@ export function PortfolioHomeScreen({
                       paired={pairedMetrics}
                       onPress={onOpenAttentionCentre}
                       stacked={stackMetrics}
-                      value={model.sitesNeedingAttention}
+                      stateLabel={attentionStateLabel}
+                      value={attentionValue}
+                      caption={attentionCaption}
                     >
-                      <MetricCard stateLabel="Unavailable"
+                      <MetricCard
+                        caption={attentionCaption}
                         label="Sites need attention"
-                        value={model.sitesNeedingAttention}
+                        value={attentionValue}
+                        stateLabel={attentionStateLabel}
                       />
                     </MetricDoor>
                   </View>

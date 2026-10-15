@@ -187,6 +187,17 @@ test('a capped or omitted site inventory cannot establish how many sites need at
   }
 });
 
+test('an incomplete inventory keeps exact attention unknown when no affected site is known', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }, { id: 'site-2', name: 'Showroom' }],
+    cameras: [{ id: 'camera-1', siteId: 'site-1' }],
+    capped: { sites: true, cameras: false, alerts: false },
+  });
+  assert.equal(model.sites.every((site) => site.tone === 'unknown'), true);
+  assert.equal(model.sitesNeedingAttention, null);
+});
+
 test('a complete site inventory with every site visibly affected has an exact count despite bounded alerts', () => {
   const model = projectHome({
     ...empty,

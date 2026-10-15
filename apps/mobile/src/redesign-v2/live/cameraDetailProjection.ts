@@ -20,6 +20,9 @@ export type CameraDetailAlert = {
   toneLabel: CameraAlertTone;
   tone: StatusTone;
   occurredAt: string | null;
+  status: string | null;
+  acknowledgedAt: string | null;
+  statusLabel: 'New' | 'Acknowledged' | 'Closed' | 'Status not reported';
 };
 
 export type CameraDetailModel = {
@@ -82,12 +85,20 @@ export function projectCameraAlert(row: unknown): CameraDetailAlert | null {
   // dropped rather than shown with a synthetic key.
   if (!id) return null;
   const { toneLabel, tone } = alertTone(readString(row, 'severity'));
+  const status = readString(row, 'status');
+  const acknowledgedAt = readString(row, 'acknowledgedAt');
+  const workflow = status?.trim().toLowerCase();
   return {
     id,
     title: humanizeAlertTitle(readString(row, 'title')),
     toneLabel,
     tone,
     occurredAt: readString(row, 'occurredAt'),
+    status,
+    acknowledgedAt,
+    statusLabel: workflow === 'resolved' || workflow === 'closed' ? 'Closed'
+      : acknowledgedAt || workflow === 'acknowledged' || workflow === 'ack' ? 'Acknowledged'
+      : workflow === 'open' || workflow === 'new' ? 'New' : 'Status not reported',
   };
 }
 

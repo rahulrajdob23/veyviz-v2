@@ -246,7 +246,7 @@ describe('PortfolioHomeScreen', () => {
         {...props}
         state={{
           status: 'ready',
-          data: { ...model, sitesNeedingAttention: null },
+          data: { ...model, sites: model.sites.map((site) => ({ ...site, tone: 'unknown' as const })), sitesNeedingAttention: null },
           error: null,
           truncated: null,
         }}
@@ -258,6 +258,35 @@ describe('PortfolioHomeScreen', () => {
     expect(view.getByText('Sites need attention')).toBeTruthy();
     // A portfolio nobody could read is not a portfolio with nothing wrong in it.
     expect(view.queryByText('0')).toBeNull();
+    expect(view.getByText('Unavailable')).toBeTruthy();
+  });
+
+  it('shows a lower bound when known affected sites exist and keeps the attention route', () => {
+    const onOpenAttentionCentre = jest.fn();
+    const view = wrap(
+      <PortfolioHomeScreen
+        {...props}
+        onOpenAttentionCentre={onOpenAttentionCentre}
+        state={{
+          status: 'partial',
+          data: {
+            ...model,
+            sites: [
+              { ...model.sites[0], tone: 'danger' },
+              { ...model.sites[0], id: 'site-2', name: 'Aluva', tone: 'warning' },
+              { ...model.sites[0], id: 'site-3', name: 'Depot', tone: 'unknown' },
+            ],
+            sitesNeedingAttention: null,
+          },
+          error: null,
+          truncated: { shown: 3 },
+        }}
+      />,
+    );
+    expect(view.getByText('At least 2 sites')).toBeTruthy();
+    expect(view.getByText('The total isn’t available yet.')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Sites need attention: At least 2 sites The total isn’t available yet. Opens everything needing attention'));
+    expect(onOpenAttentionCentre).toHaveBeenCalledTimes(1);
   });
 
   it('reassures rather than alarms when nothing needs attention', () => {

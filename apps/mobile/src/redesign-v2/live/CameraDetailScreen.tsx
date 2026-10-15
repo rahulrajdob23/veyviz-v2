@@ -9,7 +9,6 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import {
   AppShell,
-  FreshnessLabel,
   Icon,
   ResourceBoundary,
   SectionHeader,
@@ -20,6 +19,7 @@ import { PrimaryButton } from '../design-system/components/PrimaryButton';
 import { useTheme } from '../design-system/theme';
 import { RecordingCard } from '../more/components';
 import { formatFreshness } from '../state/freshness';
+import { formatOccurredAt } from '../alerts/alertProjection';
 import { useRefreshControl } from '../state/useRefreshControl';
 import {
   cameraHealthPresentation,
@@ -317,7 +317,7 @@ function CameraDetailBody({
               key={alert.id}
               accessible={Boolean(onOpenAlert)}
               accessibilityRole={onOpenAlert ? 'button' : undefined}
-              accessibilityLabel={onOpenAlert ? `${alert.title}. ${alert.toneLabel}. Open alert and evidence` : undefined}
+              accessibilityLabel={onOpenAlert ? `${alert.title}. ${alert.toneLabel}. ${formatOccurredAt(alert.occurredAt)}. ${alert.statusLabel}. Open alert details` : undefined}
               onPress={onOpenAlert ? () => onOpenAlert(alert.id) : undefined}
               style={{
                 flexDirection: 'row',
@@ -330,7 +330,11 @@ function CameraDetailBody({
                 backgroundColor: theme.color.surface,
               }}
             >
-              <View style={{ flex: 1, gap: theme.spacing.xxs }}>
+              <View
+                accessibilityElementsHidden={Boolean(onOpenAlert)}
+                importantForAccessibility={onOpenAlert ? 'no-hide-descendants' : 'auto'}
+                style={{ flex: 1, gap: theme.spacing.xxs }}
+              >
                 <Text
                   style={{
                     color: theme.color.text,
@@ -342,8 +346,13 @@ function CameraDetailBody({
                   {alert.title}
                 </Text>
                 <StatusPill icon="error-outline" label={alert.toneLabel} tone={alert.tone} />
+                <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.caption, fontFamily: theme.fontFamily.regular }}>
+                  {alert.statusLabel}
+                </Text>
+                <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.caption, fontFamily: theme.fontFamily.regular }}>
+                  {formatOccurredAt(alert.occurredAt)}
+                </Text>
               </View>
-              <FreshnessLabel observedAt={alert.occurredAt} />
             </Pressable>
           ))
         )}

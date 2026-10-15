@@ -633,6 +633,18 @@ function AuthenticatedApp({
     switchWorkspace: (workspace) => changeAuthority(() => controller.switchWorkspace(workspace)),
   };
 
+  function confirmSwitchAccount() {
+    void controller.biometric.isEnabledOrAssumed().then((enrolled) => {
+      if (sessionRef.current !== session) return;
+      Alert.alert('Switch account?', signOutConsequence(enrolled), [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Switch', onPress: () => {
+          if (sessionRef.current === session) void authorityController.switchAccount();
+        } },
+      ]);
+    });
+  }
+
   useEffect(() => {
     let cancelled = false;
     setLoaded((current) => (current.status === 'ready' ? current : { status: 'loading' }));
@@ -726,17 +738,7 @@ function AuthenticatedApp({
           }
         />
         <SecondaryButton label={'Check access again'} onPress={() => setRevision((value) => value + 1)} />
-        <SecondaryButton label={'Switch account'} onPress={() => {
-          void controller.biometric.isEnabledOrAssumed().then((enrolled) => {
-            if (sessionRef.current !== session) return;
-            Alert.alert('Switch account?', signOutConsequence(enrolled), [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Switch', onPress: () => {
-                if (sessionRef.current === session) void authorityController.switchAccount();
-              } },
-            ]);
-          });
-        }} />
+        <SecondaryButton label={'Switch account'} onPress={confirmSwitchAccount} />
       </View>
     );
   }
@@ -749,6 +751,7 @@ function AuthenticatedApp({
           body={'Check your connection and try again.'}
           onRetry={() => setRevision((value) => value + 1)}
         />
+        <SecondaryButton label={'Switch account'} onPress={confirmSwitchAccount} />
       </View>
     );
   }
