@@ -462,7 +462,7 @@ describe('CameraDetailScreen', () => {
       fontSize?: number;
       fontFamily?: string;
     };
-    const frameLabel = StyleSheet.flatten(view.getByText('Last frame').props.style) as {
+    const frameLabel = StyleSheet.flatten(view.getByText('Last frame received').props.style) as {
       fontSize?: number;
       fontFamily?: string;
     };

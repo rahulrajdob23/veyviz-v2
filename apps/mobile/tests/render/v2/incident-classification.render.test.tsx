@@ -56,15 +56,17 @@ it('renders real incident detail counts through EN/AR switches and opens the ori
   await act(async () => { await changeAppLanguage('en', 'en-US'); });
   expect(view.getByText('93 detections')).toBeTruthy();
 });
-it('matches the current localized standard title in the local search path, and keeps original title/type/name matches', async () => {
+it('matches the current localized standard title in the local search path, and keeps human title/name matches without matching raw codes', async () => {
   const alert = projectAlert({ id: 'event-7', title: 'cameras_offline', typeKey: 'cameras_offline', cameraId: 'camera-7', siteId: 'site-2', severity: 'high', status: 'open' }, names)!;
   const view = wrap(<AlertsListScreen state={{ status: 'ready', data: [alert], error: null, truncated: null }} categoryChips={[]} severityChips={[]} criticalCount={null} filterActive={false} onSelectCategory={jest.fn()} onSelectSeverity={jest.fn()} onOpenAlert={jest.fn()} onOpenFilter={jest.fn()} onRetry={jest.fn()} />);
   fireEvent.changeText(view.getByLabelText('Search alerts'), 'Cameras offline');
   await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
   expect(view.getByText('الكاميرات غير متصلة')).toBeTruthy();
   const input = view.getByLabelText(i18n.getFixedT('ar', 'alerts')('searchAlerts'));
-  for (const query of ['الكاميرات غير متصلة', 'cameras_offline', 'North Gate', 'Warehouse']) {
+  for (const query of ['الكاميرات غير متصلة', 'Cameras offline', 'North Gate', 'Warehouse']) {
     fireEvent.changeText(input, query);
     expect(view.getByText('الكاميرات غير متصلة')).toBeTruthy();
   }
+  fireEvent.changeText(input, 'cameras_offline');
+  expect(view.queryByText('الكاميرات غير متصلة')).toBeNull();
 });

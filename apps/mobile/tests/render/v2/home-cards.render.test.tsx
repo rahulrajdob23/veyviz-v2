@@ -44,7 +44,10 @@ describe('v2 home cards', () => {
     const t = i18n.getFixedT('ar', 'home');
     const model = projectHome({ names: buildNameMaps({ cameras: [], sites: [], zones: [] }), sites: [], cameras: [], alerts: [], alertAggregate: null, failed: [], capped: { sites: false, cameras: false, alerts: false }, incidentsToday: count });
     const summary = model.summaryForLanguage!(t, 'ar-SA');
-    if (count > 0) expect(summary).toContain(new Intl.NumberFormat('ar-SA').format(count));
+    if (count === 2) {
+      expect(summary).toBe('حادثتان اليوم');
+      expect(model.incidentsToday).toBe(2);
+    } else if (count > 0) expect(summary).toContain(new Intl.NumberFormat('ar-SA').format(count));
     expect(summary).not.toContain('incidents');
     expect(cameraOnlineMetric({ camerasOnline: null, camerasTotal: 14, camerasKnownOnline: 9, camerasStatusNotReported: 5 }, t, 'ar-SA').caption).toContain('٥');
   });

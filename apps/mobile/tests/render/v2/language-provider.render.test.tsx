@@ -50,6 +50,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   (AsyncStorage.getItem as jest.Mock).mockImplementation(async (key: string) => mockPreferences.get(key) ?? null);
   (AsyncStorage.setItem as jest.Mock).mockImplementation(async (key: string, value: string) => { mockPreferences.set(key, value); });
+  (AsyncStorage.removeItem as jest.Mock).mockImplementation(async (key: string) => { mockPreferences.delete(key); });
   (getLocales as jest.Mock).mockImplementation(() => [{ languageTag: 'en-US' }]);
   (restartNativeApplicationLocale as jest.Mock).mockRejectedValue(new Error('Native reload unavailable'));
   Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
@@ -296,6 +297,7 @@ it('an Android language switch uses one bridge-and-Activity restart, then a cohe
   await view.findByText(arabicCopy.restartTitle);
   view.unmount();
   Object.defineProperty(I18nManager, 'isRTL', { configurable: true, writable: true, value: true });
+  (AsyncStorage.removeItem as jest.Mock).mockClear();
   const recreated = mount();
   await recreated.findByText('ar/ar');
   expect(recreated.queryByLabelText(arabicCopy.loading)).toBeNull();
@@ -304,5 +306,7 @@ it('an Android language switch uses one bridge-and-Activity restart, then a cohe
   expect(mockPreferences.get('encrypted-session')).toBe('opaque-session-reference');
   expect(restartNativeApplicationLocale).toHaveBeenCalledTimes(1);
   expect(reloadAppAsync).not.toHaveBeenCalled();
+  expect(AsyncStorage.removeItem).toHaveBeenCalledTimes(1);
+  expect(AsyncStorage.removeItem).toHaveBeenCalledWith(DIRECTION_RESTART_KEY);
   expect(mockPreferences.has(DIRECTION_RESTART_KEY)).toBe(false);
 });

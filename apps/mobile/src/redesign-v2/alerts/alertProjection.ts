@@ -25,8 +25,6 @@ export type ProjectedAlert = {
   // never rendered in its place.
   title: string;
   titleKey?: AlertTextKey;
-  rawTitle?: string | null;
-  typeKey?: string | null;
   // Required on the wire, but read defensively: an unreadable value is null, never
   // a fabricated default.
   severity: string | null;
@@ -148,8 +146,6 @@ export function projectAlert(row: unknown, names: NameMaps): ProjectedAlert | nu
     id,
     title: humanizeAlertTitle(readString(row, 'title')),
     titleKey: alertTitleKey(readString(row, 'title')),
-    rawTitle: readString(row, 'title'),
-    typeKey: readString(row, 'typeKey'),
     severity: readString(row, 'severity'),
     status: readString(row, 'status'),
     isWatchlistMatch: readString(row, 'typeKey') === 'watchlist_match',
@@ -255,6 +251,6 @@ export function matchesAlertSearch(alert: ProjectedAlert, query: string, t?: TFu
   const normalized = query.trim().toLocaleLowerCase();
   if (!normalized) return true;
   const heading = alert.titleKey ? alertText(alert.titleKey, t) : alert.title;
-  return [heading, alert.title, alert.rawTitle, alert.typeKey, alert.cameraName, alert.location]
+  return [heading, alert.title, alert.cameraName, alert.location]
     .some(value => value?.toLocaleLowerCase().includes(normalized));
 }

@@ -88,12 +88,13 @@ const VISIT = {
   occurredAt: '2030-01-01T10:00:00.000Z',
 };
 
-async function launch(withPreview = false, additionalAlert?: typeof ALERT, sites?: Array<{ id: string; name: string; timezone?: string }>) {
+async function launch(withPreview = false, additionalAlert?: typeof ALERT, sites?: Array<{ id: string; name: string; timezone?: string }>, additionalCameras: Array<{ id: string; name: string; siteId: string }> = []) {
   const environment = await createEnvironment({ storedSession: true });
   // createApi() only defines what Home needs; the target tabs each fetch their
   // own data, and an undefined port is a TypeError rather than an empty screen.
   const api = environment.api as unknown as Record<string, jest.Mock>;
   if (sites) api.listSites.mockImplementation(() => ok(sites));
+  if (additionalCameras.length) api.getCameras.mockImplementation(() => ok([{ id: 'camera-a', name: 'Front door', siteId: 'site-a' }, ...additionalCameras]));
   api.listIncidents = jest.fn(async () => ({
     ok: true,
     data: [{ ...ALERT, summary: ALERT.title, firstSeenAt: Date.parse(ALERT.occurredAt), lastSeenAt: Date.parse(ALERT.occurredAt), id: 'incident-1', incidentId: 'incident-1', latestEventId: ALERT.id }],
@@ -137,6 +138,68 @@ async function launch(withPreview = false, additionalAlert?: typeof ALERT, sites
 }
 
 describe('cross-tab navigation', () => {
+
+  it.each(['online', 'live', 'today', 'open-today'] as const)('a fresh site %s entry replaces retained camera and alert details, then one Android Back returns to that site', async (entry) => {
+    const handlers = new Set<() => boolean | null | undefined>();
+    const subscription = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+      handlers.add(handler);
+      return { remove: () => { handlers.delete(handler); } };
+    });
+    const hardwareBack = async () => {
+      await act(async () => {
+        expect(Array.from(handlers).reverse().some(handler => handler() === true)).toBe(true);
+      });
+    };
+    let view: Awaited<ReturnType<typeof launch>> | undefined;
+    try {
+      view = await launch(false, undefined, [
+        { id: 'site-a', name: 'Head office', timezone: 'Asia/Kolkata' },
+        { id: 'site-b', name: 'Perf A1', timezone: 'Asia/Kolkata' },
+      ], [{ id: 'camera-b', name: 'Perf entrance', siteId: 'site-b' }]);
+      view.api.getLiveGroups.mockImplementation((_session: unknown, query?: { siteId?: string }) => ok(query?.siteId === 'site-b'
+        ? [{ ...LIVE_CAMERA, id: 'camera-b', cameraId: 'camera-b', siteId: 'site-b', name: 'Perf entrance', status: 'unknown' }]
+        : [LIVE_CAMERA]));
+      fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
+      fireEvent.press(await view.findByRole('button', { name: /^Front door\./ }));
+      await view.findByRole('header', { name: 'Loading Dock C' });
+      fireEvent.press(await view.findByRole('button', { name: /Perimeter breach/ }));
+      await view.findByRole('header', { name: 'Alert detail' });
+      await hardwareBack();
+      await view.findByRole('header', { name: 'Loading Dock C' });
+      await hardwareBack();
+      await view.findAllByRole('header', { name: 'Head office' });
+      await hardwareBack();
+      await view.findByRole('header', { name: HOME_HEADER_NAME });
+
+      // Neither retained tab is reselected: that would reset away the defect first.
+      fireEvent.press(await view.findByRole('button', { name: /^Perf A1\./ }));
+      await view.findAllByRole('header', { name: 'Perf A1' });
+      if (entry === 'online' || entry === 'live') {
+        fireEvent.press(await view.findByRole('button', { name: entry === 'online' ? /^Confirmed online:/ : 'Open live view' }));
+        await view.findByText('Search cameras or sites');
+        expect(view.getByLabelText('Change scope. Currently \u2068Perf A1\u2069')).toBeTruthy();
+        await waitFor(() => expect(view!.api.getLiveGroups).toHaveBeenLastCalledWith(expect.anything(), { siteId: 'site-b' }));
+        if (entry === 'online') expect(await view.findByRole('button', { name: 'Show all cameras' })).toBeTruthy();
+        expect(view.queryByRole('header', { name: 'Loading Dock C' })).toBeNull();
+      } else {
+        view.api.listIncidents.mockImplementation(() => Promise.resolve({ ok: true, data: [], meta: { total: 0, hasMore: false } }));
+        fireEvent.press(await view.findByRole('button', { name: entry === 'today' ? /^Incidents today:/ : /^Open incidents today:/ }));
+        await view.findByRole('header', { name: entry === 'today' ? 'Incidents today' : 'Open incidents today' });
+        await waitFor(() => expect(view!.api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
+          siteId: 'site-b', status: entry === 'open-today' ? 'active' : undefined,
+          timeBasis: 'detection_event_time', page: 1,
+        })));
+        expect(view.queryByRole('header', { name: 'Alert detail' })).toBeNull();
+      }
+      await hardwareBack();
+      await view.findAllByRole('header', { name: 'Perf A1' });
+      expect(view.queryByRole('header', { name: 'Loading Dock C' })).toBeNull();
+      expect(view.queryByRole('header', { name: 'Alert detail' })).toBeNull();
+      await hardwareBack();
+      await view.findByRole('header', { name: HOME_HEADER_NAME });
+    } finally { view?.unmount(); subscription.mockRestore(); }
+  });
+
   it('opens Portfolio online cameras, returns with Android Back, then replaces an old all-time Alerts intent with Today and Open Today', async () => {
     const handlers = new Set<() => boolean | null | undefined>();
     const subscription = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {

@@ -23,10 +23,10 @@ export function projectIncident(row: unknown, names: NameMaps, t?: TFunction, lo
   const titleKey = type ? alertTitleKey(type) : undefined;
   const heading = humanizeAlertTitle(titleKey ? type : title ?? null, t);
   // Classification is app vocabulary; source summaries and rule names remain original text.
-  const originalDetails = titleKey ? [...new Set(['summary', 'ruleName']
+  const originalDetails = titleKey ? Array.from(new Set(['summary', 'ruleName']
     .map(key => readString(row, key))
     .filter((value): value is string => typeof value === 'string' && value.trim().length > 0 && value !== type && value !== heading
-      && !value.trim().startsWith('{') && !value.trim().startsWith('[')))] : [];
+      && !value.trim().startsWith('{') && !value.trim().startsWith('[')))) : [];
   const firstSeenAt = ownerTimestamp(row, 'firstSeenAt');
   const lastSeenAt = ownerTimestamp(row, 'lastSeenAt', 'ts');
   const latestImage = readRecord(row, 'latestImage');

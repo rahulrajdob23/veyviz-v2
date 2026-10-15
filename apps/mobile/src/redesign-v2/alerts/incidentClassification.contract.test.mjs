@@ -18,11 +18,12 @@ test('all twenty standard incident codes use localized classification, leaving d
     assert.equal(row.detectionCount, 93);
   }
 });
-test('unknown custom rules keep their title; locale search keeps raw and visible known vocabulary', () => {
+test('unknown custom rules keep their title; locale search keeps human and visible known vocabulary without exposing raw codes', () => {
   const ar = i18n.getFixedT('ar', 'alerts');
   const row = { incidentId: 'custom-7', type: 'tenant_custom_rule', summary: 'Custom English policy summary' };
   assert.equal(projectIncident(row, names, ar).alert.title, row.summary);
   const alert = projectAlert({ id: 'event-7', title: 'cameras_offline', typeKey: 'cameras_offline' }, names);
-  for (const query of ['الكاميرات غير متصلة', 'Cameras offline', 'cameras_offline']) assert.equal(matchesAlertSearch(alert, query, ar), true);
+  for (const query of ['الكاميرات غير متصلة', 'Cameras offline']) assert.equal(matchesAlertSearch(alert, query, ar), true);
+  assert.equal(matchesAlertSearch(alert, 'cameras_offline', ar), false);
   assert.equal(matchesAlertSearch(alert, 'unrelated', ar), false);
 });
