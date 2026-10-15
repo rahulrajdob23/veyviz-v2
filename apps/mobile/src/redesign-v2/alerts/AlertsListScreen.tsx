@@ -49,7 +49,7 @@ import {
   type AlertSeverityFilterKey,
   type AlertSeverityKey,
 } from './alertFilters';
-import type { ProjectedAlert } from './alertProjection';
+import { matchesAlertSearch, type ProjectedAlert } from './alertProjection';
 
 // Search only ever narrows the page already loaded (same rule as F5's
 // matchesSearch in LnprListScreen.tsx) - it must never read as a second fetch
@@ -57,15 +57,6 @@ import type { ProjectedAlert } from './alertProjection';
 // "no such alert exists". Matched fields are what an owner would actually type:
 // the title, the camera's human name, and the location chain - never an
 // identifier, and never a raw type key.
-function matchesAlertSearch(alert: ProjectedAlert, query: string): boolean {
-  if (!query) return true;
-  return (
-    alert.title.toLowerCase().includes(query) ||
-    Boolean(alert.cameraName?.toLowerCase().includes(query)) ||
-    alert.location.toLowerCase().includes(query)
-  );
-}
-
 // One card, with the 16px side margin the cards used to get from a wrapper View.
 // It is hoisted and memoised on purpose: every keystroke in the search box
 // rebuilds the list's `data`, and without this each of those keystrokes redrew
@@ -169,8 +160,8 @@ export function AlertsListScreen({
   const filtered = useMemo(() => {
     if (onSearchChange) return alerts;
     const query = search.trim().toLowerCase();
-    return alerts.filter((alert) => matchesAlertSearch(alert, query));
-  }, [alerts, search, onSearchChange]);
+    return alerts.filter((alert) => matchesAlertSearch(alert, query, t));
+  }, [alerts, search, onSearchChange, t]);
 
   // Held stable so FlatList keeps the same component type between renders. An
   // inline arrow here makes a brand new type on every keystroke, which remounts

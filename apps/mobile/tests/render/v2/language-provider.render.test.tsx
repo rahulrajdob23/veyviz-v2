@@ -6,7 +6,9 @@ import { getLocales } from 'expo-localization';
 import { reloadAppAsync } from 'expo';
 import { LanguageProvider, useAppLanguage } from '../../../src/redesign-v2/i18n/LanguageProvider';
 import { DIRECTION_RESTART_KEY, LANGUAGE_SELECTION_KEY } from '../../../src/redesign-v2/i18n/language';
-import { getNativeApplicationLocale, setNativeApplicationLocale, NATIVE_LOCALE_SYNC_KEY, type NativeApplicationLocale } from '../../../src/redesign-v2/i18n/nativeLocale';
+import { getNativeApplicationLocale, setNativeApplicationLocale, restartNativeApplicationLocale, NATIVE_LOCALE_SYNC_KEY, type NativeApplicationLocale } from '../../../src/redesign-v2/i18n/nativeLocale';
+
+import { ar as arabicCopy } from '../../../src/redesign-v2/i18n/catalogs/common';
 
 const mockPreferences = new Map<string, string>();
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -20,7 +22,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 jest.mock('expo-localization', () => ({ getLocales: jest.fn(() => [{ languageTag: 'en-US' }]) }));
 jest.mock('../../../src/redesign-v2/i18n/nativeLocale', () => ({
   NATIVE_LOCALE_SYNC_KEY: 'veyviz.mobile.language.nativeSynced.v1',
-  getNativeApplicationLocale: jest.fn(), setNativeApplicationLocale: jest.fn(),
+  getNativeApplicationLocale: jest.fn(), setNativeApplicationLocale: jest.fn(), restartNativeApplicationLocale: jest.fn(),
 }));
 
 let nativeLocale: NativeApplicationLocale;
@@ -49,7 +51,7 @@ beforeEach(() => {
   (AsyncStorage.getItem as jest.Mock).mockImplementation(async (key: string) => mockPreferences.get(key) ?? null);
   (AsyncStorage.setItem as jest.Mock).mockImplementation(async (key: string, value: string) => { mockPreferences.set(key, value); });
   (getLocales as jest.Mock).mockImplementation(() => [{ languageTag: 'en-US' }]);
-  (reloadAppAsync as jest.Mock).mockRejectedValue(new Error('Native reload unavailable'));
+  (restartNativeApplicationLocale as jest.Mock).mockRejectedValue(new Error('Native reload unavailable'));
   Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
   (getNativeApplicationLocale as jest.Mock).mockImplementation(async () => ({ ...nativeLocale }));
   (setNativeApplicationLocale as jest.Mock).mockImplementation(async (selection) => {
@@ -71,7 +73,7 @@ it('keeps explicit English LTR on an Arabic device without touching encrypted-se
   await view.findByText('en/en');
   expect(I18nManager.allowRTL).toHaveBeenCalledWith(false);
   expect(I18nManager.forceRTL).toHaveBeenCalledWith(false);
-  expect(reloadAppAsync).not.toHaveBeenCalled();
+  expect(restartNativeApplicationLocale).not.toHaveBeenCalled();
   expect(setNativeApplicationLocale).not.toHaveBeenCalled();
   expect(view.getByText('en-GB')).toBeTruthy();
   expect(mockPreferences.get('encrypted-session')).toBe('opaque-session-reference');
@@ -88,11 +90,11 @@ it('blocks mixed-direction interaction after failed reload while retaining the m
   expect(mounts).toBe(1);
   expect(mockPreferences.get(LANGUAGE_SELECTION_KEY)).toBe('ar');
   expect(mockPreferences.get(DIRECTION_RESTART_KEY)).toBe('rtl');
-  expect(reloadAppAsync).toHaveBeenCalledTimes(1);
+  expect(restartNativeApplicationLocale).toHaveBeenCalledTimes(1);
   view.unmount();
   const reopened = mount();
   await reopened.findByText('أعِد فتح Veyviz');
-  expect(reloadAppAsync).toHaveBeenCalledTimes(1);
+  expect(restartNativeApplicationLocale).toHaveBeenCalledTimes(1);
   expect(reopened.queryByRole('button', { name: 'Choose Arabic' })).toBeNull();
 });
 
@@ -108,7 +110,7 @@ it('a hanging saved preference read reaches an explicit device-language fallback
   expect(view.getByText('Your saved language preference could not be synchronized. Android’s app language is in use.')).toBeTruthy();
   await act(async () => { finish('ar'); });
   expect(view.getByText('en/system')).toBeTruthy();
-  expect(reloadAppAsync).not.toHaveBeenCalled();
+  expect(restartNativeApplicationLocale).not.toHaveBeenCalled();
 });
 
 it('device locale errors fall back to English and a native direction failure shows blocking recovery', async () => {
@@ -117,7 +119,7 @@ it('device locale errors fall back to English and a native direction failure sho
   const view = mount();
   await view.findByText('Could not apply the app language');
   expect(view.queryByText('encrypted-session-retained')).toBeNull();
-  expect(reloadAppAsync).not.toHaveBeenCalled();
+  expect(restartNativeApplicationLocale).not.toHaveBeenCalled();
 });
 
 it('foreground events cannot overlap initial preference resolution or overwrite a queued explicit pick', async () => {
@@ -145,7 +147,7 @@ it('foreground events cannot overlap initial preference resolution or overwrite 
   await act(async () => { finishWrite(); });
   await waitFor(() => expect(mockPreferences.get(LANGUAGE_SELECTION_KEY)).toBe('ar'));
   await view.findByText('أعِد فتح Veyviz');
-  expect(reloadAppAsync).toHaveBeenCalledTimes(1);
+  expect(restartNativeApplicationLocale).toHaveBeenCalledTimes(1);
 });
 
 it('migrates a legacy explicit choice once, while an OS-cleared override after sync wins over old AsyncStorage', async () => {
@@ -176,7 +178,7 @@ it('persistently blocks before an Activity recreation and never starts a concurr
   });
   fireEvent.press(view.getByRole('button', { name: 'Choose Arabic' }));
   await view.findByText('أعِد فتح Veyviz');
-  expect(reloadAppAsync).not.toHaveBeenCalled();
+  expect(restartNativeApplicationLocale).not.toHaveBeenCalled();
   expect(mockPreferences.get(DIRECTION_RESTART_KEY)).toBe('rtl');
   expect(view.queryByText('encrypted-session-retained')).toBeNull();
   expect(mounts).toBe(1);
@@ -200,7 +202,7 @@ it('clearing System configures the real device direction before native recreatio
   await view.findByText('Reopen Veyviz');
   expect(I18nManager.forceRTL).toHaveBeenLastCalledWith(false);
   expect(mockPreferences.get(LANGUAGE_SELECTION_KEY)).toBe('system');
-  expect(reloadAppAsync).not.toHaveBeenCalled();
+  expect(restartNativeApplicationLocale).not.toHaveBeenCalled();
 });
 
 it('a fresh effective native locale after System clear controls translated copy and locale', async () => {
@@ -217,7 +219,7 @@ it('a fresh effective native locale after System clear controls translated copy 
   fireEvent.press(view.getByRole('button', { name: 'Choose system' }));
   await view.findByText('en/system');
   expect(view.getByText('en-GB')).toBeTruthy();
-  expect(reloadAppAsync).not.toHaveBeenCalled();
+  expect(restartNativeApplicationLocale).not.toHaveBeenCalled();
   expect(mounts).toBe(1);
 });
 
@@ -242,7 +244,7 @@ it('a missing Android native snapshot blocks auth and offers a retry rather than
   await view.findByText('Could not apply the app language');
   expect(view.queryByText('encrypted-session-retained')).toBeNull();
   expect(mounts).toBe(0);
-  expect(reloadAppAsync).not.toHaveBeenCalled();
+  expect(restartNativeApplicationLocale).not.toHaveBeenCalled();
   fireEvent.press(view.getByRole('button', { name: 'Try again' }));
   await view.findByText('en/system');
 });
@@ -255,7 +257,7 @@ it('an explicit native Arabic selection with stale English Activity resources ne
   expect(mounts).toBe(0);
   expect(view.queryByText('encrypted-session-retained')).toBeNull();
   expect(setNativeApplicationLocale).not.toHaveBeenCalled();
-  expect(reloadAppAsync).toHaveBeenCalledTimes(1);
+  expect(restartNativeApplicationLocale).toHaveBeenCalledTimes(1);
 });
 
 it('a successful same-language pick leaves no stale request that can overwrite a later OS choice during recovery', async () => {
@@ -276,4 +278,31 @@ it('a successful same-language pick leaves no stale request that can overwrite a
   await view.findByText('ar/ar');
   expect(setNativeApplicationLocale).not.toHaveBeenCalled();
   expect(mockPreferences.get(LANGUAGE_SELECTION_KEY)).toBe('ar');
+});
+
+it('an Android language switch uses one bridge-and-Activity restart, then a coherent bootstrap removes every loading gate', async () => {
+  mockPreferences.set('encrypted-session', 'opaque-session-reference');
+  const view = mount();
+  await view.findByText('en/system');
+  let completeRestart!: () => void;
+  (restartNativeApplicationLocale as jest.Mock).mockImplementationOnce(() => new Promise<void>((resolve) => { completeRestart = resolve; }));
+  fireEvent.press(view.getByRole('button', { name: 'Choose Arabic' }));
+  await waitFor(() => expect(restartNativeApplicationLocale).toHaveBeenCalledTimes(1));
+  expect(reloadAppAsync).not.toHaveBeenCalled();
+  expect(view.getByLabelText(arabicCopy.loading)).toBeTruthy();
+  expect(view.queryByRole('button', { name: 'Choose Arabic' })).toBeNull();
+  expect(mockPreferences.get(DIRECTION_RESTART_KEY)).toBe('rtl');
+  await act(async () => { completeRestart(); });
+  await view.findByText(arabicCopy.restartTitle);
+  view.unmount();
+  Object.defineProperty(I18nManager, 'isRTL', { configurable: true, writable: true, value: true });
+  const recreated = mount();
+  await recreated.findByText('ar/ar');
+  expect(recreated.queryByLabelText(arabicCopy.loading)).toBeNull();
+  expect(recreated.queryByLabelText('Loading')).toBeNull();
+  expect(recreated.getByText('encrypted-session-retained')).toBeTruthy();
+  expect(mockPreferences.get('encrypted-session')).toBe('opaque-session-reference');
+  expect(restartNativeApplicationLocale).toHaveBeenCalledTimes(1);
+  expect(reloadAppAsync).not.toHaveBeenCalled();
+  expect(mockPreferences.has(DIRECTION_RESTART_KEY)).toBe(false);
 });

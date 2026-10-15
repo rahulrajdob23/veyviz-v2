@@ -1,3 +1,4 @@
+import './pluralRules';
 import { createInstance, type TOptions } from 'i18next';
 import { resources, type TranslationNamespace } from './resources';
 import type { AppLanguage } from './language';

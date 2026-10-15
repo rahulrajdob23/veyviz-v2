@@ -5,7 +5,7 @@ import { getLocales } from 'expo-localization';
 import { reloadAppAsync } from 'expo';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { applyNativeDirection, DIRECTION_RESTART_KEY, LANGUAGE_SELECTION_KEY, nativeLocaleAgrees, readStoredSelection, resolveLanguage, selectionForNativeSync, withDeadline, type LanguageSelection } from './language';
-import { getNativeApplicationLocale, setNativeApplicationLocale, NATIVE_LOCALE_SYNC_KEY } from './nativeLocale';
+import { getNativeApplicationLocale, setNativeApplicationLocale, restartNativeApplicationLocale, NATIVE_LOCALE_SYNC_KEY } from './nativeLocale';
 import { changeAppLanguage, getAppLocale, i18n, t } from './instance';
 import * as common from './catalogs/common';
 
@@ -90,17 +90,19 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
           await withDeadline(AsyncStorage.setItem(LANGUAGE_SELECTION_KEY, selection));
           await withDeadline(AsyncStorage.setItem(NATIVE_LOCALE_SYNC_KEY, '1'));
         } catch { setStorageWarning('native'); }
+        setValue((previous) => ({ ...previous, ...resolved, selection, ready: false }));
         await withDeadline(changeAppLanguage(resolved.language, resolved.locale));
         pendingRestart = await applyNativeDirection({
           isRTL: resolved.isRTL, nativeRTL: I18nManager.isRTL, store: AsyncStorage,
           configure: (rtl) => { I18nManager.allowRTL(rtl); I18nManager.forceRTL(rtl); },
-          reload: () => reloadAppAsync(), activityRecreationExpected, requiresReload,
+          reload: () => restartNativeApplicationLocale(), activityRecreationExpected, requiresReload,
           nativeLocaleMatches: nativeLocaleAgrees(native, resolved),
         });
       } else {
         selection = requested ?? stored?.selection ?? selected.current;
         resolved = resolveLanguage(selection, deviceLocale());
         if (stored?.failed) setStorageWarning('device');
+        setValue((previous) => ({ ...previous, ...resolved, selection, ready: false }));
         await withDeadline(changeAppLanguage(resolved.language, resolved.locale));
         if (Platform.OS !== 'web') pendingRestart = await applyNativeDirection({
           isRTL: resolved.isRTL, nativeRTL: I18nManager.isRTL, store: AsyncStorage,

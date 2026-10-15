@@ -25,6 +25,8 @@ export type ProjectedAlert = {
   // never rendered in its place.
   title: string;
   titleKey?: AlertTextKey;
+  rawTitle?: string | null;
+  typeKey?: string | null;
   // Required on the wire, but read defensively: an unreadable value is null, never
   // a fabricated default.
   severity: string | null;
@@ -49,13 +51,30 @@ export type ProjectedAlert = {
 const KEY_LABELS: Readonly<Record<string, AlertTextKey>> = {
   critical: 'critical', high: 'high', medium: 'medium', low: 'low', info: 'info',
   operational: 'operational', suspicious: 'suspicious', safety: 'safety', security: 'security',
-  new: 'new', ack: 'acknowledged', acknowledged: 'acknowledged', closed: 'closed', resolved: 'resolved',
+  open: 'open', new: 'new', ack: 'acknowledged', acknowledged: 'acknowledged', closed: 'closed', resolved: 'resolved',
   very_high: 'veryHigh',
 };
 const TITLE_KEYS: Readonly<Record<string, AlertTextKey>> = {
   ai_rule_restricted_presence: 'restrictedPresence', crowd_threshold_exceeded: 'crowdThreshold',
   watchlist_match: 'watchlistMatch', motion_detected: 'motionDetected', line_crossing: 'lineCrossing',
   intrusion_detected: 'intrusionDetected', loitering_detected: 'loiteringDetected', camera_offline: 'cameraOffline',
+  fight: 'fightDetected',
+  unattended_baggage: 'unattendedBaggage',
+  ai_rule_queue_threshold: 'queueThreshold',
+  ai_rule_dwell_threshold: 'dwellThreshold',
+  perimeter: 'perimeterBreach',
+  tamper: 'cameraTamper',
+  cameras_offline: 'camerasOffline',
+  video_publishing_blocked: 'videoPublishingBlocked',
+  intrusion: 'intrusion',
+  glass_break: 'glassBreak',
+  fire: 'fireSmoke',
+  escalator: 'escalatorAnomaly',
+  lnpr_detection: 'plateDetected',
+  lpr_monitored_vehicle: 'monitoredVehicle',
+  lpr_restricted_vehicle: 'restrictedVehicle',
+  lpr_authority_flagged: 'vehicleAuthorityFlagged',
+  lpr_visit_escalated: 'vehicleVisitEscalated',
 };
 export function alertTitleKey(title: string | null): AlertTextKey | undefined {
   return !title?.trim() ? 'needsReview' : TITLE_KEYS[title.trim()];
@@ -129,6 +148,8 @@ export function projectAlert(row: unknown, names: NameMaps): ProjectedAlert | nu
     id,
     title: humanizeAlertTitle(readString(row, 'title')),
     titleKey: alertTitleKey(readString(row, 'title')),
+    rawTitle: readString(row, 'title'),
+    typeKey: readString(row, 'typeKey'),
     severity: readString(row, 'severity'),
     status: readString(row, 'status'),
     isWatchlistMatch: readString(row, 'typeKey') === 'watchlist_match',
@@ -228,4 +249,12 @@ export function formatAlertStatusLine(
     : alert.hasClip ? 'video' : alert.hasPreview ? 'stillLower' : 'noEvidenceLower';
   const evidence = alertText(evidenceKey, t);
   return workflow ? `${workflow} · ${evidence}` : evidence;
+}
+
+export function matchesAlertSearch(alert: ProjectedAlert, query: string, t?: TFunction): boolean {
+  const normalized = query.trim().toLocaleLowerCase();
+  if (!normalized) return true;
+  const heading = alert.titleKey ? alertText(alert.titleKey, t) : alert.title;
+  return [heading, alert.title, alert.rawTitle, alert.typeKey, alert.cameraName, alert.location]
+    .some(value => value?.toLocaleLowerCase().includes(normalized));
 }

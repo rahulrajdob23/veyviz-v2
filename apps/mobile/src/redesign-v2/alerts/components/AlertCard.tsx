@@ -72,7 +72,7 @@ export function AlertCard({
   // assert it without one (same reason AttentionCard takes it).
   now?: Date;
   onPress: (alert: ProjectedAlert) => void;
-  incident?: { timeRange: string; evidenceUnknown: boolean };
+  incident?: { timeRange: string; evidenceUnknown: boolean; originalDetails?: readonly string[] };
 }) {
   const { t } = useTranslation('alerts');
   const { locale } = useAppLanguage();
@@ -101,6 +101,7 @@ export function AlertCard({
         alert.isWatchlistMatch && alert.watchlistPersonName
           ? t('matched', { name: alert.watchlistPersonName })
           : null,
+        ...(incident?.originalDetails ?? []).map(text => t('originalText', { text })),
         cameraName,
         alert.location,
         time,
@@ -173,6 +174,7 @@ export function AlertCard({
         >
           {alert.titleKey ? alertText(alert.titleKey, t) : alert.title}
         </Text>
+        {incident?.originalDetails?.map(text => <Text key={text} style={{ color: theme.color.text2, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.label }}>{t('originalText', { text })}</Text>)}
         {alert.isWatchlistMatch && alert.watchlistPersonName ? (
           <Text
             style={{

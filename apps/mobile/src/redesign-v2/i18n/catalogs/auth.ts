@@ -146,7 +146,7 @@ export const ar = {
   "nativePrompt": "افتح Veyviz باستخدام بصمتك",
   "businessesFound_zero": "{{number}} مؤسسات متاحة لهذا الحساب",
   "businessesFound_one": "{{number}} مؤسسة متاحة لهذا الحساب",
-  "businessesFound_two": "{{number}} مؤسسة متاحة لهذا الحساب",
+  "businessesFound_two": "مؤسستان متاحتان لهذا الحساب",
   "businessesFound_few": "{{number}} مؤسسات متاحة لهذا الحساب",
   "businessesFound_many": "{{number}} مؤسسة متاحة لهذا الحساب",
   "businessesFound_other": "{{number}} مؤسسة متاحة لهذا الحساب"

@@ -21,6 +21,7 @@ export type NativeApplicationLocaleChange = NativeApplicationLocale & {
 type NativeLocaleBridge = {
   getApplicationLocale: () => Promise<NativeApplicationLocale>;
   setApplicationLocale: (selection: LanguageSelection) => Promise<NativeApplicationLocaleChange>;
+  restartApplicationLocaleActivity: () => Promise<void>;
 };
 
 function bridge(): NativeLocaleBridge {
@@ -38,4 +39,13 @@ export async function getNativeApplicationLocale(): Promise<NativeApplicationLoc
 export async function setNativeApplicationLocale(selection: LanguageSelection): Promise<NativeApplicationLocaleChange | null> {
   if (!['system', 'en', 'ar'].includes(selection)) throw new Error('Unsupported application language');
   return Platform.OS === 'android' ? withDeadline(bridge().setApplicationLocale(selection)) : null;
+}
+
+export async function restartNativeApplicationLocale(): Promise<void> {
+  if (Platform.OS !== 'android') throw new Error('Native application locale restart requires Android');
+  const native = bridge();
+  if (typeof native.restartApplicationLocaleActivity !== 'function') {
+    throw new Error('Native application locale restart is unavailable');
+  }
+  await withDeadline(native.restartApplicationLocaleActivity());
 }

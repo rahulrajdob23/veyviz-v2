@@ -90,6 +90,7 @@ export function IncidentDetailScreen({ incidentId, onBack, onOpenEvent }: { inci
         const projected = projectIncident(incident, services.names, t, locale);
         return <View style={{ gap: theme.spacing.md }}>
         <Text style={{ color: theme.color.text, fontSize: theme.fontSize.section }}>{projected?.alert.title ?? t('needsReview')}</Text>
+        {projected?.originalDetails.map(text => <Text key={text} style={{ color: theme.color.text2 }}>{t('originalText', { text })}</Text>)}
         <Text style={{ color: theme.color.text2 }}>{projected?.timeRange ?? t('incidentTimeUnavailable')}</Text>
         <Text style={{ color: theme.color.text2 }}>{typeof incident.detectionCount === 'number' ? t('detections', { count: incident.detectionCount }) : t('detectionCountUnavailable')}</Text>
         <Text style={{ color: theme.color.text2 }}>{t('incidentEvidenceHint')}</Text>

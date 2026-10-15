@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.ConfigurationCompat
 import androidx.core.os.LocaleListCompat
+import com.facebook.react.ReactActivity
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
@@ -44,7 +45,7 @@ class VeyvizLocaleModule(context: ReactApplicationContext) : ReactContextBaseJav
     }
   }
 
-  private fun onActivity(promise: Promise, operation: (AppCompatActivity) -> WritableMap) {
+  private fun onActivity(promise: Promise, operation: (AppCompatActivity) -> WritableMap?) {
     UiThreadUtil.runOnUiThread {
       val activity = reactApplicationContext.currentActivity as? AppCompatActivity
       if (activity == null || activity.isFinishing || activity.isDestroyed) {
@@ -57,6 +58,19 @@ class VeyvizLocaleModule(context: ReactApplicationContext) : ReactContextBaseJav
   }
 
   @ReactMethod fun getApplicationLocale(promise: Promise) = onActivity(promise) { snapshot(it) }
+
+  @ReactMethod fun restartApplicationLocaleActivity(promise: Promise) = onActivity(promise) { activity ->
+    val reactActivity = activity as? ReactActivity
+      ?: throw IllegalStateException("Application language restart requires ReactActivity")
+    val delegate = reactActivity.reactDelegate
+      ?: throw IllegalStateException("Application language restart requires ReactDelegate")
+    // RN queues bridge reload on the main handler; queue Activity replacement after it.
+    delegate.reload()
+    UiThreadUtil.runOnUiThread {
+      if (!reactActivity.isFinishing && !reactActivity.isDestroyed) reactActivity.recreate()
+    }
+    null
+  }
 
   @ReactMethod fun setApplicationLocale(selection: String, promise: Promise) {
     if (selection !in listOf("system", "en", "ar")) {
