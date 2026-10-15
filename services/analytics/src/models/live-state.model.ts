@@ -67,6 +67,9 @@ export class LiveStateEntity {
   @Prop({ type: Object, default: undefined })
   streamRuntime?: StreamRuntime;
 
+  @Prop({ type: Number })
+  lastFrameAt?: number;
+
   @Prop({ default: 0, index: true })
   updatedAt!: number;
 }

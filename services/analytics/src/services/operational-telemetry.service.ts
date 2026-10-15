@@ -7,6 +7,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import type { ClientProxy } from '@nestjs/microservices';
 import type { MallOccupancySnapshot } from '@veyviz/shared';
+import { LastFrameAtSchema } from '@veyviz/contracts';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -31,6 +32,7 @@ const DIRECT_FEED_DENY_REASON_MAX_LENGTH = 255;
 const DIRECT_FEED_JWKS_KID_MAX_LENGTH = 255;
 const DIRECT_FEED_APPLIED_CLIENTS_MAX_LENGTH = 128;
 const DIRECT_FEED_APPLIED_CLIENT_MAX_LENGTH = 255;
+const LAST_FRAME_CLOCK_SKEW_MS = 30_000;
 
 /** Not everything thrown is an `Error`; `(error as Error).message` reads undefined off a string. */
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -156,6 +158,14 @@ export class OperationalTelemetryService {
     this.requireMatchingBodyTenant(this.requireTenant(payload.tenantId), body);
     const cameraId = this.requiredString(body.cameraId, 'cameraId');
     const agentId = this.requiredString(body.agentId, 'agentId');
+    let lastFrameAt: number | undefined;
+    if (body.lastFrameAt !== undefined) {
+      const receipt = LastFrameAtSchema.safeParse(body.lastFrameAt);
+      if (!receipt.success || Date.parse(receipt.data) > Date.now() + LAST_FRAME_CLOCK_SKEW_MS) {
+        throw new BadRequestException('lastFrameAt must be a UTC frame receipt within 30s clock skew');
+      }
+      lastFrameAt = Date.parse(receipt.data);
+    }
     const reference = (await firstValueFrom(
       this.topologyClient.send(
         { cmd: 'cameras.live-reference.resolve' },
@@ -172,6 +182,7 @@ export class OperationalTelemetryService {
       .findOneAndUpdate(
         { tenantId, cameraId: reference.camera.id },
         {
+          ...(lastFrameAt !== undefined ? { $max: { lastFrameAt } } : {}),
           $set: {
             tenantId,
             cameraId: reference.camera.id,
@@ -213,6 +224,7 @@ export class OperationalTelemetryService {
       .filter((camera) => !payload.siteId || (camera.site ?? camera.siteId) === payload.siteId)
       .map((camera) => {
         const state = stateByCamera.get(camera.id);
+        const lastFrameAt = state?.lastFrameAt;
         const fresh = Boolean(state && now - Number(state.updatedAt) <= this.onlineThresholdMs);
         const runtime = state?.streamRuntime;
         const healthState = !state
@@ -240,6 +252,10 @@ export class OperationalTelemetryService {
           site: camera.site ?? camera.siteId ?? '',
           status,
           healthState,
+          ...(typeof lastFrameAt === 'number' && lastFrameAt > 0 &&
+          Number.isSafeInteger(lastFrameAt) && lastFrameAt <= now + LAST_FRAME_CLOCK_SKEW_MS
+            ? { lastFrameAt: new Date(lastFrameAt).toISOString() }
+            : {}),
           fps: this.nonNegativeNumber(state?.fps),
           alertCount: this.nonNegativeInteger(state?.alertsInLastMin),
           streams: {

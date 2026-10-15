@@ -1,7 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { createConnection, type Connection } from 'mongoose';
 import { of, throwError } from 'rxjs';
 import { OperationalTelemetryService } from './operational-telemetry.service';
+import { LiveStateEntity, LiveStateSchema } from '../models/live-state.model';
 
 function query<T>(value: T) {
   return {
@@ -71,6 +74,159 @@ describe('OperationalTelemetryService ownership', () => {
       perimeterEventModel,
     };
   }
+
+  const frameCamera = {
+    tenantId: 'tenant-a', id: 'canonical-camera-1', agentId: 'agent-1',
+    cameraId: 'cam-1', name: 'Entrance',
+  };
+  const framePayload = {
+    tenantId: 'tenant-a',
+    body: {
+      tenantId: 'tenant-a', agentId: 'agent-1', cameraId: 'cam-1', status: 'online',
+      deviceId: 'device-1', originProducerPrincipal: 'bridge-1',
+    },
+  };
+
+  it('writes the exact frame epoch using atomic max after canonical identity resolution', async () => {
+    const { service, liveStateModel } = fixture();
+    const send = jest.fn().mockReturnValue(of({ camera: frameCamera, deviceId: 'device-1' }));
+    (service as any).topologyClient = { send };
+    const lastFrameAt = '2026-07-20T10:00:00.123Z';
+    await service.upsertLiveState({ ...framePayload, body: { ...framePayload.body, lastFrameAt } });
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'cameras.live-reference.resolve' },
+      expect.objectContaining({
+        tenantId: 'tenant-a', internalToken: 'test-token',
+        body: expect.objectContaining({ ...framePayload.body, lastFrameAt }),
+      }),
+    );
+    expect(liveStateModel.findOneAndUpdate).toHaveBeenCalledWith(
+      { tenantId: 'tenant-a', cameraId: 'canonical-camera-1' },
+      expect.objectContaining({
+        $max: { lastFrameAt: Date.parse(lastFrameAt) },
+        $set: expect.objectContaining({ agentId: 'agent-1', deviceId: 'device-1' }),
+      }),
+      expect.objectContaining({ upsert: true }),
+    );
+    expect(liveStateModel.findOneAndUpdate.mock.calls[0][1].$set).not.toHaveProperty('lastFrameAt');
+
+    await service.upsertLiveState(framePayload);
+    expect(liveStateModel.findOneAndUpdate.mock.calls[1][1]).not.toHaveProperty('$max');
+    expect(liveStateModel.findOneAndUpdate.mock.calls[1][1].$set).not.toHaveProperty('lastFrameAt');
+  });
+
+  it.each([null, 123, '', 'invalid', '2026-02-30T10:00:00.000Z',
+    '2026-07-20T10:00:00Z', '2026-07-20T10:00:00.000+00:00', '9999-01-01T00:00:00.000Z'])(
+    'rejects invalid or future-poisoning receipt %p on the internal owner path', async (lastFrameAt) => {
+      const { service, liveStateModel } = fixture();
+      const send = jest.fn();
+      (service as any).topologyClient = { send };
+      await expect(service.upsertLiveState({
+        ...framePayload, body: { ...framePayload.body, lastFrameAt },
+      })).rejects.toBeInstanceOf(BadRequestException);
+      expect(send).not.toHaveBeenCalled();
+      expect(liveStateModel.findOneAndUpdate).not.toHaveBeenCalled();
+    },
+  );
+
+  it('allows at most 30 seconds of receipt clock skew', async () => {
+    const { service, liveStateModel } = fixture();
+    (service as any).topologyClient = {
+      send: jest.fn().mockReturnValue(of({ camera: frameCamera })),
+    };
+    const now = Date.parse('2026-07-20T10:00:00.000Z');
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(now);
+    try {
+      await service.upsertLiveState({ ...framePayload, body: {
+        ...framePayload.body, lastFrameAt: new Date(now + 30_000).toISOString(),
+      } });
+      await expect(service.upsertLiveState({ ...framePayload, body: {
+        ...framePayload.body, lastFrameAt: new Date(now + 30_001).toISOString(),
+      } })).rejects.toBeInstanceOf(BadRequestException);
+      expect(liveStateModel.findOneAndUpdate).toHaveBeenCalledTimes(1);
+    } finally { clock.mockRestore(); }
+  });
+
+  it('does not persist a frame with a mismatched tenant or a denied device/camera reference', async () => {
+    const { service, liveStateModel } = fixture();
+    const send = jest.fn().mockReturnValue(throwError(() => new Error('device camera scope denied')));
+    (service as any).topologyClient = { send };
+    const body = { ...framePayload.body, lastFrameAt: '2026-07-20T10:00:00.000Z' };
+    await expect(service.upsertLiveState({ tenantId: 'tenant-b', body }))
+      .rejects.toThrow('tenantId mismatch');
+    expect(send).not.toHaveBeenCalled();
+    await expect(service.upsertLiveState({ tenantId: 'tenant-a', body }))
+      .rejects.toThrow('device camera scope denied');
+    expect(liveStateModel.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, null, NaN, -1, '2026-07-20T10:00:00.000Z', 9e15])(
+    'omits absent or invalid persisted receipt %p rather than fabricating frame time', async (lastFrameAt) => {
+      const { service, liveStateModel } = fixture();
+      (service as any).topologyClient = { send: jest.fn().mockReturnValue(of({ items: [frameCamera] })) };
+      liveStateModel.find.mockReturnValue(query([{ cameraId: frameCamera.id, status: 'offline',
+        updatedAt: Date.now(), lastFrameAt }]));
+      const rows = await service.listLiveCameras({ tenantId: 'tenant-a' });
+      expect(rows[0]).not.toHaveProperty('lastFrameAt');
+    },
+  );
+
+  it('returns the same UTC frame receipt while offline and keeps authorization on the registry read', async () => {
+    const { service, liveStateModel } = fixture();
+    const send = jest.fn().mockReturnValue(of({ items: [frameCamera] }));
+    (service as any).topologyClient = { send };
+    const lastFrameAt = '2026-07-20T10:00:00.123Z';
+    liveStateModel.find.mockReturnValue(query([{ cameraId: frameCamera.id, status: 'offline',
+      updatedAt: Date.now(), lastFrameAt: Date.parse(lastFrameAt) }]));
+    const authContext = { principalType: 'user' as const, principalIds: ['viewer-1'], permissionId: 'camera.read' };
+    const rows = await service.listLiveCameras({ tenantId: 'tenant-a', authContext });
+    expect(rows[0]).toMatchObject({ id: frameCamera.id, cameraId: 'cam-1', status: 'offline', lastFrameAt });
+    expect(send).toHaveBeenCalledWith({ cmd: 'cameras.registry' }, expect.objectContaining({ authContext }));
+    expect(liveStateModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a' });
+  });
+
+  const mongoUri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
+  (mongoUri ? describe : describe.skip)('frame receipt actual Mongo persistence (Cloud only)', () => {
+    let connection: Connection;
+    let service: OperationalTelemetryService;
+    const databaseName = `live_frame_test_${randomUUID().replace(/-/g, '')}`;
+    beforeAll(async () => {
+      if (!['localhost', '127.0.0.1', '[::1]'].includes(new URL(mongoUri!).hostname))
+        throw new Error('Loopback Cloud test Mongo required');
+      connection = await createConnection(mongoUri!, { dbName: databaseName, serverSelectionTimeoutMS: 3000 }).asPromise();
+      const model = connection.model(LiveStateEntity.name, LiveStateSchema);
+      await model.init();
+      service = fixture().service;
+      (service as any).liveStateModel = model;
+      (service as any).topologyClient = {
+        send: jest.fn().mockReturnValue(of({ camera: frameCamera, items: [frameCamera], deviceId: 'device-1' })),
+      };
+    });
+    afterAll(async () => {
+      if (connection) { await connection.dropDatabase(); await connection.close(); }
+    });
+    it('keeps max under old, duplicate, concurrent, and status writes and survives a new owner instance', async () => {
+      const base = Date.parse('2026-07-20T10:00:00.000Z');
+      const write = (offset: number) => service.upsertLiveState({ ...framePayload,
+        body: { ...framePayload.body, lastFrameAt: new Date(base + offset).toISOString() } });
+      await service.upsertLiveState(framePayload);
+      expect((await service.listLiveCameras({ tenantId: 'tenant-a' }))[0]).not.toHaveProperty('lastFrameAt');
+      await write(100);
+      await write(50);
+      await write(100);
+      await Promise.all([10, 400, 200, 300, 25].map(write));
+      await service.upsertLiveState({ ...framePayload, body: { ...framePayload.body, status: 'offline' } });
+      const model = connection.model(LiveStateEntity.name);
+      const stored = await model.findOne({ tenantId: 'tenant-a', cameraId: frameCamera.id }).lean();
+      expect(stored).toMatchObject({ lastFrameAt: base + 400, status: 'offline', deviceId: 'device-1' });
+      expect(await model.countDocuments()).toBe(1);
+      const restarted = fixture().service;
+      (restarted as any).liveStateModel = model;
+      (restarted as any).topologyClient = (service as any).topologyClient;
+      expect((await restarted.listLiveCameras({ tenantId: 'tenant-a' }))[0])
+        .toMatchObject({ id: frameCamera.id, lastFrameAt: new Date(base + 400).toISOString(), status: 'offline' });
+    });
+  });
 
   it('timestamps viewer readiness at receipt and rejects malformed readiness', () => {
     const { service } = fixture();

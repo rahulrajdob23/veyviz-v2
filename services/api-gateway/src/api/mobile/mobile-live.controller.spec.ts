@@ -120,10 +120,29 @@ describe('MobileLiveController', () => {
       undefined,
       'site-1',
       false,
+      false,
     );
     expect(result.data).toEqual([
       { id: 'camera-1', cameraId: 'cam-01', status: 'online' },
     ]);
+  });
+
+  it.each([
+    [{ 'x-veyviz-camera-health-version': '1' }, true, false],
+    [{ 'x-veyviz-camera-health-version': '1', 'x-veyviz-last-frame-version': '1' }, true, true],
+    [{ 'x-veyviz-last-frame-version': '2' }, false, false],
+  ])('negotiates the exact independent frame version header %p', async (headers, health, frame) => {
+    const mobileLive = { listCameras: jest.fn().mockResolvedValue([]) };
+    const controller = new MobileLiveController(mobileLive as never, wsTickets() as never);
+    await controller.cameras({}, 'kgf', { user: { sub: 'viewer-1' }, headers } as never);
+    expect(mobileLive.listCameras).toHaveBeenCalledWith('kgf', { sub: 'viewer-1' }, undefined, undefined, health, frame);
+  });
+
+  it('varies cached camera responses by both optional contract capabilities', () => {
+    expect(Reflect.getMetadata(HEADERS_METADATA, MobileLiveController.prototype.cameras))
+      .toEqual(expect.arrayContaining([
+        { name: 'Vary', value: 'x-veyviz-camera-health-version, x-veyviz-last-frame-version' },
+      ]));
   });
 
   it('renews and releases a tenant-scoped mobile compatibility lease', async () => {

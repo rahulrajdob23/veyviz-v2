@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
+import { LastFrameAtSchema } from '@veyviz/contracts';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { LiveStateService } from './live-state.service';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
@@ -104,6 +105,10 @@ export const UpsertLiveStateSchema = z.object({
   agentId: IdSchema,
   cameraId: IdSchema,
   status: LiveStateStatusInputSchema,
+  lastFrameAt: LastFrameAtSchema.refine(
+    (value) => Date.parse(value) <= Date.now() + 30_000,
+    { message: 'frame receipt exceeds 30s clock skew' },
+  ).optional(),
   fps: z.coerce.number().nonnegative().optional(),
   alertsInLastMin: z.coerce.number().nonnegative().optional(),
   deviceId: z.string().trim().optional(),

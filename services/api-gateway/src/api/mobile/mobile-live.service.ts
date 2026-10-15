@@ -189,6 +189,7 @@ export class MobileLiveService implements OnModuleDestroy {
     sourceIp: string | undefined,
     siteId?: string,
     includeHealthState = false,
+    includeLastFrameAt = false,
   ) {
     const cameras = (await this.liveService.listCameras(
       tenantId,
@@ -234,6 +235,9 @@ export class MobileLiveService implements OnModuleDestroy {
               camera.zoneName?.trim() || camera.zoneLabel?.trim() || undefined,
           },
           sourceStatus,
+          ...(includeLastFrameAt && camera.lastFrameAt != null
+            ? { lastFrameAt: camera.lastFrameAt }
+            : {}),
           ...(includeHealthState && camera.healthState ? { healthState: camera.healthState } : {}),
           availability:
             sourceStatus === 'online'
