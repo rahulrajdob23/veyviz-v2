@@ -20,6 +20,7 @@ export function RecordingCard({
 }) {
   const theme = useTheme();
   const cameraName = recording.cameraName ?? 'Unknown camera';
+  const siteName = recording.siteName;
   const availability = recordingAvailability(recording);
   return (
     <Pressable
@@ -28,9 +29,9 @@ export function RecordingCard({
       // beside it - a screen reader that only announces "camera, time" for a
       // disabled row cannot tell "not ready yet" from a row that is simply
       // unreachable for some other reason.
-      accessibilityLabel={`${cameraName}, ${formatStartedAt(recording.startedAt)}, ${
-        availability.label
-      }`}
+      accessibilityLabel={[cameraName, siteName, formatStartedAt(recording.startedAt), availability.label]
+        .filter(Boolean)
+        .join(', ')}
       // A recording with no clip yet cannot honestly be opened - tapping it
       // used to reach the player, which then blamed the phone for a codec/DRM
       // failure that was really just "not ready". Disabling the row here (the
@@ -61,7 +62,6 @@ export function RecordingCard({
       />
       <View style={{ flex: 1, gap: 2 }}>
         <Text
-          numberOfLines={1}
           style={{
             color: theme.color.text,
             fontSize: theme.fontSize.body,
@@ -71,6 +71,17 @@ export function RecordingCard({
         >
           {cameraName}
         </Text>
+        {siteName ? (
+          <Text
+            style={{
+              color: theme.color.text2,
+              fontSize: theme.fontSize.caption,
+              fontFamily: theme.fontFamily.medium,
+            }}
+          >
+            {siteName}
+          </Text>
+        ) : null}
         <Text
           style={{
             color: theme.color.text2,

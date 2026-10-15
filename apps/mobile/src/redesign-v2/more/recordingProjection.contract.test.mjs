@@ -16,6 +16,7 @@ test('a well formed row projects every field from the strict schema', () => {
     id: 'rec-1',
     cameraId: 'camera-1',
     cameraName: 'Main Gate',
+    location: { siteName: 'Aluva Distribution Centre' },
     startedAt: '2026-07-26T11:00:00.000Z',
     endedAt: '2026-07-26T11:05:00.000Z',
     durationSeconds: 305,
@@ -25,6 +26,7 @@ test('a well formed row projects every field from the strict schema', () => {
   assert.deepEqual(plain(item), {
     id: 'rec-1',
     cameraName: 'Main Gate',
+    siteName: 'Aluva Distribution Centre',
     startedAt: '2026-07-26T11:00:00.000Z',
     durationSeconds: 305,
     hasClip: true,
@@ -44,6 +46,7 @@ test('a row with no id is dropped rather than shown unopenable', () => {
 test('an unreadable camera name is null, never a fabricated placeholder string', () => {
   const item = m.projectRecording({ id: 'rec-2' });
   assert.equal(item.cameraName, null);
+  assert.equal(item.siteName, null);
   assert.equal(item.startedAt, null);
   assert.equal(item.durationSeconds, null);
 });

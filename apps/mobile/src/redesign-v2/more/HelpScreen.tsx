@@ -1,13 +1,17 @@
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { SectionHeader } from '../design-system/components/SectionHeader';
+import { SecondaryButton, SectionHeader } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
+import { useCapability } from '../state/CapabilityContext';
 import { useServices } from '../state/ServicesContext';
 import { useSupportReference } from './supportReference';
+import type { MoreStackParamList } from './MoreNavigator';
 
-export function HelpScreen() {
+export function HelpScreen({ navigation }: NativeStackScreenProps<MoreStackParamList, 'Help'>) {
   const theme = useTheme();
+  const hasNotifications = useCapability('notifications');
   const services = useServices();
   const requestId = useSupportReference(services.session);
 
@@ -25,8 +29,15 @@ export function HelpScreen() {
             fontFamily: theme.fontFamily.regular,
           }}
         >
-          If something is not working, contact your site administrator or Veyviz support.
+          If something is not working, review recent notifications for request errors and support references when available, or check your account settings. You can also contact your site administrator.
         </Text>
+        <SecondaryButton
+          label={hasNotifications ? 'Review notifications' : 'Open Settings'}
+          onPress={() => {
+            if (hasNotifications) navigation.navigate('Notifications');
+            else navigation.navigate('Settings');
+          }}
+        />
       </View>
 
       <View>

@@ -1,10 +1,6 @@
 // Projects a raw recording row into what the Recordings list and player can
-// safely show. projectedRecordingSchema (contracts.ts:322-333) is .strict(),
-// so the only fields that can ever arrive are: id, cameraId, cameraName,
-// startedAt, endedAt, durationSeconds, status, hasClip. There is no siteId,
-// zoneId, recordingId, startTime, createdAt or duration - the plan's Task 1
-// table listed those, but the strict schema it also cites is the higher
-// authority (see this task's report) and it does not send them.
+// safely show. Recording display location is nested under the API's location
+// object; siteName is the only location field this list needs to render.
 import { readBoolean, readNumber, readString } from '../state/records';
 import { whenExact } from '../state/freshness';
 import { calendarDay, localizedCalendarDate, localizedClock, type DateFormatting } from '../state/localizedFormatting';
@@ -12,6 +8,7 @@ import { calendarDay, localizedCalendarDate, localizedClock, type DateFormatting
 export type RecordingListItem = {
   id: string;
   cameraName: string | null;
+  siteName?: string | null;
   startedAt: string | null;
   durationSeconds: number | null;
   hasClip: boolean;
@@ -29,9 +26,13 @@ export function projectRecording(row: unknown): RecordingListItem | null {
   // Without an identifier there is no honest destination for a tap, so the
   // row is dropped rather than shown unopenable.
   if (!id) return null;
+  const location = row !== null && typeof row === 'object'
+    ? (row as Record<string, unknown>).location
+    : null;
   return {
     id,
     cameraName: readString(row, 'cameraName'),
+    siteName: readString(location, 'siteName'),
     startedAt: readString(row, 'startedAt'),
     durationSeconds: readNumber(row, 'durationSeconds'),
     // ponytail: hasClip is required (non-optional) on the strict schema, but a
