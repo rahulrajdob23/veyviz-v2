@@ -44,12 +44,14 @@ export function AppShellScopeRow({ trailing }: { trailing?: React.ReactNode }) {
 
 export function AppShell({
   title,
+  titlePresentation = 'default',
   onBack,
   children,
   trailing,
   scopeRowInContent = false,
 }: {
   title: string;
+  titlePresentation?: 'default' | 'identity';
   onBack?: () => void;
   children: React.ReactNode;
   trailing?: React.ReactNode;
@@ -82,7 +84,9 @@ export function AppShell({
               one duplicated Text block. */}
           <Text
             accessibilityRole="header"
-            numberOfLines={2}
+            accessibilityLabel={title}
+            numberOfLines={titlePresentation === 'identity' ? 1 : 2}
+            ellipsizeMode={titlePresentation === 'identity' ? 'middle' : 'tail'}
             style={{
               color: theme.color.text,
               fontSize: theme.fontSize.title,
@@ -103,7 +107,7 @@ export function AppShell({
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
       {/* `title` is rendered, not accepted and discarded. Fifteen screens passed a
           title into the previous version and none of them ever appeared on screen. */}
-      <TopBar title={title} onBack={onBack} trailing={trailing} />
+      <TopBar title={title} titlePresentation={titlePresentation} onBack={onBack} trailing={trailing} />
       <View style={{ flex: 1 }}>{children}</View>
     </View>
   );

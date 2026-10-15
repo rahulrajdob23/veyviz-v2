@@ -10,10 +10,12 @@ import { ScopeSelector } from './ScopeSelector';
 
 export function TopBar({
   title,
+  titlePresentation = 'default',
   onBack,
   trailing,
 }: {
   title: string;
+  titlePresentation?: 'default' | 'identity';
   onBack?: () => void;
   trailing?: React.ReactNode;
 }) {
@@ -28,7 +30,9 @@ export function TopBar({
       ) : null}
       <Text
         accessibilityRole="header"
-        numberOfLines={2}
+        accessibilityLabel={title}
+        numberOfLines={titlePresentation === 'identity' ? 1 : 2}
+        ellipsizeMode={titlePresentation === 'identity' ? 'middle' : 'tail'}
         style={{
           color: theme.color.text,
           flexShrink: 1,

@@ -483,3 +483,22 @@ describe('CameraDetailScreen', () => {
     expect(frameValue.fontSize).toBeGreaterThan(frameLabel.fontSize as number);
   });
 });
+
+
+it.each(['01', '02'])('preserves the full camera identity and suffix %s in the Arabic single-line middle-ellipsis header', async suffix => {
+  await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
+  let view: ReturnType<typeof wrap> | undefined;
+  try {
+    const name = `Performance A2 north entrance monitoring camera with a long shared prefix Camera ${suffix}`;
+    const api = buildApi({ getCameraDetail: jest.fn(() => apiResult({ id: 'camera-1', name, siteId: 'site-1', status: 'online' })) });
+    view = wrap(<CameraDetailScreen cameraId="camera-1" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} />, api);
+    const header = await view.findByRole('header', { name: new RegExp(`Camera ${suffix}`) });
+    expect(header.props.numberOfLines).toBe(1);
+    expect(header.props.ellipsizeMode).toBe('middle');
+    expect(header.props.accessibilityLabel).toBe(header.props.children);
+    expect(header.props.accessibilityLabel).toContain(name);
+  } finally {
+    view?.unmount();
+    await act(async () => { await changeAppLanguage('en', 'en-US'); });
+  }
+});

@@ -68,7 +68,7 @@ export function CameraDetailScreen({
   const isStale = state.status === 'stale' || state.stale === true;
 
   return (
-    <AppShell title={state.data?.unnamed ? t('unnamedCamera') : state.data?.name ? liveData(state.data.name) : t('camera')} onBack={onBack}>
+    <AppShell title={state.data?.unnamed ? t('unnamedCamera') : state.data?.name ? liveData(state.data.name) : t('camera')} titlePresentation="identity" onBack={onBack}>
       {/* Pinned above the scroll rather than left inside ResourceBoundary, where it
           scrolled away as soon as the owner read past it. This screen answers "is this
           camera still working", so an hour-old answer that looks current is the worst

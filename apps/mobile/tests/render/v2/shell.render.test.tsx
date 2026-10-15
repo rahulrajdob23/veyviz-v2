@@ -152,3 +152,28 @@ describe('v2 shell', () => {
     expect(onOpenAccount).toHaveBeenCalled();
   });
 });
+
+
+it.each([
+  {}, { onBack: () => undefined }, { scopeRowInContent: true },
+])('keeps the default two-line tail title and full accessible name (%j)', props => {
+  const title = 'A long site or alert title with its complete original wording';
+  const view = wrap(<AppShell title={title} {...props}><Text>content</Text></AppShell>);
+  const header = view.getByRole('header', { name: title });
+  expect(header.props.numberOfLines).toBe(2);
+  expect(header.props.ellipsizeMode).toBe('tail');
+  expect(header.props.accessibilityLabel).toBe(title);
+  expect(header.props.children).toBe(title);
+  view.unmount();
+});
+
+it('passes the opt-in identity presentation through AppShell to the actual title Text', () => {
+  const title = 'A long camera identity whose distinguishing suffix is Camera 02';
+  const view = wrap(<AppShell title={title} titlePresentation="identity" onBack={jest.fn()}><Text>content</Text></AppShell>);
+  const header = view.getByRole('header', { name: title });
+  expect(header.props.numberOfLines).toBe(1);
+  expect(header.props.ellipsizeMode).toBe('middle');
+  expect(header.props.accessibilityLabel).toBe(title);
+  expect(header.props.children).toBe(title);
+  view.unmount();
+});
