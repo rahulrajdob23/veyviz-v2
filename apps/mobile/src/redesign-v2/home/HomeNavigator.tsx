@@ -6,7 +6,7 @@
 // tab still rendered its placeholder. This file is that connection.
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -202,6 +202,7 @@ function hasSomethingToShow(model: HomeModel): boolean {
 function useHomeModel() {
   const services = useServices();
   const incidentDay = useIncidentDay();
+  const [cameraLoadEpoch, setCameraLoadEpoch] = useState(0);
 
   // Home answers for the whole business, always - it is the one screen a multi-site
   // owner can trust to add everything up. Live, Plates and Recordings read the site
@@ -225,6 +226,8 @@ function useHomeModel() {
   );
 
   const loader = useCallback(async (): Promise<LoaderResult<HomeModel>> => {
+    // Scoped facts belong to this load, including refreshes that later fail.
+    setCameraLoadEpoch((epoch) => epoch + 1);
     const incidentWindow = todayIncidentWindow();
     const [sitesResult, zonesResult, [camerasResult, alertsResult, aggregateResult, incidentsResult]] =
       await Promise.all([
@@ -349,7 +352,8 @@ function useHomeModel() {
     };
   }, [askAbout, services.api, services.session]);
 
-  return useResource<HomeModel>(loader, { isEmpty: (data) => !hasSomethingToShow(data) });
+  const resource = useResource<HomeModel>(loader, { isEmpty: (data) => !hasSomethingToShow(data) });
+  return { ...resource, cameraLoadEpoch };
 }
 
 // Alerts and cameras are owned by other tabs' stacks, not this one, and
@@ -382,24 +386,33 @@ function openAttentionTarget(navigation: NavigatesAcrossTabs, target: AttentionT
   }
 }
 
-function SiteOverviewRoute({ navigation, route, model }: NativeStackScreenProps<HomeStackParamList, 'SiteOverview'> & {
+function SiteOverviewRoute({ navigation, route, model, cameraAuthority, onCameraFacts }: NativeStackScreenProps<HomeStackParamList, 'SiteOverview'> & {
   model: ReturnType<typeof useHomeModel>;
+  cameraAuthority: object;
+  onCameraFacts: (siteId: string, facts: SiteCameraFacts | null) => void;
 }) {
   const services = useServices();
   const { setScope } = useScope();
   const siteId = route.params.site.id;
-  const site = model.data?.sites.find((entry) => entry.id === siteId) ?? route.params.site;
-  const needsScopedCameras = site.camerasTotal === null;
+  const rawSite = model.data?.sites.find((entry) => entry.id === siteId);
+  const site = rawSite ?? route.params.site;
+  // Presentation facts must not make their own scoped loader ineligible.
+  const needsScopedCameras = rawSite?.camerasTotal === null;
   const cameraLoader = useCallback(async (): Promise<LoaderResult<SiteCameraFacts | null>> => {
-    if (!needsScopedCameras) return { ok: true, data: null };
+    if (!needsScopedCameras || model.refreshing) return { ok: true, data: null };
     const result = await services.api.getCameras(services.session, siteId);
     if (!result.ok) return result;
     const facts = projectScopedSiteCameraFacts(siteId, result.data, result.meta ?? {});
     if (!facts) return { ok: false, error: { code: 'MOBILE_INVALID_SITE_CAMERA_INVENTORY', message: 'Site camera inventory could not be confirmed.', retryable: true } };
     return { ok: true, data: facts, ...(facts.camerasTotal === null ? { truncation: { shown: facts.cameras.length, capped: true } } : {}) };
-  }, [services.api, services.session, services.activeWorkspaceId, siteId, needsScopedCameras]);
+  }, [services.api, services.session, services.activeWorkspaceId, siteId, needsScopedCameras, cameraAuthority, model.refreshing]);
   // Loader identity is the session/workspace/site epoch, including when account data stays mounted.
   const cameraInventory = useResource(cameraLoader);
+  useEffect(() => {
+    const confirmed = needsScopedCameras && !model.refreshing && !cameraInventory.refreshing &&
+      cameraInventory.status === 'ready' && !cameraInventory.stale && cameraInventory.data !== null && cameraInventory.data.camerasTotal !== null;
+    onCameraFacts(siteId, confirmed ? cameraInventory.data : null);
+  }, [siteId, needsScopedCameras, model.refreshing, cameraInventory.status, cameraInventory.stale, cameraInventory.refreshing, cameraInventory.data, onCameraFacts]);
   const incidentDay = useSiteIncidentDay(site.timezone);
   const loader = useCallback(async (): Promise<LoaderResult<{ total: number | null; openTotal: number | null; countState?: 'incomplete'; window: { from: number; to: number } }>> => {
     const day = siteIncidentDay(new Date(), site.timezone);
@@ -417,7 +430,7 @@ function SiteOverviewRoute({ navigation, route, model }: NativeStackScreenProps<
   }, [services.api, services.session, services.activeWorkspaceId, siteId, site.timezone, incidentDay]);
   // Loader identity includes the current session and site; useResource drops older questions.
   const incidents = useResource(loader);
-  const retry = () => { model.reload(); incidents.reload(); if (needsScopedCameras) cameraInventory.reload(); };
+  const retry = () => { model.reload(); incidents.reload(); };
   return (
     <SiteOverviewScreen
       onBack={() => navigation.goBack()}
@@ -457,20 +470,46 @@ function SiteOverviewRoute({ navigation, route, model }: NativeStackScreenProps<
       state={model}
       incidentsState={incidents}
       cameraInventory={needsScopedCameras ? cameraInventory : undefined}
-      onRetryCameraInventory={cameraInventory.reload}
+      onRetryCameraInventory={() => { onCameraFacts(siteId, null); cameraInventory.reload(); }}
     />
   );
 }
 
 export default function HomeNavigator() {
-  const model = useHomeModel();
+  const services = useServices();
+  const rawModel = useHomeModel();
+  const cameraAuthority = useMemo(() => ({}), [services.api, services.session, services.activeWorkspaceId, rawModel.cameraLoadEpoch]);
+  const currentCameraAuthority = useRef(cameraAuthority);
+  currentCameraAuthority.current = cameraAuthority;
+  const [cameraFacts, setCameraFacts] = useState<{ authority: object; sites: Record<string, SiteCameraFacts> } | null>(null);
+  const onCameraFacts = useCallback((siteId: string, facts: SiteCameraFacts | null) => {
+    if (currentCameraAuthority.current !== cameraAuthority) return;
+    setCameraFacts((previous) => {
+      if (currentCameraAuthority.current !== cameraAuthority) return previous;
+      const sites = previous?.authority === cameraAuthority ? previous.sites : {};
+      if (sites[siteId] === facts || (!facts && !sites[siteId])) return previous;
+      const next = { ...sites };
+      if (facts) next[siteId] = facts;
+      else delete next[siteId];
+      return { authority: cameraAuthority, sites: next };
+    });
+  }, [cameraAuthority]);
+  const currentFacts = !rawModel.refreshing && !rawModel.stale &&
+    (rawModel.status === 'ready' || rawModel.status === 'partial') && cameraFacts?.authority === cameraAuthority
+    ? cameraFacts.sites : undefined;
+  // Only site camera presentation is refined; portfolio totals, incidents and tone stay raw.
+  const model = { ...rawModel, data: rawModel.data ? {
+    ...rawModel.data,
+    sites: rawModel.data.sites.map((site) => site.camerasTotal === null && currentFacts?.[site.id]
+      ? { ...site, ...currentFacts[site.id] } : site),
+  } : null };
   const { setScope } = useScope();
   const { t } = useTranslation('home');
   const greeting = greetingForNow(useOwnerFirstName(), t);
   const hasUnreadNotifications = useUnreadNotifications();
   const openSite = (navigation: { navigate: (name: 'SiteOverview', params: { site: SiteSummary }) => void }, site: SiteSummary) => {
     setScope({ kind: 'site', siteId: site.id, siteName: site.name });
-    navigation.navigate('SiteOverview', { site });
+    navigation.navigate('SiteOverview', { site: rawModel.data?.sites.find((entry) => entry.id === site.id) ?? site });
   };
   const openPortfolioCameras = (navigation: NavigatesAcrossTabs) => {
     setScope(ALL_SITES);
@@ -528,7 +567,7 @@ export default function HomeNavigator() {
       </Stack.Screen>
       <Stack.Screen name="SiteOverview">
         {({ navigation, route }: NativeStackScreenProps<HomeStackParamList, 'SiteOverview'>) => (
-          <SiteOverviewRoute navigation={navigation} route={route} model={model} />
+          <SiteOverviewRoute navigation={navigation} route={route} model={rawModel} cameraAuthority={cameraAuthority} onCameraFacts={onCameraFacts} />
         )}
       </Stack.Screen>
       <Stack.Screen name="AttentionCentre">

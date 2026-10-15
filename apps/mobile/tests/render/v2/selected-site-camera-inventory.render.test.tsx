@@ -1,4 +1,5 @@
 import React from 'react';
+import { ScrollView } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import HomeNavigator from '../../../src/redesign-v2/home/HomeNavigator';
@@ -37,6 +38,8 @@ function harness(scoped: (siteId: string, session: { sessionId?: string }) => Pr
 
 it('uses authoritative selected-site zero without changing unavailable incident counts or fetching other sites', async () => {
   const { view, api, open } = harness(async () => complete([]));
+  await view.findByRole('button', { name: /^Warehouse\./ });
+  const portfolioMetric = view.getByLabelText(/^Cameras online:.*Opens live cameras$/).props.accessibilityLabel;
   await open();
   expect(await view.findByLabelText('Cameras online: 0 of 0')).toBeTruthy();
   expect(view.getByText('No cameras in your scope at this site.')).toBeTruthy();
@@ -46,19 +49,25 @@ it('uses authoritative selected-site zero without changing unavailable incident 
   fireEvent.press(view.getByLabelText('Cameras online: 0 of 0'));
   expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Live', 'LiveGrid', { siteId: 'site-a', cameraHealth: 'online' });
   fireEvent.press(view.getByRole('button', { name: 'Go back' }));
-  expect(await view.findByRole('button', { name: /^Warehouse\./ })).toBeTruthy();
+  expect(await view.findByRole('button', { name: /^Warehouse\. Status unknown\. 0 of 0 cameras online$/ })).toBeTruthy();
+  expect(view.getByLabelText(/^Cameras online:.*Opens live cameras$/).props.accessibilityLabel).toBe(portfolioMetric);
+  expect(api.getCameras).toHaveBeenCalledTimes(2);
+  expect(view.getByRole('button', { name: /^Depot\. Status unknown\. — of — cameras online$/ })).toBeTruthy();
   view.unmount();
 });
 
 it.each([
-  [[scopedCamera], /^Cameras online: 1 of 1$/],
-  [[scopedCamera, { ...scopedCamera, id: 'unknown-camera', name: 'Unreported camera', status: 'unknown' }], /^Known online: 1 of 2/],
-] as const)('uses populated scoped camera identity and honest known/unknown health', async (cameras, metric) => {
-  const { view, open } = harness(async () => complete([...cameras]));
+  [[scopedCamera], /^Cameras online: 1 of 1$/, /^Warehouse\. Status unknown\. 1 of 1 cameras online$/],
+  [[scopedCamera, { ...scopedCamera, id: 'unknown-camera', name: 'Unreported camera', status: 'unknown' }], /^Known online: 1 of 2/, /^Warehouse\. Status unknown\. 1 known online · of 2 · 1 status not reported$/],
+] as const)('keeps populated scoped camera facts on Back without changing site health or portfolio authority', async (cameras, metric, homeMetric) => {
+  const { view, api, open } = harness(async () => complete([...cameras]));
   await open();
   expect(await view.findByLabelText(metric)).toBeTruthy();
   fireEvent.press(await view.findByRole('button', { name: /^Scoped camera\./ }));
   expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Live', 'CameraDetail', { cameraId: 'selected-camera', returnTab: 'Home' });
+  fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+  expect(await view.findByRole('button', { name: homeMetric })).toBeTruthy();
+  expect(api.getCameras).toHaveBeenCalledTimes(2);
   view.unmount();
 });
 
@@ -75,6 +84,8 @@ it.each([
   expect(view.getByLabelText(/^Cameras online: Unavailable/)).toBeTruthy();
   expect(view.queryByText('No cameras in your scope at this site.')).toBeNull();
   expect(view.queryByRole('button', { name: /^Scoped camera\./ })).toBeNull();
+  fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+  expect(await view.findByRole('button', { name: /^Warehouse\. Status unknown\. — of — cameras online$/ })).toBeTruthy();
   view.unmount();
 });
 
@@ -101,6 +112,9 @@ it('discards a late previous-site scoped result after entering another site', as
   await act(async () => { resolveOld(complete([scopedCamera])); });
   expect(view.queryByRole('button', { name: /^Scoped camera\./ })).toBeNull();
   expect(view.getByLabelText('Cameras online: 0 of 0')).toBeTruthy();
+  fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+  expect(await view.findByRole('button', { name: /^Depot\. Status unknown\. 0 of 0 cameras online$/ })).toBeTruthy();
+  expect(view.getByRole('button', { name: /^Warehouse\. Status unknown\. — of — cameras online$/ })).toBeTruthy();
   view.unmount();
 });
 
@@ -113,6 +127,79 @@ it('discards retained and late camera facts when the actor session changes on th
   await view.findByLabelText('Cameras online: 0 of 0');
   await act(async () => { resolveOld(complete([scopedCamera])); });
   expect(view.queryByRole('button', { name: /^Scoped camera\./ })).toBeNull();
+  fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+  expect(await view.findByRole('button', { name: /^Warehouse\. Status unknown\. 0 of 0 cameras online$/ })).toBeTruthy();
+  view.unmount();
+});
+
+it.each(['session', 'workspace', 'api'] as const)('invalidates Home presentation facts when the %s authority changes without fetching unvisited sites', async (authority) => {
+  const { view, api, services, tree, open } = harness(async () => complete([scopedCamera]));
+  await open();
+  await view.findByLabelText('Cameras online: 1 of 1');
+  fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+  await view.findByRole('button', { name: /^Warehouse\. Status unknown\. 1 of 1 cameras online$/ });
+  const next = authority === 'session'
+    ? { ...services, session: { ...services.session, principalId: 'actor-b', sessionId: 'session-b' } }
+    : authority === 'workspace' ? { ...services, activeWorkspaceId: 'tenant-b' }
+      : { ...services, api: { ...api } };
+  view.rerender(tree(next));
+  expect(await view.findByRole('button', { name: /^Warehouse\. Status unknown\. — of — cameras online$/ })).toBeTruthy();
+  await waitFor(() => expect(api.getCameras.mock.calls.filter(call => call[1] === undefined)).toHaveLength(2));
+  expect(api.getCameras.mock.calls.filter(call => call[1] !== undefined)).toHaveLength(1);
+  view.unmount();
+});
+
+it('invalidates at Home refresh start and lets a newer complete portfolio answer replace scoped zero', async () => {
+  const { view, api, open } = harness(async () => complete([]));
+  await open();
+  await view.findByLabelText('Cameras online: 0 of 0');
+  fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+  await view.findByRole('button', { name: /^Warehouse\. Status unknown\. 0 of 0 cameras online$/ });
+  let finishWhole!: (value: unknown) => void;
+  api.getCameras.mockImplementation((_session, siteId) => siteId ? Promise.resolve(complete([]))
+    : new Promise(resolve => { finishWhole = resolve; }));
+  await act(async () => { view.UNSAFE_getAllByType(ScrollView).slice(-1)[0].props.refreshControl.props.onRefresh(); });
+  expect(view.getByRole('button', { name: /^Warehouse\. Status unknown\. — of — cameras online$/ })).toBeTruthy();
+  await act(async () => { finishWhole(complete([scopedCamera])); });
+  await view.findByRole('button', { name: /^Warehouse\. All clear\. 1 of 1 cameras online$/ });
+  await open();
+  await view.findByLabelText('Cameras online: 1 of 1');
+  expect(api.getCameras.mock.calls.filter(call => call[1] !== undefined)).toHaveLength(1);
+  view.unmount();
+});
+
+it('rejects the previous load scoped response during a mounted-site Home refresh and waits for the portfolio before rechecking', async () => {
+  let finishOld!: (value: unknown) => void;
+  const { view, api, open } = harness(async () => new Promise(resolve => { finishOld = resolve; }));
+  await open();
+  await waitFor(() => expect(api.getCameras.mock.calls.filter(call => call[1] !== undefined)).toHaveLength(1));
+  let finishWhole!: (value: unknown) => void;
+  api.getCameras.mockImplementation((_session, siteId) => siteId ? Promise.resolve(complete([]))
+    : new Promise(resolve => { finishWhole = resolve; }));
+  await act(async () => { view.UNSAFE_getAllByType(ScrollView).slice(-1)[0].props.refreshControl.props.onRefresh(); });
+  expect(api.getCameras.mock.calls.filter(call => call[1] !== undefined)).toHaveLength(1);
+  expect(view.getByLabelText(/^Cameras online: Unavailable/)).toBeTruthy();
+  await act(async () => { finishWhole(result(globalRows, { page: 1, limit: 50, total: 51, completeness: 'partial' })); });
+  await view.findByLabelText('Cameras online: 0 of 0');
+  await act(async () => { finishOld(complete([scopedCamera])); });
+  expect(view.getByLabelText('Cameras online: 0 of 0')).toBeTruthy();
+  expect(api.getCameras.mock.calls.filter(call => call[1] !== undefined)).toHaveLength(2);
+  fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+  expect(await view.findByRole('button', { name: /^Warehouse\. Status unknown\. 0 of 0 cameras online$/ })).toBeTruthy();
+  view.unmount();
+});
+
+it('does not revive previous scoped facts when the refreshed camera source fails', async () => {
+  const { view, api, open } = harness(async () => complete([]));
+  await open();
+  await view.findByLabelText('Cameras online: 0 of 0');
+  fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+  await view.findByRole('button', { name: /^Warehouse\. Status unknown\. 0 of 0 cameras online$/ });
+  api.getCameras.mockResolvedValue({ ok: false, error: { code: 'NETWORK_UNAVAILABLE', message: 'Failed', retryable: true } });
+  await act(async () => { view.UNSAFE_getAllByType(ScrollView).slice(-1)[0].props.refreshControl.props.onRefresh(); });
+  await waitFor(() => expect(api.getCameras.mock.calls.filter(call => call[1] === undefined)).toHaveLength(2));
+  expect(await view.findByRole('button', { name: /^Warehouse\. Status unknown\. — of — cameras online$/ })).toBeTruthy();
+  expect(api.getCameras.mock.calls.filter(call => call[1] !== undefined)).toHaveLength(1);
   view.unmount();
 });
 
