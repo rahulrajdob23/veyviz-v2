@@ -15,13 +15,13 @@ const complete = (data: unknown[]) => result(data, { page: 1, limit: 50, total: 
 const globalRows = Array.from({ length: 50 }, (_, index) => ({ id: `other-${index}`, name: `Other camera ${index}`, siteId: 'other', status: 'online' }));
 const scopedCamera = { id: 'selected-camera', name: 'Scoped camera', siteId: 'site-a', status: 'online' };
 
-function harness(scoped: (siteId: string) => Promise<unknown>, whole = result(globalRows, { page: 1, limit: 50, total: 51, completeness: 'partial' })) {
+function harness(scoped: (siteId: string, session: { sessionId?: string }) => Promise<unknown>, whole = result(globalRows, { page: 1, limit: 50, total: 51, completeness: 'partial' })) {
   const api = {
     me: jest.fn(async () => result({ displayName: 'Rajan Mehta' })),
     listNotifications: jest.fn(async () => result([])),
     listSites: jest.fn(async () => result([{ id: 'site-a', name: 'Warehouse' }, { id: 'site-b', name: 'Depot' }, { id: 'other', name: 'Other' }])),
     listZones: jest.fn(async () => result([])),
-    getCameras: jest.fn((_session: unknown, siteId?: string) => siteId ? scoped(siteId) : Promise.resolve(whole)),
+    getCameras: jest.fn((session: unknown, siteId?: string) => siteId ? scoped(siteId, session as { sessionId?: string }) : Promise.resolve(whole)),
     getAlerts: jest.fn(async () => result([])),
     getAlertAggregate: jest.fn(async (_session: unknown, _siteId?: string, query?: { view?: string }) => result({ total: 0, openTotal: 0, completeness: query?.view === 'incidents' ? 'unavailable' : 'complete', byStatus: [{ status: 'new', count: 0 }], byCategory: [], bySeverity: [] })),
   };
@@ -106,10 +106,10 @@ it('discards a late previous-site scoped result after entering another site', as
 
 it('discards retained and late camera facts when the actor session changes on the mounted site', async () => {
   let resolveOld!: (value: unknown) => void;
-  const { view, open, services, tree } = harness(() => new Promise(resolve => { resolveOld = resolve; }));
+  const { view, open, services, tree } = harness((_siteId, session) => session.sessionId === 'session-a'
+    ? new Promise(resolve => { resolveOld = resolve; }) : Promise.resolve(complete([])));
   await open();
-  const nextApi = { ...services.api, getCameras: jest.fn(async (_session: unknown, siteId?: string) => siteId ? complete([]) : result(globalRows, { page: 1, limit: 50, total: 51, completeness: 'partial' })) };
-  view.rerender(tree({ ...services, api: nextApi, session: { principalId: 'actor-b', tenantId: 'tenant-a', sessionId: 'session-b' } } as typeof services));
+  view.rerender(tree({ ...services, session: { principalId: 'actor-b', tenantId: 'tenant-a', sessionId: 'session-b' } }));
   await view.findByLabelText('Cameras online: 0 of 0');
   await act(async () => { resolveOld(complete([scopedCamera])); });
   expect(view.queryByRole('button', { name: /^Scoped camera\./ })).toBeNull();
