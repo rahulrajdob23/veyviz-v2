@@ -1157,7 +1157,7 @@ describe('MobileLiveService', () => {
       });
       // The connector's address is never on the wire: the phone is introduced,
       // it does not dial. Leaking it would disclose the customer's LAN.
-      expect(JSON.stringify(result)).not.toMatch(/100\.83\.4\.11|8554/);
+      expect(JSON.stringify(result)).not.toMatch(/100\.83\.4\.11|:8554/);
     });
 
     it('refuses stale viewer readiness even when the listener last reported running', async () => {

@@ -191,8 +191,8 @@ describe('OperationalTelemetryService ownership', () => {
     let service: OperationalTelemetryService;
     const databaseName = `live_frame_test_${randomUUID().replace(/-/g, '')}`;
     beforeAll(async () => {
-      if (!['localhost', '127.0.0.1', '[::1]'].includes(new URL(mongoUri!).hostname))
-        throw new Error('Loopback Cloud test Mongo required');
+      if (!['localhost', '127.0.0.1', '[::1]', 'last-frame-contract-mongo'].includes(new URL(mongoUri!).hostname))
+        throw new Error('Loopback or fixed isolated Cloud test Mongo hostname required');
       connection = await createConnection(mongoUri!, { dbName: databaseName, serverSelectionTimeoutMS: 3000 }).asPromise();
       const model = connection.model(LiveStateEntity.name, LiveStateSchema);
       await model.init();
