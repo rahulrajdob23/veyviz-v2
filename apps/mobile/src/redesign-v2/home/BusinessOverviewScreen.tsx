@@ -1,3 +1,7 @@
+import { useAppLanguage } from '../i18n';
+import { localizedNumber } from '../state/localizedFormatting';
+import { useTranslation } from 'react-i18next';
+import { sourceUnavailable } from './copy';
 // apps/mobile/src/redesign-v2/home/BusinessOverviewScreen.tsx
 //
 // B2 Business overview: the business's own identity, its sites, how many
@@ -43,19 +47,19 @@ function toneForBusiness(
   unavailable: readonly string[],
 ): { tone: StatusTone; icon: string; label: string } {
   if (sites.some((site) => site.tone === 'danger')) {
-    return { tone: 'danger', icon: 'error', label: 'Needs attention' };
+    return { tone: 'danger', icon: 'error', label: 'needsAttention' };
   }
   if (sites.some((site) => site.tone === 'warning')) {
-    return { tone: 'warning', icon: 'warning', label: 'Needs attention' };
+    return { tone: 'warning', icon: 'warning', label: 'needsAttention' };
   }
   if (
     sites.length > 0 &&
     sites.every((site) => site.tone === 'healthy') &&
     !unavailable.includes('sites')
   ) {
-    return { tone: 'healthy', icon: 'check-circle', label: 'All clear' };
+    return { tone: 'healthy', icon: 'check-circle', label: 'allClear' };
   }
-  return { tone: 'neutral', icon: 'help-outline', label: 'Status unknown' };
+  return { tone: 'neutral', icon: 'help-outline', label: 'statusUnknown' };
 }
 
 export function BusinessOverviewScreen({
@@ -76,6 +80,8 @@ export function BusinessOverviewScreen({
   onBack?: () => void;
   onRetry: () => void;
 }) {
+  const { t } = useTranslation('home');
+  const { locale } = useAppLanguage();
   const theme = useTheme();
   // The business's own name comes from tenant discovery (the same source
   // that already names it in the workspace switcher), not from HomeModel -
@@ -91,7 +97,7 @@ export function BusinessOverviewScreen({
   const metricWidth = (width - 2 * theme.spacing.md - (metricColumns - 1) * theme.spacing.xs) / metricColumns;
 
   return (
-    <AppShell title="Business" onBack={onBack}>
+    <AppShell title={t('business')} onBack={onBack}>
       <ScrollView
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
         refreshControl={refreshControl}
@@ -114,22 +120,22 @@ export function BusinessOverviewScreen({
 
         <ResourceBoundary
           state={state}
-          emptyTitle="No sites yet"
-          emptyBody="Once sites are added to this business, they will appear here."
+          emptyTitle={t('noSites')}
+          emptyBody={t('sitesAppear')}
           onRetry={onRetry}
         >
           {(model) => {
             const tone = toneForBusiness(model.sites, model.unavailable);
             const metrics = [
-              { label: 'Sites', value: model.siteCount, onPress: undefined },
-              { label: model.incidentsToday === undefined ? 'Urgent' : 'Incidents today', value: model.incidentsToday === undefined ? model.urgentCount : model.incidentsToday, onPress: model.incidentsToday !== undefined && onOpenIncidents ? () => onOpenIncidents(false) : undefined },
-              ...(model.incidentsToday === undefined ? [] : [{ label: 'Open incidents today', value: model.openIncidentsToday ?? null, onPress: onOpenIncidents ? () => onOpenIncidents(true) : undefined }]),
-              { ...cameraOnlineMetric(model), onPress: onOpenCameras },
+              { label: t('sites'), value: model.siteCount, onPress: undefined },
+              { label: model.incidentsToday === undefined ? t('urgent') : t('incidentsToday'), value: model.incidentsToday === undefined ? model.urgentCount : model.incidentsToday, onPress: model.incidentsToday !== undefined && onOpenIncidents ? () => onOpenIncidents(false) : undefined },
+              ...(model.incidentsToday === undefined ? [] : [{ label: t('openIncidentsToday'), value: model.openIncidentsToday ?? null, onPress: onOpenIncidents ? () => onOpenIncidents(true) : undefined }]),
+              { ...cameraOnlineMetric(model, t, locale), onPress: onOpenCameras },
             ];
             return (
               <View style={{ gap: theme.spacing.md }}>
                 <View style={{ alignItems: 'center' }}>
-                  <StatusPill tone={tone.tone} icon={tone.icon} label={tone.label} />
+                  <StatusPill tone={tone.tone} icon={tone.icon} label={t(tone.label)} />
                 </View>
 
                 {model.unavailable.length > 0 ? (
@@ -143,7 +149,7 @@ export function BusinessOverviewScreen({
                           fontFamily: theme.fontFamily.regular,
                         }}
                       >
-                        {source === 'incident totals today' ? model.summary : `${source[0].toUpperCase()}${source.slice(1)} could not be loaded.`}
+                        {source === 'incident totals today' ? model.summaryForLanguage?.(t, locale) ?? t('incidentLoadFailure') : sourceUnavailable(source, t)}
                       </Text>
                     ))}
                   </View>
@@ -163,8 +169,8 @@ export function BusinessOverviewScreen({
                   }}
                 >
                   {metrics.map((metric, index) => (
-                    <Pressable key={metric.label} testID={`business-metric-${index}`} accessible={Boolean(metric.onPress)} accessibilityRole={metric.onPress ? 'button' : undefined} accessibilityLabel={`${metric.label}: ${metric.value === null ? 'Unavailable' : metric.value}${'caption' in metric && metric.caption ? ` ${metric.caption}` : ''}`} onPress={metric.onPress} style={({ pressed }) => ({ width: metricWidth, opacity: pressed && metric.onPress ? 0.7 : 1 })}>
-                      <MetricCard stateLabel="Unavailable" {...metric} />
+                    <Pressable key={metric.label} testID={`business-metric-${index}`} accessible={Boolean(metric.onPress)} accessibilityRole={metric.onPress ? 'button' : undefined} accessibilityLabel={`${metric.label}: ${metric.value === null ? t('unavailable') : localizedNumber(metric.value, locale)}${'caption' in metric && metric.caption ? ` ${metric.caption}` : ''}`} onPress={metric.onPress} style={({ pressed }) => ({ width: metricWidth, opacity: pressed && metric.onPress ? 0.7 : 1 })}>
+                      <MetricCard stateLabel={t('unavailable')} {...metric} label={metric.label} caption={'caption' in metric ? metric.caption : undefined} />
                     </Pressable>
                   ))}
                 </View>
@@ -178,11 +184,11 @@ export function BusinessOverviewScreen({
                       fontFamily: theme.fontFamily.regular,
                     }}
                   >
-                    Sites could not be named.
+                    {t('sitesUnnamed')}
                   </Text>
                 ) : (
                   <React.Fragment>
-                    <SectionHeader title="Sites" />
+                    <SectionHeader title={t('sites')} />
                     <View style={{ gap: theme.spacing.xs }}>
                       {model.sites.map((site) => (
                         <SiteCard key={site.id} onPress={onOpenSite} site={site} />

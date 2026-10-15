@@ -7,6 +7,7 @@ import { NativeNotificationTapRuntime } from '../../services/mobileNotificationT
 import { registerMobileServerSessionClear } from '../../services/mobileServerEndpoints';
 import { useOptionalServices } from '../state/ServicesContext';
 import { useScope } from '../state/ScopeContext';
+import { useAppLanguage } from '../i18n';
 import { navigateFromRootToTabScreen } from './crossTabNavigation';
 import { navigationActionForTapResult, startNotificationTapListener, type NotificationNavigationAction, type NotificationResponseSource } from './notificationTapListener';
 
@@ -63,6 +64,7 @@ export function RootNavigator({
   onReady?: () => void;
 }) {
   const [availableHeight, setAvailableHeight] = useState<number>();
+  const { isRTL } = useAppLanguage();
   const destination = controller.destination;
   const containerRef = useRef<NavigationContainerRef<RootStackParamList> | null>(null);
   const pendingNavigation = useRef<{ action: NotificationNavigationAction; authority: object } | null>(null);
@@ -156,6 +158,7 @@ export function RootNavigator({
       }}
     >
       <NavigationContainer<RootStackParamList>
+        direction={isRTL ? 'rtl' : 'ltr'}
         ref={setNavigationRef}
         initialState={initialState}
         linking={buildLinkingConfig()}

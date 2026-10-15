@@ -8,6 +8,7 @@ RUN corepack enable pnpm
 FROM base AS builder
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY patches ./patches
 COPY services/runtime-config-refresher/package.json services/runtime-config-refresher/package.json
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
   pnpm install --frozen-lockfile --filter @veyviz/runtime-config-refresher...

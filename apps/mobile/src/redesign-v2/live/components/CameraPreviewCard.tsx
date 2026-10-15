@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { liveData } from '../copy';
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -5,7 +7,6 @@ import { Icon } from '../../design-system/components';
 import { useTheme } from '../../design-system/theme';
 import { previewStatusLabel, type PreviewDecision, type PreviewFeedStatus } from '../previewPolicy';
 
-const LABEL_OVERRIDE: Record<string, string> = { Reconnecting: 'Recovering' };
 // Limit only placeholder status text; camera identity follows the selected text size.
 const TILE_MAX_FONT_SCALE = 1.5;
 
@@ -42,11 +43,10 @@ export function CameraPreviewCard({
   onPress,
 }: CameraPreviewCardProps) {
   const theme = useTheme();
+  const { t } = useTranslation('live');
   const status = previewStatusLabel(decision, feedStatus, cameraKnownOffline);
-  const label =
-    startupSlow && status.label === 'Connecting'
-      ? 'Connecting · taking longer than expected'
-      : (LABEL_OVERRIDE[status.label] ?? status.label);
+  const label = startupSlow && decision.active && (feedStatus === 'idle' || feedStatus === 'connecting')
+    ? t('startupSlow') : decision.active && feedStatus === 'stale' ? t('recovering') : status.label;
   // An inactive preview must never show a frozen frame as though it were still watching.
   const showsMedia = decision.active && Boolean(children || imageUri);
 
@@ -54,7 +54,7 @@ export function CameraPreviewCard({
     <View style={[styles.card, { borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.color.border, backgroundColor: theme.color.surface2 }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${name}. ${location ? location + '. ' : ''}${label}.${healthLabel ? ' ' + healthLabel + '.' : ''}`}
+        accessibilityLabel={`${liveData(name)}. ${location ? liveData(location) + '. ' : ''}${label}.${healthLabel ? ' ' + healthLabel + '.' : ''}`}
         onPress={onPress}
         style={({ pressed }) => [
           {
@@ -131,7 +131,7 @@ function TileCaption({ name, location }: { name: string; location: string }) {
           lineHeight: theme.lineHeight.label,
         }}
       >
-        {name}
+        {liveData(name)}
       </Text>
       {location ? (
         <Text
@@ -143,7 +143,7 @@ function TileCaption({ name, location }: { name: string; location: string }) {
             lineHeight: theme.lineHeight.caption,
           }}
         >
-          {location}
+          {liveData(location)}
         </Text>
       ) : null}
     </>
@@ -162,5 +162,5 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   caption: { alignItems: 'flex-start', flexDirection: 'row', minHeight: 44 },
-  captionText: { flex: 1, minHeight: 44, minWidth: 0, gap: 2, paddingLeft: 8, paddingVertical: 4 },
+  captionText: { flex: 1, minHeight: 44, minWidth: 0, gap: 2, paddingStart: 8, paddingVertical: 4 },
 });

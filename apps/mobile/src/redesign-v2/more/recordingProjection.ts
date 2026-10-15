@@ -48,22 +48,22 @@ export function projectRecordings(rows: readonly unknown[]): RecordingListItem[]
 }
 
 /** The availability pill (prototype 905): can I press play on this, yes or no. */
-export function recordingAvailability(recording: RecordingListItem): {
+export function recordingAvailability(recording: RecordingListItem, translate?: (key: string) => string): {
   tone: 'healthy' | 'neutral';
   icon: string;
   label: string;
 } {
   return recording.hasClip
-    ? { tone: 'healthy', icon: 'check-circle', label: 'Ready' }
-    : { tone: 'neutral', icon: 'hourglass-empty', label: 'Not ready' };
+    ? { tone: 'healthy', icon: 'check-circle', label: translate?.('ready') ?? 'Ready' }
+    : { tone: 'neutral', icon: 'hourglass-empty', label: translate?.('notReady') ?? 'Not ready' };
 }
 
-export function formatDuration(seconds: number | null): string {
+export function formatDuration(seconds: number | null, locale = 'en'): string {
   if (seconds === null) return '\u2014';
   const total = Math.max(0, Math.round(seconds));
   const minutes = Math.floor(total / 60);
   const secs = total % 60;
-  return `${minutes}:${String(secs).padStart(2, '0')}`;
+  return `${new Intl.NumberFormat(locale, { useGrouping: false }).format(minutes)}:${new Intl.NumberFormat(locale, { useGrouping: false, minimumIntegerDigits: 2 }).format(secs)}`;
 }
 
 // Keep the shared relative-day labels and compact clock. Older recordings need

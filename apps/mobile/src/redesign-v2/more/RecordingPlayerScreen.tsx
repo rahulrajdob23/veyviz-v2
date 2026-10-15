@@ -1,6 +1,8 @@
+import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useAppLanguage } from '../i18n';
 
 import type { NativeRecordingVideoSurface as NativeRecordingVideoSurfaceComponent } from '../../native/media/NativeRecordingVideoSurface';
 import {
@@ -12,7 +14,7 @@ import { LoadingSkeleton } from '../design-system/components/LoadingSkeleton';
 import { useTheme } from '../design-system/theme';
 import { useServices } from '../state/ServicesContext';
 import type { MoreStackParamList } from './MoreNavigator';
-import { projectRecordingPlayerContext, type RecordingPlayerContext } from './recordingPlayerContext';
+import { projectRecordingPlayerContext } from './recordingPlayerContext';
 
 declare const require: (specifier: string) => unknown;
 
@@ -41,12 +43,15 @@ export function RecordingPlayerScreen({
   navigation: NativeStackNavigationProp<MoreStackParamList, 'RecordingPlayer'>;
   route: { params: { recordingId: string } };
 }) {
+  const { t } = useTranslation('recordings');
+  const { locale } = useAppLanguage();
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const services = useServices();
   const [source, setSource] = useState<PrivateRecordingVideoSource | undefined>(undefined);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [recordingContext, setRecordingContext] = useState<RecordingPlayerContext | null>(null);
+  const [recordingDetail, setRecordingDetail] = useState<unknown>(null);
+  const recordingContext = projectRecordingPlayerContext(recordingDetail, route.params.recordingId, services.names, new Date(), { locale }, t);
   const [contextUnavailable, setContextUnavailable] = useState(false);
   const [playbackOwner, setPlaybackOwner] = useState<{ session: typeof services.session; recordingId: string } | null>(null);
   const playbackAttempt = useRef(0);
@@ -72,10 +77,10 @@ export function RecordingPlayerScreen({
     setPlaybackOwner(null);
     void runtime.startPlayback({ session: services.session, recordingId }).then((result) => {
       if (attempt !== playbackAttempt.current) return;
-      if (!result.ok) setErrorMessage(result.error.message);
+      if (!result.ok) setErrorMessage(result.error.code === 'MOBILE_VALIDATION_FAILED' ? 'secureSession' : 'openFailedBody');
       else setPlaybackOwner({ session: services.session, recordingId });
     }).catch(() => {
-      if (attempt === playbackAttempt.current) setErrorMessage('The recording could not be opened. Try again.');
+      if (attempt === playbackAttempt.current) setErrorMessage('openFailedBody');
     });
   }, [runtime, services.session, recordingId]);
 
@@ -89,14 +94,14 @@ export function RecordingPlayerScreen({
 
   useEffect(() => {
     let cancelled = false;
-    setRecordingContext(null);
+    setRecordingDetail(null);
     setContextUnavailable(false);
     // A rejected authenticated source never starts a separate metadata request.
     if (source && playbackOwner?.session === services.session && playbackOwner.recordingId === recordingId) {
       void Promise.resolve().then(() => services.api.getRecordingDetail(services.session, recordingId)).then((result) => {
         if (cancelled) return;
         const context = result.ok ? projectRecordingPlayerContext(result.data, recordingId, services.names) : null;
-        setRecordingContext(context);
+        setRecordingDetail(context && result.ok ? result.data : null);
         setContextUnavailable(context === null);
       }).catch(() => {
         if (!cancelled) setContextUnavailable(true);
@@ -106,12 +111,13 @@ export function RecordingPlayerScreen({
   }, [source, playbackOwner, services.api, services.session, services.names, recordingId]);
 
   const goBack = () => navigation.goBack();
+  const handlePlaybackError = useCallback(() => setErrorMessage('alerts:protectedRecordingFailed'), []);
 
   if (errorMessage || !source) {
     return (
       <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
         {width > height ? <Pressable
-          accessibilityLabel="Close recording"
+          accessibilityLabel={t('closeRecording')}
           accessibilityRole="button"
           onPress={goBack}
           style={{
@@ -123,14 +129,14 @@ export function RecordingPlayerScreen({
             margin: theme.spacing.sm,
           }}
         >
-          <Text style={{ color: theme.color.text, fontFamily: theme.fontFamily.bold }}>Close</Text>
+          <Text style={{ color: theme.color.text, fontFamily: theme.fontFamily.bold }}>{t('close')}</Text>
         </Pressable> : null}
         <View style={{ flex: 1, justifyContent: 'center' }}>
           {errorMessage ? (
             <ErrorState
-              body={errorMessage}
+              body={t(errorMessage)}
               onRetry={startPlayback}
-              title="Could not open recording"
+              title={t('openFailed')}
             />
           ) : <LoadingSkeleton />}
         </View>
@@ -139,5 +145,5 @@ export function RecordingPlayerScreen({
   }
 
   const Surface = loadNativeRecordingVideoSurface();
-  return <Surface embedded hideCloseButton cameraName={recordingContext?.cameraName} momentLabel={recordingContext?.momentLabel} contextUnavailable={contextUnavailable} onClose={goBack} onPlaybackError={setErrorMessage} source={source} />;
+  return <Surface embedded hideCloseButton cameraName={recordingContext?.cameraName} momentLabel={recordingContext?.momentLabel} contextUnavailable={contextUnavailable} onClose={goBack} onPlaybackError={handlePlaybackError} source={source} />;
 }

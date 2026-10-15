@@ -10,6 +10,7 @@ import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext
 import { LiveGridScreen } from '../../../src/redesign-v2/live/LiveGridScreen';
 import type { LiveCamera } from '../../../src/redesign-v2/live/liveProjection';
 import { RawLiveVideoView } from '../../../src/native/media/NativeLiveVideoSurface';
+import { changeAppLanguage } from '../../../src/redesign-v2/i18n/translate';
 
 // A camera actually streaming cannot be produced in a test environment, so the video
 // session is stood in for. What is under test here is what the screen does with a
@@ -104,6 +105,23 @@ function reportOnScreen(
 }
 
 describe('v2 LiveGridScreen', () => {
+  it('keeps collapsed tree state when existing data changes language', async () => {
+    const onRetry = jest.fn();
+    const view = wrap(<LiveGridScreen {...baseProps} onRetry={onRetry}
+      state={{ status: 'ready', data: [camera({})], error: null, truncated: null }} />);
+    fireEvent.press(view.getByLabelText('Apex Warehouse. 1 camera · all online.'));
+    expect(tileRowsOf(view.UNSAFE_getByType(FlatList))).toHaveLength(0);
+    try {
+      await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
+      expect(view.getByText('البث المباشر')).toBeTruthy();
+      expect(tileRowsOf(view.UNSAFE_getByType(FlatList))).toHaveLength(0);
+      expect(view.getByLabelText('البحث عن كاميرات أو مواقع').props.value).toBe('');
+      expect(onRetry).not.toHaveBeenCalled();
+    } finally {
+      await act(async () => { await changeAppLanguage('en', 'en-US'); });
+    }
+  });
+
   it('an online intent includes known online cameras only, and clearing returns offline and unknown rows', () => {
     const data = [
       camera({ id: 'online', cameraId: 'online', name: 'Online gate', health: 'online', healthState: 'status_unavailable' }),
@@ -764,9 +782,9 @@ describe('v2 LiveGridScreen', () => {
     );
     // All three levels are drawn at once now, so the stepping is readable in one shot
     // rather than assembled tap by tap.
-    expect(view.getByTestId('live-row-floor').props.style.paddingLeft).toBe(8);
-    expect(view.getByTestId('live-row-zone').props.style.paddingLeft).toBe(16);
-    expect(view.getByTestId('live-row-tiles').props.style.paddingLeft).toBe(20);
+    expect(view.getByTestId('live-row-floor').props.style.paddingStart).toBe(8);
+    expect(view.getByTestId('live-row-zone').props.style.paddingStart).toBe(16);
+    expect(view.getByTestId('live-row-tiles').props.style.paddingStart).toBe(20);
 
     // Exactly one row closes the card, and it is the deepest one. Any other row still
     // drawing a bottom edge would cut a line through the middle of the site.

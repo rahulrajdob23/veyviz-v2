@@ -1,3 +1,7 @@
+import { useAppLanguage } from '../i18n';
+import { localizedNumber } from '../state/localizedFormatting';
+import { useTranslation } from 'react-i18next';
+import { sourceUnavailable } from './copy';
 // apps/mobile/src/redesign-v2/home/PortfolioHomeScreen.tsx
 //
 // The design gives Home no title bar (prototype 207-316): the greeting is the title, and
@@ -66,7 +70,9 @@ function MetricDoor({
   stacked: boolean;
   paired?: boolean;
 }) {
-  const spokenValue = `${value === null ? stateLabel : String(value)}${caption ? ` ${caption}` : ''}`;
+  const { t } = useTranslation('home');
+  const { locale } = useAppLanguage();
+  const spokenValue = `${value === null ? stateLabel : localizedNumber(value, locale)}${caption ? ` ${caption}` : ''}`;
   const destinationSeparator = /[.!?]$/.test(spokenValue) ? ' ' : '. ';
   return (
     <Pressable
@@ -119,6 +125,8 @@ export function PortfolioHomeScreen({
   onOpenSite: (site: SiteSummary) => void;
   onRetry: () => void;
 }) {
+  const { t } = useTranslation('home');
+  const { locale } = useAppLanguage();
   const theme = useTheme();
   const scroll = useRef<ScrollView>(null);
   const resourceTop = useRef(0);
@@ -192,7 +200,7 @@ export function PortfolioHomeScreen({
                 marginTop: theme.spacing.xxs,
               }}
             >
-              {state.data.summary}
+              {state.data.summaryForLanguage?.(t, locale) ?? t('informationIncomplete')}
             </Text>
           ) : null}
         </View>
@@ -200,8 +208,8 @@ export function PortfolioHomeScreen({
         <View testID="home-resource-section" onLayout={(event) => { resourceTop.current = event.nativeEvent.layout.y; }}>
         <ResourceBoundary
           state={state}
-          emptyTitle="Nothing to show yet"
-          emptyBody="Once your sites report in, their status appears here."
+          emptyTitle={t('emptyHeading')}
+          emptyBody={t('emptyBody')}
           onRetry={onRetry}
           // Said once already, pinned above the scroller - see the render
           // just under HomeHeader.
@@ -210,17 +218,17 @@ export function PortfolioHomeScreen({
           {(model) => {
             // "of 27" or "of 50+" once, shared by the visible caption and the door's
             // spoken label - see the MetricDoor for "Cameras online" below.
-            const cameraMetric = cameraOnlineMetric(model);
+            const cameraMetric = cameraOnlineMetric(model, t, locale);
             const cameraCaption = cameraMetric.caption;
             const knownAttentionSites = model.sites.filter(
               (site) => site.tone === 'danger' || site.tone === 'warning',
             ).length;
             const attentionValue = model.sitesNeedingAttention;
             const attentionStateLabel = model.sitesNeedingAttention === null && knownAttentionSites > 0
-              ? `At least ${knownAttentionSites} site${knownAttentionSites === 1 ? '' : 's'}`
-              : 'Unavailable';
+              ? t('atLeastSites', { count: knownAttentionSites, number: localizedNumber(knownAttentionSites, locale) })
+              : t('unavailable');
             const attentionCaption = model.sitesNeedingAttention === null && knownAttentionSites > 0
-              ? 'The total isn’t available yet.'
+              ? t('totalUnavailable')
               : undefined;
             const pairedMetrics = model.incidentsToday !== undefined;
             const unavailable = model.unavailable.filter((source) => source !== 'incident totals today');
@@ -248,7 +256,7 @@ export function PortfolioHomeScreen({
                           fontFamily: theme.fontFamily.medium,
                         }}
                       >
-                        {`${source[0].toUpperCase()}${source.slice(1)} could not be loaded.`}
+                        {sourceUnavailable(source, t)}
                       </Text>
                     ))}
                   </View>
@@ -256,15 +264,15 @@ export function PortfolioHomeScreen({
 
                 {model.incidentsToday === null ? (
                   <View style={{ gap: theme.spacing.xs }}>
-                    {model.incidentCountState === 'error' && model.incidentCountRetryable ? <SecondaryButton label="Try again" onPress={onRetry} /> : null}
-                    {onOpenIncidents ? <SecondaryButton label="View incidents" onPress={() => onOpenIncidents(false)} /> : null}
+                    {model.incidentCountState === 'error' && model.incidentCountRetryable ? <SecondaryButton label={t('retry')} onPress={onRetry} /> : null}
+                    {onOpenIncidents ? <SecondaryButton label={t('viewIncidents')} onPress={() => onOpenIncidents(false)} /> : null}
                   </View>
                 ) : null}
 
                 <View style={{ gap: theme.spacing.xxs }}>
                   {/* Insights is a top-bar button in the design, not a section
                     action - see HomeHeader. */}
-                  <SectionHeader title="Portfolio status" />
+                  <SectionHeader title={t('portfolioStatus')} />
                   <View
                     style={{
                       flexDirection: stackMetrics ? 'column' : 'row',
@@ -279,14 +287,14 @@ export function PortfolioHomeScreen({
                       owner reads on the card. */}
                     <MetricDoor
                       caption={cameraCaption}
-                      destination="Opens live cameras"
+                      destination={t('openLiveCameras')}
                       label={cameraMetric.label}
                       onPress={onOpenCameras}
                       stacked={stackMetrics}
                       paired={pairedMetrics}
                       value={cameraMetric.value}
                     >
-                      <MetricCard stateLabel="Unavailable"
+                      <MetricCard stateLabel={t('unavailable')}
                         caption={cameraCaption}
                         label={cameraMetric.label}
                         value={cameraMetric.value}
@@ -294,21 +302,21 @@ export function PortfolioHomeScreen({
                     </MetricDoor>
                     {model.incidentsToday !== undefined ? (
                       <>
-                        <MetricDoor label="Incidents today" value={model.incidentsToday} destination="Opens today's incidents" onPress={onOpenIncidents ? () => onOpenIncidents(false) : undefined} stacked={stackMetrics} paired>
-                          <MetricCard stateLabel="Unavailable" label="Incidents today" value={model.incidentsToday} />
+                        <MetricDoor label={t('incidentsToday')} value={model.incidentsToday} destination={t('openTodayIncidents')} onPress={onOpenIncidents ? () => onOpenIncidents(false) : undefined} stacked={stackMetrics} paired>
+                          <MetricCard stateLabel={t('unavailable')} label={t('incidentsToday')} value={model.incidentsToday} />
                         </MetricDoor>
-                        <MetricDoor label="Open incidents today" value={model.openIncidentsToday ?? null} destination="Opens today's open incidents" onPress={onOpenIncidents ? () => onOpenIncidents(true) : undefined} stacked={stackMetrics} paired>
-                          <MetricCard stateLabel="Unavailable" label="Open incidents today" value={model.openIncidentsToday ?? null} />
+                        <MetricDoor label={t('openIncidentsToday')} value={model.openIncidentsToday ?? null} destination={t('openTodayOpenIncidents')} onPress={onOpenIncidents ? () => onOpenIncidents(true) : undefined} stacked={stackMetrics} paired>
+                          <MetricCard stateLabel={t('unavailable')} label={t('openIncidentsToday')} value={model.openIncidentsToday ?? null} />
                         </MetricDoor>
                       </>
                     ) : <MetricDoor
-                      destination="Opens alerts"
-                      label="Open alerts"
+                      destination={t('openAlertsAction')}
+                      label={t('openAlerts')}
                       onPress={onOpenAlerts}
                       stacked={stackMetrics}
                       value={model.openAlerts}
                     >
-                      <MetricCard stateLabel="Unavailable" label="Open alerts" value={model.openAlerts} />
+                      <MetricCard stateLabel={t('unavailable')} label={t('openAlerts')} value={model.openAlerts} />
                     </MetricDoor>}
                     {/* null renders as Unavailable: no site's health being known is not the same
                       as zero sites needing attention. The follow-up question is "what is
@@ -319,8 +327,8 @@ export function PortfolioHomeScreen({
                       attention", which is the longest of the three labels and the first
                       to be cut off in the narrowest box on the screen. */}
                     <MetricDoor
-                      destination="Opens everything needing attention"
-                      label="Sites need attention"
+                      destination={t('openAttention')}
+                      label={t('sitesNeedAttention')}
                       paired={pairedMetrics}
                       onPress={onOpenAttentionCentre}
                       stacked={stackMetrics}
@@ -330,7 +338,7 @@ export function PortfolioHomeScreen({
                     >
                       <MetricCard
                         caption={attentionCaption}
-                        label="Sites need attention"
+                        label={t('sitesNeedAttention')}
                         value={attentionValue}
                         stateLabel={attentionStateLabel}
                       />
@@ -339,11 +347,11 @@ export function PortfolioHomeScreen({
                   {model.sites.length > 0 ? (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="View sites"
+                      accessibilityLabel={t('viewSites')}
                       onPress={() => scroll.current?.scrollTo({ y: resourceTop.current + sectionsTop.current + sitesTop.current, animated: true })}
                       style={({ pressed }) => ({ minHeight: theme.touch.minimum, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
                     >
-                      <Text style={{ color: theme.color.primary, fontSize: theme.fontSize.label, fontFamily: theme.fontFamily.semibold }}>View sites</Text>
+                      <Text style={{ color: theme.color.primary, fontSize: theme.fontSize.label, fontFamily: theme.fontFamily.semibold }}>{t('viewSites')}</Text>
                     </Pressable>
                   ) : null}
                 </View>
@@ -360,7 +368,7 @@ export function PortfolioHomeScreen({
                       justifyContent: 'space-between',
                     }}
                   >
-                    <SectionHeader title={model.incidentsToday === undefined ? 'Needs your attention' : 'Alerts and camera issues'} />
+                    <SectionHeader title={model.incidentsToday === undefined ? t('needsYourAttention') : t('alertsCameraIssues')} />
                     {/* Null means the count could not be established from the server's rollup.
                       The badge is then omitted rather than shown as 0 - "0 urgent" beside a
                       list of alerts reads as an all-clear over the opposite. */}
@@ -373,7 +381,7 @@ export function PortfolioHomeScreen({
                           fontFamily: theme.fontFamily.semibold,
                         }}
                       >
-                        {`${model.urgentCount} urgent`}
+                        {t('urgentCount', { count: model.urgentCount ?? 0, number: localizedNumber(model.urgentCount, locale) })}
                       </Text>
                     ) : null}
                   </View>
@@ -381,8 +389,8 @@ export function PortfolioHomeScreen({
                     model.unavailable.length === 0 ? (
                       <EmptyState
                         icon="check-circle"
-                        title="Nothing needs your attention right now."
-                        body="We will surface anything urgent here as soon as it happens."
+                        title={t('nothingNeedsAttention')}
+                        body={t('urgentAppears')}
                       />
                     ) : (
                       <Text
@@ -393,7 +401,7 @@ export function PortfolioHomeScreen({
                           fontFamily: theme.fontFamily.regular,
                         }}
                       >
-                        Attention details could not be fully checked.
+                        {t('attentionIncomplete')}
                       </Text>
                     )
                   ) : (
@@ -405,7 +413,7 @@ export function PortfolioHomeScreen({
                         title already carries the number that is entitled to be there. */}
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={model.incidentsToday === undefined ? 'See everything needing attention' : 'View alerts and camera issues'}
+                          accessibilityLabel={model.incidentsToday === undefined ? t('seeAttention') : t('viewAlertsCameraIssues')}
                           onPress={onOpenAttentionCentre}
                           style={({ pressed }) => ({
                             minHeight: theme.touch.minimum,
@@ -421,7 +429,7 @@ export function PortfolioHomeScreen({
                               fontFamily: theme.fontFamily.semibold,
                             }}
                           >
-                            {model.incidentsToday === undefined ? 'See everything needing attention' : 'View alerts and camera issues'}
+                            {model.incidentsToday === undefined ? t('seeAttention') : t('viewAlertsCameraIssues')}
                           </Text>
                         </Pressable>
                       {model.attention.slice(0, ATTENTION_TEASER).map((item) => (
@@ -440,12 +448,12 @@ export function PortfolioHomeScreen({
                       fontFamily: theme.fontFamily.regular,
                     }}
                   >
-                    Sites could not be named.
+                    {t('sitesUnnamed')}
                   </Text>
                 ) : (
                   <View testID="home-sites-section" onLayout={(event) => { sitesTop.current = event.nativeEvent.layout.y; }} style={{ gap: theme.spacing.xxs }}>
                     <SectionHeader
-                      title={businessName ? `Sites in ${businessName}` : 'Your sites'}
+                      title={businessName ? t('sitesIn', { name: businessName }) : t('yourSites')}
                     />
                     <View style={{ gap: theme.spacing.xs }}>
                       {model.sites.map((site) => (

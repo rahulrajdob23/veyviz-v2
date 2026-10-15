@@ -54,7 +54,9 @@ describe('v2 FullscreenLiveScreen', () => {
   it('shows LIVE and the clock while streaming, matching the design copy', () => {
     const view = render(screen(streaming, 'live'));
     expect(view.getByText('LIVE')).toBeTruthy();
-    expect(view.getByText('2026-07-26 · 21:04:37')).toBeTruthy();
+    expect(view.getByText(new Intl.DateTimeFormat('en-US', {
+      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+    }).format(fixedNow))).toBeTruthy();
   });
 
   it('offers Try again only for a genuinely failed or stale feed', () => {
@@ -161,12 +163,12 @@ describe('v2 FullscreenLiveScreen', () => {
     // Only top and bottom were ever read. Held sideways that left Exit under the
     // camera cutout and Details under the gesture bar - the way out of a fullscreen
     // camera, unpressable, with no other way back except the hardware key.
-    expect(topRow.left).toBe(14 + turnedSideways.left);
-    expect(topRow.right).toBe(14 + turnedSideways.right);
-    expect(actionBar.paddingLeft).toBe(16 + turnedSideways.left);
-    expect(actionBar.paddingRight).toBe(16 + turnedSideways.right);
+    expect(topRow.start).toBe(14 + turnedSideways.left);
+    expect(topRow.end).toBe(14 + turnedSideways.right);
+    expect(actionBar.paddingStart).toBe(16 + turnedSideways.left);
+    expect(actionBar.paddingEnd).toBe(16 + turnedSideways.right);
     // And the clock keeps the same left edge as the row above it.
-    expect(clock.left).toBe(14 + turnedSideways.left);
+    expect(clock.start).toBe(14 + turnedSideways.left);
   });
 
   it('still lays out with no safe-area provider mounted', () => {

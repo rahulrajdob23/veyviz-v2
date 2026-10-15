@@ -8,6 +8,7 @@ RUN corepack enable pnpm
 FROM base AS builder
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY patches ./patches
 COPY services/signaling/package.json services/signaling/package.json
 COPY libs/shared/package.json libs/shared/package.json
 COPY tsconfig.base.json ./tsconfig.base.json

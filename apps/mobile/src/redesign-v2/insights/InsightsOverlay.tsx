@@ -10,6 +10,7 @@
 // keeps the screens themselves pure - the button reads context, it never
 // fetches - while the analytics request lives in exactly one place instead of
 // being repeated per tab.
+import { useTranslation } from 'react-i18next';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { Modal, View } from 'react-native';
 import { NavigationContext } from '@react-navigation/native';
@@ -44,12 +45,14 @@ export function useInsightsOverlay() {
 // bar-chart is the nearest stand-in until the icon pass (CONFORMANCE-GAPS.md
 // item 5) replaces every icon with the prototype's own paths.
 export function InsightsButton() {
+  const { t: tx } = useTranslation('insights');
   const { open } = useInsightsOverlay();
   const navigation = useContext(NavigationContext);
-  return <IconButton accessibilityLabel="Insights" icon="bar-chart" onPress={() => open(navigation ?? null)} />;
+  return <IconButton accessibilityLabel={tx('title')} icon="bar-chart" onPress={() => open(navigation ?? null)} />;
 }
 
 function useAnalytics(siteId: string | null, window: AnalyticsWindow) {
+  const { t: tx } = useTranslation('insights');
   const services = useServices();
 
   const loader = useCallback(
@@ -59,11 +62,11 @@ function useAnalytics(siteId: string | null, window: AnalyticsWindow) {
       }
       const result = await services.api.getAnalytics(services.session, siteId, window, signal);
       if (result.ok && !analyticsMatchesRequest(result.data, services.session.tenantId, siteId, window)) {
-        return { ok: false, error: { code: 'analytics_scope_mismatch', message: 'Insights could not be verified for this site and time window.', retryable: true } };
+        return { ok: false, error: { code: 'analytics_scope_mismatch', message: tx('analytics.unverified'), retryable: true } };
       }
       return result.ok ? { ok: true, data: result.data } : { ok: false, error: result.error };
     },
-    [services, siteId, window],
+    [services, siteId, window, tx],
   );
 
   return useResource<MobileAnalyticsResponse>(loader);
@@ -87,6 +90,7 @@ function useOperatorFacts(siteId: string | null) {
 }
 
 function InsightsOverlayBody({ onClose, navigation }: { onClose: () => void; navigation: CrossTabNavigation | null }) {
+  const { t: tx } = useTranslation('insights');
   const insets = useScreenInsets();
   const theme = useTheme();
   const { scope, scopeNotice, setScope } = useScope();
@@ -115,7 +119,7 @@ function InsightsOverlayBody({ onClose, navigation }: { onClose: () => void; nav
         scopeNotice,
         site.chosenByOwner
           ? site.siteName
-          : `Showing ${site.siteName} — insights cover one site at a time`,
+          : tx('scope.insights', { site: site.siteName }),
       ]
         .filter(Boolean)
         .join(' ')

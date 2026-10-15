@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, BackHandler } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -63,6 +64,7 @@ function PasswordRoute({ controller, navigation, route }: NativeStackScreenProps
 }
 
 export function AuthNavigator({ controller }: { controller: AuthController }) {
+  const { t } = useTranslation('auth');
   const [enrollmentBusy, setEnrollmentBusy] = useState(false);
   const initialRouteName = controller.destination?.route === 'Unlock' ? 'Unlock' : 'Discovery';
 
@@ -93,6 +95,7 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
             availability={controller.availability}
             busy={enrollmentBusy}
             recoveryNotice={controller.biometricRecoveryMessage ?? undefined}
+            recoveryKey={controller.biometricRecoveryKey}
             recoveryRequired={controller.biometricRecoveryMessage !== null}
             onEnable={() => {
               setEnrollmentBusy(true);
@@ -128,10 +131,10 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
               // answer is read at the moment of the tap rather than assumed from being here.
               onSwitchAccount={() => {
                 void controller.biometric.isEnabledOrAssumed().then((fingerprintEnrolled) => {
-                  Alert.alert('Sign out?', signOutConsequence(fingerprintEnrolled), [
-                    { text: 'Cancel', style: 'cancel' },
+                  Alert.alert(t('signOutQuestion'), signOutConsequence(fingerprintEnrolled, t), [
+                    { text: t('cancel'), style: 'cancel' },
                     {
-                      text: 'Sign out',
+                      text: t('signOut'),
                       style: 'destructive',
                       onPress: () => void controller.signOut(),
                     },

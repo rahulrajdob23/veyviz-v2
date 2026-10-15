@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -10,7 +11,6 @@ import { useCapability } from '../state/CapabilityContext';
 import { useServices } from '../state/ServicesContext';
 import { SettingRow } from './components';
 import type { MoreStackParamList } from './MoreNavigator';
-import { APP_BUILD_LABEL } from './settingsModel';
 
 // A login identifier is not a person's name. DESIGN_SYSTEM.md's language rule
 // forbids showing one as a label, and services.accountLabel falls back to the
@@ -35,6 +35,8 @@ export function MoreHubScreen({
 }: {
   navigation: NativeStackNavigationProp<MoreStackParamList, 'MoreHub'>;
 }) {
+  const { t } = useTranslation('more');
+  const { t: authT } = useTranslation('auth');
   const theme = useTheme();
   const services = useServices();
   const hasRecordings = useCapability('recordings');
@@ -53,12 +55,12 @@ export function MoreHubScreen({
   // dialog could silently drop the fingerprint sentence it owed the owner.
   const confirmSignOut = useCallback(() => {
     void services.biometric.isEnabledOrAssumed().then((biometricEnabled) => {
-      Alert.alert('Sign out?', signOutConsequence(biometricEnabled), [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Sign out', style: 'destructive', onPress: services.onSignOut },
+      Alert.alert(t('signOutTitle'), signOutConsequence(biometricEnabled, authT), [
+        { text: t('cancel'), style: 'cancel' },
+        { text: t('signOut'), style: 'destructive', onPress: services.onSignOut },
       ]);
     });
-  }, [services.biometric, services.onSignOut]);
+  }, [services.biometric, services.onSignOut, t, authT]);
 
   const businessName =
     services.workspaces.find((workspace) => workspace.tenantId === services.activeWorkspaceId)
@@ -72,18 +74,18 @@ export function MoreHubScreen({
   // than leaving the card unnamed, and the second line is dropped rather than
   // filled with something the API never sent. The role word ("Owner") has no
   // field behind it at all - /me sends role keys, which are forbidden here.
-  const cardTitle = personName ?? businessName ?? 'Your account';
+  const cardTitle = personName ?? businessName ?? t('account');
   const cardSubtitle = personName ? businessName : null;
 
   // The design's order (prototype 1294-1301). Recordings and Reports come first
   // because they answer "show me what happened"; Settings and Help are the
   // things you go looking for, not the things you arrive for.
   const candidateRows: Array<MoreRow | null> = [
-    hasRecordings ? { icon: 'recordings', label: 'Recordings', to: 'Recordings' } : null,
-    hasReports ? { icon: 'reports', label: 'Reports', to: 'Reports' } : null,
-    hasNotifications ? { icon: 'alerts', label: 'Notifications', to: 'Notifications' } : null,
-    { icon: 'settings', label: 'Settings', to: 'Settings' },
-    { icon: 'help', label: 'Help & support', to: 'Help' },
+    hasRecordings ? { icon: 'recordings', label: t('recordings'), to: 'Recordings' } : null,
+    hasReports ? { icon: 'reports', label: t('reports'), to: 'Reports' } : null,
+    hasNotifications ? { icon: 'alerts', label: t('notifications'), to: 'Notifications' } : null,
+    { icon: 'settings', label: t('settings'), to: 'Settings' },
+    { icon: 'help', label: t('helpSupport'), to: 'Help' },
   ];
   // Annotating candidateRows above (rather than this predicate) is what gives
   // the filter a param type and a return type built from the same MoreRow -
@@ -99,7 +101,7 @@ export function MoreHubScreen({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${cardTitle}. Switch business.`}
+        accessibilityLabel={t('switchBusiness', { name: cardTitle })}
         onPress={() => setSwitcherOpen(true)}
         style={({ pressed }) => ({
           flexDirection: 'row',
@@ -155,7 +157,7 @@ export function MoreHubScreen({
             fontFamily: theme.fontFamily.semibold,
           }}
         >
-          Switch
+          {t('switch')}
         </Text>
         {/* Design's own stroked chevron (icons.ts `forward`), not Material's
             filled triangle - the row below draws SettingRow's chevron the
@@ -193,7 +195,7 @@ export function MoreHubScreen({
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Sign out"
+        accessibilityLabel={t('signOut')}
         onPress={confirmSignOut}
         style={({ pressed }) => ({
           minHeight: theme.touch.minimum + 6,
@@ -212,7 +214,7 @@ export function MoreHubScreen({
             fontFamily: theme.fontFamily.bold,
           }}
         >
-          Sign out
+          {t('signOut')}
         </Text>
       </Pressable>
 
@@ -224,7 +226,7 @@ export function MoreHubScreen({
           textAlign: 'center',
         }}
       >
-        {APP_BUILD_LABEL}
+        {t('buildLabel')}
       </Text>
 
       <WorkspaceSwitcherSheet

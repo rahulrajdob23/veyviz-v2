@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+import { alertText, type AlertTextKey } from '../i18n/catalogs/alerts';
 // apps/mobile/src/redesign-v2/alerts/alertProjection.ts
 //
 // Turns a raw getAlerts/getAlertDetail row into what the Alerts list and its card
@@ -22,6 +24,7 @@ export type ProjectedAlert = {
   // The row's own title arrives ready to display; typeKey is a machine key and is
   // never rendered in its place.
   title: string;
+  titleKey?: AlertTextKey;
   // Required on the wire, but read defensively: an unreadable value is null, never
   // a fabricated default.
   severity: string | null;
@@ -43,7 +46,20 @@ export type ProjectedAlert = {
   hasClip: boolean;
 };
 
-const FALLBACK_TITLE = 'Something needs review';
+const KEY_LABELS: Readonly<Record<string, AlertTextKey>> = {
+  critical: 'critical', high: 'high', medium: 'medium', low: 'low', info: 'info',
+  operational: 'operational', suspicious: 'suspicious', safety: 'safety', security: 'security',
+  new: 'new', ack: 'acknowledged', acknowledged: 'acknowledged', closed: 'closed', resolved: 'resolved',
+  very_high: 'veryHigh',
+};
+const TITLE_KEYS: Readonly<Record<string, AlertTextKey>> = {
+  ai_rule_restricted_presence: 'restrictedPresence', crowd_threshold_exceeded: 'crowdThreshold',
+  watchlist_match: 'watchlistMatch', motion_detected: 'motionDetected', line_crossing: 'lineCrossing',
+  intrusion_detected: 'intrusionDetected', loitering_detected: 'loiteringDetected', camera_offline: 'cameraOffline',
+};
+export function alertTitleKey(title: string | null): AlertTextKey | undefined {
+  return !title?.trim() ? 'needsReview' : TITLE_KEYS[title.trim()];
+}
 
 // A lowercase word joined to another by . _ or - and nothing else: `cam-03`,
 // `crowd_threshold_exceeded`, `watchlist_match`. Both of those first two reached
@@ -62,7 +78,9 @@ const MACHINE_TOKEN = /^[a-z0-9]+(?:[._-][a-z0-9]+)+$/;
 // leading capital change - no word is invented, dropped or translated. It is
 // exported because two surfaces need it (the category chips and AlertCard's
 // severity label) and a key must not leak from either.
-export function humanizeKey(key: string): string {
+export function humanizeKey(key: string, t?: TFunction): string {
+  const known = KEY_LABELS[key.trim().toLowerCase()];
+  if (known) return alertText(known, t);
   const words = key
     .trim()
     .split(/[._-]+/)
@@ -76,12 +94,12 @@ export function humanizeKey(key: string): string {
 // (if badly worded) alert to the generic fallback, the key is turned back into
 // words: `crowd_threshold_exceeded` reads "Crowd threshold exceeded". Nothing is
 // invented - only the separators change.
-export function humanizeAlertTitle(title: string | null): string {
-  const raw = title?.trim();
-  if (!raw) return FALLBACK_TITLE;
-  if (!MACHINE_TOKEN.test(raw)) return raw;
-  if (raw === 'ai_rule_restricted_presence') return 'Restricted zone presence';
-  return humanizeKey(raw);
+export function humanizeAlertTitle(title: string | null, t?: TFunction): string {
+  const key = alertTitleKey(title);
+  if (key) return alertText(key, t);
+  // Human titles belong to their author, including titles equal to a product word.
+  if (!MACHINE_TOKEN.test(title ?? '')) return title ?? '';
+  return humanizeKey(title ?? '', t);
 }
 
 // The camera registry is the authority on a camera's human name - it is what Home
@@ -110,6 +128,7 @@ export function projectAlert(row: unknown, names: NameMaps): ProjectedAlert | nu
   return {
     id,
     title: humanizeAlertTitle(readString(row, 'title')),
+    titleKey: alertTitleKey(readString(row, 'title')),
     severity: readString(row, 'severity'),
     status: readString(row, 'status'),
     isWatchlistMatch: readString(row, 'typeKey') === 'watchlist_match',
@@ -135,10 +154,10 @@ export function projectAlerts(rows: readonly unknown[], names: NameMaps): Projec
 
 // A raw timestamp is never shown unparsed, and a missing/unparseable one is never
 // rendered as blank or as an invented time.
-export function formatOccurredAt(value: string | null): string {
-  if (!value) return 'Time unknown';
+export function formatOccurredAt(value: string | null, t?: TFunction, locale?: string): string {
+  if (!value) return alertText('timeUnknown', t);
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? 'Time unknown' : parsed.toLocaleString();
+  return Number.isNaN(parsed.getTime()) ? alertText('timeUnknown', t) : parsed.toLocaleString(locale);
 }
 
 // The design's card carries age as a compact tabular token on the pill row -
@@ -156,9 +175,9 @@ export function formatOccurredAt(value: string | null): string {
 // screens end up disagreeing about what "2h" means. All that is left local is the
 // unknown token: a card with 30px of pill row shows an em dash where a list row
 // has room for the words "Time unknown".
-export function formatAlertAge(occurredAt: string | null, now: Date = new Date()): string {
+export function formatAlertAge(occurredAt: string | null, now: Date = new Date(), locale?: string): string {
   if (!occurredAt || Number.isNaN(Date.parse(occurredAt))) return '—';
-  return age(occurredAt, now);
+  return age(occurredAt, now, { locale });
 }
 
 export type AlertEvidenceState = 'clip' | 'still' | 'unavailable';
@@ -187,7 +206,7 @@ export function resolveAlertEvidenceState(
 // Every other status is humanized, never mapped: a status this map has not met
 // is a real workflow state and must reach the owner in its own word rather than
 // be silently dropped.
-const STATUS_LABEL: Record<string, string> = { ack: 'Acknowledged' };
+
 
 // The card's bottom line: what has been done about this alert, and what there is
 // to look at. Together they are the two things that decide whether the row is
@@ -200,22 +219,13 @@ const STATUS_LABEL: Record<string, string> = { ack: 'Acknowledged' };
 // the evidence half alone.
 export function formatAlertStatusLine(
   alert: Pick<ProjectedAlert, 'status' | 'acknowledgedAt' | 'hasPreview' | 'hasClip'>,
+  t?: TFunction,
 ): string {
   const workflow = alert.acknowledgedAt
-    ? 'Acknowledged'
-    : alert.status
-      ? (STATUS_LABEL[alert.status] ?? humanizeKey(alert.status))
-      : null;
-
-  // Availability booleans do not promise that absent evidence will arrive later.
-  const evidence =
-    alert.hasClip && alert.hasPreview
-      ? 'video + still'
-      : alert.hasClip
-        ? 'video'
-        : alert.hasPreview
-          ? 'still image'
-          : 'no evidence available';
-
+    ? alertText('acknowledged', t)
+    : alert.status ? humanizeKey(alert.status, t) : null;
+  const evidenceKey = alert.hasClip && alert.hasPreview ? 'videoAndStill'
+    : alert.hasClip ? 'video' : alert.hasPreview ? 'stillLower' : 'noEvidenceLower';
+  const evidence = alertText(evidenceKey, t);
   return workflow ? `${workflow} · ${evidence}` : evidence;
 }

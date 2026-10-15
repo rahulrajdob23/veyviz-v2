@@ -1,4 +1,5 @@
 import React from 'react';
+import { changeAppLanguage } from '../../../src/redesign-v2/i18n/translate';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
@@ -6,6 +7,9 @@ import { VehicleVisitEvidenceScreen } from '../../../src/redesign-v2/insights/Ve
 import { VehicleVisitDetailScreen } from '../../../src/redesign-v2/insights/VehicleVisitDetailScreen';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
+
+beforeEach(async () => { await changeAppLanguage('en', 'en-US'); });
+afterEach(async () => { await changeAppLanguage('en', 'en-US'); });
 
 jest.mock('@react-native-community/netinfo', () => ({
   addEventListener: jest.fn(() => jest.fn()),
@@ -206,4 +210,21 @@ describe('vehicle visit evidence ownership', () => {
     fireEvent.press(view.getByText('Sign in'));
     expect(services.onRequestReauth).toHaveBeenCalledTimes(1);
   });
+});
+
+it('Arabic capture controls retain entry/exit identity and localize restricted evidence', async () => {
+  await changeAppLanguage('ar', 'ar-EG');
+  const evidenceRuntime = {
+    loadVisitSnapshot: jest.fn(({ kind }) => Promise.resolve(kind === 'entry'
+      ? { ok: true, data: { uri: 'file:///private/entry.jpg' } }
+      : { ok: false, error: { code: 'MOBILE_PERMISSION_DENIED', message: 'Untranslated upstream detail', retryable: false } })),
+    handleNavigationAway: jest.fn().mockResolvedValue(undefined),
+  };
+  const { view } = wrap(plateVisit, evidenceRuntime);
+  await view.findByLabelText('لقطة دخول المركبة');
+  fireEvent.press(view.getByText('لقطة الخروج'));
+  await view.findByText('الأدلة مقيدة');
+  expect(view.getByText('الأدلة مقيدة بحسب دورك الحالي أو نطاق الكاميرات.')).toBeTruthy();
+  expect(view.queryByText('Untranslated upstream detail')).toBeNull();
+  expect(evidenceRuntime.loadVisitSnapshot).toHaveBeenNthCalledWith(2, { session, visitId: 'visit-1', kind: 'exit' });
 });

@@ -327,7 +327,7 @@ describe('v2 VehicleVisitDetailScreen (F6)', () => {
       ['Exit · Main Gate', '2026-07-26T18:22:00.000Z'],
     ]) {
       const description = view.getByText(label);
-      const timestamp = view.getByText(new Date(occurredAt).toLocaleString());
+      const timestamp = view.getByText(new Date(occurredAt).toLocaleString('en-US', { calendar: 'gregory' }));
       // getByText returns a host Text inside the native Text component wrapper.
       let row = description.parent;
       while (row && row.type !== 'View') row = row.parent;

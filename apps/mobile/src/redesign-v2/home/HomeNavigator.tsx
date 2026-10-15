@@ -4,6 +4,8 @@
 // data they share. Portfolio Home, Site Overview and Attention Centre were
 // written, tested and committed with nothing that mounted them - the Home
 // tab still rendered its placeholder. This file is that connection.
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import React, { useCallback, useEffect, useState } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -45,10 +47,10 @@ function firstNameFrom(label: string | null | undefined): string | null {
   return trimmed.split(/\s+/)[0] ?? null;
 }
 
-function greetingForNow(name: string | null): string {
+function greetingForNow(name: string | null, t: TFunction<'home'>): string {
   const hour = new Date().getHours();
-  const timeGreeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  return name ? `${timeGreeting}, ${name}` : timeGreeting;
+  const timeGreeting = t(hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening');
+  return name ? t('greetingName', { greeting: timeGreeting, name }) : timeGreeting;
 }
 
 // The design greets a person ("Good evening, Rajan"), and the only field that
@@ -449,7 +451,8 @@ function SiteOverviewRoute({ navigation, route, model }: NativeStackScreenProps<
 export default function HomeNavigator() {
   const model = useHomeModel();
   const { setScope } = useScope();
-  const greeting = greetingForNow(useOwnerFirstName());
+  const { t } = useTranslation('home');
+  const greeting = greetingForNow(useOwnerFirstName(), t);
   const hasUnreadNotifications = useUnreadNotifications();
   const openSite = (navigation: { navigate: (name: 'SiteOverview', params: { site: SiteSummary }) => void }, site: SiteSummary) => {
     setScope({ kind: 'site', siteId: site.id, siteName: site.name });

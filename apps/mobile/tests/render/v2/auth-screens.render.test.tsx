@@ -8,10 +8,36 @@ import { AccountDiscoveryScreen } from '../../../src/redesign-v2/auth/AccountDis
 import { PasswordLoginScreen } from '../../../src/redesign-v2/auth/PasswordLoginScreen';
 import type { MobileApiResult } from '../../../src/services/mobileApiClient';
 import type { MobileTenantDiscovery } from '../../../src/services/veyvizPorts';
+import { changeAppLanguage } from '../../../src/redesign-v2/i18n/instance';
 
 const wrap = (node: React.ReactElement) =>
   render(<ThemeProvider scheme="dark">{node}</ThemeProvider>);
 const LOOKUP_ERROR = 'Something went wrong at our end and we could not look up that account. Trying again now will not help - please come back in a few minutes.';
+
+afterEach(async () => { await changeAppLanguage('en', 'en-US'); });
+
+it('switches a mounted password form to Arabic without changing credentials or the submitted values', async () => {
+  const onSubmit = jest.fn(async () => ({ ok: false, messageKey: 'wrongPassword', message: 'That password did not match.' }));
+  const view = wrap(<PasswordLoginScreen tenantLabel="Acme" email="owner@example.com" onSubmit={onSubmit} onSwitchAccount={jest.fn()} />);
+  fireEvent.changeText(view.getByLabelText('Password'), ' Aب9! ');
+  await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
+  expect(view.getByDisplayValue('owner@example.com')).toBeTruthy();
+  expect(view.getByDisplayValue(' Aب9! ')).toBeTruthy();
+  fireEvent.press(view.getByRole('button', { name: 'تسجيل الدخول' }));
+  await waitFor(() => expect(view.getByText('كلمة المرور غير صحيحة.')).toBeTruthy());
+  expect(onSubmit).toHaveBeenCalledWith(' Aب9! ', 'owner@example.com');
+  expect(view.queryByDisplayValue(' Aب9! ')).toBeNull();
+});
+
+it('renders Arabic discovery failures and recovery controls without exposing a server error', async () => {
+  await changeAppLanguage('ar', 'ar-SA');
+  const view = wrap(<AccountDiscoveryScreen onDiscover={async () => ({ ok: false, error: { code: 'HTTP_503', message: 'problem.internal', retryable: true }, meta: {} })} onSelectTenant={jest.fn()} />);
+  fireEvent.changeText(view.getByLabelText('البريد الإلكتروني أو اسم المستخدم'), 'owner@example.com');
+  fireEvent.press(view.getByRole('button', { name: 'متابعة' }));
+  await waitFor(() => expect(view.getByRole('button', { name: 'حاول مجددًا' })).toBeTruthy());
+  expect(view.getByText('تعذّر الاتصال بـ Veyviz. تحقق من اتصالك وحاول مجددًا.')).toBeTruthy();
+  expect(view.queryByText('problem.internal')).toBeNull();
+});
 
 describe('v2 auth screens', () => {
   type Discovery = MobileApiResult<MobileTenantDiscovery>;
@@ -283,7 +309,7 @@ describe('v2 auth screens', () => {
   });
 
   it('submits the password and surfaces a human failure message', async () => {
-    const onSubmit = jest.fn(async () => ({ ok: false, message: 'That password did not match.' }));
+    const onSubmit = jest.fn(async () => ({ ok: false, messageKey: 'wrongPassword', message: 'That password did not match.' }));
     const view = wrap(
       <PasswordLoginScreen
         tenantLabel="KGF Studio"
@@ -366,11 +392,11 @@ describe('v2 auth screens', () => {
     // it verbatim rather than substituting a single generic string for both.
     const wrongPassword = jest.fn(async () => ({
       ok: false,
-      message: 'That password did not match.',
+      messageKey: 'wrongPassword', message: 'That password did not match.',
     }));
     const notAllowed = jest.fn(async () => ({
       ok: false,
-      message: 'Your account is not allowed to sign in here.',
+      messageKey: 'notAllowed', message: 'Your account is not allowed to sign in here.',
     }));
 
     const view1 = wrap(

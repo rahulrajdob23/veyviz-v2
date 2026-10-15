@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Text, View } from 'react-native';
 
@@ -47,6 +48,7 @@ export function LoadMoreFooter({
   children?: React.ReactNode;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const canLoadMore = hasMore && onPress !== undefined;
   if (!canLoadMore && !moreFailed && !children) return null;
   return (
@@ -67,7 +69,7 @@ export function LoadMoreFooter({
       {canLoadMore && onPress ? (
         <SecondaryButton
           disabled={loading}
-          disabledHint="Still loading"
+          disabledHint={t('stillLoading')}
           label={label}
           onPress={onPress}
         />

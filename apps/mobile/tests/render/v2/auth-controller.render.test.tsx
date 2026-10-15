@@ -664,7 +664,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     await act(async () => {
       expect(await controller?.signIn('transient-password')).toEqual({
         ok: false,
-        message: 'Select a workspace before signing in.',
+        messageKey: 'selectWorkspace', message: 'Select a workspace before signing in.',
       });
     });
     expect(environment.api.signIn).not.toHaveBeenCalled();
@@ -692,7 +692,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     await act(async () => {
       wrongPassword = await controller?.signIn('bad-password');
     });
-    expect(wrongPassword).toEqual({ ok: false, message: 'That password did not match.' });
+    expect(wrongPassword).toEqual({ ok: false, messageKey: 'wrongPassword', message: 'That password did not match.' });
 
     environment.api.signIn.mockResolvedValueOnce({
       ok: false,
@@ -705,7 +705,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     });
     expect(notAllowed).toEqual({
       ok: false,
-      message: 'Your account is not allowed to sign in here.',
+      messageKey: 'notAllowed', message: 'Your account is not allowed to sign in here.',
     });
 
     environment.api.signIn.mockResolvedValueOnce({
@@ -724,7 +724,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     });
     expect(malformed).toEqual({
       ok: false,
-      message:
+      messageKey: 'invalidRequest', message:
         'The app sent a sign-in request the server could not read. Please update the app and try again.',
     });
 
@@ -1512,7 +1512,7 @@ describe('edited login username workspace handoff', () => {
     expect(disable).toHaveBeenCalledTimes(1);
     await act(async () => { await controller.selectAccount({ tenantId: 'tenant-c', tenantLabel: 'Workspace C', email: 'latest-user' }); });
     await act(async () => { finish(); await edited; });
-    expect(await edited).toEqual({ ok: false, message: 'We could not sign you in. Please try again.' });
+    expect(await edited).toEqual({ ok: false, messageKey: 'signInFailure', message: 'We could not sign you in. Please try again.' });
     expect(controller.account).toMatchObject({ tenantId: 'tenant-c', email: 'latest-user' });
     expect(environment.api.signIn).not.toHaveBeenCalled();
     expect(controller.session).toBeNull();

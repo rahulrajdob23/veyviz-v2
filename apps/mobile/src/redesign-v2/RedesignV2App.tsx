@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
   Alert,
@@ -45,6 +46,8 @@ import {
 } from './design-system/components';
 import { useScreenInsets } from './design-system/safeArea';
 import { ThemeProvider, useTheme, type ThemeScheme } from './design-system/theme';
+import { isolateData } from './i18n/instance';
+import { LanguagePicker } from './more/LanguagePicker';
 import {
   DEFAULT_UNLOCK_DELAY,
   isThemeScheme,
@@ -209,6 +212,8 @@ function AccountSheet({
    * answer would owe them a sentence it never says. */
   isFingerprintEnrolled: () => Promise<boolean>;
 }) {
+  const { t } = useTranslation('shell');
+  const { t: authT } = useTranslation('auth');
   const theme = useTheme();
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   // Signing out also removes the fingerprint enrolment, because the entry behind it holds a
@@ -234,7 +239,7 @@ function AccountSheet({
   // gives the "alert" role no VoiceOver trait - so on an iPhone one button
   // silently became two and nothing was said. Spoken explicitly there, and only
   // there, or TalkBack reads the question twice.
-  const consequence = signOutConsequence(fingerprintEnrolled);
+  const consequence = signOutConsequence(fingerprintEnrolled, authT);
   useEffect(() => {
     if (confirmingSignOut && Platform.OS === 'ios') {
       AccessibilityInfo.announceForAccessibility(consequence);
@@ -257,7 +262,7 @@ function AccountSheet({
             "Switch business" nor "Sign out". */}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close account"
+          accessibilityLabel={t('account.close')}
           onPress={close}
           style={{
             position: 'absolute',
@@ -297,7 +302,7 @@ function AccountSheet({
             <View
               style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}
               accessible
-              accessibilityLabel={`Signed in as ${title}`}
+              accessibilityLabel={t('account.signedInAs', { name: isolateData(title) })}
             >
               <Avatar name={title} />
               <View style={{ flex: 1, gap: 2 }}>
@@ -338,7 +343,7 @@ function AccountSheet({
                     fontFamily: theme.fontFamily.semibold,
                   }}
                 >
-                  Switch business
+                  {t('account.switchBusiness')}
                 </Text>
                 {others.map((workspace) => (
                   <Pressable
@@ -403,20 +408,20 @@ function AccountSheet({
                   {consequence}
                 </Text>
                 <PrimaryButton
-                  label="Yes, sign out"
+                  label={t('account.confirmSignOut')}
                   onPress={() => {
                     close();
                     onSignOut();
                   }}
                 />
                 <SecondaryButton
-                  label="Stay signed in"
+                  label={t('account.staySignedIn')}
                   onPress={() => setConfirmingSignOut(false)}
                 />
               </View>
             ) : (
               <SecondaryButton
-                label="Sign out"
+                label={t('account.signOut')}
                 onPress={() => {
                   // The question waits for the answer rather than opening on the short
                   // sentence and correcting itself a frame later.
@@ -441,6 +446,7 @@ function AuthenticatedPushBridge({ navigationRef, ready, navigationRevision }: {
   ready: boolean;
   navigationRevision: number;
 }) {
+  const { t } = useTranslation('shell');
   const services = useServices();
   const { scope, setScope } = useScope();
   const latest = useRef(services);
@@ -472,9 +478,9 @@ function AuthenticatedPushBridge({ navigationRef, ready, navigationRevision }: {
     if (site && (scope.kind !== 'site' || scope.siteId !== site.id) && !pending.siteApproved) {
       if (askingFor.current === pending) return;
       askingFor.current = pending;
-      Alert.alert(`Open in ${site.name}?`, 'This notification belongs to another site.', [
-        { text: 'Cancel', style: 'cancel', onPress: discard },
-        { text: 'Open', onPress: () => {
+      Alert.alert(t('push.openSite', { name: isolateData(site.name) }), t('push.differentSite'), [
+        { text: t('push.cancel'), style: 'cancel', onPress: discard },
+        { text: t('push.open'), onPress: () => {
           if (latest.current.session !== held) { discard(); return; }
           setPending((current) => current === pending ? { ...current, siteApproved: true } : current);
         } },
@@ -488,7 +494,7 @@ function AuthenticatedPushBridge({ navigationRef, ready, navigationRevision }: {
       if (site && (scope.kind !== 'site' || scope.siteId !== site.id)) setScope({ kind: 'site', siteId: site.id, siteName: site.name });
       discard();
     }
-  }, [pending, ready, navigationRevision, navigationRef, services, scope, setScope]);
+  }, [pending, ready, navigationRevision, navigationRef, services, scope, setScope, t]);
   return null;
 }
 
@@ -501,6 +507,8 @@ function AuthenticatedApp({
   session: AuthSession;
   onCleanupBlocked: () => void;
 }) {
+  const { t } = useTranslation('shell');
+  const { t: authT } = useTranslation('auth');
   const theme = useTheme();
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   const [navigationReady, setNavigationReady] = useState(false);
@@ -623,7 +631,7 @@ function AuthenticatedApp({
       sessionRef.current = null;
       try { await runtimes.livePool.stopAll(); }
       finally { await controller.signOut(); }
-      Alert.alert('Account change unavailable', error instanceof Error ? error.message : 'Please retry the account change.');
+      Alert.alert(t('account.changeUnavailable'), t('account.retryChange'));
     }
   }
   const authorityController: AuthController = {
@@ -636,9 +644,9 @@ function AuthenticatedApp({
   function confirmSwitchAccount() {
     void controller.biometric.isEnabledOrAssumed().then((enrolled) => {
       if (sessionRef.current !== session) return;
-      Alert.alert('Switch account?', signOutConsequence(enrolled), [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Switch', onPress: () => {
+      Alert.alert(t('account.switchTitle'), signOutConsequence(enrolled, authT), [
+        { text: t('account.cancel'), style: 'cancel' },
+        { text: t('account.switch'), onPress: () => {
           if (sessionRef.current === session) void authorityController.switchAccount();
         } },
       ]);
@@ -732,13 +740,13 @@ function AuthenticatedApp({
     return (
       <View style={[styles.app, { backgroundColor: theme.color.bg }]}>
         <ErrorState
-          title={'No mobile access'}
+          title={t('account.noAccess')}
           body={
-            'This account has no mobile capabilities. Ask an administrator to review its permissions.'
+            t('account.noAccessBody')
           }
         />
-        <SecondaryButton label={'Check access again'} onPress={() => setRevision((value) => value + 1)} />
-        <SecondaryButton label={'Switch account'} onPress={confirmSwitchAccount} />
+        <SecondaryButton label={t('account.checkAccess')} onPress={() => setRevision((value) => value + 1)} />
+        <SecondaryButton label={t('account.switchAccount')} onPress={confirmSwitchAccount} />
       </View>
     );
   }
@@ -747,11 +755,11 @@ function AuthenticatedApp({
     return (
       <View style={[styles.app, { backgroundColor: theme.color.bg }]}>
         <ErrorState
-          title={'Unable to load your account'}
-          body={'Check your connection and try again.'}
+          title={t('account.loadFailed')}
+          body={t('account.connectionRetry')}
           onRetry={() => setRevision((value) => value + 1)}
         />
-        <SecondaryButton label={'Switch account'} onPress={confirmSwitchAccount} />
+        <SecondaryButton label={t('account.switchAccount')} onPress={confirmSwitchAccount} />
       </View>
     );
   }
@@ -783,11 +791,11 @@ function AuthenticatedApp({
   // wired from here, so one question covers both.
   function confirmSwitchWorkspace(workspace: { tenantId: string; displayLabel: string }) {
     Alert.alert(
-      `Switch to ${workspace.displayLabel}?`,
-      `Each business has its own login, so you will need your password for ${workspace.displayLabel}.`,
+      t('account.switchBusinessTitle', { name: isolateData(workspace.displayLabel) }),
+      t('account.switchBusinessBody', { name: isolateData(workspace.displayLabel) }),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Switch', onPress: () => void authorityController.switchWorkspace(workspace) },
+        { text: t('account.cancel'), style: 'cancel' },
+        { text: t('account.switch'), onPress: () => void authorityController.switchWorkspace(workspace) },
       ],
     );
   }
@@ -855,6 +863,7 @@ function AuthenticatedApp({
 }
 
 function ResolvedApp({ controller }: { controller: AuthController }) {
+  const { t } = useTranslation('shell');
   const [cleanupBlocked, setCleanupBlocked] = useState<boolean | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -865,8 +874,8 @@ function ResolvedApp({ controller }: { controller: AuthController }) {
   }, [controller.secureStorage]);
   if (cleanupBlocked === null) return <LoadingSkeleton />;
   if (cleanupBlocked) return <ErrorState
-    title="Finish signing out"
-    body="Queued actions could not be cleared on this phone. Retry before signing in or changing accounts."
+    title={t('account.finishSignOut')}
+    body={t('account.cleanupFailed')}
     onRetry={() => {
       const acknowledgement = new NativeMobileAlertAcknowledgementRuntime({ api: controller.api, secureStorage: controller.secureStorage });
       const triage = new NativeMobileLnprTriageRuntime({ api: controller.api, secureStorage: controller.secureStorage });
@@ -878,7 +887,7 @@ function ResolvedApp({ controller }: { controller: AuthController }) {
   if (controller.destination?.route === 'Tabs' && controller.session) {
     return <AuthenticatedApp key={navigationAuthority(controller.session) ?? 'unverified-authority'} controller={controller} session={controller.session} onCleanupBlocked={() => setCleanupBlocked(true)} />;
   }
-  return <RootNavigator controller={controller} />;
+  return <View style={styles.app}><LanguagePicker compact /><RootNavigator controller={controller} /></View>;
 }
 
 // The design's default is light and the owner changes it in Settings, so the

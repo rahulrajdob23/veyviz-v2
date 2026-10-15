@@ -17,7 +17,7 @@ const item = {
   siteId: 'site-1',
   occurredAt: null,
   severityRank: 0,
-  evidence: { label: 'Video + still evidence', icon: 'videocam' },
+  evidence: { labelKey: 'videoStill', label: 'Video + still evidence', icon: 'videocam' },
   target: { screen: 'AlertDetail' as const, alertId: 'alert-1' },
 };
 

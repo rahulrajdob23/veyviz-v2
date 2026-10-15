@@ -90,3 +90,14 @@ function pad(d) {
   const two = (n) => String(n).padStart(2, '0');
   return `${two(d.getHours())}:${two(d.getMinutes())}`;
 }
+
+test('Arabic freshness translates unavailable, relative-day and plural forms with Arabic digits', () => {
+  const context = { locale: 'ar-EG', timeZone: 'UTC' };
+  assert.equal(age(null, now, context), 'الوقت غير معروف');
+  assert.equal(age('2026-07-26T11:56:00.000Z', now, context), '٤ د');
+  assert.equal(formatFreshness('2026-07-26T11:58:00.000Z', now, context), 'آخر ظهور قبل دقيقتين');
+  assert.equal(formatFreshness('2026-07-26T11:56:00.000Z', now, context), 'آخر ظهور قبل ٤ دقائق');
+  assert.equal(whenExact('2026-07-26T11:56:00.000Z', now, context), 'اليوم · ١١:٥٦');
+  assert.equal(whenExact('2026-07-25T11:56:00.000Z', now, context), 'أمس · ١١:٥٦');
+  assert.equal(formatFreshness(null, now, context), 'آخر ظهور — غير معروف');
+});

@@ -393,8 +393,8 @@ test('cameras are grouped by site under the site name, never under its identifie
     { name: 'Central Warehouse', online: 1, total: 2, statusNotReported: 0 },
     // 'site-2' has no name on this account and the camera with no site at all
     // both fall to plain words. Neither prints an identifier.
-    { name: m.UNNAMED_SITE_LABEL, online: 1, total: 1, statusNotReported: 0 },
-    { name: m.UNNAMED_SITE_LABEL, online: 1, total: 1, statusNotReported: 0 },
+    { name: 'Site not named', online: 1, total: 1, statusNotReported: 0 },
+    { name: 'Site not named', online: 1, total: 1, statusNotReported: 0 },
   ]);
   const rendered = JSON.stringify(sites);
   assert.equal(rendered.includes('site-1'), false);

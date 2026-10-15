@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/alerts/AlertsListScreen.tsx
 //
 // The Alerts triage queue, built from the prototype markup (379-417) rather than
@@ -152,6 +153,7 @@ export function AlertsListScreen({
   onSearchChange?: (value: string) => void;
   overviewSubtitle?: string;
 }) {
+  const { t } = useTranslation('alerts');
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRefresh ?? onRetry);
   const [localSearch, setLocalSearch] = useState('');
@@ -188,8 +190,8 @@ export function AlertsListScreen({
   const searchMissed = typed !== '' && alerts.length > 0 && filtered.length === 0;
 
   return (
-    <AppShell title="Alerts">
-      {onViewIncidents ? <SecondaryButton label="View grouped incidents" onPress={onViewIncidents} /> : null}
+    <AppShell title={t('alertsTitle')}>
+      {onViewIncidents ? <SecondaryButton label={t('groupedIncidents')} onPress={onViewIncidents} /> : null}
       {/* Pinned above the list rather than inside ResourceBoundary's own place
           in ListHeaderComponent (below): that copy scrolled away the moment
           the owner read into the rows, leaving nothing on screen to say the
@@ -241,12 +243,12 @@ export function AlertsListScreen({
                 paddingHorizontal: theme.spacing.md,
               }}
             >
-              {overviewSubtitle ?? formatAlertsSubtitle(categoryChips, criticalCount)}
+              {overviewSubtitle ?? formatAlertsSubtitle(categoryChips, criticalCount, t)}
             </Text>
             <Text
               style={{ color: theme.color.text2, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.caption, paddingHorizontal: theme.spacing.md }}
             >
-              {scopeSubtitle ?? 'Active alert events · All time'}
+              {scopeSubtitle ?? t('activeEventsAllTime')}
             </Text>
 
             {cameraScope ? (
@@ -259,10 +261,10 @@ export function AlertsListScreen({
                   }}
                 >
                   {cameraScope.label
-                    ? `Showing alerts from ${cameraScope.label} only.`
-                    : 'Showing alerts from one camera only.'}
+                    ? t('cameraAlerts', { camera: cameraScope.label })
+                    : t('oneCameraAlerts')}
                 </Text>
-                <SecondaryButton label="Show all alerts" onPress={cameraScope.onClear} />
+                <SecondaryButton label={t('allAlerts')} onPress={cameraScope.onClear} />
               </View>
             ) : null}
 
@@ -280,19 +282,19 @@ export function AlertsListScreen({
               }}
             >
               <View style={{ flex: 1 }}>
-                <TextField label="Search alerts" onChangeText={setSearch} value={search} />
+                <TextField label={t('searchAlerts')} onChangeText={setSearch} value={search} />
               </View>
               <InsightsButton />
               <AlertFilterButton active={filterActive} onPress={onOpenFilter} />
             </View>
 
             <AlertChipRail
-              accessibilityLabel="Filter alerts by kind"
+              accessibilityLabel={t('filterKind')}
               chips={categoryChips}
               onSelect={onSelectCategory}
             />
             <AlertChipRail
-              accessibilityLabel="Filter alerts by urgency"
+              accessibilityLabel={t('filterUrgency')}
               chips={severityChips}
               onSelect={(key) => onSelectSeverity(key ?? 'all')}
               showCounts
@@ -308,8 +310,8 @@ export function AlertsListScreen({
             <View style={{ paddingHorizontal: theme.spacing.md }}>
               <ResourceBoundary
                 state={state}
-                emptyTitle={onSearchChange ? 'No matching alert events' : 'No alerts right now'}
-                emptyBody={onSearchChange ? 'No alert events match this scope, time range and filters.' : 'Nothing needs reviewing for the places you can see.'}
+                emptyTitle={onSearchChange ? t('noMatchingEvents') : t('noAlerts')}
+                emptyBody={onSearchChange ? t('noEventsInScope') : t('nothingToReview')}
                 onRetry={onRetry}
                 // Said once already, pinned above the list - see the render
                 // just below AppShell's opening tag.
@@ -332,9 +334,9 @@ export function AlertsListScreen({
             // happened: nothing on screen went out of date, fifty more are
             // simply missing. Pressing "Show older" again asks for the same
             // page, so no second control is needed.
-            failureMessage="Could not load older alerts. The ones already here are still shown."
+            failureMessage={t('olderAlertsFailed')}
             hasMore={hasMore}
-            label="Show older"
+            label={t('showOlder')}
             loading={state.refreshing === true}
             moreFailed={state.moreFailed === true}
             onPress={onLoadMore}
@@ -348,7 +350,7 @@ export function AlertsListScreen({
                   fontSize: theme.fontSize.body,
                 }}
               >
-                {`No loaded alerts match "${typed}".`}
+                {t('searchMiss', { query: typed })}
               </Text>
             ) : null}
           </LoadMoreFooter>

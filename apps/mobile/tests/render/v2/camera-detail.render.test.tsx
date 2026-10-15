@@ -1,6 +1,6 @@
 // apps/mobile/tests/render/v2/camera-detail.render.test.tsx
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { RefreshControl, StyleSheet } from 'react-native';
 
 // useConnectivity loads this lazily; the installed native module has no
@@ -18,6 +18,7 @@ import { fontFamily, fontSize } from '../../../src/redesign-v2/design-system/tok
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { formatOccurredAt } from '../../../src/redesign-v2/alerts/alertProjection';
+import { changeAppLanguage } from '../../../src/redesign-v2/i18n/translate';
 
 const ALERT_OCCURRED_AT = '2026-10-14T10:00:00Z';
 
@@ -95,6 +96,23 @@ function wrap(node: React.ReactElement, api = buildApi()) {
 }
 
 describe('CameraDetailScreen', () => {
+  it('translates the held camera detail without another request', async () => {
+    const api = buildApi();
+    const view = wrap(<CameraDetailScreen cameraId="camera-1" onBack={jest.fn()}
+      onOpenLive={jest.fn()} onOpenRecording={jest.fn()} />, api);
+    await view.findByText('Online');
+    const reads = Object.values(api).map((call) => call.mock.calls.length);
+    try {
+      await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
+      expect(view.getByText('متصلة')).toBeTruthy();
+      expect(view.getByText('التنبيهات الأخيرة')).toBeTruthy();
+      expect(view.getByText('عاجل')).toBeTruthy();
+      expect(Object.values(api).map((call) => call.mock.calls.length)).toEqual(reads);
+    } finally {
+      await act(async () => { await changeAppLanguage('en', 'en-US'); });
+    }
+  });
+
   it('opens a recent alert by its genuine ID through an accessible row', async () => {
     const onOpenAlert = jest.fn();
     const view = wrap(<CameraDetailScreen cameraId="camera-1" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} onOpenAlert={onOpenAlert} />);

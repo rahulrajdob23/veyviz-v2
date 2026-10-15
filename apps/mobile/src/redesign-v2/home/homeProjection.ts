@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 // apps/mobile/src/redesign-v2/home/homeProjection.ts
 //
 // Turns loaded API payloads into one view model without inventing anything, and carries
@@ -47,6 +48,7 @@ export type SiteSummary = {
 
 export type HomeModel = {
   summary: string;
+  summaryForLanguage?: (t: TFunction<'home'>, locale: string) => string;
   incidentWindow?: { from: number; to: number };
   incidentsToday?: number | null;
   incidentCountState?: 'complete' | 'incomplete' | 'error';
@@ -118,15 +120,16 @@ export function cameraOnlineMetric(summary: {
   camerasPartial?: boolean;
   camerasKnownOnline?: number | null;
   camerasStatusNotReported?: number | null;
-}) {
+}, t?: TFunction<'home'>, locale = 'en') {
   const known = summary.camerasKnownOnline;
   const unknown = summary.camerasStatusNotReported;
   const partialHealth = summary.camerasOnline === null && summary.camerasTotal !== null && !summary.camerasPartial && known != null && unknown != null;
-  const total = summary.camerasTotal === null ? undefined : `of ${summary.camerasTotal}${summary.camerasPartial ? '+' : ''}`;
+  const totalValue = summary.camerasTotal === null ? undefined : `${new Intl.NumberFormat(locale).format(summary.camerasTotal)}${summary.camerasPartial ? '+' : ''}`;
+  const total = totalValue === undefined ? undefined : t ? t('ofTotal', { total: totalValue }) : `of ${totalValue}`;
   return {
-    label: partialHealth ? (known === 0 ? 'Confirmed online' : 'Known online') : 'Cameras online',
+    label: t ? t(partialHealth ? known === 0 ? 'confirmedOnline' : 'knownOnline' : 'camerasOnline') : partialHealth ? (known === 0 ? 'Confirmed online' : 'Known online') : 'Cameras online',
     value: partialHealth ? known : summary.camerasOnline,
-    caption: partialHealth ? `${total} · ${unknown} statuses not reported` : total,
+    caption: partialHealth ? t ? t('cameraCaptionUnknown', { total: totalValue, count: unknown ?? 0, number: new Intl.NumberFormat(locale).format(unknown ?? 0) }) : `${total} · ${unknown} statuses not reported` : total,
   };
 }
 
@@ -319,6 +322,11 @@ export function projectHome(input: {
 
   return {
     ...(input.incidentWindow === undefined ? {} : { incidentWindow: input.incidentWindow }),
+    summaryForLanguage: (t, locale) => input.incidentsToday === undefined
+      ? summariseAttention(attention, siteCount, unavailable, attentionTotal, t, locale)
+      : input.incidentsToday === null
+        ? t(input.incidentCountState === 'incomplete' ? 'incidentIncomplete' : 'incidentLoadFailure')
+        : input.incidentsToday === 0 ? t('noIncidentsToday') : t('incidentSummary', { count: input.incidentsToday, number: new Intl.NumberFormat(locale).format(input.incidentsToday) }),
     summary: input.incidentsToday === undefined
       ? summariseAttention(attention, siteCount, unavailable, attentionTotal)
       : input.incidentsToday === null

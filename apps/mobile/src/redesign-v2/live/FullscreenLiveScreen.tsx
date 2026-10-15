@@ -1,3 +1,6 @@
+import { useTranslation } from 'react-i18next';
+import { useAppLanguage } from '../i18n';
+import { liveData } from './copy';
 // apps/mobile/src/redesign-v2/live/FullscreenLiveScreen.tsx
 import React, { useEffect, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,21 +12,6 @@ import { ThemeProvider, useTheme, type Theme } from '../design-system/theme';
 import { previewStatusLabel, type PreviewDecision, type PreviewFeedStatus } from './previewPolicy';
 
 export type FullscreenLiveCamera = { name: string; location: string };
-
-function pad(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
-// Matches the design's own sample literally: "2026-07-26 · 21:04:37". This is
-// the device's clock, not a field the API supplies - liveProjection.ts already
-// documents that the camera row carries no timestamp of any kind, so a "last
-// frame" time here would be fabricated. A live wall clock over a live feed is a
-// real, always-correct value instead of an invented one.
-function formatClock(date: Date): string {
-  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-  return `${day} · ${time}`;
-}
 
 export function FullscreenLiveScreen({
   camera,
@@ -63,6 +51,7 @@ export function FullscreenLiveScreen({
   // Fixed clock for tests; omitted in the app so the clock actually ticks.
   now?: Date;
 }) {
+  useTranslation('live');
   const [clock, setClock] = useState<Date>(now ?? new Date());
 
   useEffect(() => {
@@ -155,6 +144,8 @@ function FullscreenLiveChrome({
   videoSurface?: React.ReactNode;
 }) {
   const chrome = useTheme();
+  const { t } = useTranslation('live');
+  const { locale, isRTL } = useAppLanguage();
   // No SafeAreaInsetsContext.Provider under test, and a real device without one
   // is a defect elsewhere, not a reason to crash this screen - so a missing
   // provider costs the padding, never the screen. Same pattern already used by
@@ -179,15 +170,15 @@ function FullscreenLiveChrome({
           style={[
             styles.topRow,
             {
-              left: 14 + (insets?.left ?? 0),
-              right: 14 + (insets?.right ?? 0),
+              start: 14 + (isRTL ? insets?.right ?? 0 : insets?.left ?? 0),
+              end: 14 + (isRTL ? insets?.left ?? 0 : insets?.right ?? 0),
               top: 14 + (insets?.top ?? 0),
             },
           ]}
           testID="fullscreen-top-row"
         >
           <Pressable
-            accessibilityLabel="Exit fullscreen"
+            accessibilityLabel={t('exitFullscreen')}
             accessibilityRole="button"
             onPress={onClose}
             style={({ pressed }) => [
@@ -200,7 +191,7 @@ function FullscreenLiveChrome({
               },
             ]}
           >
-            <MaterialIcons color={chrome.color.text} name={'arrow-back' as never} size={22} />
+            <MaterialIcons color={chrome.color.text} name={(isRTL ? 'arrow-forward' : 'arrow-back') as never} size={22} />
           </Pressable>
           {/* Laid out in the row, not floating over it. This badge used to be an
               absolutely positioned sibling drawn after the top row - a full-width
@@ -220,7 +211,7 @@ function FullscreenLiveChrome({
                     fontFamily: chrome.fontFamily.bold,
                   }}
                 >
-                  LIVE
+                  {t('liveBadge')}
                 </Text>
               </View>
             ) : (
@@ -237,7 +228,7 @@ function FullscreenLiveChrome({
                 fontFamily: chrome.fontFamily.bold,
               }}
             >
-              {camera.name}
+              {liveData(camera.name)}
             </Text>
             {/* chrome.color.text, not text2: over an unpredictable live feed (a
                 bright doorway washes a mid-grey line out completely) this line
@@ -253,7 +244,7 @@ function FullscreenLiveChrome({
               }}
               testID="fullscreen-location"
             >
-              {camera.location}
+              {liveData(camera.location)}
             </Text>
           </View>
         </View>
@@ -273,12 +264,12 @@ function FullscreenLiveChrome({
                 fontSize: chrome.fontSize.label,
                 // Same left edge as the top row above it, cutout included, so the
                 // two never fall out of line when the phone is turned sideways.
-                left: 14 + (insets?.left ?? 0),
+                start: 14 + (isRTL ? insets?.right ?? 0 : insets?.left ?? 0),
               },
             ]}
             testID="fullscreen-clock"
           >
-            {formatClock(clock)}
+            {new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(clock)}
           </Text>
         ) : null}
 
@@ -302,14 +293,13 @@ function FullscreenLiveChrome({
             ]}
             testID="fullscreen-time-up-note"
           >
-            This viewing reached its time limit. Nothing went wrong - press Watch again to keep
-            watching.
+            {t('timeUpHelp')}
           </Text>
         ) : null}
 
         {canRetry ? (
           <Pressable
-            accessibilityLabel={timeUp ? 'Watch again' : 'Try again'}
+            accessibilityLabel={timeUp ? t('watchAgain') : t('tryAgain')}
             accessibilityRole="button"
             onPress={onRetry}
             style={({ pressed }) => [
@@ -333,7 +323,7 @@ function FullscreenLiveChrome({
                 fontFamily: chrome.fontFamily.medium,
               }}
             >
-              {timeUp ? 'Watch again' : 'Try again'}
+              {timeUp ? t('watchAgain') : t('tryAgain')}
             </Text>
           </Pressable>
         ) : null}
@@ -351,8 +341,8 @@ function FullscreenLiveChrome({
           {
             backgroundColor: chrome.color.surface,
             paddingBottom: 16 + (insets?.bottom ?? 0),
-            paddingLeft: 16 + (insets?.left ?? 0),
-            paddingRight: 16 + (insets?.right ?? 0),
+            paddingStart: 16 + (isRTL ? insets?.right ?? 0 : insets?.left ?? 0),
+            paddingEnd: 16 + (isRTL ? insets?.left ?? 0 : insets?.right ?? 0),
           },
         ]}
         testID="fullscreen-action-bar"
@@ -362,20 +352,20 @@ function FullscreenLiveChrome({
           <FullscreenAction
             chrome={chrome}
             icon="play-arrow"
-            label="Recordings"
+            label={t('recordings')}
             onPress={onOpenRecordings}
           />
         ) : null}
         <FullscreenAction
           chrome={chrome}
           icon="notifications-none"
-          label="Alerts"
+          label={t('alerts')}
           onPress={onOpenAlerts}
         />
         <FullscreenAction
           chrome={chrome}
           icon="info-outline"
-          label="Details"
+          label={t('details')}
           onPress={onOpenDetails}
         />
       </View>
@@ -428,8 +418,8 @@ const styles = StyleSheet.create({
   topRow: {
     position: 'absolute',
     top: 14,
-    left: 14,
-    right: 14,
+    start: 14,
+    end: 14,
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
@@ -453,7 +443,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   liveDot: { width: 8, height: 8, borderRadius: 4 },
-  clock: { position: 'absolute', bottom: 16, left: 14 },
+  clock: { position: 'absolute', bottom: 16, start: 14 },
   // Directly above the Watch again control, never over it: the control is 48dp
   // tall sitting 16 off the bottom, so anything lower than this lands on the one
   // thing the owner is being asked to press.

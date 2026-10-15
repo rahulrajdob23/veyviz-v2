@@ -1,3 +1,5 @@
+import { useAppLanguage } from '../../i18n';
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/home/components/AttentionCard.tsx
 //
 // The design's attention card (prototype lines 240-249) is read in four passes and each
@@ -10,6 +12,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { useTheme } from '../../design-system/theme';
 import { attentionTone, formatIncidentAge, type AttentionItem } from '../attentionRanking';
+import { humanizeAlertTitle } from '../../alerts/alertProjection';
 
 const KIND_ICON: Record<AttentionItem['kind'], string> = {
   'urgent-alert': 'error',
@@ -20,7 +23,7 @@ const KIND_ICON: Record<AttentionItem['kind'], string> = {
 
 // The design's three tags, one word each (prototype 244). Colour never carries the state
 // on its own - the word is always there beside it.
-const TONE_LABEL = { urgent: 'Urgent', attention: 'Attention', watchlist: 'Watchlist' } as const;
+const TONE_LABEL = { urgent: 'urgent', attention: 'attention', watchlist: 'watchlist' } as const;
 
 const TILE = 44;
 
@@ -34,6 +37,9 @@ export function AttentionCard({
   now?: Date;
   onPress: (item: AttentionItem) => void;
 }) {
+  const { t } = useTranslation('home');
+  const { t: alertT } = useTranslation('alerts');
+  const { locale } = useAppLanguage();
   const theme = useTheme();
   const tone = attentionTone(item);
   const accent = {
@@ -46,14 +52,16 @@ export function AttentionCard({
     attention: theme.color.warningSoft,
     watchlist: theme.color.intelSoft,
   }[tone];
-  const age = formatIncidentAge(item.occurredAt, now);
+  const age = formatIncidentAge(item.occurredAt, now, t, locale);
+  const title = item.titleKey ? t(item.titleKey) : item.rawTitle !== undefined ? humanizeAlertTitle(item.rawTitle, alertT) : item.title;
+  const evidenceLabel = t(item.evidence.labelKey ?? 'evidenceUnknown');
 
   return (
     <Pressable
       accessibilityRole="button"
       // The tag and the age are colour and 11px type on screen; a screen reader gets
       // them as words, in the order the eye reads them.
-      accessibilityLabel={`${TONE_LABEL[tone]}, ${age}. ${item.title}. ${item.detail} ${item.evidence.label}`}
+      accessibilityLabel={t('attentionA11y', { tone: t(TONE_LABEL[tone]), age, title, location: item.detail, evidence: evidenceLabel })}
       onPress={() => onPress(item)}
       style={({ pressed }) => ({
         flexDirection: 'row',
@@ -64,8 +72,8 @@ export function AttentionCard({
         borderWidth: 1,
         borderColor: theme.color.border,
         // The 4px severity bar the whole stack is scanned by.
-        borderLeftWidth: 4,
-        borderLeftColor: accent,
+        borderStartWidth: 4,
+        borderStartColor: accent,
         backgroundColor: theme.color.surface,
         transform: [{ scale: pressed ? 0.98 : 1 }],
         // The border-vs-fill contrast alone is 1.23:1 - invisible. A stack of
@@ -105,7 +113,7 @@ export function AttentionCard({
               letterSpacing: 0.5,
             }}
           >
-            {TONE_LABEL[tone].toUpperCase()}
+            {t(TONE_LABEL[tone]).toUpperCase()}
           </Text>
           <Text
             style={{
@@ -126,7 +134,7 @@ export function AttentionCard({
             fontFamily: theme.fontFamily.bold,
           }}
         >
-          {item.title}
+          {title}
         </Text>
 
         {item.detail ? (
@@ -153,7 +161,7 @@ export function AttentionCard({
               fontFamily: theme.fontFamily.semibold,
             }}
           >
-            {item.evidence.label}
+            {evidenceLabel}
           </Text>
         </View>
       </View>

@@ -2,6 +2,16 @@
 // navigator gestures; without its jest setup, any suite mounting a navigator
 // fails on the missing native module.
 import 'react-native-gesture-handler/jestSetup';
+import { setI18n } from 'react-i18next';
+import { changeAppLanguage, i18n } from './src/redesign-v2/i18n/instance';
+
+setI18n(i18n);
+beforeEach(async () => { await changeAppLanguage('en', 'en-US'); });
+
+jest.mock('expo-localization', () => ({
+  getLocales: () => [{ languageTag: 'en-US', languageCode: 'en', textDirection: 'ltr' }],
+}));
+jest.mock('expo', () => ({ reloadAppAsync: jest.fn().mockResolvedValue(undefined) }));
 
 jest.setTimeout(10_000);
 

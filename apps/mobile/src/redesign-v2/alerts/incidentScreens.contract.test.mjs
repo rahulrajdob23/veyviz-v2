@@ -13,5 +13,5 @@ test('live action opens the actual fullscreen camera flow; evidence loading does
   const screen = source('./AlertDetailScreen.tsx');
   assert.match(screen, /'Live', 'LiveGrid', \{ openCameraId: cameraId, returnTab: 'Alerts' \}/);
   assert.doesNotMatch(screen, /Evidence is being prepared/);
-  assert.match(screen, /Loading available evidence/);
+  assert.match(screen, /t\('loadingEvidence'\)/);
 });

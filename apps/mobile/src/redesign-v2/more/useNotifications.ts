@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
@@ -11,6 +12,7 @@ import { setLastRequestId } from './supportReference';
 const FIRST_PAGE = '';
 
 export function useNotifications() {
+  const { t } = useTranslation('notifications');
   const services = useServices();
   // Pages are kept keyed by the cursor that fetched them, in the order the
   // server handed them over. Keying by cursor rather than appending is what
@@ -137,8 +139,8 @@ export function useNotifications() {
       // only thing that tells the owner why. Same wording as the Settings
       // switches (usePreferences.ts), which had the same problem.
       Alert.alert(
-        'Not marked as read',
-        'These could not be marked as read. Check your connection and try again.',
+        t('readFailedTitle'),
+        t('readFailedBody'),
       );
       return;
     }
@@ -149,7 +151,7 @@ export function useNotifications() {
         .flat()
         .map((item) => item.id),
     );
-  }, [services]);
+  }, [services, t]);
 
   return {
     ...state,

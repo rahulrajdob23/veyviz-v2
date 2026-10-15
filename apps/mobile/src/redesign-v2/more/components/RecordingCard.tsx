@@ -1,6 +1,8 @@
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useAppLanguage } from '../../i18n';
 
 import { StatusPill } from '../../design-system/components/StatusPill';
 import { useTheme } from '../../design-system/theme';
@@ -18,10 +20,12 @@ export function RecordingCard({
   recording: RecordingListItem;
   onPress: () => void;
 }) {
+  const { t } = useTranslation('recordings');
+  const { locale } = useAppLanguage();
   const theme = useTheme();
-  const cameraName = recording.cameraName ?? 'Unknown camera';
+  const cameraName = recording.cameraName ?? t('unknownCamera');
   const siteName = recording.siteName;
-  const availability = recordingAvailability(recording);
+  const availability = recordingAvailability(recording, t);
   return (
     <Pressable
       accessibilityRole="button"
@@ -29,7 +33,7 @@ export function RecordingCard({
       // beside it - a screen reader that only announces "camera, time" for a
       // disabled row cannot tell "not ready yet" from a row that is simply
       // unreachable for some other reason.
-      accessibilityLabel={[cameraName, siteName, formatStartedAt(recording.startedAt), availability.label]
+      accessibilityLabel={[cameraName, siteName, formatStartedAt(recording.startedAt, new Date(), { locale }), availability.label]
         .filter(Boolean)
         .join(', ')}
       // A recording with no clip yet cannot honestly be opened - tapping it
@@ -89,8 +93,8 @@ export function RecordingCard({
             fontFamily: theme.fontFamily.regular,
           }}
         >
-          {`${formatStartedAt(recording.startedAt)} \u00B7 ${formatDuration(
-            recording.durationSeconds,
+          {`${formatStartedAt(recording.startedAt, new Date(), { locale })} \u00B7 ${formatDuration(
+            recording.durationSeconds, locale,
           )}`}
         </Text>
       </View>

@@ -8,6 +8,7 @@ RUN corepack enable pnpm
 
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY patches ./patches
 COPY tsconfig.base.json ./tsconfig.base.json
 COPY libs/runtime-config/package.json libs/runtime-config/package.json
 COPY libs/contracts/package.json libs/contracts/package.json

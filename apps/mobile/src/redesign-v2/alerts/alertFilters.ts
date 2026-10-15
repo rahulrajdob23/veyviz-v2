@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+import { alertText } from '../i18n/catalogs/alerts';
 // apps/mobile/src/redesign-v2/alerts/alertFilters.ts
 //
 // The Alerts queue's own controls, as pure data. Built from the prototype markup
@@ -40,12 +42,12 @@ export type AlertSeverityKey = (typeof ALERT_SEVERITY_KEYS)[number];
 // this map keeps. The product's wire value is `medium` (projectAlert lowercases
 // upstream severity), so `mid` is deliberately absent: a filter carrying it would
 // match nothing, forever, silently.
-const SEVERITY_LABEL: Record<AlertSeverityKey, string> = {
-  all: 'All',
-  critical: 'Critical',
-  high: 'High',
-  medium: 'Medium',
-  low: 'Low',
+const SEVERITY_LABEL: Record<AlertSeverityKey, import('../i18n/catalogs/alerts').AlertTextKey> = {
+  all: 'all',
+  critical: 'critical',
+  high: 'high',
+  medium: 'medium',
+  low: 'low',
 };
 
 // Severity chips are tinted by the severity itself, so the shape of the queue is
@@ -142,10 +144,11 @@ function severityCount(buckets: readonly SeverityBucket[] | null, key: AlertSeve
 export function buildSeverityChips(
   facets: AlertFacetBuckets,
   selected: AlertSeverityKey,
+  t?: TFunction,
 ): AlertChip<AlertSeverityFilterKey>[] {
   return ALERT_SEVERITY_KEYS.map((key) => ({
     key: key === 'all' ? null : key,
-    label: SEVERITY_LABEL[key],
+    label: alertText(SEVERITY_LABEL[key], t),
     count: severityCount(facets.bySeverity, key),
     selected: selected === key,
     tone: SEVERITY_TONE[key],
@@ -160,14 +163,15 @@ export function buildSeverityChips(
 export function buildCategoryChips(
   facets: AlertFacetBuckets,
   selected: string | null,
+  t?: TFunction,
 ): AlertChip[] {
   const buckets = facets.byCategory;
   if (!buckets || buckets.length === 0) return [];
   return [
-    { key: null, label: 'All', count: null, selected: selected === null, tone: 'primary' as const },
+    { key: null, label: alertText('all', t), count: null, selected: selected === null, tone: 'primary' as const },
     ...buckets.map((bucket) => ({
       key: bucket.category,
-      label: humanizeKey(bucket.category),
+      label: humanizeKey(bucket.category, t),
       count: null,
       selected: selected === bucket.category,
       tone: 'primary' as const,
@@ -184,10 +188,11 @@ export function buildCategoryChips(
 export function formatAlertsSubtitle(
   categoryChips: readonly AlertChip[],
   criticalCount: number | null,
+  t?: TFunction,
 ): string {
-  const tail = `${formatCountLabel(criticalCount)} critical now`;
+  const tail = t ? (criticalCount === null ? t('alerts:criticalUnknown') : t('alerts:criticalNow', { count: criticalCount })) : `${formatCountLabel(criticalCount)} critical now`;
   const names = categoryChips.filter((chip) => chip.key !== null).map((chip) => chip.label);
-  return names.length > 0 ? `${names.join(' & ')} · ${tail}` : tail;
+  return names.length > 0 ? `${names.join(t ? t('alerts:categoryJoin') : ' & ')} · ${tail}` : tail;
 }
 
 // The `filterActive` dot (markup 383) is about *place*, not urgency: the chip

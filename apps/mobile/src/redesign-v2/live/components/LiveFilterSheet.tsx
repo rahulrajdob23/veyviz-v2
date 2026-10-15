@@ -1,3 +1,6 @@
+import { useTranslation } from 'react-i18next';
+import { useAppLanguage } from '../../i18n';
+import { liveData } from '../copy';
 // apps/mobile/src/redesign-v2/live/components/LiveFilterSheet.tsx
 //
 // Design screen D4, the sheet behind the Live tab's Filter control ('Veyviz Mobile
@@ -46,9 +49,9 @@ export function matchesLiveFilter(camera: LiveCamera, filter: LiveFilter): boole
   return true;
 }
 
-function distinct(values: ReadonlyArray<string | null>): string[] {
+function distinct(values: ReadonlyArray<string | null>, locale: string): string[] {
   return Array.from(new Set(values.filter((value): value is string => Boolean(value)))).sort(
-    (left, right) => left.localeCompare(right),
+    (left, right) => left.localeCompare(right, locale),
   );
 }
 
@@ -66,6 +69,8 @@ export function LiveFilterSheet({
   visible: boolean;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation('live');
+  const { locale } = useAppLanguage();
   const [search, setSearch] = useState('');
   useEffect(() => {
     if (!visible) setSearch('');
@@ -83,17 +88,17 @@ export function LiveFilterSheet({
   const groups = useMemo(
     () =>
       [
-        { key: 'site' as const, title: 'Site', values: distinct(cameras.map((c) => c.site)) },
-        { key: 'floor' as const, title: 'Floor', values: distinct(cameras.map((c) => c.floor)) },
-        { key: 'zone' as const, title: 'Zone', values: distinct(cameras.map((c) => c.zone)) },
+        { key: 'site' as const, title: t('site'), values: distinct(cameras.map((c) => c.site), locale) },
+        { key: 'floor' as const, title: t('floor'), values: distinct(cameras.map((c) => c.floor), locale) },
+        { key: 'zone' as const, title: t('zone'), values: distinct(cameras.map((c) => c.zone), locale) },
       ].filter((group) => group.values.length > 0),
-    [cameras],
+    [cameras, locale, t],
   );
-  const query = search.trim().toLocaleLowerCase();
+  const query = search.trim().toLocaleLowerCase(locale);
   const matchingGroups = groups
     .map((group) => ({
       ...group,
-      values: group.values.filter((value) => value.toLocaleLowerCase().includes(query)),
+      values: group.values.filter((value) => value.toLocaleLowerCase(locale).includes(query)),
     }))
     .filter((group) => group.values.length > 0);
 
@@ -108,7 +113,7 @@ export function LiveFilterSheet({
         style={{ flex: 1 }}
       >
         <Pressable
-          accessibilityLabel="Close filter"
+          accessibilityLabel={t('filterClose')}
           accessibilityRole="button"
           onPress={close}
           style={{ backgroundColor: theme.color.scrim, flex: 1 }}
@@ -146,10 +151,10 @@ export function LiveFilterSheet({
                   fontWeight: theme.fontWeight.bold,
                 }}
               >
-                Filter
+                {t('filter')}
               </Text>
               <Pressable
-                accessibilityLabel="Clear all filters"
+                accessibilityLabel={t('clearFilters')}
                 accessibilityRole="button"
                 onPress={() => onChange(NO_LIVE_FILTER)}
                 style={{ justifyContent: 'center', minHeight: theme.touch.minimum }}
@@ -161,7 +166,7 @@ export function LiveFilterSheet({
                     fontSize: theme.fontSize.label,
                   }}
                 >
-                  Clear all
+                  {t('clearAll')}
                 </Text>
               </Pressable>
             </View>
@@ -172,11 +177,11 @@ export function LiveFilterSheet({
                 fontSize: theme.fontSize.label,
               }}
             >
-              Narrow the view to a site, floor, or zone.
+              {t('filterHelp')}
             </Text>
 
             <TextField
-              label="Search sites, floors, or zones"
+              label={t('searchScopes')}
               value={search}
               onChangeText={setSearch}
               autoComplete="off"
@@ -184,12 +189,12 @@ export function LiveFilterSheet({
             {search ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Clear scope search"
+                accessibilityLabel={t('clearScopeSearch')}
                 onPress={() => setSearch('')}
                 style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
               >
                 <Text style={{ color: theme.color.primary, fontSize: theme.fontSize.label }}>
-                  Clear search
+                  {t('clearSearch')}
                 </Text>
               </Pressable>
             ) : null}
@@ -199,8 +204,8 @@ export function LiveFilterSheet({
                 style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}
               >
                 {query
-                  ? 'No matching sites, floors, or zones.'
-                  : 'No sites, floors, or zones available.'}
+                  ? t('scopesNoMatch')
+                  : t('scopesEmpty')}
               </Text>
             ) : null}
             {matchingGroups.map((group) => (
@@ -221,10 +226,10 @@ export function LiveFilterSheet({
                     const chosen = filter[group.key] === value;
                     return (
                       <Pressable
-                        accessibilityLabel={value}
+                        accessibilityLabel={liveData(value)}
                         accessibilityRole="button"
                         accessibilityState={{ selected: chosen }}
-                        key={value}
+                        key={liveData(value)}
                         // A second tap on the chosen chip clears the group. That is
                         // what stands in for the design's "All sites" chip without
                         // needing a value that means "no value".
@@ -249,7 +254,7 @@ export function LiveFilterSheet({
                             flexShrink: 1,
                           }}
                         >
-                          {value}
+                          {liveData(value)}
                         </Text>
                       </Pressable>
                     );
@@ -261,7 +266,7 @@ export function LiveFilterSheet({
 
           <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
             <Pressable
-              accessibilityLabel="Clear"
+              accessibilityLabel={t('clear')}
               accessibilityRole="button"
               onPress={() => onChange(NO_LIVE_FILTER)}
               style={{
@@ -281,11 +286,11 @@ export function LiveFilterSheet({
                   fontSize: theme.fontSize.body,
                 }}
               >
-                Clear
+                {t('clear')}
               </Text>
             </Pressable>
             <Pressable
-              accessibilityLabel="Apply filters"
+              accessibilityLabel={t('applyFilters')}
               accessibilityRole="button"
               onPress={close}
               style={{
@@ -304,7 +309,7 @@ export function LiveFilterSheet({
                   fontSize: theme.fontSize.body,
                 }}
               >
-                Apply filters
+                {t('applyFilters')}
               </Text>
             </Pressable>
           </View>

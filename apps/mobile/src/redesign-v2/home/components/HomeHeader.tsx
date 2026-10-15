@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/home/components/HomeHeader.tsx
 //
 // Home's own header (prototype lines 211-221). It is not the shared TopBar: the design
@@ -46,6 +47,7 @@ export function HomeHeader({
   onOpenBusiness: () => void;
   onOpenNotifications: () => void;
 }) {
+  const { t } = useTranslation('home');
   const theme = useTheme();
   const { workspaces, activeWorkspaceId, onOpenAccount } = useServices();
   const businessName =
@@ -56,7 +58,7 @@ export function HomeHeader({
   // the one they have, and a switcher that can only pick what is already picked is a
   // dead end. The sub-line always says which of the two this is.
   const canSwitch = workspaces.length > 1;
-  const action = canSwitch ? 'Business · switch' : 'View business';
+  const action = canSwitch ? t('businessSwitch') : t('viewBusiness');
 
   return (
     <View
@@ -72,7 +74,7 @@ export function HomeHeader({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={businessName ? `${businessName}. ${action}` : action}
+        accessibilityLabel={businessName ? t('businessA11y', { name: businessName, action }) : action}
         onPress={canSwitch ? onOpenAccount : onOpenBusiness}
         style={({ pressed }) => ({
           flexDirection: 'row',
@@ -163,7 +165,7 @@ export function HomeHeader({
           <View>
             <IconButton
               accessibilityLabel={
-                hasUnreadNotifications ? 'Notifications, new items' : 'Notifications'
+                hasUnreadNotifications ? t('notificationsNew') : t('notifications')
               }
               icon="notifications-none"
               onPress={onOpenNotifications}

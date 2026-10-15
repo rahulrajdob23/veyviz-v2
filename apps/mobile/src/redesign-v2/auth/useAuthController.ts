@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AppState, Platform, type AppStateStatus } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 
@@ -60,7 +61,6 @@ const BIOMETRIC_STORAGE_RECOVERY_MESSAGE =
 
 // Only a genuinely absent stored name needs a fallback. The server's display label can
 // legitimately be the realm name; hiding it makes different accounts indistinguishable.
-const UNNAMED_WORKSPACE = 'Your business';
 
 export type AuthControllerDependencies = {
   api?: VeyvizApiPorts;
@@ -86,6 +86,10 @@ function subscribeToNativeAppState(listener: (status: AppStateStatus) => void): 
 // classifySecureStoreFailure, which reads the error thrown by the read that actually holds
 // the gesture. LocalAuthentication is still used below - hasHardwareAsync and isEnrolledAsync
 // are how the app knows whether to offer enrolment at all - but it no longer authenticates.
+
+function signInMessageKey(status?: number): string {
+  return status === 401 ? 'wrongPassword' : status === 403 ? 'notAllowed' : status === 400 ? 'invalidRequest' : 'signInFailure';
+}
 
 function signInMessage(status?: number): string {
   // 401 is a credential mismatch, never a permission refusal - keep it distinct
@@ -125,6 +129,7 @@ function sameSession(left: AuthSession | null, right: AuthSession | null): boole
 }
 
 export function useAuthController(dependencies: AuthControllerDependencies = {}) {
+  const { t: authT } = useTranslation('auth');
   const runtime = useMemo(() => {
     const api = dependencies.api ?? createVeyvizApiFromEnv();
     const secureStorage = dependencies.secureStorage ?? createExpoSecureSessionStorage();
@@ -176,6 +181,10 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   const pushPermissionRequested = useRef(false);
   const [destination, setDestination] = useState<LaunchDestination | null>(null);
   const [account, setAccount] = useState<SelectedAccount | null>(null);
+  // Keep a missing name absent in stored authority; only the display projection gets localized.
+  const displayAccount = useMemo(() => account && !account.tenantLabel
+    ? { ...account, tenantLabel: authT('business') }
+    : account, [account, authT]);
   const [session, setSessionState] = useState<AuthSession | null>(null);
   const [workspaces, setWorkspaces] = useState<MobileTenantDiscovery['tenants']>([]);
   const [availability, setAvailability] = useState<BiometricAvailability>('no-hardware');
@@ -185,6 +194,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     setUnlockStateRaw(next);
   }, []);
   const [logoutNotice, setLogoutNotice] = useState<string | null>(null);
+  const [biometricRecoveryKey, setBiometricRecoveryKey] = useState<string | undefined>();
   const [biometricRecoveryMessage, setBiometricRecoveryMessage] = useState<string | null>(null);
   // Whether the sensor is still a way in from the password screen. See askForPassword.
   const [canRetryFingerprint, setCanRetryFingerprint] = useState(false);
@@ -263,7 +273,8 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     await Promise.allSettled([runtime.biometric.disable(), runtime.sessions.clearLocalState()]);
     if (generation !== unlockGeneration.current) return;
     biometricEnabledRef.current = false;
-    setBiometricRecoveryMessage(BIOMETRIC_PROTECTION_LOST_MESSAGE);
+    setBiometricRecoveryKey('protectionLost');
+      setBiometricRecoveryMessage(BIOMETRIC_PROTECTION_LOST_MESSAGE);
   }, [runtime.biometric, runtime.sessions]);
 
   const persistBiometricSession = useCallback(async (candidate: AuthSession, isCurrent: () => boolean) => {
@@ -480,7 +491,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       const nextAvailability = resolveAvailability(biometricCapability);
       const storedLabel = storedAccount?.tenantLabel.trim() || null;
       const remembered = storedAccount
-        ? { ...storedAccount, tenantLabel: storedLabel ?? UNNAMED_WORKSPACE }
+        ? { ...storedAccount, tenantLabel: storedLabel ?? '' }
         : null;
       accountRef.current = remembered;
       setAccount(remembered);
@@ -749,8 +760,8 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   );
 
   const signIn = useCallback(
-    async (password: string, username?: string): Promise<{ ok: boolean; message?: string; discoveryEmail?: string }> => {
-      if (signInFlight.current === unlockGeneration.current) return { ok: false, message: 'Sign-in is already in progress.' };
+    async (password: string, username?: string): Promise<{ ok: boolean; message?: string; messageKey?: string; discoveryEmail?: string }> => {
+      if (signInFlight.current === unlockGeneration.current) return { ok: false, messageKey: 'signInBusy', message: 'Sign-in is already in progress.' };
       invalidateUnlock();
       const generation = unlockGeneration.current;
       signInFlight.current = generation;
@@ -758,12 +769,12 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       const phase = authPhase.current;
       const request = ++signInRequest.current;
       const selected = accountRef.current;
-      if (!selected) return { ok: false, message: SELECT_WORKSPACE };
+      if (!selected) return { ok: false, messageKey: 'selectWorkspace', message: SELECT_WORKSPACE };
       if (username !== undefined && username.trim().toLowerCase() !== selected.email.toLowerCase()) {
         const changed = createSelectedAccount({ ...selected, email: username.trim() });
-        if (!changed) return { ok: false, message: 'Enter a valid username.' };
+        if (!changed) return { ok: false, messageKey: 'validUsername', message: 'Enter a valid username.' };
         await runtime.biometric.disable();
-        if (request !== signInRequest.current || generation !== unlockGeneration.current || authPhase.current !== phase || accountRef.current !== selected) return { ok: false, message: SIGN_IN_FAILURE };
+        if (request !== signInRequest.current || generation !== unlockGeneration.current || authPhase.current !== phase || accountRef.current !== selected) return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE };
         biometricEnabledRef.current = false;
         setCanRetryFingerprint(false);
         // A different username needs its own explicit workspace choice before any password request.
@@ -773,7 +784,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       const isCurrent = () => request === signInRequest.current && generation === unlockGeneration.current && authPhase.current === phase && accountRef.current === selected;
       try {
         const device = await deviceInfo();
-        if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
+        if (!isCurrent()) return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE };
         const result = await runtime.api.signIn({
           tenantId: selected.tenantId,
           email: selected.email,
@@ -781,30 +792,30 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
           device,
         });
         // A response for the previous login cannot persist or publish its authority.
-        if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
-        if (!result.ok) return { ok: false, message: signInMessage(result.error.status) };
+        if (!isCurrent()) return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE };
+        if (!result.ok) return { ok: false, messageKey: signInMessageKey(result.error.status), message: signInMessage(result.error.status) };
         if (!sessionMatchesAccount(result.data, selected)) {
           await runtime.sessions.clearLocalState();
-          return { ok: false, message: SIGN_IN_FAILURE };
+          return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE };
         }
         unlockedRefreshContext.current = null;
         // A password sign-in is what replaces a refresh token the server had refused, so the
         // sensor becomes a real way in again from here.
         sealedTokenRefused.current = false;
         await runtime.sessions.saveSession(result.data);
-        if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
+        if (!isCurrent()) return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE };
         await saveSelectedAccount(runtime.secureStorage, selected);
-        if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
+        if (!isCurrent()) return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE };
         setSession(result.data);
         return { ok: true };
       } catch {
-        if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
+        if (!isCurrent()) return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE };
         await runtime.sessions.clearLocalState().catch(() => undefined);
-        if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
+        if (!isCurrent()) return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE };
         setSession(null);
-        return { ok: false, message: SIGN_IN_FAILURE };
+        return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE };
       }
-      } catch { return { ok: false, message: SIGN_IN_FAILURE }; }
+      } catch { return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE }; }
       finally { if (signInFlight.current === generation) signInFlight.current = null; }
     },
     [deviceInfo, invalidateUnlock, runtime.api, runtime.biometric, runtime.secureStorage, runtime.sessions, setSession],
@@ -824,6 +835,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       return true;
     } catch {
       if (generation !== unlockGeneration.current) return false;
+      setBiometricRecoveryKey('memorySession');
       setBiometricRecoveryMessage('Biometric protection could not be saved on this device. Your sign-in stays in memory only.');
       return false;
     }
@@ -909,6 +921,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         phase: 'reauthenticate-required',
         reason: 'storage-failure',
       });
+      setBiometricRecoveryKey('storageRecovery');
       setBiometricRecoveryMessage(BIOMETRIC_STORAGE_RECOVERY_MESSAGE);
       return;
     }
@@ -1078,13 +1091,14 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
 
   return {
     destination,
-    account,
+    account: displayAccount,
     session,
     workspaces,
     availability,
     unlockState,
     canRetryFingerprint,
     biometricRecoveryMessage,
+    biometricRecoveryKey,
     api: runtime.api,
     secureStorage: runtime.secureStorage,
     sessions: runtime.sessions,

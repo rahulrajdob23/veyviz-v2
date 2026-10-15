@@ -88,6 +88,14 @@ test('formatDuration never goes negative even on a bad value', () => {
   assert.equal(m.formatDuration(-30), '0:00');
 });
 
+test('recording labels and duration use the requested language without changing clip availability', () => {
+  const translate = (key) => ({ ready: 'جاهز', notReady: 'غير جاهز' })[key];
+  assert.equal(m.recordingAvailability({ hasClip: true }, translate).label, 'جاهز');
+  assert.equal(m.recordingAvailability({ hasClip: false }, translate).label, 'غير جاهز');
+  assert.equal(m.recordingAvailability({ hasClip: false }, translate).tone, 'neutral');
+  assert.equal(m.formatDuration(65, 'ar-EG'), '١:٠٥');
+});
+
 test('formatStartedAt falls back to an honest label rather than "Invalid Date"', () => {
   assert.equal(m.formatStartedAt(null), 'Time unknown');
   assert.equal(m.formatStartedAt('not-a-date'), 'Time unknown');

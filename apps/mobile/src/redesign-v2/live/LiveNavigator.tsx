@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/live/LiveNavigator.tsx
 //
 // The Live tab's stack, plus the fullscreen overlay. LiveGridScreen,
@@ -77,7 +78,7 @@ type NavigatesAcrossTabs = { getParent: () => unknown };
 // to say "one camera" than to repeat a placeholder as though it were a name.
 function cameraNameParam(camera: LiveCamera): Record<string, string> {
   const name = camera.name?.trim();
-  return name && name !== UNNAMED_CAMERA_LABEL ? { cameraName: name } : {};
+  return name && !camera.unnamed && name !== UNNAMED_CAMERA_LABEL ? { cameraName: name } : {};
 }
 
 function navigateAcrossTabs(
@@ -138,6 +139,7 @@ function FullscreenLiveOverlay({
   onOpenAlerts: () => void;
   onOpenDetails: () => void;
 }) {
+  const { t } = useTranslation('live');
   const insets = useScreenInsets();
   const [appActive, setAppActive] = useState(() => isForeground(AppState.currentState));
   // Bumped by Try again. The video hook watches it, so a retry tears the failed
@@ -174,7 +176,7 @@ function FullscreenLiveOverlay({
 
   return (
     <FullscreenLiveScreen
-      camera={{ name: camera.name, location: camera.location }}
+      camera={{ name: camera.unnamed ? t('unnamedCamera') : camera.name, location: camera.location }}
       cameraKnownOffline={offline}
       // Straight from the session. 'idle'/'connecting' read as Connecting,
       // 'stale' as Recovering - so the screen never claims a picture arrived
@@ -555,6 +557,7 @@ function OpeningLiveCard({
   onRetry: () => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation('live');
   return (
     <View
       style={[
@@ -585,9 +588,9 @@ function OpeningLiveCard({
           // is broken - a false alarm raised by the app about hardware that is very
           // likely fine.
           <ErrorState
-            body="We could not open the live view just now. This may be the connection rather than the camera."
+            body={t('openingFailedBody')}
             onRetry={onRetry}
-            title="Live view did not open"
+            title={t('openingFailedTitle')}
           />
         ) : (
           <View
@@ -604,11 +607,11 @@ function OpeningLiveCard({
                 fontSize: theme.fontSize.body,
               }}
             >
-              Opening live view…
+              {t('opening')}
             </Text>
           </View>
         )}
-        <SecondaryButton label="Close" onPress={onClose} />
+        <SecondaryButton label={t('close')} onPress={onClose} />
       </View>
     </View>
   );

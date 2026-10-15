@@ -8,6 +8,7 @@ RUN corepack enable pnpm
 FROM base AS builder
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY patches ./patches
 COPY services/mqtt-bridge/package.json services/mqtt-bridge/package.json
 COPY libs/shared/package.json libs/shared/package.json
 COPY libs/contracts/package.json libs/contracts/package.json

@@ -1,3 +1,5 @@
+import { useAppLanguage } from '../i18n';
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/alerts/AlertsNavigator.tsx
 //
 // Owns the Alerts queue's filter state (alertFilters.ts) and feeds the pure
@@ -64,6 +66,8 @@ function RawAlertsListRoute({
   onViewIncidents?: () => void;
   shared?: SharedIncidentFilters;
 }) {
+  const { t } = useTranslation('alerts');
+  const { locale } = useAppLanguage();
   const services = useServices();
   const [localFilters, setLocalFilters] = useState<AlertFilterState>(NO_ALERT_FILTERS);
   const filters = shared?.filters ?? localFilters;
@@ -131,10 +135,11 @@ function RawAlertsListRoute({
     categoryScoped,
   );
 
-  const categoryChips = buildCategoryChips(placeFacets, filters.category);
+  const categoryChips = buildCategoryChips(placeFacets, filters.category, t);
   const severityChips = buildSeverityChips(
     categoryScoped ? severityFacets : placeFacets,
     filters.severity,
+    t,
   );
   const criticalCount =
     buildSeverityChips(placeFacets, filters.severity).find((chip) => chip.key === 'critical')
@@ -154,10 +159,10 @@ function RawAlertsListRoute({
   return (
     <>
       <AlertsListScreen
-        overviewSubtitle={`${criticalCount === null ? 'Unavailable' : criticalCount} critical alert events`}
+        overviewSubtitle={criticalCount === null ? t('criticalEventsUnknown') : t('criticalEvents', { count: criticalCount })}
         searchValue={shared?.search}
         onSearchChange={shared?.setSearch}
-        scopeSubtitle={windowed ? `All alert events in this time range · ${params?.from === undefined ? 'No start specified' : new Date(params.from).toLocaleString()} – ${params?.to === undefined ? 'No end specified' : new Date(params.to).toLocaleString()} · All statuses` : 'All alert events · All time · All statuses'}
+        scopeSubtitle={windowed ? t('eventsRange', { from: params?.from === undefined ? t('noStart') : new Date(params.from).toLocaleString(locale), to: params?.to === undefined ? t('noEnd') : new Date(params.to).toLocaleString(locale) }) : t('eventsAllTime')}
         onViewIncidents={onViewIncidents}
         cameraScope={
           cameraId
@@ -202,6 +207,7 @@ function AlertsListRoute({ navigation, route }: {
   navigation: { navigate: (screen: 'AlertDetail' | 'IncidentDetail', params: { alertId: string } | { incidentId: string }) => void; setParams: (params: NonNullable<AlertsStackParamList['AlertsList']>) => void; goBack: () => void; getParent?: () => { navigate: (name: string) => void } | undefined };
   route: { params?: AlertsStackParamList['AlertsList'] };
 }) {
+  const { t } = useTranslation('alerts');
   const params = route.params;
   const services = useServices();
   const { scope, setScope } = useScope();
@@ -282,7 +288,7 @@ function AlertsListRoute({ navigation, route }: {
     });
     return () => subscription.remove();
   }, [navigation, params?.returnTab]));
-  if (!window) return <AppShell title="Alerts" onBack={params?.returnTab ? onBack : undefined}><ErrorState title="Today’s time range is unavailable" body="The site calendar could not be checked." /></AppShell>;
+  if (!window) return <AppShell title={t('alertsTitle')} onBack={params?.returnTab ? onBack : undefined}><ErrorState title={t('todayUnavailable')} body={t('calendarFailed')} /></AppShell>;
   if (params?.view === 'events') return <RawAlertsListRoute key={rawIntent.revision} navigation={navigation} route={{ params: effectiveParams }} shared={shared} onViewIncidents={() => navigation.setParams({ view: 'incidents' })} />;
   return <IncidentListScreen key={intentKey} params={{ ...effectiveParams, view: 'incidents' }} shared={shared} onBack={params?.returnTab ? onBack : undefined}
     onOpenRaw={() => navigation.setParams({ view: 'events' })}

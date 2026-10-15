@@ -10,6 +10,8 @@ import React, {
 
 import { createBiometricFlagStorage } from '../auth/protectedStorage';
 import { useOptionalServices } from './ServicesContext';
+import { useTranslation } from 'react-i18next';
+import { t as translate } from '../i18n/instance';
 
 export type Scope = { kind: 'all-sites' } | { kind: 'site'; siteId: string; siteName: string };
 
@@ -27,7 +29,6 @@ const RAW_ALL_SITES: RawScope = { kind: 'all-sites' };
 
 // Shown in place of a site's name only while the app is holding the owner's
 // saved filter and cannot yet name the place - see the reconciliation below.
-const UNNAMED_SAVED_SITE = 'Your saved site';
 
 type ScopeValue = {
   scope: Scope;
@@ -123,6 +124,7 @@ export function ScopeProvider({
   // only caller that can actually tell, and it always passes the real answer.
   sitesComplete?: boolean;
 }) {
+  const { t } = useTranslation('shell');
   const services = useOptionalServices();
   const sites = services?.sites ?? [];
   const storageKey = storageKeyFor(services?.activeWorkspaceId ?? null, services?.session?.principalId?.trim() || null);
@@ -193,7 +195,7 @@ export function ScopeProvider({
       return {
         scope: ALL_SITES,
         scopeNotice:
-          'The site you were viewing is no longer on your list, so this is showing all sites.',
+          t('scope.removed'),
       };
     }
     // Not being able to put a name to the saved site is a reason to say so, not
@@ -207,17 +209,17 @@ export function ScopeProvider({
       scope: {
         kind: 'site',
         siteId: raw.siteId,
-        siteName: raw.lastKnownName ?? UNNAMED_SAVED_SITE,
+        siteName: raw.lastKnownName ?? t('scope.savedSite'),
       },
       // Said plainly and without overclaiming: exactly a hundred sites may be
       // the whole list or the first hundred of more, and a site dropped for
       // having no readable name arrived on a list that loaded perfectly well.
       // "Did not load fully" asserted more than the app can actually tell.
       scopeNotice: raw.lastKnownName
-        ? 'We could not check your full list of sites, so this is still the site you were viewing.'
-        : 'We could not check your full list of sites, so this is still the site you were viewing. Its name is not available right now.',
+        ? t('scope.incomplete')
+        : t('scope.unnamed'),
     };
-  }, [raw, sites, sitesComplete]);
+  }, [raw, sites, sitesComplete, t]);
 
   const value = useMemo(() => ({ scope, setScope, scopeNotice }), [scope, setScope, scopeNotice]);
   return <ScopeContext.Provider value={value}>{children}</ScopeContext.Provider>;
@@ -228,6 +230,6 @@ export function useScope() {
 }
 
 // Scope labels are always human names. Never render a tenant or site identifier.
-export function scopeLabel(scope: Scope, allSitesLabel = 'All sites'): string {
+export function scopeLabel(scope: Scope, allSitesLabel = translate('scope.allSites', {}, 'shell')): string {
   return scope.kind === 'all-sites' ? allSitesLabel : scope.siteName;
 }

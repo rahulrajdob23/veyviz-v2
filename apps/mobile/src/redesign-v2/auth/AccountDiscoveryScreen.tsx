@@ -1,3 +1,5 @@
+import { useAppLanguage } from '../i18n';
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/auth/AccountDiscoveryScreen.tsx
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -18,19 +20,6 @@ import { horizontalLogo, horizontalLogoHeight } from '../design-system/brand';
 import { Avatar, PrimaryButton, TextField } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 
-const INCOMPLETE_DISCOVERY = 'Some businesses could not be checked. You can choose a listed business or try again.';
-const DISCOVERY_FAILURE = 'We could not find an account for that address.';
-// The two honest things that can be said when the lookup itself never got an answer. The
-// screen used to print whatever text came back instead, and what comes back is written for
-// engineers, not for the owner: a flat network hands over the phone's own "Network request
-// failed", and a server that refuses the request hands over its problem key verbatim -
-// "problem.detail.validationFailed" on the very first screen of the app.
-const CONNECTION_FAILURE = 'We could not reach Veyviz. Check your connection and try again.';
-// A refusal, not a dropped request. Pressing the same button against the same address will
-// bring back the same refusal, so this sentence must not send the owner round that loop -
-// and the "Try again" control is withheld with it.
-const LOOKUP_FAILURE =
-  'Something went wrong at our end and we could not look up that account. Trying again now will not help - please come back in a few minutes.';
 const LOGO_WIDTH = 180;
 // A sample address for the placeholder only - never a real person's, and never
 // sent anywhere. The design reference shows a name-like address; this is a
@@ -48,6 +37,8 @@ export function AccountDiscoveryScreen({
   notice?: string;
   initialEmail?: string;
 }) {
+  const { t } = useTranslation('auth');
+  const { locale } = useAppLanguage();
   const theme = useTheme();
   const [email, setEmail] = useState(initialEmail ?? '');
   const [busy, setBusy] = useState(false);
@@ -103,7 +94,7 @@ export function AccountDiscoveryScreen({
       // screen, because neither the owner nor anyone else can read them.
       setTenants([]);
       setCanRetry(result.error.retryable);
-      setError(result.error.retryable ? CONNECTION_FAILURE : LOOKUP_FAILURE);
+      setError(result.error.retryable ? 'connectionFailure' : 'lookupFailure');
       return;
     }
     // A tenant with an empty id can never be signed into safely - an empty tenant
@@ -115,7 +106,7 @@ export function AccountDiscoveryScreen({
       setTenants([]);
       // Only a complete empty answer establishes that no business matches.
       setCanRetry(partial);
-      setError(partial ? 'We could not finish checking businesses for this login. Try again.' : DISCOVERY_FAILURE);
+      setError(partial ? 'incompleteLookup' : 'noAccount');
       return;
     }
     setIncomplete(partial);
@@ -135,9 +126,9 @@ export function AccountDiscoveryScreen({
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
       >
-        {notice ? <Text accessibilityRole="alert" style={{ color: theme.color.warning, fontFamily: theme.fontFamily.regular }}>{notice}</Text> : null}
+        {notice ? <Text accessibilityRole="alert" style={{ color: theme.color.warning, fontFamily: theme.fontFamily.regular }}>{t('logoutNotice')}</Text> : null}
         <Image
-          accessibilityLabel="Veyviz logo"
+          accessibilityLabel={t('logo')}
           resizeMode="contain"
           source={horizontalLogo(theme.scheme)}
           style={{
@@ -155,7 +146,7 @@ export function AccountDiscoveryScreen({
             fontFamily: theme.fontFamily.bold,
           }}
         >
-          Welcome back
+          {t('welcome')}
         </Text>
         <Text
           style={{
@@ -164,14 +155,14 @@ export function AccountDiscoveryScreen({
             fontFamily: theme.fontFamily.regular,
           }}
         >
-          Enter your email to find the businesses you can access.
+          {t('discoveryIntro')}
         </Text>
 
         <TextField
           autoComplete="email"
-          error={error}
+          error={error ? t(error) : undefined}
           keyboardType="email-address"
-          label="Email or username"
+          label={t('email')}
           onChangeText={changeEmail}
           placeholder={EMAIL_PLACEHOLDER}
           value={email}
@@ -183,11 +174,11 @@ export function AccountDiscoveryScreen({
             was the problem, and only then. Drawn for every error, it promised
             a way forward after a refusal and after an address nobody uses,
             where pressing it can only bring back the very same answer. */}
-        {incomplete ? <Text accessibilityRole="alert" style={{ color: theme.color.warning, fontSize: theme.fontSize.body, fontFamily: theme.fontFamily.regular }}>{INCOMPLETE_DISCOVERY}</Text> : null}
+        {incomplete ? <Text accessibilityRole="alert" style={{ color: theme.color.warning, fontSize: theme.fontSize.body, fontFamily: theme.fontFamily.regular }}>{t('partialDiscovery')}</Text> : null}
         {(error || incomplete) && canRetry ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Try again"
+            accessibilityLabel={t('retry')}
             onPress={() => void discover()}
             // An 18px line of text was the whole target, on the one screen an owner reaches
             // when something has already gone wrong. Every other link in this flow is a full
@@ -203,7 +194,7 @@ export function AccountDiscoveryScreen({
                 fontFamily: theme.fontFamily.semibold,
               }}
             >
-              Try again
+              {t('retry')}
             </Text>
           </Pressable>
         ) : null}
@@ -231,7 +222,7 @@ export function AccountDiscoveryScreen({
                 paddingBottom: theme.spacing.sm,
               }}
             >
-              {tenants.length} business{tenants.length === 1 ? '' : 'es'} found for this login
+              {t('businessesFound', { count: tenants.length, number: new Intl.NumberFormat(locale).format(tenants.length) })}
             </Text>
             {tenants.map((tenant) => (
               <Pressable
@@ -277,9 +268,9 @@ export function AccountDiscoveryScreen({
           busy={busy}
           disabled={trimmedEmail.length === 0}
           disabledHint={
-            trimmedEmail.length === 0 ? 'Enter your email or username to continue.' : undefined
+            trimmedEmail.length === 0 ? t('enterEmail') : undefined
           }
-          label="Continue"
+          label={t('continue')}
           onPress={() => void discover()}
         />
 
@@ -292,7 +283,7 @@ export function AccountDiscoveryScreen({
             textAlign: 'center',
           }}
         >
-          Protected by end-to-end encryption
+          {t('encrypted')}
         </Text>
       </ScrollView>
     </KeyboardAvoidingView>

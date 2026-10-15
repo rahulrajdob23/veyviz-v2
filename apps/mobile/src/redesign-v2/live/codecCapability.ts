@@ -1,3 +1,4 @@
+import { liveText } from './copy';
 // What the WebRTC stack will negotiate is a different question from what the chipset
 // can decode. A phone with a hardware HEVC decoder still cannot receive H.265 over
 // WebRTC unless the stack offers it in SDP.
@@ -38,6 +39,6 @@ export async function probeH265Offer(
 
 export function describeH265Support(offersH265: boolean): string {
   return offersH265
-    ? 'H.265 is available on this device for live video.'
-    : 'H.265 is not available on this device for live video, so H.265 cameras are converted first.';
+    ? liveText('h265Available')
+    : liveText('h265Unavailable');
 }

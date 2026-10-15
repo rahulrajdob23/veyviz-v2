@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import type { NativeMobileSessionRuntime, NativeSecureStorage } from './mobileSessionRuntime';
 import type { AuthSession, MobileDeviceInfo, VeyvizApiPorts } from './veyvizPorts';
 import { getOrCreateMobileDeviceInfo } from './mobileDeviceIdentity';
+import { t } from '../redesign-v2/i18n/instance';
 
 export type NativePushTokenProvider = () => Promise<string | undefined>;
 
@@ -100,7 +101,7 @@ export function createOptionalExpoPushTokenProvider(
 
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('veyviz-alerts', {
-        name: 'Veyviz alerts',
+        name: t('push.channel', {}, 'shell'),
         importance: Notifications.AndroidImportance.DEFAULT,
       });
     }

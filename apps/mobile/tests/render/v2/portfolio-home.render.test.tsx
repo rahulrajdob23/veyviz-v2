@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+import { localizedNumber } from '../../../src/redesign-v2/state/localizedFormatting';
 // apps/mobile/tests/render/v2/portfolio-home.render.test.tsx
 import React from 'react';
 import { Dimensions, StyleSheet, Text } from 'react-native';
@@ -20,7 +22,7 @@ jest.mock('react-native/Libraries/Components/ScrollView/ScrollView', () => {
   }) };
 });
 const model = {
-  summary: '1 thing needs your attention.',
+  summaryForLanguage: (t: TFunction<'home'>, locale: string) => t('attentionSummary', { count: 1, number: localizedNumber(1, locale) }) + '.', summary: '1 thing needs your attention.',
   attention: [
     {
       id: 'alert-1',
@@ -30,7 +32,7 @@ const model = {
       siteId: 'site-1',
       occurredAt: null,
       severityRank: 0,
-      evidence: { label: 'Video + still evidence', icon: 'videocam' },
+      evidence: { labelKey: 'videoStill', label: 'Video + still evidence', icon: 'videocam' },
       target: { screen: 'AlertDetail' as const, alertId: 'alert-1' },
     },
   ],
@@ -151,7 +153,7 @@ describe('PortfolioHomeScreen', () => {
 
   it('uses balanced cards and explains a missing today count only once', () => {
     const view = wrap(<PortfolioHomeScreen {...props} state={{ status: 'partial', data: {
-      ...model, summary: 'We couldn’t load today’s incident count', incidentsToday: null, openIncidentsToday: null,
+      ...model, summaryForLanguage: (t: TFunction<'home'>) => t('incidentLoadFailure'), summary: 'We couldn’t load today’s incident count', incidentsToday: null, openIncidentsToday: null,
       unavailable: ['incident totals today', 'cameras'],
     }, error: null, truncated: null }} />);
     expect(view.getByText('We couldn’t load today’s incident count')).toBeTruthy();
@@ -295,7 +297,7 @@ describe('PortfolioHomeScreen', () => {
         {...props}
         state={{
           status: 'ready',
-          data: { ...model, attention: [], summary: 'All 4 sites look normal.' },
+          data: { ...model, attention: [], summaryForLanguage: (t: TFunction<'home'>, locale: string) => t('sitesNormal', { count: 4, number: localizedNumber(4, locale) }), summary: 'All 4 sites look normal.' },
           error: null,
           truncated: null,
         }}
@@ -314,7 +316,7 @@ describe('PortfolioHomeScreen', () => {
           data: {
             ...model,
             attention: [],
-            summary: 'Some information could not be loaded, so this is not the full picture.',
+            summaryForLanguage: (t: TFunction<'home'>) => t('informationIncomplete'), summary: 'Some information could not be loaded, so this is not the full picture.',
             openAlerts: null,
             unavailable: ['alerts'],
           },
@@ -542,7 +544,7 @@ it.each(['error', 'incomplete'] as const)('Home gives the correct action for a %
   const onOpenIncidents = jest.fn();
   const summary = incidentCountState === 'error' ? 'We couldn’t load today’s incident count' : 'Today’s incident count is incomplete';
   const view = wrap(<PortfolioHomeScreen {...props} onRetry={onRetry} onOpenIncidents={onOpenIncidents}
-    state={{ status: 'ready', data: { ...model, summary, incidentsToday: null, openIncidentsToday: null, incidentCountState, incidentCountRetryable: incidentCountState === 'error' }, error: null, truncated: null }} />);
+    state={{ status: 'ready', data: { ...model, summaryForLanguage: (t: TFunction<'home'>) => t(incidentCountState === 'error' ? 'incidentLoadFailure' : 'incidentIncomplete'), summary, incidentsToday: null, openIncidentsToday: null, incidentCountState, incidentCountRetryable: incidentCountState === 'error' }, error: null, truncated: null }} />);
   expect(view.getByText(summary)).toBeTruthy();
   expect(view.getByLabelText("Incidents today: Unavailable. Opens today's incidents")).toBeTruthy();
   fireEvent.press(view.getByText('View incidents'));

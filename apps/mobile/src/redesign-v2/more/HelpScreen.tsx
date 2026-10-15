@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -10,6 +11,7 @@ import { useSupportReference } from './supportReference';
 import type { MoreStackParamList } from './MoreNavigator';
 
 export function HelpScreen({ navigation }: NativeStackScreenProps<MoreStackParamList, 'Help'>) {
+  const { t } = useTranslation('more');
   const theme = useTheme();
   const hasNotifications = useCapability('notifications');
   const services = useServices();
@@ -21,7 +23,7 @@ export function HelpScreen({ navigation }: NativeStackScreenProps<MoreStackParam
       style={{ backgroundColor: theme.color.bg }}
     >
       <View>
-        <SectionHeader title="Support" />
+        <SectionHeader title={t('support')} />
         <Text
           style={{
             color: theme.color.text2,
@@ -29,10 +31,10 @@ export function HelpScreen({ navigation }: NativeStackScreenProps<MoreStackParam
             fontFamily: theme.fontFamily.regular,
           }}
         >
-          If something is not working, review recent notifications for request errors and support references when available, or check your account settings. You can also contact your site administrator.
+          {t('supportBody')}
         </Text>
         <SecondaryButton
-          label={hasNotifications ? 'Review notifications' : 'Open Settings'}
+          label={hasNotifications ? t('reviewNotifications') : t('openSettings')}
           onPress={() => {
             if (hasNotifications) navigation.navigate('Notifications');
             else navigation.navigate('Settings');
@@ -41,7 +43,7 @@ export function HelpScreen({ navigation }: NativeStackScreenProps<MoreStackParam
       </View>
 
       <View>
-        <SectionHeader title="Support reference" />
+        <SectionHeader title={t('supportReference')} />
         <Text
           style={{
             color: theme.color.text2,
@@ -50,8 +52,8 @@ export function HelpScreen({ navigation }: NativeStackScreenProps<MoreStackParam
           }}
         >
           {requestId
-            ? `Recent More request reference: ${requestId}`
-            : 'No reference is available here for this session. If a failed request shows a support reference, include it when contacting support.'}
+            ? t('recentReference', { reference: '\u2066' + requestId + '\u2069' })
+            : t('noReference')}
         </Text>
       </View>
     </ScrollView>

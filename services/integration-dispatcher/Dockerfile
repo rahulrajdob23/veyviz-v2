@@ -8,6 +8,7 @@ RUN corepack enable pnpm
 FROM base AS builder
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY patches ./patches
 COPY services/integration-dispatcher/package.json services/integration-dispatcher/package.json
 ARG PNPM_INSTALL_OPTIONS=--no-frozen-lockfile
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \

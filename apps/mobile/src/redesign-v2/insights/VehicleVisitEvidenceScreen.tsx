@@ -1,3 +1,5 @@
+import { visitEvidenceMessage } from './insightsTranslation';
+import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 
@@ -15,7 +17,7 @@ type CaptureKind = 'entry' | 'exit';
 type EvidenceTarget =
   | { owner: 'alert'; evidence: EvidenceViewerAlert }
   | { owner: 'plate'; visitId: string; kinds: CaptureKind[] }
-  | { owner: 'unavailable'; message: string };
+  | { owner: 'unavailable'; message: string; state?: string };
 
 function plateOwned(snapshot: CanonicalLprSnapshot | undefined, kind: CaptureKind) {
   return snapshot?.tag === kind && snapshot.media?.state === 'available' &&
@@ -31,6 +33,7 @@ function alertOwnedRef(snapshot: CanonicalLprSnapshot | undefined) {
 }
 
 export function VehicleVisitEvidenceScreen({ visitId, onBack }: { visitId: string; onBack: () => void }) {
+  const { t: tx } = useTranslation('insights');
   const services = useServices();
   const loader = useCallback(async (): Promise<LoaderResult<EvidenceTarget>> => {
     // The detail is re-read on viewer entry. A prior list/detail response is
@@ -39,11 +42,11 @@ export function VehicleVisitEvidenceScreen({ visitId, onBack }: { visitId: strin
     if (!visitResult.ok) return { ok: false, error: visitResult.error };
     const visit = visitResult.data;
     if (visit.id !== visitId) {
-      return { ok: false, error: { code: 'MOBILE_MEDIA_UNAVAILABLE', message: 'This visit could not be verified.', retryable: false } };
+      return { ok: false, error: { code: 'MOBILE_MEDIA_UNAVAILABLE', message: tx('evidence.verifyFailed'), retryable: false } };
     }
     const media = mapNativeLnprMedia(visit).evidence;
     if (media.state !== 'available') {
-      return { ok: true, data: { owner: 'unavailable', message: media.message } };
+      return { ok: true, data: { owner: 'unavailable', message: media.message, state: media.state } };
     }
     const kinds: CaptureKind[] = [];
     if (plateOwned(visit.entrySnapshot, 'entry')) kinds.push('entry');
@@ -82,18 +85,18 @@ export function VehicleVisitEvidenceScreen({ visitId, onBack }: { visitId: strin
         };
       }
     }
-    return { ok: true, data: { owner: 'unavailable', message: 'No evidence is available for this visit.' } };
-  }, [services, visitId]);
+    return { ok: true, data: { owner: 'unavailable', message: tx('evidence.none') } };
+  }, [services, visitId, tx]);
   const state = useResource<EvidenceTarget>(loader);
 
   if (state.data?.owner === 'alert') {
     return <EvidenceViewerScreen evidence={state.data.evidence} onClose={onBack} onReauthenticate={services.onRequestReauth} />;
   }
   return (
-    <AppShell onBack={onBack} title="Visit evidence">
+    <AppShell onBack={onBack} title={tx('evidence.title')}>
       <ResourceBoundary
-        emptyBody="No evidence is available for this visit."
-        emptyTitle="No evidence available"
+        emptyBody={tx('evidence.none')}
+        emptyTitle={tx('evidence.noneTitle')}
         onReauthenticate={services.onRequestReauth}
         onRetry={state.reload}
         state={state}
@@ -102,7 +105,7 @@ export function VehicleVisitEvidenceScreen({ visitId, onBack }: { visitId: strin
         {(target) => target.owner === 'plate'
           ? <PlateCapture target={target} />
           : target.owner === 'unavailable'
-            ? <ErrorState title="No evidence available" body={target.message} />
+            ? <ErrorState title={tx('evidence.noneTitle')} body={target.state ? visitEvidenceMessage(target.state, tx) : tx('evidence.none')} />
             : <EvidenceViewerScreen evidence={target.evidence} onClose={onBack} onReauthenticate={services.onRequestReauth} />}
       </ResourceBoundary>
     </AppShell>
@@ -111,6 +114,7 @@ export function VehicleVisitEvidenceScreen({ visitId, onBack }: { visitId: strin
 
 function PlateCapture({ target }: { target: Extract<EvidenceTarget, { owner: 'plate' }> }) {
   const services = useServices();
+  const { t: tx } = useTranslation('insights');
   const theme = useTheme();
   const [kind, setKind] = useState<CaptureKind>(target.kinds[0]);
   const [media, setMedia] = useState<{ kind: CaptureKind; uri: string } | { kind: CaptureKind; error: MobileApiError } | null>(null);
@@ -124,7 +128,7 @@ function PlateCapture({ target }: { target: Extract<EvidenceTarget, { owner: 'pl
         if (!cancelled) setMedia(result.ok ? { kind, uri: result.data.uri } : { kind, error: result.error });
       })
       .catch(() => {
-        if (!cancelled) setMedia({ kind, error: { code: 'MOBILE_UPSTREAM_UNAVAILABLE', message: 'Visit evidence could not be loaded.', retryable: true } });
+        if (!cancelled) setMedia({ kind, error: { code: 'MOBILE_UPSTREAM_UNAVAILABLE', message: tx('evidence.loadFailed'), retryable: true } });
       });
     return () => { cancelled = true; };
   }, [services.evidenceRuntime, services.session, target.visitId, kind, attempt]);
@@ -135,26 +139,26 @@ function PlateCapture({ target }: { target: Extract<EvidenceTarget, { owner: 'pl
     <View style={{ flex: 1, gap: theme.spacing.md, padding: theme.spacing.md }}>
       {media?.kind === kind && 'uri' in media ? (
         <Image
-          accessibilityLabel={`${kind === 'entry' ? 'Entry' : 'Exit'} visit capture`}
-          onError={() => setMedia({ kind, error: { code: 'MOBILE_MEDIA_UNAVAILABLE', message: 'Visit snapshot could not be displayed.', retryable: true } })}
+          accessibilityLabel={tx(kind === 'entry' ? 'evidence.entryCaptureA11y' : 'evidence.exitCaptureA11y')}
+          onError={() => setMedia({ kind, error: { code: 'MOBILE_MEDIA_UNAVAILABLE', message: tx('evidence.displayFailed'), retryable: true } })}
           resizeMode="contain"
           source={{ uri: media.uri }}
           style={{ flex: 1, backgroundColor: theme.color.surface2 }}
         />
       ) : media?.kind === kind && 'error' in media ? (
         <ErrorState
-          title={media.error.code === 'MOBILE_PERMISSION_DENIED' ? 'Evidence restricted' : media.error.code === 'MOBILE_SESSION_EXPIRED' ? 'Sign in again' : 'Evidence unavailable'}
-          body={media.error.message}
+          title={media.error.code === 'MOBILE_PERMISSION_DENIED' ? tx('evidence.restricted') : media.error.code === 'MOBILE_SESSION_EXPIRED' ? tx('evidence.signInAgain') : tx('evidence.unavailable')}
+          body={media.error.code === 'MOBILE_PERMISSION_DENIED' ? tx('evidence.restrictedMessage') : media.error.code === 'MOBILE_SESSION_EXPIRED' ? tx('evidence.sessionEnded') : tx('evidence.error')}
           onRetry={media.error.code === 'MOBILE_SESSION_EXPIRED' ? services.onRequestReauth : media.error.retryable ? () => setAttempt((value) => value + 1) : undefined}
-          retryLabel={media.error.code === 'MOBILE_SESSION_EXPIRED' ? 'Sign in' : 'Try again'}
+          retryLabel={media.error.code === 'MOBILE_SESSION_EXPIRED' ? tx('evidence.signIn') : tx('tryAgain')}
         />
       ) : (
-        <ErrorState title="Opening evidence" body="Authorizing this visit capture…" />
+        <ErrorState title={tx('evidence.opening')} body={tx('evidence.authorizing')} />
       )}
       {target.kinds.length > 1 ? (
         <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
           {target.kinds.map((value) => (
-            <SecondaryButton key={value} label={`${value === 'entry' ? 'Entry' : 'Exit'} capture`} onPress={() => setKind(value)} />
+            <SecondaryButton key={value} label={tx(value === 'entry' ? 'evidence.entryCapture' : 'evidence.exitCapture')} onPress={() => setKind(value)} />
           ))}
         </View>
       ) : null}

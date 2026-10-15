@@ -3,6 +3,8 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { RecordingPlayerScreen } from '../../../src/redesign-v2/more/RecordingPlayerScreen';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
+import { I18nextProvider } from 'react-i18next';
+import { changeAppLanguage, i18n } from '../../../src/redesign-v2/i18n/instance';
 
 const mockStartPlayback = jest.fn();
 const mockClear = jest.fn();
@@ -43,9 +45,9 @@ test('retry reports the runtime validation result instead of leaving a permanent
   mockStartPlayback.mockResolvedValueOnce({ ok: false, error: { message: 'Recording is unavailable.' } })
     .mockResolvedValueOnce({ ok: false, error: { code: 'MOBILE_VALIDATION_FAILED', message: 'Recording playback requires an authenticated HTTPS session.' } });
   const view = render(node(getRecordingDetail));
-  await view.findByText('Recording is unavailable.');
+  await view.findByText('The recording could not be opened. Try again.');
   fireEvent.press(view.getByText('Try again'));
-  await view.findByText('Recording playback requires an authenticated HTTPS session.');
+  await view.findByText('Sign in again and use a secure Veyviz server address to play recordings.');
   expect(view.queryByLabelText('Loading')).toBeNull();
   expect(mockStartPlayback).toHaveBeenCalledTimes(2);
   expect(mockStartPlayback.mock.calls[1][0]).toEqual({ session, recordingId: 'recording-1' });
@@ -56,7 +58,7 @@ test('an unexpected retry rejection is bounded and does not expose its raw excep
   mockStartPlayback.mockResolvedValueOnce({ ok: false, error: { message: 'Recording is unavailable.' } })
     .mockRejectedValueOnce(new Error('private-token unexpected backend exception'));
   const view = render(node(jest.fn()));
-  await view.findByText('Recording is unavailable.');
+  await view.findByText('The recording could not be opened. Try again.');
   fireEvent.press(view.getByText('Try again'));
   await view.findByText('The recording could not be opened. Try again.');
   expect(view.queryByText(/private-token/)).toBeNull();
@@ -73,6 +75,23 @@ test('valid playback loads supported detail context with the current human sessi
   expect(getRecordingDetail).toHaveBeenCalledWith(session, 'recording-1');
   expect(view.queryByText('Could not open recording')).toBeNull();
   expect(view.queryByText(/private-token/)).toBeNull();
+});
+
+test('changing display language translates recording context without restarting private playback', async () => {
+  mockStartPlayback.mockImplementation(ready);
+  const getRecordingDetail = jest.fn().mockResolvedValue(detail());
+  const view = render(<I18nextProvider i18n={i18n}>{node(getRecordingDetail)}</I18nextProvider>);
+  await view.findByText('Loading Bay');
+  expect(mockStartPlayback).toHaveBeenCalledTimes(1);
+  try {
+    await act(async () => { await changeAppLanguage('ar', 'ar-EG'); });
+    expect(view.getByText(/بدأ.*انتهى/)).toBeTruthy();
+    expect(mockStartPlayback).toHaveBeenCalledTimes(1);
+    expect(getRecordingDetail).toHaveBeenCalledTimes(1);
+    expect(mockClear).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => { await changeAppLanguage('en', 'en-US'); });
+  }
 });
 
 test.each(['denied', 'network'])('metadata %s failure stays separate from valid protected playback', async (failure) => {

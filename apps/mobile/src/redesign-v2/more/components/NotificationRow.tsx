@@ -1,6 +1,8 @@
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useAppLanguage } from '../../i18n';
 
 import { age, whenExact } from '../../state/freshness';
 import { Icon } from '../../design-system/components';
@@ -14,6 +16,8 @@ export function NotificationRow({
   notification: NotificationListItem;
   onPress?: () => void;
 }) {
+  const { t } = useTranslation('notifications');
+  const { isRTL } = useAppLanguage();
   const theme = useTheme();
   const disabled = !onPress;
   // The dot is filled while unread and hollow once read (prototype 1364), so a
@@ -43,7 +47,7 @@ export function NotificationRow({
   // The second line answers "which camera do I go and look at". Only a report
   // delivery, which carries no camera scope, falls back to its lifecycle
   // message - that copy is the whole reason that row exists.
-  const secondLine = notification.where ?? notification.message;
+  const secondLine = notification.where ?? (notification.isReportDelivery ? t('reportUnknownBody') : notification.message);
   // The mark is drawn, so it says nothing out loud. Without the word here a blind
   // owner hears the one row that matters read out exactly like the seventy that
   // do not. Only the marked tone says it, for the same reason only the marked
@@ -57,9 +61,9 @@ export function NotificationRow({
   // and the exact time - the compact '22m' on screen is fine sighted, but
   // useless spoken days later when every row again reads '3d'.
   const spokenLabel = [
-    notification.read ? null : 'Unread',
-    marked ? 'Critical' : null,
-    notification.title,
+    notification.read ? null : t('unread'),
+    marked ? t('critical') : null,
+    (notification.isReportDelivery ? t('reportUnknownTitle') : notification.title),
     secondLine,
     whenExact(notification.occurredAt),
   ]
@@ -93,8 +97,8 @@ export function NotificationRow({
         backgroundColor: theme.color.surface,
         borderWidth: 1,
         borderColor: theme.color.border,
-        borderLeftWidth: notification.read ? 1 : 3,
-        borderLeftColor: notification.read ? theme.color.border : dotColor,
+        borderStartWidth: notification.read ? 1 : 3,
+        borderStartColor: notification.read ? theme.color.border : dotColor,
         opacity: pressed ? 0.75 : 1,
         borderRadius: theme.radius.md,
       })}
@@ -128,7 +132,7 @@ export function NotificationRow({
             fontWeight: notification.read ? theme.fontWeight.regular : theme.fontWeight.semibold,
           }}
         >
-          {notification.title}
+          {(notification.isReportDelivery ? t('reportUnknownTitle') : notification.title)}
         </Text>
         <Text
           numberOfLines={notification.where ? 1 : 2}
@@ -155,12 +159,12 @@ export function NotificationRow({
           fontSize: theme.fontSize.caption,
           fontVariant: ['tabular-nums'],
           minWidth: 28,
-          textAlign: 'right',
+          textAlign: 'auto',
         }}
       >
         {visualAge}
       </Text>
-      {onPress ? <MaterialIcons color={theme.color.text3} name="chevron-right" size={20} /> : null}
+      {onPress ? <MaterialIcons color={theme.color.text3} name={isRTL ? 'chevron-left' : 'chevron-right'} size={20} /> : null}
     </Pressable>
   );
 }

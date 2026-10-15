@@ -1,12 +1,14 @@
+import { getAppLocale } from '../i18n/translate';
+
 export type DateFormatting = { locale?: string; timeZone?: string };
 
 export function localizedNumber(value: number | null | undefined, locale?: string): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '\u2014';
   const options = { useGrouping: true, maximumSignificantDigits: 21 };
   try {
-    return new Intl.NumberFormat(locale, options).format(value === 0 ? 0 : value);
+    return new Intl.NumberFormat(locale ?? getAppLocale(), options).format(value === 0 ? 0 : value);
   } catch {
-    return new Intl.NumberFormat(undefined, options).format(value === 0 ? 0 : value);
+    return new Intl.NumberFormat(getAppLocale(), options).format(value === 0 ? 0 : value);
   }
 }
 
@@ -39,10 +41,10 @@ function dateText(date: Date, context: DateFormatting, options: Intl.DateTimeFor
   if (!Number.isFinite(date.getTime())) return null;
   const settings = { ...options, calendar: 'gregory', timeZone: context.timeZone };
   try {
-    return new Intl.DateTimeFormat(context.locale, settings).format(date);
+    return new Intl.DateTimeFormat(context.locale ?? getAppLocale(), settings).format(date);
   } catch {
     // A malformed locale may fall back to the device; an invalid explicit zone still fails closed.
-    try { return new Intl.DateTimeFormat(undefined, settings).format(date); }
+    try { return new Intl.DateTimeFormat(getAppLocale(), settings).format(date); }
     catch { return null; }
   }
 }

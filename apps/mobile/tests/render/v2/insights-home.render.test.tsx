@@ -1,5 +1,6 @@
 // apps/mobile/tests/render/v2/insights-home.render.test.tsx
 import React from 'react';
+import { changeAppLanguage } from '../../../src/redesign-v2/i18n/translate';
 import { render, fireEvent, within } from '@testing-library/react-native';
 import { RefreshControl, ScrollView } from 'react-native';
 
@@ -226,6 +227,8 @@ function renderScreen(overrides: Record<string, unknown> = {}) {
 }
 
 describe('InsightsHomeScreen', () => {
+  beforeEach(async () => { await changeAppLanguage('en', 'en-US'); });
+  afterEach(async () => { await changeAppLanguage('en', 'en-US'); });
   it('draws the distinct analytics cards and the typed people-count section', () => {
     const view = renderScreen();
     expect(view.getByText('Sampled movement history')).toBeTruthy();
@@ -328,8 +331,9 @@ describe('InsightsHomeScreen', () => {
     expect(failed.queryByText('Food Court')).toBeNull();
   });
 
-  it('renders the repaired section in Arabic with RTL flow and localized digits', () => {
-    const view = renderScreen({ languageOverride: 'ar' });
+  it('renders the repaired section in Arabic with RTL flow and localized digits', async () => {
+    await changeAppLanguage('ar', 'ar-EG');
+    const view = renderScreen({ onReviewAlerts: jest.fn() });
     const heading = view.getByText('أعداد الأشخاص');
     expect(heading.props.style).toEqual(
       expect.objectContaining({ textAlign: 'right', writingDirection: 'rtl' }),
@@ -345,11 +349,17 @@ describe('InsightsHomeScreen', () => {
       ),
     ).toBeTruthy();
     expect(view.getByText('آخر ٧ أيام')).toBeTruthy();
+    expect(view.getByText('تحليلات التنبيهات')).toBeTruthy();
+    expect(view.getByText('توفر الكاميرات')).toBeTruthy();
+    expect(view.getByText('لوحات المركبات')).toBeTruthy();
+    expect(view.getByText('مراجعة التنبيهات')).toBeTruthy();
+    expect(view.queryByText('Alert analytics')).toBeNull();
+    expect(view.getAllByTestId('insights-trend-chart')[0].props.style.direction).toBe('ltr');
   });
 
-  it('keeps the missing whole-site estimate and setup guidance right-to-left in Arabic', () => {
+  it('keeps the missing whole-site estimate and setup guidance right-to-left in Arabic', async () => {
+    await changeAppLanguage('ar', 'ar-EG');
     const view = renderScreen({
-      languageOverride: 'ar',
       peopleCountsState: ready({
         ...operatorFacts,
         boundaries: [],

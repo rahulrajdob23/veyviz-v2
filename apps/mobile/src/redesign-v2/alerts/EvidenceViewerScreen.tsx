@@ -1,3 +1,5 @@
+import { useAppLanguage } from '../i18n';
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/alerts/EvidenceViewerScreen.tsx
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -84,6 +86,8 @@ export function EvidenceViewerScreen({
   onClose: () => void;
   onReauthenticate?: () => void;
 }) {
+  const { t } = useTranslation('alerts');
+  const { locale } = useAppLanguage();
   const theme = useTheme();
   const services = useServices();
 
@@ -151,7 +155,7 @@ export function EvidenceViewerScreen({
           paddingBottom: theme.spacing.sm,
         }}
       >
-        <IconButton accessibilityLabel="Close evidence viewer" icon="close" onPress={onClose} />
+        <IconButton accessibilityLabel={t('closeEvidence')} icon="close" onPress={onClose} />
         <View style={{ flexShrink: 1 }}>
           <Text
             accessibilityRole="header"
@@ -162,7 +166,7 @@ export function EvidenceViewerScreen({
               fontFamily: theme.fontFamily.bold,
             }}
           >
-            Evidence
+          {t('evidenceTitle')}
           </Text>
           <Text
             style={{
@@ -172,7 +176,7 @@ export function EvidenceViewerScreen({
               fontVariant: ['tabular-nums'],
             }}
           >
-            {formatEvidenceTimestamp(evidence.occurredAt)}
+            {formatEvidenceTimestamp(evidence.occurredAt, locale)}
           </Text>
         </View>
       </View>
@@ -216,13 +220,13 @@ export function EvidenceViewerScreen({
           <MediaTab
             active={activeMedia === 'still'}
             icon="photo"
-            label="Still image"
+            label={t('stillImage')}
             onPress={selectStill}
           />
           <MediaTab
             active={activeMedia === 'video'}
             icon="play-circle-filled"
-            label="Play video"
+            label={t('playVideo')}
             onPress={selectVideo}
           />
         </View>
@@ -307,6 +311,7 @@ function MediaFrame({
   onRetryPreview: () => void;
   preview: MediaResult<LocalAlertEvidencePreview>;
 }) {
+  const { t } = useTranslation('alerts');
   const theme = useTheme();
   // A ready still or clip is the only thing the fixed 16:9 crop is for. Error
   // copy and placeholders vary in height with the owner's own text size, and
@@ -412,7 +417,7 @@ function MediaFrame({
             fontFamily: theme.fontFamily.bold,
           }}
         >
-          {cameraName?.trim() || 'Camera unavailable'}
+          {cameraName?.trim() || t('cameraUnavailable')}
         </Text>
         {location ? (
           <Text
@@ -443,11 +448,12 @@ function StillBody({
   onRetry: () => void;
   preview: MediaResult<LocalAlertEvidencePreview>;
 }) {
+  const { t } = useTranslation('alerts');
   if (!evidence.hasPreview) {
     return (
       <MediaPlaceholder
         icon="image-not-supported"
-        label="No still image was captured for this alert."
+        label={t('noStillCaptured')}
       />
     );
   }
@@ -457,7 +463,7 @@ function StillBody({
         error={preview.error}
         onReauthenticate={onReauthenticate}
         onRetry={onRetry}
-        unavailableBody="No still image is available for this alert."
+        unavailableBody={t('noStillAvailable')}
       />
     );
   }
@@ -466,7 +472,7 @@ function StillBody({
   }
   // 'idle' and 'preparing' are both progress, before the still has arrived - a real,
   // named state, never a bare spinner that never resolves.
-  return <MediaPlaceholder icon="hourglass-empty" label="Evidence is being prepared" liveRegion />;
+  return <MediaPlaceholder icon="hourglass-empty" label={t('evidencePreparing')} liveRegion />;
 }
 
 function VideoBody({
@@ -482,10 +488,11 @@ function VideoBody({
   onReauthenticate?: () => void;
   onRetry: () => void;
 }) {
+  const { t } = useTranslation('alerts');
   const [playbackError, setPlaybackError] = useState<string | null>(null);
 
   if (!evidence.hasClip) {
-    return <MediaPlaceholder icon="videocam-off" label="No video was captured for this alert." />;
+    return <MediaPlaceholder icon="videocam-off" label={t('noVideoCaptured')} />;
   }
   if (clip.status === 'error' || playbackError) {
     return (
@@ -498,7 +505,7 @@ function VideoBody({
           setPlaybackError(null);
           onRetry();
         }}
-        unavailableBody="No video is available for this alert."
+        unavailableBody={t('noVideoAvailable')}
       />
     );
   }
@@ -506,13 +513,13 @@ function VideoBody({
     const Surface = loadNativeAlertEvidenceVideoSurface();
     return (
       <Surface
-        label={cameraName?.trim() || 'Camera unavailable'}
+        label={cameraName?.trim() || t('cameraUnavailable')}
         onPlaybackError={setPlaybackError}
         source={clip.data.source}
       />
     );
   }
-  return <MediaPlaceholder icon="hourglass-empty" label="Evidence is being prepared" liveRegion />;
+  return <MediaPlaceholder icon="hourglass-empty" label={t('evidencePreparing')} liveRegion />;
 }
 
 function MediaPlaceholder({
@@ -569,14 +576,15 @@ function MediaErrorPanel({
   onRetry: () => void;
   unavailableBody: string;
 }) {
+  const { t } = useTranslation('alerts');
   if (error?.status === 401) {
     return (
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <ErrorState
-          body="Your session ended. Sign in to continue."
+          body={t('sessionEnded')}
           onRetry={onReauthenticate}
-          retryLabel="Sign in"
-          title="Sign in again"
+          retryLabel={t('signIn')}
+          title={t('signInAgain')}
         />
       </View>
     );
@@ -584,23 +592,23 @@ function MediaErrorPanel({
   if (error?.status === 403) {
     return (
       <View style={{ flex: 1, justifyContent: 'center' }}>
-        <ErrorState body="Your account cannot view this evidence." title="Not available to you" />
+        <ErrorState body={t('evidenceForbidden')} title={t('notAvailableToYou')} />
       </View>
     );
   }
   if (error?.status === 404 || error?.retryable === false) {
     return (
       <View style={{ flex: 1, justifyContent: 'center' }}>
-        <ErrorState body={unavailableBody} title="No evidence available" />
+        <ErrorState body={unavailableBody} title={t('noEvidence')} />
       </View>
     );
   }
   return (
     <View style={{ flex: 1, justifyContent: 'center' }}>
       <ErrorState
-        body="Something went wrong. This is not an empty result."
+        body={t('loadFailedBody')}
         onRetry={onRetry}
-        title="Could not load"
+        title={t('loadFailed')}
       />
     </View>
   );
@@ -625,6 +633,7 @@ type ZoomGesture =
   | { kind: 'pan'; pageX: number; pageY: number; translateX: number; translateY: number };
 
 function PinchZoomStill({ uri }: { uri: string }) {
+  const { t } = useTranslation('alerts');
   const [scale, setScale] = useState(1);
   const [translate, setTranslate] = useState({ x: 0, y: 0 });
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
@@ -698,7 +707,7 @@ function PinchZoomStill({ uri }: { uri: string }) {
   return (
     <View {...responder.panHandlers} onLayout={onLayout} style={StyleSheet.absoluteFillObject}>
       <Image
-        accessibilityLabel="Still image"
+        accessibilityLabel={t('stillImage')}
         resizeMode="contain"
         source={{ uri }}
         style={[
@@ -713,12 +722,9 @@ function PinchZoomStill({ uri }: { uri: string }) {
 
 // "Unknown is never zero": a missing or unparsable timestamp renders an em dash,
 // never a fabricated time.
-function formatEvidenceTimestamp(occurredAt?: string | null): string {
+function formatEvidenceTimestamp(occurredAt?: string | null, locale?: string): string {
   if (!occurredAt) return '—';
   const date = new Date(occurredAt);
   if (Number.isNaN(date.getTime())) return '—';
-  const pad = (value: number) => String(value).padStart(2, '0');
-  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-  return `${day} · ${time}`;
+  return date.toLocaleString(locale);
 }

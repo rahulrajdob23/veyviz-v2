@@ -75,13 +75,7 @@ describe('EvidenceViewerScreen', () => {
     const { services } = harness();
     const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />, services);
     expect(view.getByText('Evidence')).toBeTruthy();
-    // Computed the same way the screen does (local-time getters), rather than a
-    // hardcoded literal, so the test does not depend on the runner's timezone.
-    const occurred = new Date('2026-07-26T21:04:37.000Z');
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const expected =
-      `${occurred.getFullYear()}-${pad(occurred.getMonth() + 1)}-${pad(occurred.getDate())}` +
-      ` · ${pad(occurred.getHours())}:${pad(occurred.getMinutes())}:${pad(occurred.getSeconds())}`;
+    const expected = new Date('2026-07-26T21:04:37.000Z').toLocaleString('en-US');
     expect(view.getByText(expected)).toBeTruthy();
   });
 

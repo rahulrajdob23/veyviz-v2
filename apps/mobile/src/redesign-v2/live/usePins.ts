@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { canonicalId } from '../../services/canonicalModels';
 import type { VeyvizApiPorts } from '../../services/veyvizPorts';
@@ -8,6 +9,7 @@ import { useServices } from '../state/ServicesContext';
 const pinWrites = new WeakMap<VeyvizApiPorts, Map<string, Promise<unknown>>>();
 
 export function usePins(active = true) {
+  const { t } = useTranslation('live');
   const { api, session, activeWorkspaceId } = useServices();
   const pinAuthority = JSON.stringify([session?.tenantId?.trim(), session?.principalId?.trim() || session?.sessionId?.trim()]);
   const identity = JSON.stringify([pinAuthority, activeWorkspaceId]);
@@ -48,7 +50,7 @@ export function usePins(active = true) {
       const ids = await read();
       if (isCurrent() && request.current === attempt) setHeld({ owner, identity, api, ids, pending: null, error: null });
     } catch {
-      if (isCurrent() && request.current === attempt) setHeld({ owner, identity, api, ids: null, pending: null, error: 'Could not load favourites on this device.' });
+      if (isCurrent() && request.current === attempt) setHeld({ owner, identity, api, ids: null, pending: null, error: 'favouritesReadFailed' });
     }
   }, [read, isCurrent, identity, api, owner, pinAuthority]);
   useEffect(() => { if (active) void reload(); }, [active, reload]);
@@ -77,7 +79,7 @@ export function usePins(active = true) {
     void finished.then(() => { if (queues.get(pinAuthority) === finished) queues.delete(pinAuthority); });
     try { await work; }
     catch {
-      if (isCurrent()) setHeld({ ...visible, ids: committed ? null : visible.ids, pending: null, error: 'Could not confirm the favourite change. Try again.', failed: { id, selected } });
+      if (isCurrent()) setHeld({ ...visible, ids: committed ? null : visible.ids, pending: null, error: 'favouriteSaveFailed', failed: { id, selected } });
     } finally { if (saving.current === owner) saving.current = null; }
   }, [active, visible, isCurrent, api, session, read, identity, owner, pinAuthority]);
   const toggle = useCallback((resourceId: string) => {
@@ -88,5 +90,5 @@ export function usePins(active = true) {
     if (visible?.failed) void save(visible.failed.id, visible.failed.selected);
     else void reload();
   }, [save, reload, visible]);
-  return { ids: visible?.ids ?? null, pending: visible?.pending ?? null, error: visible?.error ?? null, reload, toggle, retry };
+  return { ids: visible?.ids ?? null, pending: visible?.pending ?? null, error: visible?.error ? t(visible.error) : null, reload, toggle, retry };
 }

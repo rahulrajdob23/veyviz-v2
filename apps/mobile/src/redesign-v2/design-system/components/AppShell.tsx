@@ -1,5 +1,6 @@
 // apps/mobile/src/redesign-v2/design-system/components/AppShell.tsx
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { useServices } from '../../state/ServicesContext';
@@ -16,6 +17,7 @@ import { TopBar } from './TopBar';
 // AppShell below so AppShell stops pinning a second copy of it.
 export function AppShellScopeRow({ trailing }: { trailing?: React.ReactNode }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { onOpenAccount } = useServices();
   return (
     <View
@@ -31,7 +33,7 @@ export function AppShellScopeRow({ trailing }: { trailing?: React.ReactNode }) {
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {trailing}
         <IconButton
-          accessibilityLabel="Account and workspace"
+          accessibilityLabel={t('accountWorkspace')}
           icon="account-circle"
           onPress={onOpenAccount}
         />

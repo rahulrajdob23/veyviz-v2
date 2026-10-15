@@ -20,6 +20,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { MoreHubScreen } from '../../../src/redesign-v2/more/MoreHubScreen';
+import { changeAppLanguage } from '../../../src/redesign-v2/i18n/instance';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
@@ -80,6 +81,19 @@ describe('MoreHubScreen sign-out', () => {
   });
 
   afterEach(() => alertSpy.mockRestore());
+
+  it('explains the fingerprint consequence in Arabic before asking for confirmation', async () => {
+    await changeAppLanguage('ar', 'ar');
+    services.biometric.isEnabledOrAssumed.mockResolvedValueOnce(true);
+    const view = wrap(<MoreHubScreen navigation={navigation as never} />);
+    fireEvent.press(view.getByLabelText('تسجيل الخروج'));
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledWith(
+      'تسجيل الخروج؟',
+      'يؤدي تسجيل الخروج إلى إزالة هذا الحساب من الهاتف وتعطيل الفتح بالبصمة. ستحتاج إلى كلمة المرور للدخول وإعداد البصمة مجددًا في المرة القادمة.',
+      expect.anything(),
+    ));
+    expect(services.onSignOut).not.toHaveBeenCalled();
+  });
 
   // A tap used to sign the owner out immediately - no confirmation, no undo, and
   // (per useAuthController.signOut) a silent fingerprint un-enrolment with it.

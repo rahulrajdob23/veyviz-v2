@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/auth/WorkspaceSwitcherSheet.tsx
 import React from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
@@ -66,6 +67,7 @@ export function WorkspaceSwitcherSheet({
    * Without it the question is still asked, it just cannot name the fingerprint. */
   isFingerprintEnrolled?: () => Promise<boolean>;
 }) {
+  const { t } = useTranslation('auth');
   const theme = useTheme();
   // Signing out ends the session and drops the fingerprint enrolment with it, so
   // it asks first - the same two-step the account sheet in RedesignV2App uses.
@@ -125,7 +127,7 @@ export function WorkspaceSwitcherSheet({
             reach one business, let alone choose it. */}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close account switcher"
+          accessibilityLabel={t('closeSwitcher')}
           onPress={close}
           style={{
             position: 'absolute',
@@ -201,7 +203,7 @@ export function WorkspaceSwitcherSheet({
                 fontFamily: theme.fontFamily.bold,
               }}
             >
-              Switch business
+              {t('switchBusiness')}
             </Text>
             {/* Supporting line, so it is set below the list it explains rather than
                 competing with it (design: 500 13px against the heading's 700 18px). */}
@@ -213,7 +215,7 @@ export function WorkspaceSwitcherSheet({
                 fontFamily: theme.fontFamily.medium,
               }}
             >
-              Each business has its own login.
+              {t('businessLogin')}
             </Text>
 
             {/* The businesses sit closer to one another than to anything else in the
@@ -262,7 +264,7 @@ export function WorkspaceSwitcherSheet({
                       rather than one row that happens to have an extra icon. */}
                     <View
                       accessible={current}
-                      accessibilityLabel={current ? 'Current workspace' : undefined}
+                      accessibilityLabel={current ? t('currentWorkspace') : undefined}
                       style={{
                         width: MARK_SIZE,
                         height: MARK_SIZE,
@@ -287,7 +289,7 @@ export function WorkspaceSwitcherSheet({
                 action looked like a fourth business under the three real ones. */}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Add another account"
+              accessibilityLabel={t('addAccount')}
               onPress={addAnotherAccount}
               style={({ pressed }) => ({
                 flexDirection: 'row',
@@ -310,7 +312,7 @@ export function WorkspaceSwitcherSheet({
                   fontFamily: theme.fontFamily.semibold,
                 }}
               >
-                Add another account
+                {t('addAccount')}
               </Text>
             </Pressable>
 
@@ -334,24 +336,24 @@ export function WorkspaceSwitcherSheet({
                       fontFamily: theme.fontFamily.regular,
                     }}
                   >
-                    {signOutConsequence(fingerprintEnrolled)}
+                    {signOutConsequence(fingerprintEnrolled, t)}
                   </Text>
                   <PrimaryButton
-                    label="Yes, sign out"
+                    label={t('yesSignOut')}
                     onPress={() => {
                       close();
                       onSignOut();
                     }}
                   />
                   <SecondaryButton
-                    label="Stay signed in"
+                    label={t('staySignedIn')}
                     onPress={() => setConfirmingSignOut(false)}
                   />
                 </>
               ) : (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Sign out"
+                  accessibilityLabel={t('signOut')}
                   onPress={askAboutSigningOut}
                   style={({ pressed }) => ({
                     minHeight: theme.touch.minimum + 4,
@@ -371,7 +373,7 @@ export function WorkspaceSwitcherSheet({
                       fontFamily: theme.fontFamily.semibold,
                     }}
                   >
-                    Sign out
+                    {t('signOut')}
                   </Text>
                 </Pressable>
               )}

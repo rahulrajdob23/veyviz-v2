@@ -4,6 +4,7 @@ import type { AuthSession, MobileNotificationResolution, VeyvizApiPorts } from '
 import { resolveNotificationRoute } from '../navigation/linking';
 import { REGISTERED_ROUTES } from '../navigation/routes';
 import { pushRegistrationEnabled } from './registerDeviceForPush';
+import { t } from '../i18n/instance';
 
 declare const require: (specifier: string) => unknown;
 type NotificationsModule = typeof import('expo-notifications');
@@ -35,12 +36,12 @@ export function usePushReadiness(): PushReadiness {
 }
 
 export function pushReadinessCopy(state: PushReadiness): string {
-  if (!state.configured) return 'Push is not configured in this build. Your in-app inbox remains available.';
-  if (state.listener === 'unavailable') return 'Push could not be initialized on this device. Your in-app inbox remains available.';
-  if (state.permission === 'denied') return 'This device has not allowed notification permission. Your in-app inbox remains available.';
-  if (state.permission === 'undetermined') return 'Notification permission has not been granted on this device.';
-  if (state.listener !== 'active' || state.permission === 'unknown') return 'Checking notification capability on this device.';
-  return 'Notification permission is granted and the listener is active. Device registration and provider delivery have not been verified.';
+  if (!state.configured) return t('push.notConfigured', {}, 'shell');
+  if (state.listener === 'unavailable') return t('push.unavailable', {}, 'shell');
+  if (state.permission === 'denied') return t('push.denied', {}, 'shell');
+  if (state.permission === 'undetermined') return t('push.undetermined', {}, 'shell');
+  if (state.listener !== 'active' || state.permission === 'unknown') return t('push.checking', {}, 'shell');
+  return t('push.active', {}, 'shell');
 }
 
 export function notificationIdFromData(data: unknown): string | null {

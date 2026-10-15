@@ -1,3 +1,6 @@
+import { useTranslation } from 'react-i18next';
+import { useAppLanguage } from '../i18n';
+import { liveData } from './copy';
 // apps/mobile/src/redesign-v2/live/CameraDetailScreen.tsx
 //
 // C3 Camera detail: the human location chain, camera health, recent alerts,
@@ -19,7 +22,7 @@ import { PrimaryButton } from '../design-system/components/PrimaryButton';
 import { useTheme } from '../design-system/theme';
 import { RecordingCard } from '../more/components';
 import { formatFreshness } from '../state/freshness';
-import { formatOccurredAt } from '../alerts/alertProjection';
+import { humanizeAlertTitle, formatOccurredAt } from '../alerts/alertProjection';
 import { useRefreshControl } from '../state/useRefreshControl';
 import {
   cameraHealthPresentation,
@@ -54,6 +57,7 @@ export function CameraDetailScreen({
   onReauthenticate?: () => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation('live');
   // Both status fields come from this detail screen's fresh, scoped live read.
   const state = useCameraDetail(cameraId);
   // Pulling down is the one gesture a person tries without being taught, and
@@ -64,7 +68,7 @@ export function CameraDetailScreen({
   const isStale = state.status === 'stale' || state.stale === true;
 
   return (
-    <AppShell title={state.data?.name ?? 'Camera'} onBack={onBack}>
+    <AppShell title={state.data?.unnamed ? t('unnamedCamera') : state.data?.name ? liveData(state.data.name) : t('camera')} onBack={onBack}>
       {/* Pinned above the scroll rather than left inside ResourceBoundary, where it
           scrolled away as soon as the owner read past it. This screen answers "is this
           camera still working", so an hour-old answer that looks current is the worst
@@ -80,8 +84,8 @@ export function CameraDetailScreen({
         refreshControl={refreshControl}
       >
         <ResourceBoundary
-          emptyBody="There is nothing to show for this camera yet."
-          emptyTitle="No camera details"
+          emptyBody={t('detailsEmptyBody')}
+          emptyTitle={t('detailsEmptyTitle')}
           // Said once already, pinned above the scroll.
           hideStaleNotice
           onReauthenticate={onReauthenticate}
@@ -126,6 +130,7 @@ function CameraHero({
   onOpenLive: (cameraId: string) => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation('live');
   const offline = model.health === 'offline';
   // Unknown streamability is not a refusal: a camera reached by deep link has no
   // live row loaded yet, and the live view itself will say so honestly if it turns
@@ -145,7 +150,7 @@ function CameraHero({
     >
       {playable ? (
         <Pressable
-          accessibilityLabel="Play live view"
+          accessibilityLabel={t('playLive')}
           accessibilityRole="button"
           onPress={() => onOpenLive(model.cameraId)}
           style={({ pressed }) => ({
@@ -170,7 +175,7 @@ function CameraHero({
             textAlign: 'center',
           }}
         >
-          {offline ? 'This camera is not sending video.' : 'Live view not available'}
+          {offline ? t('cameraNotSending') : t('previewUnavailable')}
         </Text>
       )}
     </View>
@@ -191,6 +196,9 @@ function CameraDetailBody({
   onOpenAlert?: (alertId: string) => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation('live');
+  const { locale } = useAppLanguage();
+  const { t: alertT } = useTranslation('alerts');
   const pins = usePins();
   const favouriteId = model.resourceId;
   // Every level that could not be named is left out - never replaced by an
@@ -201,10 +209,10 @@ function CameraDetailBody({
     Boolean(part),
   );
   const health = model.unavailable.includes('camera status')
-    ? { tone: 'neutral' as const, icon: 'help-outline', label: 'Could not load' }
+    ? { tone: 'neutral' as const, icon: 'help-outline', label: t('couldNotLoad') }
     : cameraHealthPresentation(model.health);
   const stream = model.unavailable.includes('camera status')
-    ? { tone: 'neutral' as const, icon: 'help-outline', label: 'Could not load' }
+    ? { tone: 'neutral' as const, icon: 'help-outline', label: t('couldNotLoad') }
     : cameraStreamPresentation(model.streamHealth);
 
   return (
@@ -212,15 +220,15 @@ function CameraDetailBody({
       <CameraHero liveCamera={liveCamera} model={model} onOpenLive={onOpenLive} />
       <View testID="camera-detail-favourite-footer">
         <FavouriteCameraButton
-          name={model.name}
+          name={model.unnamed ? t('unnamedCamera') : model.name}
           loading={pins.ids === null && !pins.error && Boolean(favouriteId)}
           selected={favouriteId && pins.ids ? pins.ids.has(favouriteId) : null}
           pending={pins.pending === favouriteId && Boolean(favouriteId)}
           disabled={pins.pending !== null || !favouriteId}
           onPress={() => { if (favouriteId) pins.toggle(favouriteId); }}
         />
-        <Text style={{ color: theme.color.text3 }}>Favourites are saved on this device.</Text>
-        {pins.error ? <><Text accessibilityLiveRegion="polite" style={{ color: theme.color.danger }}>{pins.error}</Text><SecondaryButton label="Retry favourites" onPress={pins.retry} /></> : null}
+        <Text style={{ color: theme.color.text3 }}>{t('favouritesOnDevice')}</Text>
+        {pins.error ? <><Text accessibilityLiveRegion="polite" style={{ color: theme.color.danger }}>{pins.error}</Text><SecondaryButton label={t('retryFavourites')} onPress={pins.retry} /></> : null}
       </View>
 
       <Text
@@ -230,7 +238,7 @@ function CameraDetailBody({
           fontFamily: theme.fontFamily.medium,
         }}
       >
-        {locationChain.length > 0 ? locationChain.join(' · ') : '—'}
+        {locationChain.length > 0 ? locationChain.map(liveData).join(' · ') : '—'}
       </Text>
 
       <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
@@ -252,7 +260,7 @@ function CameraDetailBody({
               fontFamily: theme.fontFamily.semibold,
             }}
           >
-            Source connection
+            {t('sourceConnection')}
           </Text>
           <StatusPill icon={health.icon} label={health.label} tone={health.tone} />
         </View>
@@ -274,7 +282,7 @@ function CameraDetailBody({
               fontFamily: theme.fontFamily.semibold,
             }}
           >
-            Stream status
+            {t('streamStatus')}
           </Text>
           <StatusPill icon={stream.icon} label={stream.label} tone={stream.tone} />
         </View>
@@ -291,16 +299,16 @@ function CameraDetailBody({
         }}
       >
         <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.caption, fontFamily: theme.fontFamily.semibold }}>
-          Last frame
+          {t('lastFrame')}
         </Text>
         <Text style={{ color: theme.color.text, fontSize: theme.fontSize.section, fontFamily: theme.fontFamily.bold }}>
-          {model.lastFrameAt ? formatFreshness(model.lastFrameAt) : 'Not reported'}
+          {model.lastFrameAt ? formatFreshness(model.lastFrameAt) : t('notReported')}
         </Text>
       </View>
 
       <View style={{ gap: theme.spacing.xs }}>
-        <SectionHeader title="Recent alerts" />
-        {model.alertsCapped ? <Text style={{ color: theme.color.text3 }}>Showing {model.alerts.length} recent alerts. More may be available for this camera.</Text> : null}
+        <SectionHeader title={t('recentAlerts')} />
+        {model.alertsCapped ? <Text style={{ color: theme.color.text3 }}>{t('alertsCapped', { countLabel: new Intl.NumberFormat(locale).format(model.alerts.length) })}</Text> : null}
         {model.alerts.length === 0 ? (
           <Text
             style={{
@@ -312,12 +320,14 @@ function CameraDetailBody({
             {cameraSectionMessage('alerts', model.unavailable)}
           </Text>
         ) : (
-          model.alerts.map((alert) => (
+          model.alerts.map((rawAlert) => {
+            const alert = { ...rawAlert, title: humanizeAlertTitle(rawAlert.rawTitle, alertT), toneLabel: t(rawAlert.toneKey), statusLabel: t(rawAlert.statusKey) };
+            return (
             <Pressable
               key={alert.id}
               accessible={Boolean(onOpenAlert)}
               accessibilityRole={onOpenAlert ? 'button' : undefined}
-              accessibilityLabel={onOpenAlert ? `${alert.title}. ${alert.toneLabel}. ${formatOccurredAt(alert.occurredAt)}. ${alert.statusLabel}. Open alert details` : undefined}
+              accessibilityLabel={onOpenAlert ? t('alertOpenA11y', { title: liveData(alert.title), tone: alert.toneLabel, time: formatOccurredAt(alert.occurredAt, alertT, locale), status: alert.statusLabel }) : undefined}
               onPress={onOpenAlert ? () => onOpenAlert(alert.id) : undefined}
               style={{
                 flexDirection: 'row',
@@ -343,24 +353,24 @@ function CameraDetailBody({
                     fontFamily: theme.fontFamily.bold,
                   }}
                 >
-                  {alert.title}
+                  {liveData(alert.title)}
                 </Text>
                 <StatusPill icon="error-outline" label={alert.toneLabel} tone={alert.tone} />
                 <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.caption, fontFamily: theme.fontFamily.regular }}>
                   {alert.statusLabel}
                 </Text>
                 <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.caption, fontFamily: theme.fontFamily.regular }}>
-                  {formatOccurredAt(alert.occurredAt)}
+                  {formatOccurredAt(alert.occurredAt, alertT, locale)}
                 </Text>
               </View>
             </Pressable>
-          ))
+          ); })
         )}
       </View>
 
       <View style={{ gap: theme.spacing.xs }}>
-        <SectionHeader title="Recordings from this camera" />
-        {model.recordingsCapped ? <Text style={{ color: theme.color.text3 }}>Showing {model.recordings.length} recordings from this camera. More may be available.</Text> : null}
+        <SectionHeader title={t('recordingsFromCamera')} />
+        {model.recordingsCapped ? <Text style={{ color: theme.color.text3 }}>{t('recordingsCapped', { countLabel: new Intl.NumberFormat(locale).format(model.recordings.length) })}</Text> : null}
         {model.recordings.length === 0 ? (
           <Text
             style={{
@@ -382,7 +392,7 @@ function CameraDetailBody({
         )}
       </View>
 
-      <PrimaryButton label="Open live view" onPress={() => onOpenLive(model.cameraId)} />
+      <PrimaryButton label={t('openLive')} onPress={() => onOpenLive(model.cameraId)} />
     </View>
   );
 }

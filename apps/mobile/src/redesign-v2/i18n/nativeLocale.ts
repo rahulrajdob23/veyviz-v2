@@ -1,0 +1,41 @@
+import { NativeModules, Platform } from 'react-native';
+import { withDeadline, type LanguageSelection } from './language';
+
+export const NATIVE_LOCALE_SYNC_KEY = 'veyviz.mobile.language.nativeSynced.v1';
+
+export type NativeApplicationLocale = {
+  selection: LanguageSelection;
+  // Full native override is retained so bootstrap does not replace regional OS choices.
+  localeOverride: string;
+  languageTag: string;
+  systemLanguageTag: string;
+  isRTL: boolean;
+};
+
+export type NativeApplicationLocaleChange = NativeApplicationLocale & {
+  changed: boolean;
+  requiresReload: boolean;
+  activityRecreationExpected: boolean;
+};
+
+type NativeLocaleBridge = {
+  getApplicationLocale: () => Promise<NativeApplicationLocale>;
+  setApplicationLocale: (selection: LanguageSelection) => Promise<NativeApplicationLocaleChange>;
+};
+
+function bridge(): NativeLocaleBridge {
+  const native = NativeModules.VeyvizLocale as NativeLocaleBridge | undefined;
+  if (!native?.getApplicationLocale || !native?.setApplicationLocale) {
+    throw new Error('Native application locale bridge is unavailable');
+  }
+  return native;
+}
+
+export async function getNativeApplicationLocale(): Promise<NativeApplicationLocale | null> {
+  return Platform.OS === 'android' ? withDeadline(bridge().getApplicationLocale()) : null;
+}
+
+export async function setNativeApplicationLocale(selection: LanguageSelection): Promise<NativeApplicationLocaleChange | null> {
+  if (!['system', 'en', 'ar'].includes(selection)) throw new Error('Unsupported application language');
+  return Platform.OS === 'android' ? withDeadline(bridge().setApplicationLocale(selection)) : null;
+}
