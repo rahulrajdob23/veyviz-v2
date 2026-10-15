@@ -534,11 +534,12 @@ function readPermissionMatchers(source) {
 
     const matcher = new Function(`return ${source.slice(start, end + 2)}`)();
     assert.ok(matcher && typeof matcher === 'object', `${name} must extract as an object`);
-    // `hasAccess` also honours `all` and `prefixesAny`. This test compares against `any` only, so a
-    // matcher that grew either one would be checked incompletely and silently. Refuse instead.
+    // A role gate can only narrow the permission door this test sweeps, so retain and validate it.
+    // `all` and `prefixesAny` can change the permission decision, which this test does not evaluate;
+    // refuse either rather than silently checking half the rule.
     assert.deepEqual(
-      Object.keys(matcher),
-      ['any'],
+      Object.keys(matcher).sort(),
+      matcher.rolesAll === undefined ? ['any'] : ['any', 'rolesAll'],
       `${name} now carries a matcher key this test does not evaluate; teach it the new key rather than letting it check half the rule`,
     );
     assert.ok(
@@ -547,6 +548,14 @@ function readPermissionMatchers(source) {
         matcher.any.every((permission) => typeof permission === 'string'),
       `${name}.any must extract as a non-empty list of permission keys`,
     );
+    if (matcher.rolesAll !== undefined) {
+      assert.ok(
+        Array.isArray(matcher.rolesAll) &&
+          matcher.rolesAll.length > 0 &&
+          matcher.rolesAll.every((role) => typeof role === 'string'),
+        `${name}.rolesAll must extract as a non-empty list of roles`,
+      );
+    }
     matchers.set(name, matcher);
   }
 
@@ -578,12 +587,12 @@ function readPermissionMatchers(source) {
   // renaming the type) is a way this one still sees it, so each becomes a disagreement.
   //
   // What it deliberately does NOT do is decide for itself what a matcher is: the keys below are the
-  // three `hasAccess` honours, and a matcher that grew a fourth is refused by the extractor above
+  // four `hasAccess` honours, and a matcher that grew a fifth is refused by the extractor above
   // rather than counted here. The failure it cannot see is a matcher whose declaration is neither
   // exported nor SCREAMING_SNAKE, which is also a matcher no `hasAccess` caller can reach.
   const declaredCount = [
     ...source.matchAll(
-      /^export const [A-Z0-9_]+(?:\s*:[^=\n]*)?\s*=\s*\{\s*\r?\n\s*(?:any|all|prefixesAny)\s*:/gmu,
+      /^export const [A-Z0-9_]+(?:\s*:[^=\n]*)?\s*=\s*\{\s*\r?\n\s*(?:rolesAll|any|all|prefixesAny)\s*:/gmu,
     ),
   ].length;
   assert.equal(
@@ -689,12 +698,17 @@ test('matcher discovery disagrees when a declaration loses its type annotation',
     ]
       .map(
         (name, index) =>
-          `export const ${name}${name === unannotated ? '' : ': PermissionMatcher'} = {\n  any: ['p.${index}'],\n};\n`,
+          `export const ${name}${name === unannotated ? '' : ': PermissionMatcher'} = {\n${name === 'IAM_NAV_ACCESS' ? "  rolesAll: ['admin'],\n" : ''}  any: ['p.${index}'],\n};\n`,
       )
       .join('\n');
 
   // CONTROL: the same source with every annotation present extracts completely.
-  assert.equal(readPermissionMatchers(buildMatcherSource(null)).size, 32);
+  const extracted = readPermissionMatchers(buildMatcherSource(null));
+  assert.equal(extracted.size, 32);
+  assert.deepEqual(extracted.get('IAM_NAV_ACCESS'), {
+    rolesAll: ['admin'],
+    any: ['p.0'],
+  });
 
   assert.throws(
     () => readPermissionMatchers(buildMatcherSource('M0_NAV_ACCESS')),
@@ -702,7 +716,7 @@ test('matcher discovery disagrees when a declaration loses its type annotation',
   );
 });
 
-test('the pay-only lapsed grant opens no product screen, and a paying grant still does', () => {
+test('the pay-only lapsed grant opens no product screen, and a paying grant still carries its permissions', () => {
   const packs = readCapabilityPacks();
   const stagingValues = yaml.load(fs.readFileSync(stagingValuesPath, 'utf8'));
   const catalogue = JSON.parse(stagingValues.runtimePlaceholders['tenancy-plan-catalogue']);
@@ -756,13 +770,15 @@ test('the pay-only lapsed grant opens no product screen, and a paying grant stil
       );
     }
 
-    // POSITIVE CONTROL, on the two doors this lane moved. Without it a lapsed grant that collapsed
-    // to nothing would satisfy the sweep above by having nothing to intersect, and the pay-only fix
-    // could quietly have taken IAM and Settings away from customers who are paying.
+    // POSITIVE CONTROL, on the permission side of the two doors this lane moved. Role gates are an
+    // additional restriction checked by `hasAccess`; this catalogue test proves the paying grant
+    // still carries a permission those gates can use. Without it a lapsed grant that collapsed to
+    // nothing would satisfy the sweep above by having nothing to intersect, and the pay-only fix
+    // could quietly have removed those permissions from paying customers.
     for (const name of ['IAM_NAV_ACCESS', 'SETTINGS_NAV_ACCESS']) {
       assert.ok(
         matchers.get(name).any.some((permission) => paying.includes(permission)),
-        `${plan.planId} paying grant no longer satisfies ${name}; the pay-only fix must not have taken IAM and Settings away from customers who are paying`,
+        `${plan.planId} paying grant no longer carries a permission accepted by ${name}; the pay-only fix must not remove IAM and Settings permissions from customers who are paying`,
       );
     }
   }
