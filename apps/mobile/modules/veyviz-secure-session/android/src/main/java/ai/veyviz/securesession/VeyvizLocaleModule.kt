@@ -46,7 +46,7 @@ class VeyvizLocaleModule(context: ReactApplicationContext) : ReactContextBaseJav
 
   private fun onActivity(promise: Promise, operation: (AppCompatActivity) -> WritableMap) {
     UiThreadUtil.runOnUiThread {
-      val activity = currentActivity as? AppCompatActivity
+      val activity = reactApplicationContext.currentActivity as? AppCompatActivity
       if (activity == null || activity.isFinishing || activity.isDestroyed) {
         promise.reject("E_LOCALE_ACTIVITY", "Application language requires a resumed app Activity")
         return@runOnUiThread
