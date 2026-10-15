@@ -16,7 +16,7 @@ import { AlertChipRail } from './components/AlertChipRail';
 import { AlertFilterSheet } from './components/AlertFilterSheet';
 import type { Dispatch, SetStateAction } from 'react';
 import { buildSeverityChips, NO_ALERT_FACETS, NO_ALERT_FILTERS, type AlertFilterState } from './alertFilters';
-import { humanizeKey } from './alertProjection';
+import { humanizeKey, resolveAlertSearchTypeAliases } from './alertProjection';
 
 export type IncidentListParams = { view: 'incidents'; windowIntent?: 'today' | 'absolute'; entryRevision?: number; from?: number; to?: number; timeBasis?: 'detection_event_time' | 'last_seen'; status?: 'active'; siteId?: string; cameraId?: string; returnTab?: 'Home' };
 
@@ -37,6 +37,7 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
   const setSearch = shared?.setSearch ?? setLocalSearch;
   const [localQuerySearch, setQuerySearch] = useState('');
   const querySearch = shared?.querySearch ?? localQuerySearch;
+  const searchAliasesKey = resolveAlertSearchTypeAliases(querySearch)?.join(',');
   useEffect(() => { const timer = setTimeout(() => setQuerySearch(search.trim()), 300); return () => clearTimeout(timer); }, [search]);
   const siteId = shared ? shared.siteId : filters.siteId ?? params.siteId ?? (scope.kind === 'site' ? scope.siteId : undefined);
   const [cameraScope, setCameraScope] = useState({ cameraId: params.cameraId, siteId, cleared: false });
@@ -46,8 +47,8 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
   const severity = filters.severity === 'all' ? undefined : filters.severity;
   const category = filters.category ?? undefined;
   const zoneId = filters.zoneId ?? undefined;
-  const fetchPage = useCallback((page: number) => services.api.listIncidents(services.session, { siteId, cameraId, zoneId, severity, category, search: querySearch || undefined, from: params.from, to: params.to, timeBasis: params.timeBasis, status: params.status, page } satisfies MobileIncidentQuery), [services, siteId, cameraId, zoneId, severity, category, querySearch, params.from, params.to, params.timeBasis, params.status]);
-  const state = usePagedVisits(JSON.stringify([siteId, cameraId, zoneId, severity, category, querySearch, params.from, params.to, params.status, params.timeBasis]), fetchPage);
+  const fetchPage = useCallback((page: number) => services.api.listIncidents(services.session, { siteId, cameraId, zoneId, severity, category, search: querySearch || undefined, ...(searchAliasesKey ? { searchTypeAliases: searchAliasesKey.split(',') } : {}), from: params.from, to: params.to, timeBasis: params.timeBasis, status: params.status, page } satisfies MobileIncidentQuery), [services, siteId, cameraId, zoneId, severity, category, querySearch, searchAliasesKey, params.from, params.to, params.timeBasis, params.status]);
+  const state = usePagedVisits(JSON.stringify([siteId, cameraId, zoneId, severity, category, querySearch, searchAliasesKey, params.from, params.to, params.status, params.timeBasis]), fetchPage);
   const categories = useMemo(() => Array.from(new Set([category, ...(state.data ?? []).map(row => readString(row, 'category'))].filter((key): key is string => Boolean(key)))), [state.data, category]);
   const windowed = typeof params.from === 'number' || typeof params.to === 'number';
   const filtered = Boolean(severity || category || zoneId || cameraId || search.trim());

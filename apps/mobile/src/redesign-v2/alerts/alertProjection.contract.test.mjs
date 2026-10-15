@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createRequire } from 'node:module';
 
 import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
@@ -241,4 +242,28 @@ test('an unparseable or missing occurredAt formats to a stated unknown, never bl
   assert.equal(m.formatOccurredAt(null), 'Time unknown');
   assert.equal(m.formatOccurredAt('not-a-date'), 'Time unknown');
   assert.equal(typeof m.formatOccurredAt('2026-07-26T21:04:37.000Z'), 'string');
+});
+
+
+test('classification search expands every displayed English/Arabic heading and code without rewriting authored queries', () => {
+  const catalog = loadServiceModule('../redesign-v2/i18n/catalogs/alerts.ts');
+  assert.equal(Object.keys(m.TITLE_KEYS).length, 25);
+  for (const [code, key] of Object.entries(m.TITLE_KEYS)) {
+    for (const query of [catalog.en[key], catalog.ar[key]]) {
+      assert.ok(m.resolveAlertSearchTypeAliases(query)?.includes(code), `${code}: ${query}`);
+    }
+  }
+  assert.ok(m.resolveAlertSearchTypeAliases('تَسَـلُّل')?.includes('intrusion'));
+  assert.equal(m.resolveAlertSearchTypeAliases('Bay manager 712'), undefined);
+  assert.equal(m.resolveAlertSearchTypeAliases('[gate].*'), undefined);
+  assert.equal(m.resolveAlertSearchTypeAliases('motion_detected'), undefined, 'canonical code queries retain original server behavior');
+  assert.equal(m.resolveAlertSearchTypeAliases('   '), undefined);
+  assert.equal(m.resolveAlertSearchTypeAliases('e')?.length, 23, 'a broad displayed-heading query keeps every matched classification without truncation');
+});
+
+
+test('canonical search allowlist stays aligned with the existing mobile semantic title registry', () => {
+  const require = createRequire(import.meta.url);
+  const { ALERT_SEARCH_TYPE_CODES } = require('../../../../../libs/contracts/dist/alert-search.js');
+  assert.deepEqual([...ALERT_SEARCH_TYPE_CODES].sort(), Object.keys(m.TITLE_KEYS).sort());
 });

@@ -222,6 +222,7 @@ export const en = {
     "updatedHours_other": "Updated {{count, number}} hours ago"
   },
   "metric": {
+    "averageDwellMinutes": "average dwell minutes",
     "totalVisitors": "sampled activity reading",
     "totalVisits": "visits",
     "uniqueVehicles": "unique plates",
@@ -505,6 +506,7 @@ export const ar = {
     "updatedHours_other": "تم التحديث قبل {{count, number}} ساعة"
   },
   "metric": {
+    "averageDwellMinutes": "متوسط مدة البقاء بالدقائق",
     "totalVisitors": "قراءة نشاط من عينات",
     "totalVisits": "الزيارات",
     "uniqueVehicles": "اللوحات الفريدة",

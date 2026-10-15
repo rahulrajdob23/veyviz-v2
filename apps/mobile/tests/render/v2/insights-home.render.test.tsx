@@ -1,7 +1,7 @@
 // apps/mobile/tests/render/v2/insights-home.render.test.tsx
 import React from 'react';
 import { changeAppLanguage } from '../../../src/redesign-v2/i18n/translate';
-import { render, fireEvent, within } from '@testing-library/react-native';
+import { act, render, fireEvent, within } from '@testing-library/react-native';
 import { RefreshControl, ScrollView } from 'react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
@@ -227,6 +227,24 @@ function renderScreen(overrides: Record<string, unknown> = {}) {
 }
 
 describe('InsightsHomeScreen', () => {
+  it('switches the rendered owner-emitted dwell caption EN to AR to EN without changing its numeric value or plate destination', async () => {
+    const onViewPlates = jest.fn();
+    const data = { ...response, sections: { ...response.sections, lpr: section({ metrics: [{ key: 'averageDwellMinutes', value: 7.5 }] }) } };
+    const view = renderScreen({ state: ready(data), onViewPlates });
+    expect(view.getByText('average dwell minutes')).toBeTruthy();
+    expect(view.getByLabelText('average dwell minutes: 7.5')).toBeTruthy();
+    await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
+    expect(view.getByText('متوسط مدة البقاء بالدقائق')).toBeTruthy();
+    expect(view.queryByText('average dwell minutes')).toBeNull();
+    expect(view.getByLabelText('متوسط مدة البقاء بالدقائق: ٧٫٥')).toBeTruthy();
+    expect(data.sections.lpr.metrics[0].value).toBe(7.5);
+    // The existing plate action still opens the original route callback.
+    await act(async () => { await changeAppLanguage('en', 'en-US'); });
+    expect(view.getByLabelText('average dwell minutes: 7.5')).toBeTruthy();
+    fireEvent.press(view.getByText('Open plate activity'));
+    expect(onViewPlates).toHaveBeenCalledTimes(1);
+  });
+
   beforeEach(async () => { await changeAppLanguage('en', 'en-US'); });
   afterEach(async () => { await changeAppLanguage('en', 'en-US'); });
   it('draws the distinct analytics cards and the typed people-count section', () => {

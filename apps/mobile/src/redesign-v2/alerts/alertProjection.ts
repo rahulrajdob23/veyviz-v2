@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { alertText, type AlertTextKey } from '../i18n/catalogs/alerts';
+import { alertText, en, ar, type AlertTextKey } from '../i18n/catalogs/alerts';
 // apps/mobile/src/redesign-v2/alerts/alertProjection.ts
 //
 // Turns a raw getAlerts/getAlertDetail row into what the Alerts list and its card
@@ -52,7 +52,7 @@ const KEY_LABELS: Readonly<Record<string, AlertTextKey>> = {
   open: 'open', new: 'new', ack: 'acknowledged', acknowledged: 'acknowledged', closed: 'closed', resolved: 'resolved',
   very_high: 'veryHigh',
 };
-const TITLE_KEYS: Readonly<Record<string, AlertTextKey>> = {
+export const TITLE_KEYS: Readonly<Record<string, AlertTextKey>> = {
   ai_rule_restricted_presence: 'restrictedPresence', crowd_threshold_exceeded: 'crowdThreshold',
   watchlist_match: 'watchlistMatch', motion_detected: 'motionDetected', line_crossing: 'lineCrossing',
   intrusion_detected: 'intrusionDetected', loitering_detected: 'loiteringDetected', camera_offline: 'cameraOffline',
@@ -74,6 +74,21 @@ const TITLE_KEYS: Readonly<Record<string, AlertTextKey>> = {
   lpr_authority_flagged: 'vehicleAuthorityFlagged',
   lpr_visit_escalated: 'vehicleVisitEscalated',
 };
+
+function normalizedClassificationSearch(value: string): string {
+  return value.normalize('NFKC').replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, '')
+    .toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+export function resolveAlertSearchTypeAliases(query: string): string[] | undefined {
+  const search = normalizedClassificationSearch(query);
+  if (!search) return undefined;
+  const matches = Object.entries(TITLE_KEYS).filter(([code, key]) =>
+    [en[key], ar[key]].some(label => normalizedClassificationSearch(label).includes(search)),
+  ).map(([code]) => code);
+  return matches.length > 0 ? matches : undefined;
+}
+
 export function alertTitleKey(title: string | null): AlertTextKey | undefined {
   return !title?.trim() ? 'needsReview' : TITLE_KEYS[title.trim()];
 }

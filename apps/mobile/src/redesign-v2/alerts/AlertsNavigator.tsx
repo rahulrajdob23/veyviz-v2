@@ -33,7 +33,7 @@ import {
   type AlertFilterState,
   type AlertSeverityKey,
 } from './alertFilters';
-import type { ProjectedAlert } from './alertProjection';
+import { resolveAlertSearchTypeAliases, type ProjectedAlert } from './alertProjection';
 import { resolveIncidentWindow, type IncidentWindow } from './incidentWindowIntent';
 import { AppShell, ErrorState } from '../design-system/components';
 
@@ -76,7 +76,8 @@ function RawAlertsListRoute({
   const params = route.params;
   const windowed = typeof params?.from === 'number' || typeof params?.to === 'number';
   const windowQuery = windowed ? { from: params!.from, to: params!.to } : {};
-  const rawQuery = { ...windowQuery, ...(shared ? { status: undefined, search: shared.querySearch || undefined } : {}) };
+  const searchTypeAliases = resolveAlertSearchTypeAliases(shared?.querySearch ?? '');
+  const rawQuery = { ...windowQuery, ...(shared ? { status: undefined, search: shared.querySearch || undefined, ...(searchTypeAliases ? { searchTypeAliases } : {}) } : {}) };
   // Held on the route rather than in state: arriving from a second camera has to
   // replace the first one's queue, and route params are what the Live tab can
   // actually reach across the tab bar.

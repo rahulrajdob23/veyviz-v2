@@ -196,3 +196,25 @@ describe('Alerts follows the grouped web default', () => {
     expect(services.api.getAlertAggregate).not.toHaveBeenCalled();
   });
 });
+
+
+it.each([
+  ['تسلل', ['intrusion_detected', 'intrusion']],
+  ['Bay manager 712', undefined],
+] as const)('shared grouped/raw search preserves the original query and classification aliases for %s', async (search, expected) => {
+  const services = buildServices();
+  const { view } = wrap(services, { siteId: 'site-1', from: 100, to: 200, timeBasis: 'detection_event_time' });
+  await view.findByText('Original text: Gate motion');
+  fireEvent.changeText(view.getByLabelText('Search incidents'), search);
+  await waitFor(() => expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ siteId: 'site-1', search, page: 1, from: 100, to: 200, timeBasis: 'detection_event_time' })));
+  const grouped = services.api.listIncidents.mock.calls.slice(-1)[0][1];
+  expect(grouped.searchTypeAliases).toEqual(expected ? expect.arrayContaining([...expected]) : undefined);
+  fireEvent.press(view.getByRole('button', { name: 'View raw alert events' }));
+  await waitFor(() => expect(services.api.getAlerts).toHaveBeenLastCalledWith(services.session, 'site-1', 1, expect.objectContaining({ search, from: 100, to: 200 }), expect.any(AbortSignal)));
+  const raw = (services.api.getAlerts.mock.calls as unknown as Array<unknown[]>).slice(-1)[0][3] as { searchTypeAliases?: string[] };
+  expect(raw.searchTypeAliases).toEqual(grouped.searchTypeAliases);
+  await waitFor(() => expect(services.api.getAlertAggregate).toHaveBeenCalledWith(services.session, 'site-1', expect.objectContaining({ search, from: 100, to: 200, ...(expected ? { searchTypeAliases: expect.arrayContaining([...expected]) } : {}) })));
+  fireEvent.press(view.getByRole('button', { name: 'View grouped incidents' }));
+  expect(view.getByLabelText('Search incidents').props.value).toBe(search);
+  view.unmount();
+});

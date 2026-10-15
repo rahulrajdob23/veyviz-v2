@@ -233,6 +233,7 @@ export type MobileAlertFilters = {
   type?: string;
   category?: string;
   search?: string;
+  searchTypeAliases?: string[];
   floorId?: string;
   zoneId?: string;
   cameraId?: string;
@@ -252,6 +253,7 @@ export type MobileIncidentQuery = {
   severity?: string;
   category?: string;
   search?: string;
+  searchTypeAliases?: string[];
   cameraId?: string;
   floorId?: string;
   zoneId?: string;
@@ -837,6 +839,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           limit: boundedInteger(query.limit, DEFAULT_PAGE_LIMIT, 1, MAX_PAGE_LIMIT),
           siteId: clean(query.siteId), from: query.from, to: query.to,
           status: query.status, severity: clean(query.severity), category: clean(query.category),
+          searchTypeAliases: clean(query.search) ? query.searchTypeAliases?.join(',') : undefined,
           query: clean(query.search), cameraId: clean(query.cameraId), floorId: clean(query.floorId), zoneId: clean(query.zoneId),
         }), { signal },
       ));
@@ -2012,6 +2015,7 @@ function mobileAlertQuery(filters: MobileAlertFilters): MobileQuery {
     type: clean(filters.type),
     category: clean(filters.category),
     search: clean(filters.search),
+    searchTypeAliases: clean(filters.search) ? filters.searchTypeAliases?.join(',') : undefined,
     floorId: clean(filters.floorId),
     zoneId: clean(filters.zoneId),
     cameraId: clean(filters.cameraId),
