@@ -18,6 +18,7 @@ export * from './live-readiness';
 // tools/contracts/internal-rpc-source.test.mjs.
 export * from './private-media';
 export * from './mobile-v1';
+export * from './alert-search';
 export * from './mobile-v1-p0';
 export * from './customer-stabilization-v1-3';
 export * from './media-endpoints-v3';

@@ -282,6 +282,7 @@ export class MobileExperienceService {
       floorId: request.query.floorId,
       zoneId: request.query.zoneId,
       query: request.query.search,
+      searchTypeAliases: request.query.searchTypeAliases,
       from: request.query.from,
       to: request.query.to,
       order: request.query.order,
@@ -1301,6 +1302,7 @@ function alertStatsPayload(request: MobileAlertsRequest, cameraIds: string[], vi
     floorId: request.query.floorId,
     zoneId: request.query.zoneId,
     query: request.query.search,
+    searchTypeAliases: request.query.searchTypeAliases,
     from: request.query.from,
     to: request.query.to,
   };

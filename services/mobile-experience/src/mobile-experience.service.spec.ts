@@ -347,6 +347,7 @@ describe('MobileExperienceService tenant-safe composition', () => {
       type: 'intrusion',
       category: 'security',
       search: 'front door',
+      searchTypeAliases: ['intrusion' as const],
       from: 10,
       to: 200,
       order: 'occurredAt_desc' as const,
@@ -374,6 +375,7 @@ describe('MobileExperienceService tenant-safe composition', () => {
           type: 'intrusion',
           category: 'security',
           query: 'front door',
+          searchTypeAliases: ['intrusion'],
           from: 10,
           to: 200,
           order: 'occurredAt_desc',
@@ -389,6 +391,7 @@ describe('MobileExperienceService tenant-safe composition', () => {
         severity: 'all',
         status: 'open,ack',
         query: 'front door',
+        searchTypeAliases: ['intrusion'],
       }),
     );
   });

@@ -8,6 +8,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { AlertSearchTypeAliasesSchema } from '@veyviz/contracts/dist/alert-search';
 import { ClientProxy } from '@nestjs/microservices';
 import Redis from 'ioredis';
 import {
@@ -150,6 +151,7 @@ type AlertsListQuery = {
   zoneId?: string;
   tag?: string;
   query?: string;
+  searchTypeAliases?: string[];
   order?: 'occurredAt_desc' | 'occurredAt_asc';
   from?: number;
   to?: number;
@@ -172,6 +174,7 @@ type AlertIncidentsQuery = {
   floorId?: string;
   zoneId?: string;
   query?: string;
+  searchTypeAliases?: string[];
   tag?: string;
   from?: number;
   to?: number;
@@ -274,6 +277,23 @@ type IncidentAnalyticsFacet = {
   }>;
   items?: IncidentAnalyticsItem[];
 };
+
+
+const RAW_ALERT_SEARCH_FIELDS = ['payload.summary', 'payload.message', 'payload.description', 'payload.text', 'type', 'cameraName', 'cameraId', 'alertTags'] as const;
+const INCIDENT_SEARCH_FIELDS = ['summary', 'ruleName', 'ruleId', 'cameraName', 'cameraId', 'zoneName'] as const;
+
+function alertSearchPredicate(query: string | undefined, aliases: unknown, fields: readonly string[]) {
+  const parsed = AlertSearchTypeAliasesSchema.optional().safeParse(aliases);
+  if (!parsed.success || (parsed.data && !query?.trim())) {
+    throw new BadRequestException('Invalid classification search aliases');
+  }
+  if (!query) return undefined;
+  const matcher = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  return { $or: [
+    ...fields.map(field => ({ [field]: matcher })),
+    ...(parsed.data ? [{ type: { $in: parsed.data } }] : []),
+  ] };
+}
 
 function normalizedFilterList(value?: string) {
   if (!value) return [];
@@ -2548,22 +2568,8 @@ export class AppService {
       });
     }
 
-    if (query.query) {
-      const q = query.query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const regex = new RegExp(q, 'i');
-      andClauses.push({
-        $or: [
-          { 'payload.summary': regex },
-          { 'payload.message': regex },
-          { 'payload.description': regex },
-          { 'payload.text': regex },
-          { type: regex },
-          { cameraName: regex },
-          { cameraId: regex },
-          { alertTags: regex },
-        ],
-      });
-    }
+    const searchPredicate = alertSearchPredicate(query.query, query.searchTypeAliases, RAW_ALERT_SEARCH_FIELDS);
+    if (searchPredicate) andClauses.push(searchPredicate);
 
     if (andClauses.length > 0) {
       filter.$and = andClauses;
@@ -2751,19 +2757,8 @@ export class AppService {
       if (query.to !== undefined) range.$lte = query.to;
       filter.lastSeenAt = range;
     }
-    const search = query.query?.trim();
-    if (search) {
-      const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const matcher = new RegExp(escaped, 'i');
-      filter.$or = [
-        { summary: matcher },
-        { ruleName: matcher },
-        { ruleId: matcher },
-        { cameraName: matcher },
-        { cameraId: matcher },
-        { zoneName: matcher },
-      ];
-    }
+    const searchPredicate = alertSearchPredicate(query.query?.trim(), query.searchTypeAliases, INCIDENT_SEARCH_FIELDS);
+    if (searchPredicate) filter.$and = [...(filter.$and ?? []), searchPredicate];
 
     const page = Math.max(1, Math.trunc(query.page || 1));
     const limit = Math.max(1, Math.min(200, Math.trunc(query.limit || 50)));
@@ -3769,6 +3764,7 @@ export class AppService {
     floorId?: string;
     zoneId?: string;
     query?: string;
+    searchTypeAliases?: string[];
     agentId?: string;
     cameraIds?: string[];
   }) {
@@ -3819,24 +3815,8 @@ export class AppService {
         $or: [{ agentId: normalizedAgentId }, { floorId: normalizedAgentId }],
       });
     }
-    if (params.query) {
-      const regex = new RegExp(
-        params.query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-        'i',
-      );
-      andClauses.push({
-        $or: [
-          { 'payload.summary': regex },
-          { 'payload.message': regex },
-          { 'payload.description': regex },
-          { 'payload.text': regex },
-          { type: regex },
-          { cameraName: regex },
-          { cameraId: regex },
-          { alertTags: regex },
-        ],
-      });
-    }
+    const searchPredicate = alertSearchPredicate(params.query, params.searchTypeAliases, RAW_ALERT_SEARCH_FIELDS);
+    if (searchPredicate) andClauses.push(searchPredicate);
     if (andClauses.length > 0) match.$and = andClauses;
 
     const [facet = {}] = await this.alertModel.aggregate<AlertStatsFacet>([

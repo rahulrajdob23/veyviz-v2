@@ -57,6 +57,7 @@ type ListAlertsMessage = InternalMessage & {
     floorId?: string;
     zoneId?: string;
     query?: string;
+    searchTypeAliases?: string[];
     order?: 'occurredAt_desc' | 'occurredAt_asc';
     from?: number;
     to?: number;
@@ -95,6 +96,7 @@ type StatsMessage = InternalMessage & {
   floorId?: string;
   zoneId?: string;
   query?: string;
+  searchTypeAliases?: string[];
   cameraIds?: string[];
   agentId?: string;
 };
@@ -274,6 +276,7 @@ export class AlertsDomainService {
         floorId: query?.floorId,
         zoneId: query?.zoneId,
         query: query?.query,
+        searchTypeAliases: query?.searchTypeAliases,
         order: query?.order,
         from: query?.from,
         to: query?.to,
@@ -353,6 +356,7 @@ export class AlertsDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     if (payload.view === 'incidents') {
+      if (payload.searchTypeAliases) throw new BadRequestException('Incident analytics does not support classification search aliases');
       const query: IncidentAnalyticsQuery = {
         tenantId,
         cameraIds: this.requireCameraScope(payload.cameraIds!),
@@ -389,6 +393,7 @@ export class AlertsDomainService {
       floorId: payload.floorId,
       zoneId: payload.zoneId,
       query: payload.query,
+      searchTypeAliases: payload.searchTypeAliases,
       agentId: payload.agentId,
       cameraIds: Array.isArray(payload.cameraIds)
         ? payload.cameraIds
