@@ -36,7 +36,8 @@ test('app covers protected UI while inactive for task-switcher privacy', async (
   const source = await readFile(new URL('../../App.tsx', import.meta.url), 'utf8');
   assert.match(source, /AppState\.addEventListener\('change'/);
   assert.match(source, /!active \? \(/);
-  assert.match(source, /Veyviz privacy shield/);
+  assert.match(source, /accessibilityLabel=\{t\('privacy\.label'\)\}/);
+  assert.match(source, /\{t\('privacy\.body'\)\}/);
   assert.match(source, /StyleSheet\.absoluteFillObject/);
   assert.match(source, /accessibilityElementsHidden=\{!active\}/);
   assert.match(source, /importantForAccessibility=\{active \? 'auto' : 'no-hide-descendants'\}/);

@@ -2,22 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
-const catalog = loadServiceModule('../redesign-v2/i18n/catalogs/alerts.ts');
-const projection = loadServiceModule('../redesign-v2/alerts/alertProjection.ts');
-const filters = loadServiceModule('../redesign-v2/alerts/alertFilters.ts');
-const incidents = loadServiceModule('../redesign-v2/alerts/incidentProjection.ts');
+const options = { cache: new Map() };
+const { i18n } = loadServiceModule('../redesign-v2/i18n/translate.ts', options);
+const catalog = loadServiceModule('../redesign-v2/i18n/catalogs/alerts.ts', options);
+const projection = loadServiceModule('../redesign-v2/alerts/alertProjection.ts', options);
+const filters = loadServiceModule('../redesign-v2/alerts/alertFilters.ts', options);
+const incidents = loadServiceModule('../redesign-v2/alerts/incidentProjection.ts', options);
 const names = { camera: new Map(), site: new Map(), zone: new Map() };
 
 function translator(language) {
-  const dictionary = catalog[language];
-  return (qualifiedKey, values = {}) => {
-    const key = qualifiedKey.replace(/^alerts:/, '');
-    const plural = typeof values.count === 'number' ? new Intl.PluralRules(language).select(values.count) : null;
-    const value = dictionary[plural ? `${key}_${plural}` : key] ?? dictionary[key];
-    assert.equal(typeof value, 'string', `missing ${language}:${key}`);
-    return value.replace(/\{\{(\w+)(, number)?\}\}/g, (_, name, number) =>
-      number ? new Intl.NumberFormat(language).format(values[name]) : String(values[name]));
-  };
+  return i18n.getFixedT(language, 'alerts');
 }
 
 test('Arabic product vocabulary changes without rewriting owner names or camera identifiers', () => {

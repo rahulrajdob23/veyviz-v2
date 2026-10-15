@@ -11,7 +11,7 @@ const repoRoot = path.resolve(mobileRoot, '../..');
 const read = (file) => fs.readFileSync(path.join(mobileRoot, file), 'utf8');
 
 test('AppCompat locale persistence metadata survives repeated prebuild and preserves unrelated services', () => {
-  const manifest = { manifest: { application: [{ $: {}, service: [{ $: { 'android:name': 'existing.Service' } }] }] } };
+  const manifest = { manifest: { application: [{ $: { 'android:name': '.MainApplication' }, service: [{ $: { 'android:name': 'existing.Service' } }] }] } };
   plugin.configureAppLocales(manifest);
   const once = structuredClone(manifest);
   plugin.configureAppLocales(manifest);
@@ -29,7 +29,7 @@ test('existing locale metadata is repaired without duplication or discarding oth
     { $: { 'android:name': 'autoStoreLocales', 'android:value': 'false' } },
     { $: { 'android:name': 'other', 'android:value': 'keep' } },
   ] };
-  const manifest = { manifest: { application: [{ $: {}, service: [service] }] } };
+  const manifest = { manifest: { application: [{ $: { 'android:name': '.MainApplication' }, service: [service] }] } };
   plugin.configureAppLocales(manifest);
   assert.equal(manifest.manifest.application[0].service.length, 1);
   assert.equal(service['meta-data'].length, 2);

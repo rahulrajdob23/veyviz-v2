@@ -53,3 +53,24 @@ test('language changes update pure projections instead of freezing module-load c
   assert.equal(i18n.t('loading', { lng: 'unsupported' }), 'Loading');
   assert.equal(isolateData('CAM-12@site'), '\u2068CAM-12@site\u2069');
 });
+
+test('the real shared formatter localizes Arabic plural counts while keeping numeric inputs unchanged', async () => {
+  await changeAppLanguage('en', 'en-US');
+  const tx = i18n.getFixedT('ar', 'insights');
+  const requests = [3, 11, 100].map((count) => Object.freeze({ count }));
+  assert.deepEqual(requests.map((request) => tx('plates.uniqueCount', request)), ['٣ لوحات فريدة', '١١ لوحة فريدة', '١٠٠ لوحة فريدة']);
+  assert.deepEqual(requests.map(({ count }) => count), [3, 11, 100]);
+});
+
+test('number interpolation follows current regional locale without stale caches and honors explicit numbering', async () => {
+  const format = (number, language) => i18n.services.formatter.format(number, 'number', language);
+  await changeAppLanguage('en', 'en-IN');
+  assert.equal(format(1234567, 'en'), '12,34,567');
+  await changeAppLanguage('en', 'en-US');
+  assert.equal(format(1234567, 'en'), '1,234,567');
+  assert.equal(format(3, 'ar'), '٣');
+  assert.equal(format(3, 'ar-u-nu-latn'), '3');
+  await changeAppLanguage('ar', 'ar-EG');
+  assert.equal(format(1234, 'en-US'), '1,234');
+  await changeAppLanguage('en', 'en-US');
+});

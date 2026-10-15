@@ -2,11 +2,16 @@
 // navigator gestures; without its jest setup, any suite mounting a navigator
 // fails on the missing native module.
 import 'react-native-gesture-handler/jestSetup';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { setI18n } from 'react-i18next';
 import { changeAppLanguage, i18n } from './src/redesign-v2/i18n/instance';
 
 setI18n(i18n);
-beforeEach(async () => { await changeAppLanguage('en', 'en-US'); });
+beforeEach(async () => { await AsyncStorage.clear?.(); await changeAppLanguage('en', 'en-US'); });
+
+// Use the package's stateful API mock; components can import the provider without native storage.
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 
 jest.mock('expo-localization', () => ({
   getLocales: () => [{ languageTag: 'en-US', languageCode: 'en', textDirection: 'ltr' }],

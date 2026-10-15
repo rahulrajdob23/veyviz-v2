@@ -57,7 +57,7 @@ describe('v2 shell', () => {
         <Text>content</Text>
       </AppShell>,
     );
-    fireEvent.press(view.getByLabelText('Change scope. Currently All sites'));
+    fireEvent.press(view.getByLabelText('Change scope. Currently \u2068All sites\u2069'));
     fireEvent.press(view.getByText('Showroom'));
     expect(view.getByText('Showroom')).toBeTruthy();
   });
@@ -99,7 +99,7 @@ describe('v2 shell', () => {
         <Text>content</Text>
       </AppShell>,
     );
-    expect(view.queryByLabelText('Change scope. Currently All sites')).toBeNull();
+    expect(view.queryByLabelText('Change scope. Currently \u2068All sites\u2069')).toBeNull();
     expect(view.queryByLabelText('Account and workspace')).toBeNull();
     expect(view.getByText('Alert detail')).toBeTruthy();
   });
@@ -113,7 +113,7 @@ describe('v2 shell', () => {
       </AppShell>,
     );
     const title = view.getByText('Home');
-    const scope = view.getByLabelText('Change scope. Currently All sites');
+    const scope = view.getByLabelText('Change scope. Currently \u2068All sites\u2069');
     // Both are text/pressable nodes rendered top-to-bottom; an ancestor walk isn't
     // available through RNTL, so read the order back off the rendered JSON tree instead.
     const json = JSON.stringify(view.toJSON());
@@ -134,7 +134,7 @@ describe('v2 shell', () => {
       </AppShell>,
     );
     expect(view.getByText('Alerts')).toBeTruthy();
-    expect(view.queryByLabelText('Change scope. Currently All sites')).toBeNull();
+    expect(view.queryByLabelText('Change scope. Currently \u2068All sites\u2069')).toBeNull();
     expect(view.queryByLabelText('Account and workspace')).toBeNull();
   });
 
@@ -147,7 +147,7 @@ describe('v2 shell', () => {
         <Text>content</Text>
       </AppShell>,
     );
-    expect(view.getByLabelText('Change scope. Currently All sites')).toBeTruthy();
+    expect(view.getByLabelText('Change scope. Currently \u2068All sites\u2069')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Account and workspace'));
     expect(onOpenAccount).toHaveBeenCalled();
   });

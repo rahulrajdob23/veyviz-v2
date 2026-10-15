@@ -153,7 +153,7 @@ describe('cross-tab navigation', () => {
       expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
       fireEvent.press(await view.findByLabelText(/Opens live cameras/));
       expect(await view.findByText('Search cameras or sites')).toBeTruthy();
-      expect(view.getByLabelText('Change scope. Currently All sites')).toBeTruthy();
+      expect(view.getByLabelText('Change scope. Currently \u2068All sites\u2069')).toBeTruthy();
       await waitFor(() => expect(view.api.getLiveGroups).toHaveBeenLastCalledWith(expect.anything(), undefined));
       fireEvent.press(await view.findByRole('button', { name: 'Show all cameras' }));
       expect(view.queryByRole('button', { name: 'Show all cameras' })).toBeNull();
@@ -228,7 +228,7 @@ describe('cross-tab navigation', () => {
 
     fireEvent.press(view.getByRole('button', { name: /^Live, tab/ }));
     expect(await view.findByText('Search cameras or sites')).toBeTruthy();
-    expect(view.getByLabelText('Change scope. Currently Head office')).toBeTruthy();
+    expect(view.getByLabelText('Change scope. Currently \u2068Head office\u2069')).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: /^More, tab/ }));
     expect(await view.findByRole('button', { name: 'Sign out' })).toBeTruthy();
     expect(view.queryByText('Showing recordings at Head office only.')).toBeNull();
@@ -256,7 +256,7 @@ describe('cross-tab navigation', () => {
     fireEvent.press(view.getByRole('button', { name: /^Live, tab/ }));
     fireEvent.press(view.getByRole('button', { name: /^Alerts, tab/ }));
     expect(await view.findByText('Grouped incidents · All time · All statuses')).toBeTruthy();
-    expect(view.getByLabelText('Change scope. Currently Head office')).toBeTruthy();
+    expect(view.getByLabelText('Change scope. Currently \u2068Head office\u2069')).toBeTruthy();
     expect(view.queryByRole('button', { name: 'Go back' })).toBeNull();
     await waitFor(() => expect(view.api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-a', cameraId: undefined, from: undefined, to: undefined, timeBasis: undefined, status: undefined })));
   });
@@ -337,11 +337,11 @@ describe('cross-tab navigation', () => {
     expect(await view.findByRole('header', { name: 'Loading Dock C' })).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: /^Live, tab/ }));
     expect(await view.findByText('Search cameras or sites')).toBeTruthy();
-    expect(view.getByLabelText('Change scope. Currently Head office')).toBeTruthy();
+    expect(view.getByLabelText('Change scope. Currently \u2068Head office\u2069')).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: /^Home, tab/ }));
     fireEvent.press(view.getByRole('button', { name: /^Live, tab/ }));
     expect(await view.findByText('Search cameras or sites')).toBeTruthy();
-    expect(view.getByLabelText('Change scope. Currently Head office')).toBeTruthy();
+    expect(view.getByLabelText('Change scope. Currently \u2068Head office\u2069')).toBeTruthy();
   });
   it('opens grouped incidents through Alerts and exposes raw events only by explicit choice', async () => {
     const view = await launch();

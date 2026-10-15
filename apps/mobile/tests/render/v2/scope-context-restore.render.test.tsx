@@ -228,10 +228,10 @@ describe('v2 ScopeSelector tells the owner when the app changed the scope', () =
       'The site you were viewing is no longer on your list, so this is showing all sites.';
     // The header used to read only "Currently All sites", which is what it also
     // says when the owner picked all sites themselves.
-    expect(view.getByLabelText(`Change scope. Currently All sites. ${reason}`)).toBeTruthy();
+    expect(view.getByLabelText(`Change scope. Currently \u2068All sites\u2069. ${reason}`)).toBeTruthy();
     expect(view.getByTestId('scope-notice-mark')).toBeTruthy();
 
-    fireEvent.press(view.getByLabelText(`Change scope. Currently All sites. ${reason}`));
+    fireEvent.press(view.getByLabelText(`Change scope. Currently \u2068All sites\u2069. ${reason}`));
     expect(view.getByTestId('scope-notice').props.children).toBe(reason);
   });
 
@@ -250,7 +250,7 @@ describe('v2 ScopeSelector tells the owner when the app changed the scope', () =
     );
     await act(async () => {});
 
-    fireEvent.press(view.getByLabelText(/^Change scope\. Currently Loading Bay\./));
+    fireEvent.press(view.getByLabelText(/^Change scope\. Currently \u2068Loading Bay\u2069\./));
     // The owner opens this sheet to confirm what they are looking at. The site
     // in force is one the list cannot account for, so without a row of its own
     // there was no mark anywhere in the sheet - not on a site, not on "All
