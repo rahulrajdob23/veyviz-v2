@@ -617,6 +617,40 @@ test('runtime feature conditions cover exact config, tenancy and network-policy 
   assert.throws(() => renderBundle([missing]), /must occur exactly once/);
 });
 
+test('cost-cell dispatcher canonical ingress preserves the complete policy body and default profile', () => {
+  const policy = yaml.load(fs.readFileSync('deploy/k8s/base/integrations/network-policy.yaml', 'utf8'));
+  const original = structuredClone(policy);
+  const comment = '  # Explicit Ingress denies inbound traffic; omit API-omitted empty rules.\n';
+  const policyBody = (text) => {
+    const start = text.indexOf('apiVersion: networking.k8s.io/v1\n');
+    assert.ok(start >= 0, 'actual policy document must be present');
+    return text.slice(start);
+  };
+  const defaultBody = policyBody(renderBundle([policy], { profile: 'default' }));
+  const costBody = policyBody(renderBundle([policy], { profile: 'cost-cell' }));
+  assert.equal(defaultBody.split('  ingress: []\n').length - 1, 1);
+  assert.equal(costBody.split(comment).length - 1, 1);
+  assert.equal(costBody, defaultBody.replace('  ingress: []\n', comment));
+  assert.deepEqual(policy, original, 'renderer must not mutate canonical Kustomize input');
+
+  for (const ingress of [[{}], [{ from: [{ podSelector: {} }] }], undefined]) {
+    const changed = structuredClone(policy);
+    changed.spec.ingress = ingress;
+    assert.throws(() => renderBundle([changed], { profile: 'cost-cell' }), /canonical ingress requires explicit Ingress/);
+  }
+  const missingDirection = structuredClone(policy);
+  missingDirection.spec.policyTypes = ['Egress'];
+  assert.throws(() => renderBundle([missingDirection], { profile: 'cost-cell' }), /canonical ingress requires explicit Ingress/);
+
+  const otherPolicy = structuredClone(policy);
+  otherPolicy.metadata.name = 'unrelated-boundary';
+  assert.equal(
+    policyBody(renderBundle([otherPolicy], { profile: 'cost-cell' })),
+    policyBody(renderBundle([otherPolicy], { profile: 'default' })),
+    'the canonical correction must not alter another policy',
+  );
+});
+
 test('default and held feature inputs render matching ConfigMap and CSI checksum bodies', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'veyviz-feature-bindings-'));
   try {

@@ -127,7 +127,8 @@ test('Redis publisher runtime constrains egress to required data-plane paths', (
 
   assert.deepEqual(bridgePolicy.spec.policyTypes, ['Ingress', 'Egress']);
   assert.deepEqual(gatewayPolicy.spec.policyTypes, ['Ingress', 'Egress']);
-  assert.deepEqual(gatewayPolicy.spec.egress, []);
+  assert.equal(bridgePolicy.spec.ingress, undefined, 'explicit Ingress with omitted rules denies inbound traffic');
+  assert.equal(gatewayPolicy.spec.egress, undefined, 'explicit Egress with omitted rules denies outbound traffic');
 
   const serializedBridgeEgress = JSON.stringify(bridgePolicy.spec.egress);
   assert.match(serializedBridgeEgress, /"app\.kubernetes\.io\/name":"redis-publisher-gateway"/);

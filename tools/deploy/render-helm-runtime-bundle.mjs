@@ -2125,6 +2125,25 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
         noRefs: true,
         sortKeys: false,
       });
+      if (
+        profile === 'cost-cell' &&
+        document.kind === 'NetworkPolicy' &&
+        document.metadata?.name === 'integrations-dispatcher-egress-boundary'
+      ) {
+        if (
+          !Array.isArray(document.spec?.policyTypes) ||
+          !document.spec.policyTypes.includes('Ingress') ||
+          !Array.isArray(document.spec?.ingress) ||
+          document.spec.ingress.length !== 0 ||
+          dumped.split('  ingress: []\n').length - 1 !== 1
+        ) {
+          throw new Error('cost-cell dispatcher canonical ingress requires explicit Ingress and exactly one empty rule list');
+        }
+        dumped = dumped.replace(
+          '  ingress: []\n',
+          '  # Explicit Ingress denies inbound traffic; omit API-omitted empty rules.\n',
+        );
+      }
       dumped = materializeMeasurementV2Runtime(dumped, document);
       dumped = wrapTopologyIamTlsResources(dumped, document);
       dumped = wrapKeycloakCloudSqlProxy(dumped, document);

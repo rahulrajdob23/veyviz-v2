@@ -12137,7 +12137,7 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: approved-webhook-egress
-  ingress: []
+  # Explicit Ingress denies inbound traffic; omit API-omitted empty rules.
   podSelector:
     matchLabels:
       app.kubernetes.io/name: integration-dispatcher

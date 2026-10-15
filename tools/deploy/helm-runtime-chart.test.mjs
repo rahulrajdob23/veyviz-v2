@@ -5932,6 +5932,8 @@ test('integration-dispatcher can reach device-identity and topology rpc in produ
 
   const egress = named('NetworkPolicy', 'integrations-dispatcher-egress-boundary');
   assert.ok(egress, 'integrations-dispatcher-egress-boundary must render');
+  assert.deepEqual(egress.spec.policyTypes, ['Ingress', 'Egress']);
+  assert.equal(egress.spec.ingress, undefined, 'explicit Ingress with omitted rules denies inbound traffic');
   const allowedEgress = rpcTargets(egress.spec.egress, 'to');
   assert.deepEqual(allowedEgress.get('device-identity-service'), [7012]);
   assert.deepEqual(allowedEgress.get('topology-service'), [7001]);
@@ -6069,7 +6071,7 @@ test('production values stand up redis-core with a password-gated, namespace-sco
 
   const boundary = named('NetworkPolicy', 'redis-core-boundary');
   assert.deepEqual(boundary.spec.policyTypes, ['Ingress', 'Egress']);
-  assert.deepEqual(boundary.spec.egress, [], 'redis-core must originate no traffic');
+  assert.equal(boundary.spec.egress, undefined, 'explicit Egress with omitted rules means redis-core must originate no traffic');
   assert.deepEqual(
     boundary.spec.ingress[0].from,
     [{ namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'veyviz-product' } } }],

@@ -224,5 +224,5 @@ spec:
       ports:
         - protocol: TCP
           port: 6379
-  egress: []
+  # Explicit Egress denies outbound traffic; omit API-omitted empty rules.
 {{- end }}
