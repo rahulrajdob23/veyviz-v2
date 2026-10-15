@@ -22,7 +22,7 @@ import { useCapability } from '../state/CapabilityContext';
 import type { ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
 import type { AttentionItem } from './attentionRanking';
-import { cameraOnlineMetric, type HomeModel, type SiteCamera, type SiteSummary } from './homeProjection';
+import { cameraOnlineMetric, type HomeModel, type SiteCamera, type SiteSummary, type SiteCameraFacts } from './homeProjection';
 
 // The camera's own three-state health, in the owner's words. Unknown is its own
 // answer: the cameras endpoint really does send "unknown" for a healthy camera, so
@@ -105,6 +105,8 @@ export function SiteOverviewScreen({
   onOpenRecordings,
   onRetry,
   onRetryIncidents,
+  cameraInventory,
+  onRetryCameraInventory,
 }: {
   // The site tapped to get here. Only used before the first load answers, and as
   // the fallback if this site has since dropped out of the model entirely - once
@@ -123,6 +125,8 @@ export function SiteOverviewScreen({
   onOpenRecordings: (site: SiteSummary) => void;
   onRetry: () => void;
   onRetryIncidents?: () => void;
+  cameraInventory?: ResourceState<SiteCameraFacts | null> & { refreshing?: boolean };
+  onRetryCameraInventory?: () => void;
 }) {
   const { t } = useTranslation('home');
   const { locale } = useAppLanguage();
@@ -138,7 +142,8 @@ export function SiteOverviewScreen({
   // stale everywhere else. A site removed from the model since (rare, but the
   // same caution SiteCard and Business apply) keeps showing the last snapshot
   // rather than losing its name.
-  const current = state.data?.sites.find((candidate) => candidate.id === site.id) ?? site;
+  const portfolioSite = state.data?.sites.find((candidate) => candidate.id === site.id) ?? site;
+  const current = cameraInventory?.data ? { ...portfolioSite, ...cameraInventory.data } : portfolioSite;
   const incidentCounts = incidentsState && ['ready', 'partial', 'stale'].includes(incidentsState.status)
     ? incidentsState.data : null;
   const canOpenIncidents = Boolean(onOpenIncidents) && !['denied', 'reauthenticate', 'terms'].includes(incidentsState?.status ?? 'ready');
@@ -151,6 +156,22 @@ export function SiteOverviewScreen({
     ] : [{ label: t('openAlerts'), value: current.openAlerts, onPress: undefined }]),
   ];
 
+  const cameraList = (
+    <View style={{ gap: theme.spacing.xs }}>
+      <SectionHeader title={t('cameras')} />
+      {current.cameras.length === 0 ? (
+        <EmptyState
+          icon="live"
+          title={current.camerasTotal === 0 ? t('noScopedCameras') : t('cameraDetailsUnavailable')}
+          body={current.camerasTotal === 0 ? t('cameraScopeBody') : t('cameraDetailsUnconfirmed')}
+        />
+      ) : (
+        current.cameras.map((camera) => (
+          <CameraRow camera={camera} key={camera.id} onPress={onOpenCamera} />
+        ))
+      )}
+    </View>
+  );
   return (
     <AppShell title={current.name} onBack={onBack}>
       <ScrollView
@@ -192,23 +213,14 @@ export function SiteOverviewScreen({
         ) : null}
 
         {/* The design's main content for this screen, and it was simply absent: the
-            page named a site and then never said which cameras are at it. The rows
-            come from the same camera payload the counts above are read from, so
-            nothing extra is fetched. */}
-        <View style={{ gap: theme.spacing.xs }}>
-          <SectionHeader title={t('cameras')} />
-          {current.cameras.length === 0 ? (
-            <EmptyState
-              icon="live"
-              title={current.camerasTotal === 0 ? t('noScopedCameras') : t('cameraDetailsUnavailable')}
-              body={current.camerasTotal === 0 ? t('cameraScopeBody') : t('cameraDetailsUnconfirmed')}
-            />
-          ) : (
-            current.cameras.map((camera) => (
-              <CameraRow camera={camera} key={camera.id} onPress={onOpenCamera} />
-            ))
-          )}
-        </View>
+            page named a site and then never said which cameras are at it. Counts
+            and camera actions use the same selected-site inventory. */}
+        {cameraInventory ? (
+          <ResourceBoundary state={cameraInventory} emptyTitle={t('cameraDetailsUnavailable')} emptyBody={t('cameraDetailsUnconfirmed')}
+            onRetry={onRetryCameraInventory}>
+            {() => cameraList}
+          </ResourceBoundary>
+        ) : cameraList}
 
         <ResourceBoundary
           state={state}

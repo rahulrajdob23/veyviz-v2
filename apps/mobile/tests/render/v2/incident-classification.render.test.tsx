@@ -70,3 +70,28 @@ it('matches the current localized standard title in the local search path, and k
   fireEvent.changeText(input, 'cameras_offline');
   expect(view.queryByText('الكاميرات غير متصلة')).toBeNull();
 });
+
+it.each([true, false])('localizes the actual active grouped footer with representative still=%s while preserving its original content and target', async (hasStill) => {
+  const onPress = jest.fn();
+  const row = { ...incident, incidentId: 'group-active-lpr-7', type: 'lnpr_detection', incidentStatus: 'active', status: 'new', snapshotUrl: hasStill ? '/web-api/media/alerts/event-7/preview' : undefined };
+  function ActiveCard() {
+    const { t } = useTranslation('alerts');
+    const model = projectIncident(row, names, t)!;
+    return <AlertCard alert={model.alert} incident={model} onPress={onPress} />;
+  }
+  const view = wrap(<ActiveCard />);
+  const english = hasStill ? 'Active · still image' : 'Active · Open an event to view available evidence';
+  const arabic = hasStill ? 'نشط · صورة ثابتة' : 'نشط · افتح حدثاً لعرض الأدلة المتاحة';
+  expect(view.getByText(english)).toBeTruthy();
+  await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
+  expect(view.getByText(arabic)).toBeTruthy();
+  expect(view.queryByText(/Active ·/)).toBeNull();
+  expect(view.getByText(`النص الأصلي: ${row.summary}`, { normalizer: text => text })).toBeTruthy();
+  const card = view.getByRole('button', { name: /نشط/ });
+  fireEvent.press(card);
+  expect(onPress.mock.calls[0][0].id).toBe(row.incidentId);
+  expect(onPress.mock.calls[0][0].status).toBe('active');
+  expect(row.detectionCount).toBe(93);
+  await act(async () => { await changeAppLanguage('en', 'en-US'); });
+  expect(view.getByText(english)).toBeTruthy();
+});

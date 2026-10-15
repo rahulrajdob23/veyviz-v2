@@ -15,7 +15,7 @@ import { PAGE_LIMIT, useResource, type LoaderResult } from '../state/useResource
 import { AttentionCentreScreen } from './AttentionCentreScreen';
 import type { AttentionItem, AttentionTarget } from './attentionRanking';
 import { BusinessOverviewScreen } from './BusinessOverviewScreen';
-import { projectHome, type HomeModel, type SiteSummary } from './homeProjection';
+import { projectHome, hasCompleteCameraInventory, projectScopedSiteCameraFacts, type SiteCameraFacts, type HomeModel, type SiteSummary } from './homeProjection';
 import { PortfolioHomeScreen } from './PortfolioHomeScreen';
 import { buildNameMaps } from '../state/records';
 import { SiteOverviewScreen } from './SiteOverviewScreen';
@@ -300,7 +300,8 @@ function useHomeModel() {
 
     const capped = {
       sites: sitesResult.data.length >= PAGE_LIMIT,
-      cameras: cameras.length >= PAGE_LIMIT,
+      cameras: camerasResult.ok && hasCompleteCameraInventory(camerasResult.meta ?? {}, cameras.length)
+        ? false : cameras.length >= PAGE_LIMIT,
       // Fifty is the page size, never a count, so every per-site "N need attention" used
       // to be a share of page one presented as that site's total and was withheld for
       // it. Home may state those counts only when it is holding the whole open set, and
@@ -388,6 +389,17 @@ function SiteOverviewRoute({ navigation, route, model }: NativeStackScreenProps<
   const { setScope } = useScope();
   const siteId = route.params.site.id;
   const site = model.data?.sites.find((entry) => entry.id === siteId) ?? route.params.site;
+  const needsScopedCameras = site.camerasTotal === null;
+  const cameraLoader = useCallback(async (): Promise<LoaderResult<SiteCameraFacts | null>> => {
+    if (!needsScopedCameras) return { ok: true, data: null };
+    const result = await services.api.getCameras(services.session, siteId);
+    if (!result.ok) return result;
+    const facts = projectScopedSiteCameraFacts(siteId, result.data, result.meta ?? {});
+    if (!facts) return { ok: false, error: { code: 'MOBILE_INVALID_SITE_CAMERA_INVENTORY', message: 'Site camera inventory could not be confirmed.', retryable: true } };
+    return { ok: true, data: facts, ...(facts.camerasTotal === null ? { truncation: { shown: facts.cameras.length, capped: true } } : {}) };
+  }, [services.api, services.session, services.activeWorkspaceId, siteId, needsScopedCameras]);
+  // Loader identity is the session/workspace/site epoch, including when account data stays mounted.
+  const cameraInventory = useResource(cameraLoader);
   const incidentDay = useSiteIncidentDay(site.timezone);
   const loader = useCallback(async (): Promise<LoaderResult<{ total: number | null; openTotal: number | null; countState?: 'incomplete'; window: { from: number; to: number } }>> => {
     const day = siteIncidentDay(new Date(), site.timezone);
@@ -405,7 +417,7 @@ function SiteOverviewRoute({ navigation, route, model }: NativeStackScreenProps<
   }, [services.api, services.session, services.activeWorkspaceId, siteId, site.timezone, incidentDay]);
   // Loader identity includes the current session and site; useResource drops older questions.
   const incidents = useResource(loader);
-  const retry = () => { model.reload(); incidents.reload(); };
+  const retry = () => { model.reload(); incidents.reload(); if (needsScopedCameras) cameraInventory.reload(); };
   return (
     <SiteOverviewScreen
       onBack={() => navigation.goBack()}
@@ -444,6 +456,8 @@ function SiteOverviewRoute({ navigation, route, model }: NativeStackScreenProps<
       site={site}
       state={model}
       incidentsState={incidents}
+      cameraInventory={needsScopedCameras ? cameraInventory : undefined}
+      onRetryCameraInventory={cameraInventory.reload}
     />
   );
 }

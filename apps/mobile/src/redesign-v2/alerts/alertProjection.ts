@@ -49,7 +49,7 @@ export type ProjectedAlert = {
 const KEY_LABELS: Readonly<Record<string, AlertTextKey>> = {
   critical: 'critical', high: 'high', medium: 'medium', low: 'low', info: 'info',
   operational: 'operational', suspicious: 'suspicious', safety: 'safety', security: 'security',
-  open: 'open', new: 'new', ack: 'acknowledged', acknowledged: 'acknowledged', closed: 'closed', resolved: 'resolved',
+  active: 'active', open: 'open', new: 'new', ack: 'acknowledged', acknowledged: 'acknowledged', closed: 'closed', resolved: 'resolved',
   very_high: 'veryHigh',
 };
 export const TITLE_KEYS: Readonly<Record<string, AlertTextKey>> = {

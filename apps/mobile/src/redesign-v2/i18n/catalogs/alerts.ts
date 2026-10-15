@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 
 export const en = {
+  "active": "Active",
   "originalText": "Original text: {{text}}",
   "open": "Open",
   "fightDetected": "Fight detected",
@@ -278,6 +279,7 @@ export const en = {
 } as const;
 
 export const ar = {
+  "active": "نشط",
   "originalText": "النص الأصلي: {{text}}",
   "open": "مفتوح",
   "fightDetected": "تم رصد شجار",

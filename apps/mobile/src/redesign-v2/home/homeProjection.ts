@@ -349,3 +349,26 @@ export function projectHome(input: {
     unavailable,
   };
 }
+
+
+export type SiteCameraFacts = Pick<SiteSummary, 'cameras' | 'camerasTotal' | 'camerasOnline' | 'camerasKnownOnline' | 'camerasStatusNotReported'>;
+
+export function hasCompleteCameraInventory(meta: Record<string, unknown>, count: number): boolean {
+  return meta.completeness === 'complete' && meta.page === 1 &&
+    Number.isSafeInteger(meta.limit) && Number(meta.limit) >= 1 &&
+    Number.isSafeInteger(meta.total) && meta.total === count && Number(meta.total) <= Number(meta.limit);
+}
+
+export function projectScopedSiteCameraFacts(siteId: string, cameras: unknown[], meta: Record<string, unknown>): SiteCameraFacts | null {
+  if (cameras.some(camera => readString(camera, 'siteId') !== siteId || !readString(camera, 'id', 'cameraId'))) return null;
+  const complete = hasCompleteCameraInventory(meta, cameras.length);
+  const summary = projectHome({
+    names: { camera: new Map(), site: new Map(), zone: new Map() },
+    sites: [{ id: siteId, name: siteId }], cameras, alerts: [], alertAggregate: null,
+    failed: meta.liveStatusUnavailable ? ['camera status'] : [],
+    capped: { sites: false, cameras: !complete, alerts: false },
+    cameraInventoryComplete: complete, cameraInventoryTotal: complete ? cameras.length : null,
+  }).sites[0];
+  const { cameras: rows, camerasTotal, camerasOnline, camerasKnownOnline, camerasStatusNotReported } = summary;
+  return { cameras: rows, camerasTotal, camerasOnline, camerasKnownOnline, camerasStatusNotReported };
+}
