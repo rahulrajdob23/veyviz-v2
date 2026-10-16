@@ -2100,7 +2100,7 @@ export function materializeMeasurementV2Runtime(dumped, document) {
     } else
       dumped = dumped.replace(
         envEnabled,
-        envEnabled + '\n{{- if $measurementV2Enabled }}\n' + envMode + '\n  ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}\n{{- end }}',
+        envEnabled + '\n{{- if $measurementV2Enabled }}\n' + envMode + '\n  ANALYTICS_SERVICE_HOST: analytics-service\n  ANALYTICS_SERVICE_PORT: \'7001\'\n  ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}\n{{- end }}',
       );
   }
   if (document?.kind === 'Deployment' && ['analytics-service', 'topology-service'].includes(name)) {
@@ -2110,7 +2110,7 @@ export function materializeMeasurementV2Runtime(dumped, document) {
     );
     if (!re.test(dumped)) throw new Error('Measurement V2 source contract changed');
     const ownerChecksum = name === 'topology-service'
-      ? checksum.replace('"tenantAllowlist" $measurementV2Tenants', '"tenantAllowlist" $measurementV2Tenants "analyticsServiceTlsEnabled" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled"))')
+      ? checksum.replace('"tenantAllowlist" $measurementV2Tenants', '"tenantAllowlist" $measurementV2Tenants "analyticsServiceHost" "analytics-service" "analyticsServicePort" "7001" "analyticsServiceTlsEnabled" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled"))')
       : checksum;
     dumped = dumped.replace(re, (line) => line + '\n' + ownerChecksum);
   }
