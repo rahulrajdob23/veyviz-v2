@@ -2120,7 +2120,21 @@ export function materializeMeasurementV2Runtime(dumped, document) {
 export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'default' } = {}) {
   const body = documents
     .map((document) => {
-      let dumped = yaml.dump(document, {
+      let renderedDocument = document;
+      if (
+        profile === 'cost-cell' && document.apiVersion === 'v1' &&
+        document.kind === 'Service' && document.metadata?.name === 'runtime-config-controller'
+      ) {
+        // Retain the reviewed upgrade-compatible Service metadata across regeneration.
+        renderedDocument = structuredClone(document);
+        for (const key of ['veyviz.io/gitops-entrypoint', 'veyviz.io/scaffold', 'veyviz.io/source-doc'])
+          delete renderedDocument.metadata.annotations?.[key];
+        for (const key of ['gitops.veyviz.com/environment', 'gitops.veyviz.com/scope', 'runtime.veyviz.com/phase', 'veyviz.io/cost-cell'])
+          delete renderedDocument.metadata.labels?.[key];
+        if (renderedDocument.metadata.annotations && Object.keys(renderedDocument.metadata.annotations).length === 0)
+          delete renderedDocument.metadata.annotations;
+      }
+      let dumped = yaml.dump(renderedDocument, {
         lineWidth: -1,
         noRefs: true,
         sortKeys: false,
