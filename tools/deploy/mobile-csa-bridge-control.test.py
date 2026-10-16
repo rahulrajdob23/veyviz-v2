@@ -183,6 +183,107 @@ class BridgeControlTests(unittest.TestCase):
             self.submit()
         self.assertEqual(len(self.posts), 1)
 
+    def as_fresh_correction(self):
+        self.as_correction()
+        self.admission['qualificationMethod'] = control.FRESH_CORRECTION
+        self.proof.update(kind='finite-controller-correction-fresh177-proof-v1', qualificationMethod=control.FRESH_CORRECTION, qualificationAccepted=False, baselineRevision=177, captureBuildId=self.proof['buildId'], captureSourceArchiveSha256=self.proof['sourceArchiveSha256'], captureControlSetSha256=self.proof['qualifiedControlSetSha256'], freshValuesSha256='8' * 64, literalManifestSha256='9' * 64, baselineHooksSha256='a' * 64, fullInventorySha256='b' * 64, capturedAt=(self.now - datetime.timedelta(minutes=1)).isoformat().replace('+00:00', 'Z'), expiresAt=(self.now + datetime.timedelta(minutes=28)).isoformat().replace('+00:00', 'Z'))
+        for key in ['completeOrderedDriftCaptured', 'freshRelease177BaselineBound', 'zeroUnexplainedDifferences', 'exactFiniteCorrectionVerified', 'originalProcessScalerReadinessPassed', 'allEvidenceRetained']:
+            self.proof[key] = True
+        for key in ['correctionQualificationPassed', 'mandatoryCorrectionProofGatePassed']:
+            self.proof.pop(key)
+        self.capture = {'schema': 'all-ordered-drift-retained-v1', 'buildId': self.proof['buildId'], 'readGatePassed': True, 'proofState': 'VALID', 'wrapper': {'actualScriptExitCode': 0, 'readOnly': True}, 'qualificationAccepted': False, 'runtimeEffectsAuthorized': False, 'runtimeMutations': 0, 'outcome': {'state': 'VALID', 'value': {'exitCode': 0}}, 'proof': {'completed': True, 'readOnly': True, 'protectedInventoryUnchanged': True, 'entryCount': 271, 'uniqueIdentityCount': 270, 'getCount': 540, 'replayErrorCount': 0, 'unadmittedEntryCount': 0, 'runtimeMutations': 0, 'serverMutationRequests': 0, 'baselineRevision': 177, 'inventoryProjection': 'FULL_OBJECT_EXCEPT_STATUS_METADATA_RESOURCE_VERSION', 'completeLiveInventoryBeforeSha256': 'b' * 64, 'completeLiveInventoryAfterSha256': 'b' * 64, 'rows': [{'ordinal': i, 'replayComplete': True, 'withinExistingFiniteCandidate': True} for i in range(271)]}, 'stability': {'release177Stable': True, 'literalValuesManifestHooksUnchanged': True, 'originalWorkloadScalerProcessProjectionUnchanged': True, 'qualificationAccepted': False, 'runtimeMutations': 0}, 'baselineOriginalHashes': {filename: {'sha256': self.proof[key]} for key, filename in [('freshValuesSha256', 'values.before.json'), ('literalManifestSha256', 'manifest.before.yaml'), ('baselineHooksSha256', 'hooks.before.yaml')]}}
+        self.admission['qualification']['captureReceipt'] = {'path': str(self.repo / 'capture.safe.json')}
+        capsule_path = Path(self.admission['correctionLiveSourceProof']['path'])
+        capsule = json.loads(capsule_path.read_bytes())
+        capsule.update(kind='finite-controller-correction-fresh177-live-capsule-source-proof-v1', freshReadSourceControlMembersByteEqual=True)
+        capsule.pop('allQualifiedEngineSourceControlMembersByteEqual')
+        raw = json.dumps(capsule).encode()
+        capsule_path.write_bytes(raw)
+        self.admission['correctionLiveSourceProof']['sha256'] = control.digest(raw)
+        self.seal_capture()
+
+    def seal_capture(self):
+        raw = json.dumps(self.capture).encode()
+        binding = self.admission['qualification']['captureReceipt']
+        Path(binding['path']).write_bytes(raw)
+        binding['sha256'] = self.proof['captureReceiptSha256'] = control.digest(raw)
+        self.seal_proof()
+        self.seal()
+
+    def test_fresh_capture_method_does_not_fabricate_original_engine_pass(self):
+        self.as_fresh_correction()
+        self.assertNotIn('correctionQualificationPassed', self.proof)
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+
+    def test_fresh_method_refuses_incomplete_unexplained_or_unstable_capture(self):
+        self.as_fresh_correction()
+        original = copy.deepcopy(self.capture)
+        changes = [('readGatePassed', False), ('runtimeEffectsAuthorized', True), ('proofState', 'INVALID')]
+        for key, value in changes:
+            with self.subTest(key=key):
+                self.capture = copy.deepcopy(original)
+                self.capture[key] = value
+                self.seal_capture()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        for key, value in [('entryCount', 270), ('getCount', 539), ('unadmittedEntryCount', 1), ('replayErrorCount', 1), ('protectedInventoryUnchanged', False), ('completeLiveInventoryAfterSha256', 'f' * 64), ('inventoryProjection', 'SPEC_ONLY')]:
+            with self.subTest(key=key):
+                self.capture = copy.deepcopy(original)
+                self.capture['proof'][key] = value
+                self.seal_capture()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        for key, value in [('ordinal', 174), ('withinExistingFiniteCandidate', False), ('replayComplete', False)]:
+            with self.subTest(daemonset=key):
+                self.capture = copy.deepcopy(original)
+                self.capture['proof']['rows'][175][key] = value
+                self.seal_capture()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.capture = copy.deepcopy(original)
+        self.capture['baselineOriginalHashes']['values.before.json']['sha256'] = 'f' * 64
+        self.seal_capture()
+        with self.assertRaisesRegex(ValueError, 'RELEASE_HASH_JOIN'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fresh_method_preserves_independent_image_and_exact_uid_scope_proofs(self):
+        self.as_fresh_correction()
+        original = copy.deepcopy(self.proof)
+        for key in ['controllerImageQualificationPassed', 'allCorrectedUidsMatched', 'sourceDefinedMetadataOnly', 'controllerImageOnly']:
+            for missing in [False, True]:
+                with self.subTest(key=key, missing=missing):
+                    self.proof = copy.deepcopy(original)
+                    if missing:
+                        self.proof.pop(key)
+                    else:
+                        self.proof[key] = False
+                    self.seal_proof()
+                    self.seal()
+                    with self.assertRaisesRegex(ValueError, 'FRESH_PROOF_INCOMPLETE'):
+                        self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fresh_method_refuses_wrong_method_source_missing_proof_and_expiry(self):
+        self.as_fresh_correction()
+        original = copy.deepcopy(self.proof)
+        for key, value in [('kind', 'unreviewed'), ('captureSourceArchiveSha256', 'f' * 64), ('captureControlSetSha256', 'f' * 64), ('exactFiniteCorrectionVerified', False), ('originalProcessScalerReadinessPassed', False), ('zeroUnexplainedDifferences', False), ('expiresAt', self.now.isoformat().replace('+00:00', 'Z')), ('capturedAt', (self.now + datetime.timedelta(seconds=1)).isoformat().replace('+00:00', 'Z'))]:
+            with self.subTest(key=key):
+                self.proof = copy.deepcopy(original)
+                self.proof[key] = value
+                self.seal_proof()
+                self.seal()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.proof = original
+        self.seal_proof()
+        self.admission['qualificationMethod'] = 'skip-unrelated-drift'
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'QUALIFICATION_METHOD'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
     def test_named_correction_cannot_relabel_bridge_or_hide_missing_proofs(self):
         self.as_correction()
         for key, bad in [('originalBridgeOraclePassed', True), ('correctedConfigMapCount', 4), ('uniqueIdentityCount', 271), ('allCorrectedUidsMatched', False), ('controllerImageQualificationPassed', False), ('sourceDefinedMetadataOnly', False), ('controllerImage', 'unqualified'), ('controllerSourceCommit', 'f' * 40), ('correctionBindingSha256', 'f' * 64), ('runtimeMutations', 1)]:
