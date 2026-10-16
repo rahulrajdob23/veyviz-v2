@@ -69,6 +69,16 @@ test('native locale calls are bounded and reject an unavailable Android bridge',
   assert.match(source, /throw new Error\('Native application locale bridge is unavailable'\)/);
 });
 
+test('native locale restart has one SDK delegate owner and rejects only before invoking it', () => {
+  const source = read('modules/veyviz-secure-session/android/src/main/java/ai/veyviz/securesession/VeyvizLocaleModule.kt');
+  const restart = source.slice(source.indexOf('@ReactMethod fun restartApplicationLocaleActivity'), source.indexOf('@ReactMethod fun setApplicationLocale'));
+  assert.equal((restart.match(/delegate\.reload\(\)/g) ?? []).length, 1);
+  assert.doesNotMatch(restart, /\.recreate\(/);
+  assert.ok(restart.indexOf('E_LOCALE_RESTART_REJECTED') < restart.indexOf('delegate.reload()'));
+  assert.ok(restart.indexOf('E_LOCALE_RESTART_UNCERTAIN') > restart.indexOf('delegate.reload()'));
+  assert.doesNotMatch(restart, /killProcess|System\.exit/);
+});
+
 test('the installed Expo SDK selects only patched Expo Video for Android source compilation', async () => {
   const require = createRequire(import.meta.url);
   const expoRequire = createRequire(require.resolve('expo/package.json'));

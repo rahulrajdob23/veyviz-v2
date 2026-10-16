@@ -1,5 +1,7 @@
 export type AppLanguage = 'en' | 'ar';
 export type LanguageSelection = 'system' | AppLanguage;
+export type RestartAdmission = 'admitted' | 'rejected' | 'uncertain';
+export type DirectionResult = 'ready' | RestartAdmission | 'existing-marker';
 
 export const LANGUAGE_SELECTION_KEY = 'veyviz.mobile.language.v1';
 export const DIRECTION_RESTART_KEY = 'veyviz.mobile.language.restart.v1';
@@ -58,31 +60,38 @@ export async function readStoredSelection(store: Pick<PreferenceStore, 'getItem'
 
 // The marker survives JS reloads: a platform that cannot change direction gets one attempt.
 export async function applyNativeDirection({
-  isRTL, nativeRTL, store, configure, reload, activityRecreationExpected = false, nativeLocaleMatches = true, requiresReload = false,
+  isRTL, nativeRTL, store, configure, reload, onReloadRequested, activityRecreationExpected = false, nativeLocaleMatches = true, requiresReload = false,
 }: {
   isRTL: boolean;
   nativeRTL: boolean;
   store: PreferenceStore;
   configure: (rtl: boolean) => void;
-  reload: () => Promise<void>;
+  reload: () => Promise<RestartAdmission | void>;
+  onReloadRequested?: () => void;
   activityRecreationExpected?: boolean;
   nativeLocaleMatches?: boolean;
   requiresReload?: boolean;
-}): Promise<boolean> {
+}): Promise<DirectionResult> {
   configure(isRTL);
   if (activityRecreationExpected) {
     await withDeadline(store.setItem(DIRECTION_RESTART_KEY, isRTL ? 'rtl' : 'ltr'));
-    return true;
+    return 'admitted';
   }
   if (nativeRTL === isRTL && nativeLocaleMatches && !requiresReload) {
     // A stale marker cannot cause a reload while the native direction already matches.
     await withDeadline(store.removeItem(DIRECTION_RESTART_KEY)).catch(() => undefined);
-    return false;
+    return 'ready';
   }
   const target = isRTL ? 'rtl' : 'ltr';
-  if (await withDeadline(store.getItem(DIRECTION_RESTART_KEY)) === target) return true;
+  if (await withDeadline(store.getItem(DIRECTION_RESTART_KEY)) === target) return 'existing-marker';
   await withDeadline(store.setItem(DIRECTION_RESTART_KEY, target));
-  try { await withDeadline(reload()); } catch { return true; }
-  // A successful native reload replaces this process. If it returns, keep the reopen hint.
-  return true;
+  onReloadRequested?.();
+  let admission: RestartAdmission;
+  try { admission = await withDeadline(reload()) ?? 'admitted'; }
+  catch { return 'uncertain'; }
+  if (admission === 'rejected') {
+    // No native restart was admitted. An explicit user retry may make a new attempt.
+    await withDeadline(store.removeItem(DIRECTION_RESTART_KEY)).catch(() => undefined);
+  }
+  return admission;
 }

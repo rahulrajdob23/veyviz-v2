@@ -29,8 +29,10 @@ let nativeLocale: NativeApplicationLocale;
 const originalPlatform = Platform.OS;
 
 let mounts = 0;
+let requestSelection: ReturnType<typeof useAppLanguage>['setSelection'] = async () => undefined;
 function SessionContent() {
   const { language, locale, selection, setSelection } = useAppLanguage();
+  requestSelection = setSelection;
   useEffect(() => { mounts++; }, []);
   return <View testID="session-content">
     <Text>encrypted-session-retained</Text>
@@ -52,7 +54,7 @@ beforeEach(() => {
   (AsyncStorage.setItem as jest.Mock).mockImplementation(async (key: string, value: string) => { mockPreferences.set(key, value); });
   (AsyncStorage.removeItem as jest.Mock).mockImplementation(async (key: string) => { mockPreferences.delete(key); });
   (getLocales as jest.Mock).mockImplementation(() => [{ languageTag: 'en-US' }]);
-  (restartNativeApplicationLocale as jest.Mock).mockRejectedValue(new Error('Native reload unavailable'));
+  (restartNativeApplicationLocale as jest.Mock).mockResolvedValue('rejected');
   Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
   (getNativeApplicationLocale as jest.Mock).mockImplementation(async () => ({ ...nativeLocale }));
   (setNativeApplicationLocale as jest.Mock).mockImplementation(async (selection) => {
@@ -80,23 +82,25 @@ it('keeps explicit English LTR on an Arabic device without touching encrypted-se
   expect(mockPreferences.get('encrypted-session')).toBe('opaque-session-reference');
 });
 
-it('blocks mixed-direction interaction after failed reload while retaining the mounted session tree', async () => {
+it('a definite pre-admission rejection offers an explicit retry while retaining the mounted session tree', async () => {
   const view = mount();
   await view.findByText('en/system');
   fireEvent.press(view.getByRole('button', { name: 'Choose Arabic' }));
-  await view.findByText('أعِد فتح Veyviz');
+  await view.findByText(arabicCopy.nativeLanguageTitle);
   expect(view.queryByRole('button', { name: 'Choose Arabic' })).toBeNull();
   expect(view.queryByText('encrypted-session-retained')).toBeNull();
   expect(view.getByTestId('session-content', { includeHiddenElements: true })).toBeTruthy();
   expect(mounts).toBe(1);
   expect(mockPreferences.get(LANGUAGE_SELECTION_KEY)).toBe('ar');
+  expect(mockPreferences.has(DIRECTION_RESTART_KEY)).toBe(false);
+  expect(restartNativeApplicationLocale).toHaveBeenCalledTimes(1);
+  (restartNativeApplicationLocale as jest.Mock).mockResolvedValueOnce('admitted');
+  fireEvent.press(view.getByRole('button', { name: arabicCopy.tryAgain }));
+  await waitFor(() => expect(restartNativeApplicationLocale).toHaveBeenCalledTimes(2));
   expect(mockPreferences.get(DIRECTION_RESTART_KEY)).toBe('rtl');
-  expect(restartNativeApplicationLocale).toHaveBeenCalledTimes(1);
-  view.unmount();
-  const reopened = mount();
-  await reopened.findByText('أعِد فتح Veyviz');
-  expect(restartNativeApplicationLocale).toHaveBeenCalledTimes(1);
-  expect(reopened.queryByRole('button', { name: 'Choose Arabic' })).toBeNull();
+  expect(view.queryByText(arabicCopy.nativeLanguageTitle)).toBeNull();
+  expect(view.queryByText(arabicCopy.restartTitle)).toBeNull();
+  expect(view.getByLabelText(arabicCopy.loading)).toBeTruthy();
 });
 
 it('a hanging saved preference read reaches an explicit device-language fallback with no late override', async () => {
@@ -147,14 +151,14 @@ it('foreground events cannot overlap initial preference resolution or overwrite 
   expect((AsyncStorage.getItem as jest.Mock).mock.calls.filter(([key]) => key === LANGUAGE_SELECTION_KEY)).toHaveLength(1);
   await act(async () => { finishWrite(); });
   await waitFor(() => expect(mockPreferences.get(LANGUAGE_SELECTION_KEY)).toBe('ar'));
-  await view.findByText('أعِد فتح Veyviz');
+  await view.findByText(arabicCopy.nativeLanguageTitle);
   expect(restartNativeApplicationLocale).toHaveBeenCalledTimes(1);
 });
 
 it('migrates a legacy explicit choice once, while an OS-cleared override after sync wins over old AsyncStorage', async () => {
   mockPreferences.set(LANGUAGE_SELECTION_KEY, 'ar');
   const legacy = mount();
-  await legacy.findByText('أعِد فتح Veyviz');
+  await legacy.findByText(arabicCopy.nativeLanguageTitle);
   expect(setNativeApplicationLocale).toHaveBeenCalledWith('ar');
   expect(mockPreferences.get(NATIVE_LOCALE_SYNC_KEY)).toBe('1');
   legacy.unmount();
@@ -178,7 +182,8 @@ it('persistently blocks before an Activity recreation and never starts a concurr
     return { ...nativeLocale, changed: true, requiresReload: false, activityRecreationExpected: true };
   });
   fireEvent.press(view.getByRole('button', { name: 'Choose Arabic' }));
-  await view.findByText('أعِد فتح Veyviz');
+  await waitFor(() => expect(mockPreferences.get(DIRECTION_RESTART_KEY)).toBe('rtl'));
+  expect(view.queryByText(arabicCopy.restartTitle)).toBeNull();
   expect(restartNativeApplicationLocale).not.toHaveBeenCalled();
   expect(mockPreferences.get(DIRECTION_RESTART_KEY)).toBe('rtl');
   expect(view.queryByText('encrypted-session-retained')).toBeNull();
@@ -200,7 +205,8 @@ it('clearing System configures the real device direction before native recreatio
     return { ...nativeLocale, changed: true, requiresReload: false, activityRecreationExpected: true };
   });
   fireEvent.press(view.getByRole('button', { name: 'Choose system' }));
-  await view.findByText('Reopen Veyviz');
+  await waitFor(() => expect(mockPreferences.get(DIRECTION_RESTART_KEY)).toBe('ltr'));
+  expect(view.queryByText('Reopen Veyviz')).toBeNull();
   expect(I18nManager.forceRTL).toHaveBeenLastCalledWith(false);
   expect(mockPreferences.get(LANGUAGE_SELECTION_KEY)).toBe('system');
   expect(restartNativeApplicationLocale).not.toHaveBeenCalled();
@@ -254,7 +260,7 @@ it('an explicit native Arabic selection with stale English Activity resources ne
   nativeLocale = { selection: 'ar', localeOverride: 'ar', languageTag: 'en-US', systemLanguageTag: 'en-US', isRTL: false };
   Object.defineProperty(I18nManager, 'isRTL', { configurable: true, writable: true, value: true });
   const view = mount();
-  await view.findByText('أعِد فتح Veyviz');
+  await view.findByText(arabicCopy.nativeLanguageTitle);
   expect(mounts).toBe(0);
   expect(view.queryByText('encrypted-session-retained')).toBeNull();
   expect(setNativeApplicationLocale).not.toHaveBeenCalled();
@@ -281,20 +287,31 @@ it('a successful same-language pick leaves no stale request that can overwrite a
   expect(mockPreferences.get(LANGUAGE_SELECTION_KEY)).toBe('ar');
 });
 
-it('an Android language switch uses one bridge-and-Activity restart, then a coherent bootstrap removes every loading gate', async () => {
+it('an admitted SDK reload leaves the old provider unchanged and suppresses stale picks and foreground applies until fresh bootstrap', async () => {
+  let onState!: (state: string) => void;
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => { onState = listener; return { remove: jest.fn() }; });
   mockPreferences.set('encrypted-session', 'opaque-session-reference');
   const view = mount();
   await view.findByText('en/system');
-  let completeRestart!: () => void;
-  (restartNativeApplicationLocale as jest.Mock).mockImplementationOnce(() => new Promise<void>((resolve) => { completeRestart = resolve; }));
+  const staleEnglishPick = () => requestSelection('en');
+  let completeRestart!: (result: 'admitted') => void;
+  (restartNativeApplicationLocale as jest.Mock).mockImplementationOnce(() => new Promise((resolve) => { completeRestart = resolve; }));
   fireEvent.press(view.getByRole('button', { name: 'Choose Arabic' }));
   await waitFor(() => expect(restartNativeApplicationLocale).toHaveBeenCalledTimes(1));
   expect(reloadAppAsync).not.toHaveBeenCalled();
   expect(view.getByLabelText(arabicCopy.loading)).toBeTruthy();
   expect(view.queryByRole('button', { name: 'Choose Arabic' })).toBeNull();
   expect(mockPreferences.get(DIRECTION_RESTART_KEY)).toBe('rtl');
-  await act(async () => { completeRestart(); });
-  await view.findByText(arabicCopy.restartTitle);
+  const oldFrame = view.toJSON();
+  const readCalls = (getNativeApplicationLocale as jest.Mock).mock.calls.length;
+  const writes = (AsyncStorage.setItem as jest.Mock).mock.calls.length;
+  await act(async () => { completeRestart('admitted'); });
+  await act(async () => { staleEnglishPick(); onState('active'); onState('active'); });
+  expect(view.toJSON()).toEqual(oldFrame);
+  expect(getNativeApplicationLocale).toHaveBeenCalledTimes(readCalls);
+  expect(AsyncStorage.setItem).toHaveBeenCalledTimes(writes);
+  expect(view.queryByText(arabicCopy.restartTitle)).toBeNull();
+  expect(view.queryByText(arabicCopy.nativeLanguageTitle)).toBeNull();
   view.unmount();
   Object.defineProperty(I18nManager, 'isRTL', { configurable: true, writable: true, value: true });
   (AsyncStorage.removeItem as jest.Mock).mockClear();
@@ -309,4 +326,37 @@ it('an Android language switch uses one bridge-and-Activity restart, then a cohe
   expect(AsyncStorage.removeItem).toHaveBeenCalledTimes(1);
   expect(AsyncStorage.removeItem).toHaveBeenCalledWith(DIRECTION_RESTART_KEY);
   expect(mockPreferences.has(DIRECTION_RESTART_KEY)).toBe(false);
+});
+
+it('an uncertain restart timeout latches the old provider even if the native promise later settles', async () => {
+  let onState!: (state: string) => void;
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => { onState = listener; return { remove: jest.fn() }; });
+  const view = mount();
+  await view.findByText('en/system');
+  const staleEnglishPick = () => requestSelection('en');
+  jest.useFakeTimers();
+  let finish!: (result: 'admitted') => void;
+  (restartNativeApplicationLocale as jest.Mock).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+  await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Choose Arabic' })); });
+  expect(restartNativeApplicationLocale).toHaveBeenCalledTimes(1);
+  const oldFrame = view.toJSON();
+  const reads = (getNativeApplicationLocale as jest.Mock).mock.calls.length;
+  await act(async () => { jest.advanceTimersByTime(2_001); });
+  await act(async () => { finish('admitted'); staleEnglishPick(); onState('active'); });
+  expect(view.toJSON()).toEqual(oldFrame);
+  expect(view.queryByText(arabicCopy.restartTitle)).toBeNull();
+  expect(view.queryByText(arabicCopy.nativeLanguageTitle)).toBeNull();
+  expect(getNativeApplicationLocale).toHaveBeenCalledTimes(reads);
+  expect(restartNativeApplicationLocale).toHaveBeenCalledTimes(1);
+  expect(mockPreferences.get(DIRECTION_RESTART_KEY)).toBe('rtl');
+});
+
+it('a fresh mismatching bootstrap keeps the restart marker and never automatically restarts again', async () => {
+  mockPreferences.set(DIRECTION_RESTART_KEY, 'rtl');
+  nativeLocale = { selection: 'ar', localeOverride: 'ar', languageTag: 'ar', systemLanguageTag: 'en-US', isRTL: true };
+  const view = mount();
+  await view.findByText(arabicCopy.restartTitle);
+  expect(mockPreferences.get(DIRECTION_RESTART_KEY)).toBe('rtl');
+  expect(restartNativeApplicationLocale).not.toHaveBeenCalled();
+  expect(view.queryByText('encrypted-session-retained')).toBeNull();
 });

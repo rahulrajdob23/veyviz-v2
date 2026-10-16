@@ -1,5 +1,5 @@
 import { NativeModules, Platform } from 'react-native';
-import { withDeadline, type LanguageSelection } from './language';
+import { withDeadline, type LanguageSelection, type RestartAdmission } from './language';
 
 export const NATIVE_LOCALE_SYNC_KEY = 'veyviz.mobile.language.nativeSynced.v1';
 
@@ -41,11 +41,17 @@ export async function setNativeApplicationLocale(selection: LanguageSelection): 
   return Platform.OS === 'android' ? withDeadline(bridge().setApplicationLocale(selection)) : null;
 }
 
-export async function restartNativeApplicationLocale(): Promise<void> {
-  if (Platform.OS !== 'android') throw new Error('Native application locale restart requires Android');
-  const native = bridge();
-  if (typeof native.restartApplicationLocaleActivity !== 'function') {
-    throw new Error('Native application locale restart is unavailable');
+export async function restartNativeApplicationLocale(): Promise<RestartAdmission> {
+  if (Platform.OS !== 'android') return 'rejected';
+  let native: NativeLocaleBridge;
+  try {
+    native = bridge();
+    if (typeof native.restartApplicationLocaleActivity !== 'function') return 'rejected';
+  } catch { return 'rejected'; }
+  try {
+    await withDeadline(native.restartApplicationLocaleActivity());
+    return 'admitted';
+  } catch (error) {
+    return (error as { code?: string } | null)?.code === 'E_LOCALE_RESTART_REJECTED' ? 'rejected' : 'uncertain';
   }
-  await withDeadline(native.restartApplicationLocaleActivity());
 }

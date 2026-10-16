@@ -25,6 +25,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [value, setValue] = useState({ ...initial, selection: 'system' as LanguageSelection, ready: false, pendingRestart: false, contentMounted: false, recovery: null as 'native' | 'restart' | null });
   const [storageWarning, setStorageWarning] = useState<'device' | 'native' | null>(null);
   const busy = useRef(false);
+  const restartHandoff = useRef(false);
   const initialized = useRef(false);
   const bootReconciled = useRef(false);
   const foregroundQueued = useRef(false);
@@ -35,6 +36,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const queue = useRef(Promise.resolve());
   const enqueue = useCallback((work: () => Promise<void>) => {
     const operation = queue.current.then(async () => {
+      if (restartHandoff.current) return;
       busy.current = true;
       try { await work(); } finally { busy.current = false; }
     });
@@ -42,6 +44,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     return operation;
   }, []);
   const apply = useCallback(async (requested?: LanguageSelection, bootstrap = false) => {
+    if (restartHandoff.current) return;
     let selection = requested ?? selected.current;
     let resolved = lastResolved.current;
     // Hide mounted content before changing its translator; native layout must agree before interaction resumes.
@@ -79,7 +82,11 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
           activityRecreationExpected = changed.activityRecreationExpected;
           requiresReload = changed.requiresReload;
           native = changed;
-          if (activityRecreationExpected) await withDeadline(AsyncStorage.setItem(DIRECTION_RESTART_KEY, resolved.isRTL ? 'rtl' : 'ltr'));
+          if (activityRecreationExpected) {
+            restartHandoff.current = true;
+            await withDeadline(AsyncStorage.setItem(DIRECTION_RESTART_KEY, resolved.isRTL ? 'rtl' : 'ltr'));
+            return;
+          }
           // A setter can report the old Activity resources; read the effective locale again after clearing System.
           if (!activityRecreationExpected) native = await getNativeApplicationLocale() ?? changed;
           pendingSelection.current = null;
@@ -92,27 +99,42 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         } catch { setStorageWarning('native'); }
         setValue((previous) => ({ ...previous, ...resolved, selection, ready: false }));
         await withDeadline(changeAppLanguage(resolved.language, resolved.locale));
-        pendingRestart = await applyNativeDirection({
+        const direction = await applyNativeDirection({
           isRTL: resolved.isRTL, nativeRTL: I18nManager.isRTL, store: AsyncStorage,
           configure: (rtl) => { I18nManager.allowRTL(rtl); I18nManager.forceRTL(rtl); },
           reload: () => restartNativeApplicationLocale(), activityRecreationExpected, requiresReload,
+          onReloadRequested: () => { restartHandoff.current = true; },
           nativeLocaleMatches: nativeLocaleAgrees(native, resolved),
         });
+        if (direction === 'admitted' || direction === 'uncertain') return;
+        restartHandoff.current = false; // Only a definite rejection can resume this old runtime.
+        pendingRestart = direction !== 'ready';
+        if (direction === 'rejected') recovery = 'native';
       } else {
         selection = requested ?? stored?.selection ?? selected.current;
         resolved = resolveLanguage(selection, deviceLocale());
         if (stored?.failed) setStorageWarning('device');
         setValue((previous) => ({ ...previous, ...resolved, selection, ready: false }));
         await withDeadline(changeAppLanguage(resolved.language, resolved.locale));
-        if (Platform.OS !== 'web') pendingRestart = await applyNativeDirection({
-          isRTL: resolved.isRTL, nativeRTL: I18nManager.isRTL, store: AsyncStorage,
-          configure: (rtl) => { I18nManager.allowRTL(rtl); I18nManager.forceRTL(rtl); }, reload: () => reloadAppAsync(),
-        });
+        if (Platform.OS !== 'web') {
+          const direction = await applyNativeDirection({
+            isRTL: resolved.isRTL, nativeRTL: I18nManager.isRTL, store: AsyncStorage,
+            configure: (rtl) => { I18nManager.allowRTL(rtl); I18nManager.forceRTL(rtl); }, reload: () => reloadAppAsync(),
+            onReloadRequested: () => { restartHandoff.current = true; },
+          });
+          if (direction === 'admitted' || direction === 'uncertain') return;
+          restartHandoff.current = false;
+          pendingRestart = direction !== 'ready';
+          if (direction === 'rejected') recovery = 'native';
+        }
       }
-      recovery = pendingRestart ? 'restart' : null;
+      recovery = pendingRestart ? recovery ?? 'restart' : null;
       pendingSelection.current = null;
       bootReconciled.current = true;
-    } catch { pendingRestart = true; recovery = 'native'; }
+    } catch {
+      if (restartHandoff.current) return;
+      pendingRestart = true; recovery = 'native';
+    }
     selected.current = selection;
     lastResolved.current = resolved;
     setValue((previous) => ({ ...resolved, selection, ready: true, pendingRestart, recovery, contentMounted: previous.contentMounted || !pendingRestart }));
@@ -126,7 +148,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       initialized.current = true;
     });
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && initialized.current && !busy.current && !foregroundQueued.current) {
+      if (state === 'active' && !restartHandoff.current && initialized.current && !busy.current && !foregroundQueued.current) {
         foregroundQueued.current = true;
         void enqueue(async () => {
           try {
@@ -140,6 +162,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, [apply, enqueue]);
 
   const setSelection = useCallback(async (next: LanguageSelection) => {
+    if (restartHandoff.current) return;
     const request = ++selectionRequest.current;
     await enqueue(async () => {
       if (request !== selectionRequest.current) return;

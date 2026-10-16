@@ -30,17 +30,17 @@ function memoryStore() {
   };
 }
 
-test('direction reload attempts once across launches, then asks for manual reopen without looping', async () => {
+test('unknown reload outcome retains its marker and never automatically tries again', async () => {
   const store = memoryStore();
   let reloads = 0;
   const configured = [];
   const params = { isRTL: true, nativeRTL: false, store, configure: (rtl) => configured.push(rtl), reload: async () => { reloads++; throw Error('reload unavailable'); } };
-  assert.equal(await applyNativeDirection(params), true);
+  assert.equal(await applyNativeDirection(params), 'uncertain');
   assert.equal(store.values.get(DIRECTION_RESTART_KEY), 'rtl');
-  assert.equal(await applyNativeDirection(params), true);
+  assert.equal(await applyNativeDirection(params), 'existing-marker');
   assert.equal(reloads, 1);
   assert.deepEqual(configured, [true, true]);
-  assert.equal(await applyNativeDirection({ ...params, nativeRTL: true }), false);
+  assert.equal(await applyNativeDirection({ ...params, nativeRTL: true }), 'ready');
   assert.equal(store.values.has(DIRECTION_RESTART_KEY), false);
 });
 
@@ -49,9 +49,9 @@ test('explicit English disables native RTL and completed transitions allow a lat
   const configured = [];
   let reloads = 0;
   const params = { isRTL: false, nativeRTL: true, store, configure: (rtl) => configured.push(rtl), reload: async () => { reloads++; } };
-  assert.equal(await applyNativeDirection(params), true);
-  assert.equal(await applyNativeDirection({ ...params, nativeRTL: false }), false);
-  assert.equal(await applyNativeDirection({ ...params, isRTL: true, nativeRTL: false }), true);
+  assert.equal(await applyNativeDirection(params), 'admitted');
+  assert.equal(await applyNativeDirection({ ...params, nativeRTL: false }), 'ready');
+  assert.equal(await applyNativeDirection({ ...params, isRTL: true, nativeRTL: false }), 'admitted');
   assert.deepEqual(configured, [false, false, true]);
   assert.equal(reloads, 2);
 });
@@ -131,19 +131,103 @@ test('native Activity recreation claims the only restart path even when Yoga dir
   const store = memoryStore();
   let expoReloads = 0;
   const params = { isRTL: true, nativeRTL: false, store, configure() {}, reload: async () => { expoReloads++; } };
-  assert.equal(await applyNativeDirection({ ...params, activityRecreationExpected: true }), true);
+  assert.equal(await applyNativeDirection({ ...params, activityRecreationExpected: true }), 'admitted');
   assert.equal(expoReloads, 0);
   assert.equal(store.values.get(DIRECTION_RESTART_KEY), 'rtl');
-  assert.equal(await applyNativeDirection(params), true);
+  assert.equal(await applyNativeDirection(params), 'existing-marker');
   assert.equal(expoReloads, 0);
-  assert.equal(await applyNativeDirection({ ...params, nativeRTL: true }), false);
+  assert.equal(await applyNativeDirection({ ...params, nativeRTL: true }), 'ready');
 });
 
 test('native locale mismatch and explicit native requiresReload cannot be accepted merely because Yoga direction matches', async () => {
   for (const reason of [{ nativeLocaleMatches: false }, { requiresReload: true }]) {
     const store = memoryStore();
     let reloads = 0;
-    assert.equal(await applyNativeDirection({ isRTL: false, nativeRTL: false, store, configure() {}, reload: async () => { reloads++; }, ...reason }), true);
+    assert.equal(await applyNativeDirection({ isRTL: false, nativeRTL: false, store, configure() {}, reload: async () => { reloads++; }, ...reason }), 'admitted');
     assert.equal(reloads, 1);
   }
+});
+
+test('only definite pre-admission rejection removes the marker for an explicit user retry', async () => {
+  const store = memoryStore();
+  let attempts = 0;
+  const params = { isRTL: true, nativeRTL: false, store, configure() {}, reload: async () => ++attempts === 1 ? 'rejected' : 'admitted' };
+  assert.equal(await applyNativeDirection(params), 'rejected');
+  assert.equal(store.values.has(DIRECTION_RESTART_KEY), false);
+  assert.equal(await applyNativeDirection(params), 'admitted');
+  assert.equal(store.values.get(DIRECTION_RESTART_KEY), 'rtl');
+  assert.equal(await applyNativeDirection(params), 'existing-marker');
+  assert.equal(attempts, 2);
+});
+
+test('matching direction alone cannot clear a marker while the effective native locale still disagrees', async () => {
+  const store = memoryStore();
+  store.values.set(DIRECTION_RESTART_KEY, 'rtl');
+  let reloads = 0;
+  const params = { isRTL: true, nativeRTL: true, store, configure() {}, reload: async () => { reloads++; } };
+  assert.equal(await applyNativeDirection({ ...params, nativeLocaleMatches: false }), 'existing-marker');
+  assert.equal(store.values.get(DIRECTION_RESTART_KEY), 'rtl');
+  assert.equal(reloads, 0);
+  assert.equal(await applyNativeDirection(params), 'ready');
+  assert.equal(store.values.has(DIRECTION_RESTART_KEY), false);
+});
+
+test('restart timeout is uncertain and late admission cannot trigger another attempt', async () => {
+  const callbacks = new Map();
+  let timer = 0;
+  const module = loadServiceModule('../redesign-v2/i18n/language.ts', { globals: {
+    setTimeout: (callback) => { callbacks.set(++timer, callback); return timer; }, clearTimeout: (id) => callbacks.delete(id),
+  } });
+  const store = memoryStore();
+  let finish;
+  let requested;
+  const entered = new Promise((resolve) => { requested = resolve; });
+  let attempts = 0;
+  const params = { isRTL: true, nativeRTL: false, store, configure() {}, reload: () => {
+    attempts++; requested(); return new Promise((resolve) => { finish = resolve; });
+  } };
+  const transition = module.applyNativeDirection(params);
+  await entered;
+  assert.equal(callbacks.size, 1);
+  [...callbacks.values()][0]();
+  assert.equal(await transition, 'uncertain');
+  finish('admitted');
+  assert.equal(await module.applyNativeDirection(params), 'existing-marker');
+  assert.equal(attempts, 1);
+  assert.equal(store.values.get(DIRECTION_RESTART_KEY), 'rtl');
+  assert.equal(callbacks.size, 0);
+});
+
+function nativeLocale(restartApplicationLocaleActivity, globals = {}) {
+  return loadServiceModule('../redesign-v2/i18n/nativeLocale.ts', {
+    requireOverrides: { 'react-native': { Platform: { OS: 'android' }, NativeModules: { VeyvizLocale: {
+      getApplicationLocale: async () => ({}), setApplicationLocale: async () => ({}), restartApplicationLocaleActivity,
+    } } } }, globals,
+  });
+}
+
+test('restart recognizes admission and only the exact pre-admission native rejection code', async () => {
+  assert.equal(await nativeLocale(async () => {}).restartNativeApplicationLocale(), 'admitted');
+  assert.equal(await nativeLocale(undefined).restartNativeApplicationLocale(), 'rejected');
+  assert.equal(await nativeLocale(async () => { throw { code: 'E_LOCALE_RESTART_REJECTED' }; }).restartNativeApplicationLocale(), 'rejected');
+  for (const error of [new Error('unknown'), { code: 'E_LOCALE_RESTART_UNCERTAIN' }, { code: 'E_APPLICATION_LOCALE' }]) {
+    assert.equal(await nativeLocale(async () => { throw error; }).restartNativeApplicationLocale(), 'uncertain');
+  }
+});
+
+test('a native restart deadline is uncertain even when its promise resolves later', async () => {
+  const callbacks = new Map();
+  let timer = 0;
+  let finish;
+  let calls = 0;
+  const module = nativeLocale(() => { calls++; return new Promise((resolve) => { finish = resolve; }); }, {
+    setTimeout: (callback) => { callbacks.set(++timer, callback); return timer; }, clearTimeout: (id) => callbacks.delete(id),
+  });
+  const result = module.restartNativeApplicationLocale();
+  assert.equal(callbacks.size, 1);
+  [...callbacks.values()][0]();
+  assert.equal(await result, 'uncertain');
+  finish();
+  assert.equal(calls, 1);
+  assert.equal(callbacks.size, 0);
 });

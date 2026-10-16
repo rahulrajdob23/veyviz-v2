@@ -59,17 +59,23 @@ class VeyvizLocaleModule(context: ReactApplicationContext) : ReactContextBaseJav
 
   @ReactMethod fun getApplicationLocale(promise: Promise) = onActivity(promise) { snapshot(it) }
 
-  @ReactMethod fun restartApplicationLocaleActivity(promise: Promise) = onActivity(promise) { activity ->
-    val reactActivity = activity as? ReactActivity
-      ?: throw IllegalStateException("Application language restart requires ReactActivity")
-    val delegate = reactActivity.reactDelegate
-      ?: throw IllegalStateException("Application language restart requires ReactDelegate")
-    // RN queues bridge reload on the main handler; queue Activity replacement after it.
-    delegate.reload()
+  @ReactMethod fun restartApplicationLocaleActivity(promise: Promise) {
     UiThreadUtil.runOnUiThread {
-      if (!reactActivity.isFinishing && !reactActivity.isDestroyed) reactActivity.recreate()
+      val activity = reactApplicationContext.currentActivity as? ReactActivity
+      val delegate = activity?.reactDelegate
+      if (activity == null || activity.isFinishing || activity.isDestroyed || delegate == null) {
+        promise.reject("E_LOCALE_RESTART_REJECTED", "Application language restart requires an active React Activity")
+        return@runOnUiThread
+      }
+      try {
+        // Expo's delegate owns root/context teardown. A second Activity recreation races its UI batches.
+        delegate.reload()
+        promise.resolve(null) // Admission only; the old JS runtime must stop committing UI.
+      } catch (error: Exception) {
+        // Once reload was invoked, an exception cannot prove that teardown was never scheduled.
+        promise.reject("E_LOCALE_RESTART_UNCERTAIN", "Application language restart outcome is uncertain", error)
+      }
     }
-    null
   }
 
   @ReactMethod fun setApplicationLocale(selection: String, promise: Promise) {
