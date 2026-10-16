@@ -349,6 +349,80 @@ class BridgeControlTests(unittest.TestCase):
         capsule_path.write_bytes(json.dumps(capsule).encode())
         self.seal_integrated()
 
+    def as_gate_correction(self):
+        self.as_diagnostic_correction()
+        self.admission['effectScope'] = self.proof['effectScope'] = self.scope['effectScope'] = control.GATE_SCOPE
+        self.proof['controllerImageDeploymentAuthorized'] = False
+        self.scope.update(includeOriginalSingletonBridge=False, images={'gateway': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:c749e5a3310f538a25c348ebf4f5521d73ec6a3b5f2444273d30834939a72f1d', 'alerts': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:03cd14d268b5b6824e0c4dd780ec619886b95bebb2fc3618e792aab43d148a20', 'analytics': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:340e30ff652075a209f775f533e0df557c8a90c9c21f23c04ae3feed8b31a9de'}, imageValueKeys={'gateway': 'api-gateway', 'alerts': 'alerts-service', 'analytics': 'analytics-service'}, optionalHomeTargets={'analytics': {'kind': 'Deployment', 'name': 'analytics-service', 'container': 'analytics-service'}}, optionalHomeImageReceipts={'analytics': {'path': 'source-receipts/analytics.actual.json', 'sha256': 'e' * 64}}, topologyPatchSha256='5bad60a5730e6d400c95a23f2bfe9c29b20f1b69af299bcd37a694eaf2abc0d0', topologyChecksumSourceSha256='f' * 64, existingGatewayHookImageAliasCount=4)
+        self.scope.update(dict.fromkeys(control.GATE_UNCHANGED_FLAGS, False))
+        self.seal_diagnostic()
+
+    def test_gate_admission_preserves_controller_qualification_as_provenance_only(self):
+        self.as_gate_correction()
+        self.assertTrue(self.proof['controllerImageQualificationPassed'])
+        self.assertFalse(self.proof['controllerImageDeploymentAuthorized'])
+        self.assertFalse(self.proof['combinedTargetQualified'])
+        self.assertEqual(self.proof['providerStatus'], 'FAILURE')
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+
+    def test_gate_refuses_controller_mqtt_me_or_unknown_image_and_alias(self):
+        self.as_gate_correction()
+        baseline = copy.deepcopy(self.scope)
+        for family in ['controller', 'mqtt', 'mobile-experience-service', 'unknown']:
+            with self.subTest(family=family):
+                self.scope = copy.deepcopy(baseline)
+                self.scope['images'][family] = self.scope['images']['gateway']
+                self.seal_diagnostic()
+                with self.assertRaisesRegex(ValueError, 'GATE_EXACT_IMAGES'):
+                    self.submit()
+        self.scope = copy.deepcopy(baseline)
+        self.scope['imageValueKeys']['gateway'] = 'runtime-config-controller'
+        self.seal_diagnostic()
+        with self.assertRaisesRegex(ValueError, 'GATE_EXACT_IMAGES'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_gate_refuses_bridge_controller_me_hpa_and_mqtt_effect_flags(self):
+        self.as_gate_correction()
+        baseline = copy.deepcopy(self.scope)
+        for key in ['includeOriginalSingletonBridge'] + control.GATE_UNCHANGED_FLAGS:
+            with self.subTest(key=key):
+                self.scope = copy.deepcopy(baseline)
+                self.scope[key] = True
+                self.seal_diagnostic()
+                with self.assertRaisesRegex(ValueError, 'GATE_EXCLUDED_EFFECT'):
+                    self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_gate_refuses_controller_deployment_claim_or_wrong_scope_method(self):
+        self.as_gate_correction()
+        original = copy.deepcopy(self.proof)
+        for key in ['controllerImageDeploymentAuthorized', 'controllerImageDeployed']:
+            self.proof = copy.deepcopy(original)
+            self.proof[key] = True
+            self.seal_diagnostic()
+            with self.assertRaisesRegex(ValueError, 'GATE_CONTROLLER_DEPLOYMENT'):
+                self.submit()
+        self.proof = original
+        self.admission['qualificationMethod'] = control.FRESH_CORRECTION
+        self.seal_diagnostic()
+        with self.assertRaisesRegex(ValueError, 'GATE_DIAGNOSTIC_METHOD'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_gate_refuses_topology_or_analytics_target_scope_expansion(self):
+        self.as_gate_correction()
+        baseline = copy.deepcopy(self.scope)
+        for key, value in [('optionalHomeTargets', {'analytics': {'kind': 'Deployment', 'name': 'mqtt-bridge', 'container': 'mqtt-bridge'}}), ('topologyPatchSha256', '0' * 64), ('existingGatewayHookImageAliasCount', 5)]:
+            with self.subTest(key=key):
+                self.scope = copy.deepcopy(baseline)
+                self.scope[key] = value
+                self.seal_diagnostic()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.assertEqual(self.posts, [])
+
     def test_diagnostic_admission_keeps_failed_capture_failed_and_requires_future_gate(self):
         self.as_diagnostic_correction()
         self.assertEqual(self.proof['providerStatus'], 'FAILURE')

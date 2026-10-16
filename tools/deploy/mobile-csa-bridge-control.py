@@ -16,6 +16,13 @@ ENDPOINT = 'https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locatio
 GCLOUD = 'gcloud.cmd' if os.name == 'nt' else 'gcloud'
 FRESH_CORRECTION = 'complete-ordered-drift-fresh177-v1'
 INTEGRATED_SCOPE = 'integrated-corrective-functional-v1'
+GATE_SCOPE = 'gate-functional-v1'
+GATE_UNCHANGED_FLAGS = ['controllerImageChangeAuthorized', 'mobileExperienceChangeAuthorized', 'hpaChangeAuthorized', 'mqttChangeAuthorized']
+GATE_IMAGES = {
+    'gateway': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:c749e5a3310f538a25c348ebf4f5521d73ec6a3b5f2444273d30834939a72f1d',
+    'alerts': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:03cd14d268b5b6824e0c4dd780ec619886b95bebb2fc3618e792aab43d148a20',
+    'analytics': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:340e30ff652075a209f775f533e0df557c8a90c9c21f23c04ae3feed8b31a9de',
+}
 DIAGNOSTIC_CORRECTION = 'complete-ordered-diagnostic-gated177-v1'
 FCM_PHASE_METHOD = 'fcm-phase-gated-successor-v1'
 FCM_CONDITIONAL_METHOD = 'fcm-phase-conditional-successor-v1'
@@ -89,9 +96,11 @@ def validate_fresh_correction(qualification, proof, now, integrated=False):
     require(captured <= now < expires and datetime.timedelta(0) < expires - captured <= datetime.timedelta(minutes=29), 'CORRECTION_FRESH_CAPTURE_EXPIRED')
 
 
-def validate_integrated_diagnostic(qualification, proof):
-    require(proof.get('kind') == 'finite-hub-diagnostic-admission-v1' and proof.get('qualificationMethod') == DIAGNOSTIC_CORRECTION and proof.get('effectScope') == INTEGRATED_SCOPE, 'CORRECTION_DIAGNOSTIC_METHOD_REQUIRED')
+def validate_integrated_diagnostic(qualification, proof, effect_scope=INTEGRATED_SCOPE):
+    require(effect_scope in [INTEGRATED_SCOPE, GATE_SCOPE] and proof.get('kind') == 'finite-hub-diagnostic-admission-v1' and proof.get('qualificationMethod') == DIAGNOSTIC_CORRECTION and proof.get('effectScope') == effect_scope, 'CORRECTION_DIAGNOSTIC_METHOD_REQUIRED')
     require(proof.get('combinedTargetQualified') is False and all(k not in proof for k in ['controllerImageOnly', 'sourceDefinedMetadataOnly', 'correctionQualificationPassed', 'mandatoryCorrectionProofGatePassed']), 'CORRECTION_DIAGNOSTIC_FUTURE_PASS_REFUSED')
+    if effect_scope == GATE_SCOPE:
+        require(proof.get('controllerImageDeploymentAuthorized') is False and proof.get('controllerImageDeployed', False) is False, 'CORRECTION_GATE_CONTROLLER_DEPLOYMENT_REFUSED')
     require(all(proof.get(k) is True for k in ['diagnosticCoverageComplete', 'retainedEvidenceBound', 'independentSourceImageQualificationsBound', 'mandatoryPreEffectGateRequired', 'diagnosticEvidenceReuseRequiresFreshBaseline', 'originalProcessScalerReadinessGateRequired', 'controllerImageQualificationPassed', 'allCorrectedUidsMatched']), 'CORRECTION_DIAGNOSTIC_GATES_REQUIRED')
     objects = {}
     for key, field in [('captureReceipt', 'captureReceiptSha256'), ('diagnosticInterpretation', 'diagnosticInterpretationSha256')]:
@@ -117,6 +126,17 @@ def validate_integrated_diagnostic(qualification, proof):
     for key in ['captureSourceArchiveSha256', 'captureControlSetSha256', 'diagnosticInterpretationSha256', 'captureReceiptSha256', 'privateBundleSha256']:
         require(is_hash(proof.get(key)), 'CORRECTION_DIAGNOSTIC_SOURCE_PIN_REQUIRED')
     require(proof['captureSourceArchiveSha256'] == proof.get('sourceArchiveSha256') and proof['captureControlSetSha256'] == proof.get('qualifiedControlSetSha256') and proof['privateBundleSha256'] == capture.get('privateBundleSha256'), 'CORRECTION_DIAGNOSTIC_SOURCE_JOIN_REFUSED')
+
+
+def validate_gate_scope(scope):
+    require(scope.get('includeOriginalSingletonBridge') is False and all(scope.get(k) is False for k in GATE_UNCHANGED_FLAGS), 'CORRECTION_GATE_EXCLUDED_EFFECT_REFUSED')
+    require(scope.get('images') == GATE_IMAGES and scope.get('imageValueKeys') == {'gateway': 'api-gateway', 'alerts': 'alerts-service', 'analytics': 'analytics-service'}, 'CORRECTION_GATE_EXACT_IMAGES_REQUIRED')
+    require(scope.get('optionalHomeTargets') == {'analytics': {'kind': 'Deployment', 'name': 'analytics-service', 'container': 'analytics-service'}}, 'CORRECTION_GATE_EXACT_TARGET_REQUIRED')
+    receipts = scope.get('optionalHomeImageReceipts')
+    require(type(receipts) is dict and set(receipts) == {'analytics'} and type(receipts['analytics']) is dict, 'CORRECTION_GATE_EXACT_RECEIPT_REQUIRED')
+    receipt = receipts['analytics']
+    require(set(receipt) == {'path', 'sha256'} and isinstance(receipt['path'], str) and not receipt['path'].startswith(('/', '\\')) and '..' not in receipt['path'].replace('\\', '/').split('/') and is_hash(receipt['sha256']), 'CORRECTION_GATE_IMAGE_RECEIPT_REQUIRED')
+    require(scope.get('topologyPatchSha256') == '5bad60a5730e6d400c95a23f2bfe9c29b20f1b69af299bcd37a694eaf2abc0d0' and is_hash(scope.get('topologyChecksumSourceSha256')) and type(scope.get('existingGatewayHookImageAliasCount')) is int and scope['existingGatewayHookImageAliasCount'] == 4, 'CORRECTION_GATE_TOPOLOGY_OR_ALIAS_REQUIRED')
 
 
 def fcm_phase(admission):
@@ -246,7 +266,9 @@ def validate(inputs, admission, repo, now, run=command):
     require(bridge or correction or phase, 'BRIDGE_EFFECT_KIND_REFUSED')
     method = admission.get('qualificationMethod')
     require((not phase and method is None) or (correction and method == FRESH_CORRECTION) or (integrated and method == DIAGNOSTIC_CORRECTION) or (phase and method in [FCM_PHASE_METHOD, FCM_CONDITIONAL_METHOD]), 'CORRECTION_QUALIFICATION_METHOD_REFUSED')
-    require(not integrated or (method in [FRESH_CORRECTION, DIAGNOSTIC_CORRECTION] and admission.get('effectScope') == INTEGRATED_SCOPE), 'CORRECTION_INTEGRATED_METHOD_REQUIRED')
+    require(not integrated or (method in [FRESH_CORRECTION, DIAGNOSTIC_CORRECTION] and admission.get('effectScope') in [INTEGRATED_SCOPE, GATE_SCOPE]), 'CORRECTION_INTEGRATED_METHOD_REQUIRED')
+    gate = admission.get('effectScope') == GATE_SCOPE
+    require(not gate or (integrated and method == DIAGNOSTIC_CORRECTION), 'CORRECTION_GATE_DIAGNOSTIC_METHOD_REQUIRED')
     require(all(admission.get(k) == v for k, v in {'project': 'veyviz-staging', 'region': 'global', 'canonicalEntryPoint': WRAPPER}.items()), 'BRIDGE_FIXED_TARGET_SCOPE_REFUSED')
     require(admission.get('rootReviewed') is True and admission.get('runtimeEffectsAuthorized') is True, 'BRIDGE_ROOT_ADMISSION_REFUSED')
     require(admission.get('cloudRequest') == {k: inputs[k] for k in ['uri', 'generation', 'sha256']} and is_hash(inputs['sha256']), 'BRIDGE_REQUEST_PIN_REFUSED')
@@ -275,7 +297,7 @@ def validate(inputs, admission, repo, now, run=command):
     else:
         if method == DIAGNOSTIC_CORRECTION:
             require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'FAILURE', 'CORRECTION_DIAGNOSTIC_PROVIDER_FAILURE_REQUIRED')
-            validate_integrated_diagnostic(qualification, proof)
+            validate_integrated_diagnostic(qualification, proof, admission['effectScope'])
         elif method == FRESH_CORRECTION:
             require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'SUCCESS', 'CORRECTION_SUCCESSFUL_CAPTURE_PROVIDER_REQUIRED')
             validate_fresh_correction(qualification, proof, now, integrated)
@@ -300,7 +322,9 @@ def validate(inputs, admission, repo, now, run=command):
             scope_raw = Path(scope_binding['path']).read_bytes()
             require(digest(scope_raw) == scope_binding['sha256'] == proof.get('integratedScopeSha256') == capsule.get('integratedScopeSha256'), 'CORRECTION_INTEGRATED_SCOPE_JOIN_REFUSED')
             scope = json.loads(scope_raw)
-            require(scope.get('effectScope') == INTEGRATED_SCOPE and scope.get('baselineRevision') == 177 and scope.get('rootReviewed') is True and scope.get('mandatoryCombinedOrderedGateRequired') is True and scope.get('combinedTargetQualified') is False and scope.get('sendAuthorized') is False, 'CORRECTION_INTEGRATED_CONDITIONAL_SCOPE_REQUIRED')
+            require(scope.get('effectScope') == admission['effectScope'] and scope.get('baselineRevision') == 177 and scope.get('rootReviewed') is True and scope.get('mandatoryCombinedOrderedGateRequired') is True and scope.get('combinedTargetQualified') is False and scope.get('sendAuthorized') is False, 'CORRECTION_INTEGRATED_CONDITIONAL_SCOPE_REQUIRED')
+            if gate:
+                validate_gate_scope(scope)
             require(is_hash(scope.get('preEffectControlSetSha256')) and scope['preEffectControlSetSha256'] == capsule.get('integratedPreEffectControlSetSha256'), 'CORRECTION_INTEGRATED_GATE_CONTROL_JOIN_REFUSED')
             if method == DIAGNOSTIC_CORRECTION:
                 require(scope.get('mandatoryPreEffectGateRequired') is True and all(capsule.get(k) == proof.get(k) for k in ['captureReceiptSha256', 'diagnosticInterpretationSha256', 'privateBundleSha256']), 'CORRECTION_DIAGNOSTIC_CAPSULE_JOIN_REFUSED')
