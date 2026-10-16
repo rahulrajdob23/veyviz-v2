@@ -12,6 +12,7 @@ import {
   createRuntimeConfigDeploymentRolloutWaiter,
   createRuntimeConfigApplyObserver,
   createRuntimeConfigHashObservationHooks,
+  normalizeKubernetesConfigMap,
   planRuntimeConfigRender,
 } from '../dist/index.js';
 
@@ -951,6 +952,62 @@ test('KubernetesApiRuntimeConfigClient reads and upserts ConfigMaps through the 
   );
 });
 
+for (const [method, name] of [
+  ['writeRequestConfigMap', REQUEST_CONFIG_MAP.name],
+  ['writeStatusConfigMap', STATUS_CONFIG_MAP.name],
+  ['upsertGeneratedConfigMap', GENERATED_RUNTIME_CONFIG_MAPS.acl.name],
+]) {
+  test(`${method} preserves release and operator metadata while replacing owned data`, async () => {
+    const existing = {
+      metadata: {
+        name,
+        resourceVersion: 'rv-current',
+        labels: { 'app.kubernetes.io/managed-by': 'Helm', operator: 'retained', owned: 'old' },
+        annotations: {
+          'meta.helm.sh/release-name': 'tenant-demo',
+          'meta.helm.sh/release-namespace': 'tenant-demo',
+          operator: 'retained',
+          'runtime.veyviz.com/config-hash': 'old',
+        },
+      },
+      data: { obsolete: 'remove', current: 'old' },
+    };
+    const before = structuredClone(existing);
+    let written;
+    const client = new KubernetesApiRuntimeConfigClient({
+      namespace: 'tenant-demo',
+      port: {
+        async readConfigMap() { return existing; },
+        async replaceConfigMap(_namespace, _name, body) { written = body; return body; },
+        async createConfigMap() { assert.fail('existing ConfigMap must be replaced'); },
+      },
+    });
+    const desired = normalizeKubernetesConfigMap({
+      name,
+      annotations: { 'runtime.veyviz.com/config-hash': 'generated' },
+      metadata: {
+        labels: { owned: '', added: 'new' },
+        annotations: { 'runtime.veyviz.com/config-hash': 'desired', added: '' },
+      },
+      data: { current: 'new' },
+    });
+    await client[method](desired);
+    assert.deepEqual(written.metadata.labels, {
+      'app.kubernetes.io/managed-by': 'Helm', operator: 'retained', owned: '', added: 'new',
+    });
+    assert.deepEqual(written.metadata.annotations, {
+      'meta.helm.sh/release-name': 'tenant-demo',
+      'meta.helm.sh/release-namespace': 'tenant-demo',
+      operator: 'retained',
+      'runtime.veyviz.com/config-hash': 'desired',
+      added: '',
+    });
+    assert.equal(written.metadata.resourceVersion, 'rv-current');
+    assert.deepEqual(written.data, { current: 'new' });
+    assert.deepEqual(existing, before);
+  });
+}
+
 test('KubernetesApiRuntimeConfigClient retries a generated ConfigMap conflict reported by client-node', async () => {
   let readCount = 0;
   const replaceBodies = [];
@@ -962,6 +1019,8 @@ test('KubernetesApiRuntimeConfigClient retries a generated ConfigMap conflict re
           name: REQUEST_CONFIG_MAP.name,
           namespace: 'tenant-demo',
           resourceVersion: readCount === 1 ? 'rv-stale' : 'rv-latest',
+          labels: { operator: readCount === 1 ? 'old' : 'concurrent' },
+          annotations: { operator: readCount === 1 ? 'old' : 'concurrent' },
         },
         data: {
           [REQUEST_CONFIG_MAP.key]: '{}',
@@ -1002,6 +1061,47 @@ test('KubernetesApiRuntimeConfigClient retries a generated ConfigMap conflict re
   assert.equal(replaceBodies.length, 2);
   assert.equal(replaceBodies[0].metadata.resourceVersion, 'rv-stale');
   assert.equal(replaceBodies[1].metadata.resourceVersion, 'rv-latest');
+  assert.equal(replaceBodies[0].metadata.labels.operator, 'old');
+  assert.equal(replaceBodies[1].metadata.labels.operator, 'concurrent');
+  assert.equal(replaceBodies[1].metadata.annotations.operator, 'concurrent');
+});
+
+test('ConfigMap metadata preservation keeps create-on-404 and request conflict behavior', async () => {
+  let missing = true;
+  let reads = 0;
+  let replacements = 0;
+  const conflict = Object.assign(new Error('Conflict'), { statusCode: 409 });
+  const client = new KubernetesApiRuntimeConfigClient({
+    namespace: 'tenant-demo',
+    port: {
+      async readConfigMap() {
+        reads += 1;
+        if (missing) throw { statusCode: 404 };
+        return { metadata: { resourceVersion: 'current' } };
+      },
+      async createConfigMap(_namespace, body) {
+        assert.deepEqual(body.metadata.labels, { desired: 'new' });
+        return body;
+      },
+      async replaceConfigMap() { replacements += 1; throw conflict; },
+    },
+  });
+  await client.writeRequestConfigMap({ metadata: { labels: { desired: 'new' } }, data: {} });
+  missing = false;
+  await assert.rejects(client.writeRequestConfigMap({ data: {} }), (error) => error === conflict);
+  assert.equal(reads, 2);
+  assert.equal(replacements, 1);
+});
+
+test('ConfigMap metadata preservation propagates non-conflict failures without retry', async () => {
+  const failure = Object.assign(new Error('Forbidden'), { statusCode: 403 });
+  let reads = 0;
+  const client = new KubernetesApiRuntimeConfigClient({
+    namespace: 'tenant-demo',
+    port: { async readConfigMap() { reads += 1; throw failure; } },
+  });
+  await assert.rejects(client.writeStatusConfigMap({ data: {} }), (error) => error === failure);
+  assert.equal(reads, 1);
 });
 
 test('RuntimeConfigController rereads and merges a request after a Kubernetes conflict', async () => {

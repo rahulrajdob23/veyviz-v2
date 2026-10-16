@@ -13,6 +13,7 @@ export interface KubernetesConfigMapModel {
     name?: string;
     namespace?: string;
     resourceVersion?: string;
+    labels?: Record<string, string>;
     annotations?: Record<string, string>;
   };
   data?: Record<string, string>;
