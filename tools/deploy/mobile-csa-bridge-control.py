@@ -1,0 +1,118 @@
+"""Canonical control-plane submission only; never execute the Cloud capsule here."""
+import argparse
+import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import urllib.request
+
+WRAPPER = 'tools/deploy/invoke-veyviz-staging-deploy.ps1'
+DISPATCHER = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1'
+CONTROL = 'tools/deploy/mobile-csa-bridge-control.py'
+ENDPOINT = 'https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/global/builds'
+GCLOUD = 'gcloud.cmd' if os.name == 'nt' else 'gcloud'
+
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def digest(value):
+    return hashlib.sha256(value).hexdigest()
+
+
+def is_hash(value, length=64):
+    return isinstance(value, str) and re.fullmatch('[a-f0-9]{' + str(length) + '}', value) is not None
+
+
+def command(args):
+    return subprocess.check_output(args, timeout=60, stderr=subprocess.PIPE)
+
+
+def clock():
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def validate(inputs, admission, repo, now, run=command):
+    require(admission.get('kind') == 'mobile-csa-bridge-cloud-submission-177-five-v1' and admission.get('effectType') == 'unchanged-me-csa-bridge', 'BRIDGE_EFFECT_KIND_REFUSED')
+    require(all(admission.get(k) == v for k, v in {'project': 'veyviz-staging', 'region': 'global', 'canonicalEntryPoint': WRAPPER}.items()), 'BRIDGE_FIXED_TARGET_SCOPE_REFUSED')
+    require(admission.get('rootReviewed') is True and admission.get('runtimeEffectsAuthorized') is True, 'BRIDGE_ROOT_ADMISSION_REFUSED')
+    require(admission.get('cloudRequest') == {k: inputs[k] for k in ['uri', 'generation', 'sha256']} and is_hash(inputs['sha256']), 'BRIDGE_REQUEST_PIN_REFUSED')
+    require(re.fullmatch(r'gs://veyviz-staging-release-evidence/[A-Za-z0-9._/-]+', inputs['uri']) and re.fullmatch(r'[0-9]+', inputs['generation']), 'BRIDGE_IMMUTABLE_REQUEST_REQUIRED')
+    require(is_hash(inputs['sourceRevision'], 40) and inputs['sourceRevision'] == admission.get('executorSourceRevision') and inputs['caller'] == admission.get('expectedOperatorAccount') and re.fullmatch(r'[A-Za-z0-9_.+@-]+', inputs['caller']), 'BRIDGE_CALLER_SOURCE_REFUSED')
+    require(run(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip() == inputs['sourceRevision'], 'BRIDGE_EXECUTOR_REVISION_CHANGED')
+    for field, relative in [('wrapperSha256', WRAPPER), ('dispatcherSha256', DISPATCHER), ('controlSha256', CONTROL)]:
+        require(is_hash(admission.get(field)) and digest((repo / relative).read_bytes()) == admission[field], 'BRIDGE_EXECUTOR_BYTES_CHANGED')
+    dates = []
+    for key in ['issuedAt', 'startNotAfter', 'completeNotAfter']:
+        value = admission.get(key)
+        require(isinstance(value, str) and value.endswith('Z'), 'BRIDGE_UTC_LEASE_REQUIRED')
+        dates.append(datetime.datetime.fromisoformat(value.replace('Z', '+00:00')))
+    issued, start, complete = dates
+    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=60) and complete - now >= datetime.timedelta(minutes=40), 'BRIDGE_FINITE_LEASE_REFUSED')
+    qualification = admission.get('qualification', {})
+    require(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', qualification.get('buildId', '')) and is_hash(qualification.get('proofSha256')), 'BRIDGE_QUALIFICATION_BINDING_REQUIRED')
+    proof_bytes = Path(qualification['proofPath']).read_bytes()
+    require(digest(proof_bytes) == qualification['proofSha256'], 'BRIDGE_QUALIFICATION_BYTES_CHANGED')
+    proof = json.loads(proof_bytes)
+    require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'SUCCESS' and all(proof.get(k) is True for k in ['qualificationPassed', 'exactRequestedStepsJoinedAfterStandardSubstitution', 'originalControlPinsJoined', 'mandatoryOriginalProofGatePassed', 'retentionAllUploadsAndReceiptPassed']), 'BRIDGE_SUCCESSFUL_ORIGINAL_QUALIFICATION_REQUIRED')
+    require(proof.get('canonicalPolicyProofCount') == 5 and all(proof.get(k) is False for k in ['liveBridgeAssertionPassed', 'runtimeEffectsAuthorized']) and all(type(proof.get(k)) is int and proof[k] == 0 for k in ['runtimeMutations', 'providerRequests', 'sendRequests']), 'BRIDGE_QUALIFICATION_SCOPE_REFUSED')
+    source = admission.get('source', {}).get('storageSource', {})
+    require(source.get('bucket') == 'veyviz-staging_cloudbuild' and isinstance(source.get('object'), str) and source['object'].startswith('source/') and re.fullmatch(r'[0-9]+', source.get('generation', '')) and is_hash(admission.get('sourceArchiveSha256')), 'BRIDGE_SOURCE_ARCHIVE_REQUIRED')
+    require(isinstance(admission.get('buildServiceAccount'), str) and re.fullmatch(r'projects/[^/]+/serviceAccounts/[^/]+@veyviz-staging\.iam\.gserviceaccount\.com', admission['buildServiceAccount']), 'BRIDGE_BUILD_CALLER_REQUIRED')
+
+
+def post(request_bytes, token):
+    request = urllib.request.Request(ENDPOINT, data=request_bytes, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}, method='POST')
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return json.load(response)
+
+
+def submit(inputs, repo, run=command, send=post, now=clock):
+    admission_path = Path(inputs['admissionPath'])
+    admission_bytes = admission_path.read_bytes()
+    require(is_hash(inputs['admissionSha256']) and digest(admission_bytes) == inputs['admissionSha256'], 'BRIDGE_ADMISSION_BYTES_CHANGED')
+    admission = json.loads(admission_bytes)
+    validate(inputs, admission, repo, now(), run)
+    # Preview verifies local admission/source only: no GCS fetch, token or Cloud POST.
+    if not inputs['execute']:
+        return {'preview': True, 'requestFetched': False, 'submitted': False, 'runtimeEffectsExecutedLocally': 0}
+    require(run([GCLOUD, 'auth', 'list', '--filter=status:ACTIVE', '--format=value(account)']).decode().strip() == inputs['caller'], 'BRIDGE_ACTIVE_CALLER_CHANGED')
+    request_bytes = run([GCLOUD, 'storage', 'cat', inputs['uri'] + '#' + inputs['generation']])
+    require(digest(request_bytes) == inputs['sha256'], 'BRIDGE_REQUEST_BYTES_CHANGED')
+    request = json.loads(request_bytes)
+    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == '3600s', 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    # Exact reviewed request bytes are posted unchanged; there is no plan/step renderer.
+    intent = admission_path.parent / 'canonical-bridge-submission.intent.actual.json'
+    receipt = admission_path.parent / 'canonical-bridge-submission.operation.actual.json'
+    require(not intent.exists() and not receipt.exists(), 'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION')
+    token = os.environ.get('CLOUDSDK_AUTH_ACCESS_TOKEN') or run([GCLOUD, 'auth', 'print-access-token', '--account=' + inputs['caller'], '--project=veyviz-staging']).decode().strip()
+    require(bool(token), 'BRIDGE_CLOUD_CREDENTIAL_UNAVAILABLE')
+    validate(inputs, admission, repo, now(), run)
+    with intent.open('x', encoding='utf-8') as stream:
+        json.dump({'kind': 'canonical-mobile-csa-bridge-submission-intent', 'requestSha256': inputs['sha256'], 'admissionSha256': inputs['admissionSha256'], 'sourceRevision': inputs['sourceRevision'], 'submitted': False, 'noAutomaticRetry': True}, stream)
+    result = send(request_bytes, token)
+    with receipt.open('x', encoding='utf-8') as stream:
+        json.dump(result, stream, indent=2)
+    build = result.get('metadata', {}).get('build', {})
+    return {'operation': result.get('name'), 'buildId': build.get('id'), 'status': build.get('status'), 'submitted': True, 'runtimeEffectsExecutedLocally': 0}
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    for name in ['uri', 'generation', 'sha256', 'admissionPath', 'admissionSha256', 'sourceRevision', 'caller', 'parentPid', 'execute']:
+        parser.add_argument('--' + name, required=True)
+    args = vars(parser.parse_args())
+    try:
+        require(os.environ.get('VEYVIZ_MOBILE_CSA_CANONICAL_PARENT') == args['parentPid'] + ':' + WRAPPER, 'BRIDGE_CANONICAL_CALLER_REQUIRED')
+        require(args['execute'] in ['true', 'false'], 'BRIDGE_EXECUTE_FLAG_REFUSED')
+        args['execute'] = args['execute'] == 'true'
+        print(json.dumps(submit(args, Path(__file__).resolve().parents[2])))
+    except Exception:
+        # Never echo credential stdout, request bodies or provider exceptions.
+        print('MOBILE_CSA_BRIDGE_CONTROL_REFUSED', file=__import__('sys').stderr)
+        raise SystemExit(1)
