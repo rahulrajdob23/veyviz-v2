@@ -479,5 +479,249 @@ class BridgeControlTests(unittest.TestCase):
                 control.validate(self.inputs, admission, self.repo, self.now, self.run_command)
 
 
+    def configure_fcm_phase(self, phase):
+        def bind(name, value):
+            target = self.repo / name
+            raw = json.dumps(value).encode()
+            target.write_bytes(raw)
+            return {'path': str(target), 'sha256': control.digest(raw)}
+        self.fcm_bind = bind
+        self.fcm_phase = phase
+        kind = next(k for k, value in control.FCM_KINDS.items() if value[0] == phase)
+        self.admission.update(kind=kind, effectType=control.FCM_KINDS[kind][1], qualificationMethod=control.FCM_PHASE_METHOD)
+        for key in ['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noLegacyWriterRollback', 'noAutomaticRetry']:
+            self.admission[key] = True
+        for key in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']:
+            self.admission[key] = False
+        predecessor_source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/actual-predecessor.tar.gz', 'generation': '2'}}
+        predecessor = {'id': self.proof['buildId'], 'status': 'SUCCESS', 'source': predecessor_source}
+        self.fcm_runtime = {'rootReviewed': True, 'runtimeEffectsAuthorized': True, 'providerEffectsAuthorized': False, 'phoneEffectsAuthorized': False, 'soleHelmEffectOwner': True, 'noParallelBootstrapOrManualWriter': True, 'noLegacyWriterRollback': True, 'candidateQualificationReviewed': True, 'candidateQualifiedValuesCanonicalSha256': '1' * 64, 'candidateQualifiedRenderCanonicalSha256': '2' * 64, 'restoreBaselineRevision': 177, 'expiresAt': (self.now + datetime.timedelta(minutes=29)).isoformat().replace('+00:00', 'Z')}
+        me_docs = {'original-168.json': {'syntheticPinnedInputs': True}, 'current-manifest.json': {'syntheticPinnedManifest': True}, 'original-qualification.json': {'status': 'SUCCESS', 'fullMeJest': {'tests': 262, 'passed': 262, 'testSuites': 15}}, 'current-qualification.json': {'qualification': 'PASS', 'sourceJoin': {'exactPathAndSHA256Match': True, 'fileCount': 868}, 'allFourteenNumericGates': {str(i): 0 for i in range(14)}}, 'current-provider.json': {'id': '21ab273d-a443-4904-84b9-dc964808558c', 'status': 'SUCCESS', 'results': {'images': [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service:fixture', 'digest': control.FCM_ME_DIGEST}]}}, 'current-me-jest.json': {'numPassedTests': 136, 'numTotalTests': 136, 'numPassedTestSuites': 5, 'numFailedTests': 0, 'numPendingTests': 0, 'numTodoTests': 0}}
+        composition = {n: bind(n, v) for n, v in me_docs.items()}
+        self.fcm_pin_patch = patch.object(control, 'FCM_ME_SOURCE_PINS', {n: v['sha256'] for n, v in composition.items()})
+        self.fcm_pin_patch.start()
+        self.addCleanup(self.fcm_pin_patch.stop)
+        if phase == 'first-use':
+            gate = {'preEffectGatePassed': True, 'combinedTargetQualified': True, 'serverMinor': '1.35', 'targetManifestSha256': '3' * 64, 'integratedScopeSha256': '4' * 64, 'inputSha256': '5' * 64}
+            gate_binding = bind('integrated-combined-gate.safe.json', gate)
+            postproof = {'schema': 'finite-hub-integrated-postproof-v1', 'passed': True, 'actualHelmRevision': 178, 'noSend': True, 'MEtemplateUnchanged': True, 'MEprocessUnchanged': True, 'entryCount': 271, 'uniqueIdentityCount': 270, 'serviceEffects': 0, 'unclassifiedChanges': 0, 'hooksExecuted': False, 'combinedGateSha256': gate_binding['sha256'], 'integratedScopeSha256': '4' * 64}
+            docs = {'integrated-provider.json': bind('integrated-provider.json', predecessor), 'finite-live-postproof.safe.json': bind('finite-live-postproof.safe.json', postproof), 'integrated-combined-gate.safe.json': gate_binding, 'integrated-render.safe.json': bind('integrated-render.safe.json', {'gateInputSha256': '5' * 64, 'exactFiniteRenderScopePassed': True, 'hookExecutionAuthorized': False})}
+            objects = [{'name': n, 'sha256': docs[n]['sha256'], 'generation': '7', 'size': Path(docs[n]['path']).stat().st_size} for n in ['finite-live-postproof.safe.json', 'integrated-combined-gate.safe.json', 'integrated-render.safe.json']]
+            docs['finite-live-retention.safe.json'] = bind('finite-live-retention.safe.json', {'schema': 'finite-correction-live-retention-v1', 'postproofPassed': True, 'exactRetainedBytesVerified': True, 'effectState': 'POSTPROOF_PASSED_RETENTION_PENDING', 'objects': objects})
+            for n in ['original43-source-proof.json', 'full-csa-proof.json', 'ownership271-proof.json']:
+                docs[n] = bind(n, {'fixturePreservedOriginalOracle': True})
+            self.fcm_runtime.update(baselineRevision=178, integratedBaselineTerminalSuccess=True, integratedBuildId=predecessor['id'], baselineMeDigest='sha256:457ef68fd7231c678ea41a0c8e53cd6db283f3d6375b74296533b2484ab8637d', meDigest=control.FCM_ME_DIGEST, cipherVersion='v1', keyResource='projects/687844045024/secrets/veyviz-staging-premium-cell-mobile-push-token-encryption-key/versions/1', sourceResource='projects/687844045024/secrets/veyviz-staging-premium-cell-alerts-mongo-uri/versions/7', keyPrivatelyValidated32Bytes=True, keyVersionMetadataVerified=True, temporarySourceAccessGranted=True, keyAccessGranted=True, unchangedMeRuntimeImageJoinProven=True, manifestSha256='3' * 64)
+            for n, field in {'integrated-provider.json': 'integratedProviderSha256', 'finite-live-retention.safe.json': 'integratedRetentionSha256', 'finite-live-postproof.safe.json': 'integratedPostproofSha256', 'integrated-combined-gate.safe.json': 'integratedCombinedGateSha256', 'integrated-render.safe.json': 'integratedRenderSha256', 'original43-source-proof.json': 'original43SourceProofSha256', 'full-csa-proof.json': 'fullCsaProofSha256', 'ownership271-proof.json': 'ownership271ProofSha256'}.items():
+                self.fcm_runtime[field] = docs[n]['sha256']
+        else:
+            marker = {'found': True, 'unique': True, 'state': 'target_authoritative', 'currentAuthority': 'mobile-experience', 'previousAuthority': 'alerts', 'sourceRetained': True, 'switchEnabled': True, 'tenantProofPresent': True}
+            docs = {n: bind(n, v) for n, v in {'first-use-provider.json': predecessor, 'first-use-outcome.json': {'exitCode': 0, 'mutationStarted': True}, 'first-use-runtime-proof.json': {'status': 'canonical-empty-first-use-marker-proved', 'helmRevision': 179, 'meImage': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@' + control.FCM_ME_DIGEST, 'noSend': True, 'sourceRetained': True, 'unrelatedRuntimeStrict': True, 'cleanupStillRequired': True, 'providerDeliveryProved': False}, 'first-use-prerequisites.after.json': {'complete': True, 'helmRevisionBefore': 179, 'helmRevisionAfter': 179, 'owners': {'mobile-experience': {'facts': {'authorityMarker': marker}}}}, 'first-use-approved-admission.json': {'meDigest': control.FCM_ME_DIGEST, 'restoreBaselineRevision': 177}, 'first-use-reviewed-render.json': {'fixtureReviewedRender': True}}.items()}
+            self.fcm_runtime.update(firstUseRevision=179, firstUseBuildId=predecessor['id'], registrationCapabilityEnableApproved=True, firstUseArtifactSHA256={n: v['sha256'] for n, v in docs.items()})
+        names = ['dispatch.sh', 'effect-admission.cjs', phase + '-guard.cjs', phase + '-release.sh', 'successor-binding.cjs', 'control-fixtures.test.cjs', 'gate-fcm.py', 'retain-fcm.py']
+        manifest = {'schema': 'fcm-after-integrated-controls-v1', 'files': [{'path': n, 'sha256': control.digest(n.encode()), 'bytes': len(n)} for n in names]}
+        manifest_binding = bind('phase-controls.json', manifest)
+        fcm = {'phase': phase, 'runtimeAdmission': bind('runtime-admission.json', self.fcm_runtime), 'predecessorArtifacts': docs, 'predecessorSource': predecessor_source, 'meCompositionArtifacts': composition, 'phaseControlManifest': manifest_binding, 'preEffectGate': {'phase': phase, 'stepId': control.FCM_STEPS[3], 'releaseScript': phase + '-release.sh', 'admissionScript': 'effect-admission.cjs', 'candidateArgument': '--candidate', 'fixtureCount': 17, 'requiredBeforeHelm': True, 'controlSha256': {n: control.digest(n.encode()) for n in names}}}
+        self.admission['fcm'] = fcm
+        self.proof = {'kind': 'mobile-fcm-conditional-phase-admission-v1', 'phase': phase, 'qualificationMethod': control.FCM_PHASE_METHOD, 'providerStatus': 'SUCCESS', 'buildId': predecessor['id'], 'phaseTargetQualified': False, 'mandatoryPreEffectGateRequired': True, 'sourceCompositionGateRequired': True, 'runtimeEffectsAuthorized': False, 'noSend': True, 'original43HookMapBound': True, 'originalFullCsaOracleRequired': True, 'complete271InventoryOracleRequired': True, 'singletonNoOverlapRequired': True, 'allPathRetentionRequired': True, 'runtimeMutations': 0, 'providerRequests': 0, 'sendRequests': 0, 'runtimeAdmissionSha256': fcm['runtimeAdmission']['sha256'], 'candidateQualifiedValuesCanonicalSha256': '1' * 64, 'candidateQualifiedRenderCanonicalSha256': '2' * 64, 'phaseControlSetSha256': manifest_binding['sha256'], 'requiredPhaseOracles': dict(control.FCM_PHASE_ORACLES[phase])}
+        self.seal_proof()
+        capsule = {'kind': 'mobile-fcm-phase-live-capsule-source-proof-v1', 'phase': phase, 'liveSource': self.admission['source'], 'liveSourceArchiveSha256': self.admission['sourceArchiveSha256'], 'runtimeAdmissionSha256': fcm['runtimeAdmission']['sha256'], 'phaseControlSetSha256': manifest_binding['sha256'], 'qualificationProofSha256': self.admission['qualification']['proofSha256'], 'phaseControlsByteEqual': True, 'allOriginalProofBindingsJoined': True, 'mandatoryPhaseGateBeforeHelm': True}
+        fcm['liveSourceProof'] = bind('fcm-live-source-proof.json', capsule)
+        steps = [{'id': n, 'name': 'fixture-only-never-executed', 'entrypoint': 'python3', 'args': ['fixture']} for n in control.FCM_STEPS]
+        for step in steps[3:]:
+            step['env'] = ['FCM_PHASE=${_FCM_PHASE}']
+        steps[3].update(entrypoint='bash', allowFailure=True, args=['-ceu', 'bash /workspace/dispatch.sh'])
+        steps[4]['args'] = ['/workspace/retain-fcm.py']
+        steps[5]['args'] = ['/workspace/gate-fcm.py']
+        self.request = json.dumps({'source': self.admission['source'], 'serviceAccount': self.admission['buildServiceAccount'], 'timeout': '3600s', 'substitutions': {'_FCM_PHASE': phase}, 'steps': steps}).encode()
+        self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest'] = {k: self.inputs[k] for k in ['uri', 'generation', 'sha256']}
+        self.seal()
+
+    def reseal_fcm_runtime(self):
+        fcm = self.admission['fcm']
+        fcm['runtimeAdmission'] = self.fcm_bind('runtime-admission.json', self.fcm_runtime)
+        self.proof['runtimeAdmissionSha256'] = fcm['runtimeAdmission']['sha256']
+        self.seal_proof()
+        capsule = json.loads(Path(fcm['liveSourceProof']['path']).read_bytes())
+        capsule.update(runtimeAdmissionSha256=fcm['runtimeAdmission']['sha256'], qualificationProofSha256=self.admission['qualification']['proofSha256'])
+        fcm['liveSourceProof'] = self.fcm_bind('fcm-live-source-proof.json', capsule)
+        self.seal()
+
+    def configure_fcm_conditional(self, phase):
+        self.configure_fcm_phase(phase)
+        self.admission['qualificationMethod'] = control.FCM_CONDITIONAL_METHOD
+        self.proof['qualificationMethod'] = control.FCM_CONDITIONAL_METHOD
+        self.proof['mandatorySameRunGate'] = True
+        self.fcm_runtime.update(candidateQualificationMethod='same-run-finite-ordered-csa-v1', mandatorySameRunGate=True, phaseTargetQualified=False, candidateQualificationReviewed=False)
+        for key in ['candidateQualifiedValuesCanonicalSha256', 'candidateQualifiedRenderCanonicalSha256']:
+            del self.proof[key]
+            del self.fcm_runtime[key]
+        fcm = self.admission['fcm']
+        members = json.loads(Path(fcm['phaseControlManifest']['path']).read_bytes())
+        names = control.FCM_SAME_RUN_CONTROLS
+        existing = {x['path'] for x in members['files']}
+        members['files'].extend({'path': n, 'sha256': control.digest(n.encode()), 'bytes': len(n)} for n in names if n not in existing)
+        profile = {'schema': 'finite-fcm-same-run-gate-controls-v1', 'phases': ['first-use', 'cleanup'], 'candidateQualificationMethod': 'same-run-finite-ordered-csa-v1', 'inputSchema': 'finite-fcm-successor-ordered-input-v1', 'orderedReceiptSchema': 'finite-fcm-successor-ordered-dry-run-v1', 'phaseReceiptSchema': 'finite-fcm-phase-qualification-v1', 'entryCount': 271, 'uniqueIdentityCount': 270, 'dryRun': 'All', 'fieldValidation': 'Strict', 'mandatoryBeforeHelm': True, 'effectBoundaryRecheckRequired': True, 'controlSha256': {n: control.digest(n.encode()) for n in names}}
+        fcm['sameRunGateProfile'] = self.fcm_bind('gate-control-binding.json', profile)
+        self.proof['sameRunGateProfileSha256'] = self.fcm_runtime['sameRunGateControlSha256'] = fcm['sameRunGateProfile']['sha256']
+        members['files'].append({'path': 'gate-control-binding.json', 'sha256': fcm['sameRunGateProfile']['sha256'], 'bytes': len(Path(fcm['sameRunGateProfile']['path']).read_bytes())})
+        fcm['phaseControlManifest'] = self.fcm_bind('fcm-controls.manifest.json', members)
+        self.proof['phaseControlSetSha256'] = fcm['phaseControlManifest']['sha256']
+        capsule = json.loads(Path(fcm['liveSourceProof']['path']).read_bytes())
+        capsule.update(phaseControlSetSha256=fcm['phaseControlManifest']['sha256'], sameRunGateProfileSha256=fcm['sameRunGateProfile']['sha256'], mandatorySameRunGate=True)
+        fcm['liveSourceProof'] = self.fcm_bind('fcm-live-source-proof.json', capsule)
+        self.reseal_fcm_runtime()
+
+    def test_fcm_conditional_both_phases_submit_only_required_future_gate(self):
+        for phase in ['first-use', 'cleanup']:
+            with self.subTest(phase=phase):
+                self.configure_fcm_conditional(phase)
+                self.assertFalse(self.proof['phaseTargetQualified'])
+                self.assertFalse(self.fcm_runtime['candidateQualificationReviewed'])
+                self.assertTrue(self.submit()['submitted'])
+                self.assertEqual(self.posts[-1], self.request)
+
+    def test_fcm_conditional_missing_gate_or_future_pass_refuses(self):
+        self.configure_fcm_conditional('first-use')
+        original = copy.deepcopy(self.fcm_runtime)
+        for key, value in [('mandatorySameRunGate', False), ('phaseTargetQualified', True), ('candidateQualificationReviewed', True), ('candidateQualifiedValuesCanonicalSha256', 'f' * 64), ('candidateQualifiedRenderCanonicalSha256', 'e' * 64), ('sameRunGateControlSha256', '0' * 64)]:
+            self.fcm_runtime = copy.deepcopy(original)
+            self.fcm_runtime[key] = value
+            self.reseal_fcm_runtime()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_conditional_requires_actual_successful_predecessor(self):
+        self.configure_fcm_conditional('first-use')
+        self.fcm_runtime['baselineRevision'] = 177
+        self.reseal_fcm_runtime()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.fcm_runtime['baselineRevision'] = 178
+        fcm = self.admission['fcm']
+        provider = json.loads(Path(fcm['predecessorArtifacts']['integrated-provider.json']['path']).read_bytes())
+        provider['status'] = 'FAILURE'
+        fcm['predecessorArtifacts']['integrated-provider.json'] = self.fcm_bind('integrated-provider.json', provider)
+        self.fcm_runtime['integratedProviderSha256'] = fcm['predecessorArtifacts']['integrated-provider.json']['sha256']
+        self.reseal_fcm_runtime()
+        with self.assertRaisesRegex(ValueError, 'SUCCESSFUL_EXACT_PREDECESSOR'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_conditional_profile_source_crosskind_send_payload_and_lease_refuse(self):
+        self.configure_fcm_conditional('cleanup')
+        original = copy.deepcopy(self.admission)
+        for key, value in [('sendAuthorized', True), ('secretPayload', 'fixture-not-a-secret'), ('effectType', control.FCM_KINDS['mobile-fcm-first-use-cloud-submission-v1'][1]), ('startNotAfter', self.now.isoformat().replace('+00:00', 'Z'))]:
+            self.admission = copy.deepcopy(original)
+            self.admission[key] = value
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.admission = original
+        self.admission['fcm']['sameRunGateProfile']['sha256'] = '0' * 64
+        self.seal()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_first_use_and_cleanup_preview_remain_control_only(self):
+        for phase in ['first-use', 'cleanup']:
+            with self.subTest(phase=phase):
+                self.configure_fcm_phase(phase)
+                self.inputs['execute'] = False
+                self.assertTrue(self.submit()['preview'])
+                self.assertEqual(self.posts, [])
+                self.assertTrue(all(row[0] == 'git' for row in self.calls))
+
+    def test_fcm_two_explicit_kinds_submit_once_without_rewriting_request(self):
+        for phase in ['first-use', 'cleanup']:
+            with self.subTest(phase=phase):
+                self.configure_fcm_phase(phase)
+                self.assertTrue(self.submit()['submitted'])
+                self.assertEqual(self.posts[-1], self.request)
+                with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+                    self.submit()
+        self.assertEqual(len(self.posts), 2)
+
+    def test_fcm_future_candidate_missing_gate_crosskind_and_payload_refuse(self):
+        self.configure_fcm_phase('first-use')
+        original = copy.deepcopy(self.admission)
+        for key, value in [('effectType', control.FCM_KINDS['mobile-fcm-bootstrap-cleanup-cloud-submission-v1'][1]), ('qualificationMethod', control.DIAGNOSTIC_CORRECTION), ('sendAuthorized', True), ('providerEffectsAuthorized', True), ('secretPayload', 'fixture-only-never-a-secret')]:
+            self.admission = copy.deepcopy(original)
+            self.admission[key] = value
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.admission = original
+        self.fcm_runtime['candidateQualificationReviewed'] = False
+        self.reseal_fcm_runtime()
+        with self.assertRaisesRegex(ValueError, 'ACTUAL_CANDIDATE'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_stale_predecessor_unqualified_image_numeric_refs_and_lease_refuse(self):
+        self.configure_fcm_phase('first-use')
+        original = copy.deepcopy(self.fcm_runtime)
+        changes = [('baselineRevision', 177), ('meDigest', 'sha256:' + 'f' * 64), ('sourceResource', 'projects/687844045024/secrets/veyviz-staging-premium-cell-alerts-mongo-uri/versions/latest'), ('keyResource', 'projects/687844045024/secrets/veyviz-staging-premium-cell-mobile-push-token-encryption-key/versions/latest'), ('expiresAt', self.now.isoformat().replace('+00:00', 'Z'))]
+        for key, value in changes:
+            self.fcm_runtime = copy.deepcopy(original)
+            self.fcm_runtime[key] = value
+            self.reseal_fcm_runtime()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_cleanup_requires_exact_durable_marker_and_original_set(self):
+        self.configure_fcm_phase('cleanup')
+        self.fcm_runtime['firstUseRevision'] = 178
+        self.reseal_fcm_runtime()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.fcm_runtime['firstUseRevision'] = 179
+        self.reseal_fcm_runtime()
+        fcm = self.admission['fcm']
+        marker_doc = json.loads(Path(fcm['predecessorArtifacts']['first-use-prerequisites.after.json']['path']).read_bytes())
+        marker_doc['owners']['mobile-experience']['facts']['authorityMarker']['found'] = False
+        fcm['predecessorArtifacts']['first-use-prerequisites.after.json'] = self.fcm_bind('first-use-prerequisites.after.json', marker_doc)
+        self.fcm_runtime['firstUseArtifactSHA256'] = {n: v['sha256'] for n, v in fcm['predecessorArtifacts'].items()}
+        self.reseal_fcm_runtime()
+        with self.assertRaisesRegex(ValueError, 'DURABLE_MARKER'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_request_secret_payload_phase_or_retention_bypass_refuse(self):
+        self.configure_fcm_phase('first-use')
+        original = json.loads(self.request)
+        for change in ['payload', 'phase', 'retention', 'extra-step']:
+            request = copy.deepcopy(original)
+            if change == 'payload':
+                request['availableSecrets'] = {'fixture': 'not-authorized'}
+            elif change == 'phase':
+                request['substitutions']['_FCM_PHASE'] = 'cleanup'
+            elif change == 'retention':
+                request['steps'][3]['allowFailure'] = False
+            else:
+                request['steps'].append({'id': 'unreviewed', 'name': 'fixture-never-executed'})
+            self.request = json.dumps(request).encode()
+            self.inputs['sha256'] = control.digest(self.request)
+            self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_uncertain_post_keeps_phase_intent_and_never_retries(self):
+        self.configure_fcm_phase('first-use')
+        with patch.dict(control.os.environ, {'CLOUDSDK_AUTH_ACCESS_TOKEN': 'fixture-only'}):
+            with self.assertRaises(RuntimeError):
+                control.submit(self.inputs, self.repo, run=self.run_command, send=lambda *_: (_ for _ in ()).throw(RuntimeError('fixture-network-refusal')), now=lambda: self.now)
+        self.assertTrue((self.repo / 'canonical-fcm-first-use-submission.intent.actual.json').is_file())
+        self.assertFalse((self.repo / 'canonical-fcm-first-use-submission.operation.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+
 if __name__ == '__main__':
     unittest.main()
