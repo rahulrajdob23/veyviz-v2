@@ -17,8 +17,9 @@ GCLOUD = 'gcloud.cmd' if os.name == 'nt' else 'gcloud'
 FRESH_CORRECTION = 'complete-ordered-drift-fresh177-v1'
 INTEGRATED_SCOPE = 'integrated-corrective-functional-v1'
 GATE_SCOPE = 'gate-functional-v1'
-GATE_UNCHANGED_FLAGS = ['controllerImageChangeAuthorized', 'mobileExperienceChangeAuthorized', 'hpaChangeAuthorized', 'mqttChangeAuthorized']
+GATE_UNCHANGED_FLAGS = ['mobileExperienceChangeAuthorized', 'hpaChangeAuthorized', 'mqttChangeAuthorized']
 GATE_IMAGES = {
+    'controller': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:1cd3a905ccfc287d5d0c14056f46c8397e2196eb06b5debd99f519420db9bb8f',
     'gateway': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:c749e5a3310f538a25c348ebf4f5521d73ec6a3b5f2444273d30834939a72f1d',
     'alerts': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:03cd14d268b5b6824e0c4dd780ec619886b95bebb2fc3618e792aab43d148a20',
     'analytics': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:340e30ff652075a209f775f533e0df557c8a90c9c21f23c04ae3feed8b31a9de',
@@ -100,7 +101,7 @@ def validate_integrated_diagnostic(qualification, proof, effect_scope=INTEGRATED
     require(effect_scope in [INTEGRATED_SCOPE, GATE_SCOPE] and proof.get('kind') == 'finite-hub-diagnostic-admission-v1' and proof.get('qualificationMethod') == DIAGNOSTIC_CORRECTION and proof.get('effectScope') == effect_scope, 'CORRECTION_DIAGNOSTIC_METHOD_REQUIRED')
     require(proof.get('combinedTargetQualified') is False and all(k not in proof for k in ['controllerImageOnly', 'sourceDefinedMetadataOnly', 'correctionQualificationPassed', 'mandatoryCorrectionProofGatePassed']), 'CORRECTION_DIAGNOSTIC_FUTURE_PASS_REFUSED')
     if effect_scope == GATE_SCOPE:
-        require(proof.get('controllerImageDeploymentAuthorized') is False and proof.get('controllerImageDeployed', False) is False, 'CORRECTION_GATE_CONTROLLER_DEPLOYMENT_REFUSED')
+        require(proof.get('controllerImageDeploymentAuthorized') is True and proof.get('controllerImageDeployed', False) is False, 'CORRECTION_GATE_CONTROLLER_DEPLOYMENT_REFUSED')
     require(all(proof.get(k) is True for k in ['diagnosticCoverageComplete', 'retainedEvidenceBound', 'independentSourceImageQualificationsBound', 'mandatoryPreEffectGateRequired', 'diagnosticEvidenceReuseRequiresFreshBaseline', 'originalProcessScalerReadinessGateRequired', 'controllerImageQualificationPassed', 'allCorrectedUidsMatched']), 'CORRECTION_DIAGNOSTIC_GATES_REQUIRED')
     objects = {}
     for key, field in [('captureReceipt', 'captureReceiptSha256'), ('diagnosticInterpretation', 'diagnosticInterpretationSha256')]:
@@ -129,8 +130,8 @@ def validate_integrated_diagnostic(qualification, proof, effect_scope=INTEGRATED
 
 
 def validate_gate_scope(scope):
-    require(scope.get('includeOriginalSingletonBridge') is False and all(scope.get(k) is False for k in GATE_UNCHANGED_FLAGS), 'CORRECTION_GATE_EXCLUDED_EFFECT_REFUSED')
-    require(scope.get('images') == GATE_IMAGES and scope.get('imageValueKeys') == {'gateway': 'api-gateway', 'alerts': 'alerts-service', 'analytics': 'analytics-service'}, 'CORRECTION_GATE_EXACT_IMAGES_REQUIRED')
+    require(scope.get('includeOriginalSingletonBridge') is False and scope.get('controllerImageChangeAuthorized') is True and all(scope.get(k) is False for k in GATE_UNCHANGED_FLAGS), 'CORRECTION_GATE_EXCLUDED_EFFECT_REFUSED')
+    require(scope.get('images') == GATE_IMAGES and scope.get('imageValueKeys') == {'controller': 'runtime-config-controller', 'gateway': 'api-gateway', 'alerts': 'alerts-service', 'analytics': 'analytics-service'}, 'CORRECTION_GATE_EXACT_IMAGES_REQUIRED')
     require(scope.get('optionalHomeTargets') == {'analytics': {'kind': 'Deployment', 'name': 'analytics-service', 'container': 'analytics-service'}}, 'CORRECTION_GATE_EXACT_TARGET_REQUIRED')
     receipts = scope.get('optionalHomeImageReceipts')
     require(type(receipts) is dict and set(receipts) == {'analytics'} and type(receipts['analytics']) is dict, 'CORRECTION_GATE_EXACT_RECEIPT_REQUIRED')
