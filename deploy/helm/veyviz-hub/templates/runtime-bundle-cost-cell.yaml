@@ -2869,18 +2869,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  annotations:
-    veyviz.io/gitops-entrypoint: env-cost-cell
-    veyviz.io/scaffold: 'true'
-    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
   labels:
     app.kubernetes.io/component: runtime-config
     app.kubernetes.io/name: runtime-config-controller
     app.kubernetes.io/part-of: veyviz-hub
-    gitops.veyviz.com/environment: prod
-    gitops.veyviz.com/scope: environment
-    runtime.veyviz.com/phase: phase-1
-    veyviz.io/cost-cell: e2-standard-2
   name: runtime-config-controller
 spec:
   ports:
