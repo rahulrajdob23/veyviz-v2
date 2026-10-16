@@ -299,23 +299,31 @@ export class AlertTypesService {
     const { _id, id, ...rest } = row as AlertTypeEntity & {
       _id?: { toString(): string };
     };
+    const thresholds = rest.thresholds;
+    // This retired default used dwell seconds where severity scores belong.
+    const legacyDwellThresholds =
+      rest.key === 'ai_rule_dwell_threshold' &&
+      thresholds?.low === 0 &&
+      thresholds.medium === 60 &&
+      thresholds.high === 300 &&
+      Object.keys(thresholds).length === 3;
     return {
       id: id ?? _id?.toString?.(),
       key: rest.key,
-      alertTypeKey: rest.alertTypeKey,
+      alertTypeKey: rest.alertTypeKey ?? undefined,
       label: rest.label,
       category: this.resolveCategory(rest.key, rest.category),
-      description: rest.description,
-      thresholds: rest.thresholds,
+      description: rest.description ?? undefined,
+      thresholds: legacyDwellThresholds ? undefined : thresholds ?? undefined,
       defaultSeverity:
         (rest.defaultSeverity as AlertTypeDefinition['defaultSeverity']) ??
         'medium',
       isDefault: rest.isDefault ?? false,
-      scope: rest.scope as AlertTypeScope | undefined,
-      schedule: rest.schedule,
-      alertTags: rest.alertTags,
+      scope: (rest.scope ?? undefined) as AlertTypeScope | undefined,
+      schedule: rest.schedule ?? undefined,
+      alertTags: rest.alertTags ?? undefined,
       enabled: rest.enabled ?? true,
-      notifications: rest.notifications,
+      notifications: rest.notifications ?? undefined,
     };
   }
 
