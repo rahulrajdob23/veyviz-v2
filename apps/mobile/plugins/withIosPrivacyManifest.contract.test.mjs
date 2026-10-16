@@ -58,8 +58,8 @@ test('EAS profiles bind the local Android release version, export compliance, an
 
   for (const [name, profile] of Object.entries(eas.build)) {
     assert.equal(profile.env.VEYVIZ_IOS_USES_NON_EXEMPT_ENCRYPTION, 'false');
-    if (name === 'release-apk') {
-      assert.equal(profile.ios, undefined, 'the APK release profile is Android only');
+    if (['release-apk', 'play-internal-test'].includes(name)) {
+      assert.equal(profile.ios, undefined, 'the Android release profiles are Android only');
     } else {
       assert.equal(profile.ios.image, 'sdk-54');
     }

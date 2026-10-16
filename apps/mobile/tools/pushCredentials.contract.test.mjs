@@ -289,8 +289,8 @@ test('no credential path is declared in eas.json', () => {
   );
   // The first customer release uses the owner's approved key supplied out of band.
   for (const [name, profile] of Object.entries(eas.build)) {
-    if (name === 'release-apk') {
-      assert.equal(profile.android?.credentialsSource, 'local', 'release-apk uses the approved release key');
+    if (['release-apk', 'play-internal-test'].includes(name)) {
+      assert.equal(profile.android?.credentialsSource, 'local', `${name} uses the approved release key`);
       assert.notEqual(profile.credentialsSource, 'local', 'release signing is Android only');
       continue;
     }
