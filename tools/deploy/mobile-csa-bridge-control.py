@@ -16,6 +16,7 @@ ENDPOINT = 'https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locatio
 GCLOUD = 'gcloud.cmd' if os.name == 'nt' else 'gcloud'
 FRESH_CORRECTION = 'complete-ordered-drift-fresh177-v1'
 INTEGRATED_SCOPE = 'integrated-corrective-functional-v1'
+DIAGNOSTIC_CORRECTION = 'complete-ordered-diagnostic-gated177-v1'
 
 
 def require(condition, reason):
@@ -77,14 +78,44 @@ def validate_fresh_correction(qualification, proof, now, integrated=False):
     require(captured <= now < expires and datetime.timedelta(0) < expires - captured <= datetime.timedelta(minutes=29), 'CORRECTION_FRESH_CAPTURE_EXPIRED')
 
 
+def validate_integrated_diagnostic(qualification, proof):
+    require(proof.get('kind') == 'finite-hub-diagnostic-admission-v1' and proof.get('qualificationMethod') == DIAGNOSTIC_CORRECTION and proof.get('effectScope') == INTEGRATED_SCOPE, 'CORRECTION_DIAGNOSTIC_METHOD_REQUIRED')
+    require(proof.get('combinedTargetQualified') is False and all(k not in proof for k in ['controllerImageOnly', 'sourceDefinedMetadataOnly', 'correctionQualificationPassed', 'mandatoryCorrectionProofGatePassed']), 'CORRECTION_DIAGNOSTIC_FUTURE_PASS_REFUSED')
+    require(all(proof.get(k) is True for k in ['diagnosticCoverageComplete', 'retainedEvidenceBound', 'independentSourceImageQualificationsBound', 'mandatoryPreEffectGateRequired', 'diagnosticEvidenceReuseRequiresFreshBaseline', 'originalProcessScalerReadinessGateRequired', 'controllerImageQualificationPassed', 'allCorrectedUidsMatched']), 'CORRECTION_DIAGNOSTIC_GATES_REQUIRED')
+    objects = {}
+    for key, field in [('captureReceipt', 'captureReceiptSha256'), ('diagnosticInterpretation', 'diagnosticInterpretationSha256')]:
+        binding = qualification.get(key, {})
+        require(isinstance(binding.get('path'), str) and is_hash(binding.get('sha256')) and binding['sha256'] == proof.get(field), 'CORRECTION_DIAGNOSTIC_BINDING_REQUIRED')
+        raw = Path(binding['path']).read_bytes()
+        require(digest(raw) == binding['sha256'], 'CORRECTION_DIAGNOSTIC_BYTES_CHANGED')
+        objects[key] = json.loads(raw)
+    capture, interpretation = objects['captureReceipt'], objects['diagnosticInterpretation']
+    require(capture.get('schema') == 'all-ordered-drift-retained-v1' and capture.get('buildId') == proof.get('captureBuildId') == qualification['buildId'] and capture.get('readGatePassed') is False and capture.get('proofState') == 'VALID' and capture.get('privateRetentionPassed') is True, 'CORRECTION_AUTHENTIC_FAILED_CAPTURE_REQUIRED')
+    require(capture.get('qualificationAccepted') is False and capture.get('runtimeEffectsAuthorized') is False and type(capture.get('runtimeMutations')) is int and capture['runtimeMutations'] == 0 and capture.get('wrapper') == {'actualScriptExitCode': 1, 'readOnly': True}, 'CORRECTION_DIAGNOSTIC_SCOPE_REFUSED')
+    outcome = capture.get('outcome', {})
+    require(outcome.get('state') == 'VALID' and outcome.get('value', {}).get('exitCode') == 1 and outcome['value'].get('stage') == 'fresh-full-inventory-proof', 'CORRECTION_DIAGNOSTIC_FAILURE_CAUSE_REFUSED')
+    replay = capture.get('proof', {})
+    require(replay.get('completed') is False and replay.get('protectedInventoryUnchanged') is False and replay.get('readOnly') is True and all(type(replay.get(k)) is int and replay[k] == v for k, v in {'entryCount': 271, 'uniqueIdentityCount': 270, 'getCount': 540, 'replayErrorCount': 0, 'unadmittedEntryCount': 7, 'runtimeMutations': 0, 'serverMutationRequests': 0, 'baselineRevision': 177}.items()), 'CORRECTION_DIAGNOSTIC_COMPLETE_COVERAGE_REQUIRED')
+    known = [175, 199, 200, 215, 227, 228, 229]
+    rows = replay.get('rows', [])
+    require(len(rows) == 271 and all(type(row.get('ordinal')) is int and row['ordinal'] == i and row.get('replayComplete') is True and row.get('withinExistingFiniteCandidate') is (i not in known) for i, row in enumerate(rows)), 'CORRECTION_DIAGNOSTIC_UNKNOWN_REPLAY_DIFFERENCE')
+    require([row.get('ordinal') for row in interpretation.get('materialDetails', [])] == known and interpretation.get('inventoryChangedIdentityCount') == 19 and interpretation.get('allInventoryChangesOnlyManagedFieldsTime') is True, 'CORRECTION_DIAGNOSTIC_CLASSIFICATION_REQUIRED')
+    clocks = interpretation.get('protectedInventoryChanges', [])
+    require([row.get('ordinal') for row in clocks] == [207] + list(range(209, 227)) and all(row.get('kindClass') == 'HorizontalPodAutoscaler' and row.get('leafCount') == 1 and row.get('paths') == [['metadata', 'managedFields', '1', 'time']] and row.get('onlyManagedFieldsTime') is True and row.get('managers') == [{'managerClass': 'OTHER', 'managerSha256': '3c29208ad53a0a7725c23227b07e7138c3440cf696de6bbcbd8ffbecea16d237', 'operation': 'Update', 'subresource': 'status', 'apiVersion': 'autoscaling/v2'}] for row in clocks), 'CORRECTION_DIAGNOSTIC_CLOCK_SCOPE_REFUSED')
+    require(interpretation.get('rawBeforeAfterSnapshotHashEqual') == {key: True for key in ['values', 'manifest', 'hooks', 'history', 'release-metadata']}, 'CORRECTION_DIAGNOSTIC_RELEASE_DRIFT_REFUSED')
+    for key in ['captureSourceArchiveSha256', 'captureControlSetSha256', 'diagnosticInterpretationSha256', 'captureReceiptSha256', 'privateBundleSha256']:
+        require(is_hash(proof.get(key)), 'CORRECTION_DIAGNOSTIC_SOURCE_PIN_REQUIRED')
+    require(proof['captureSourceArchiveSha256'] == proof.get('sourceArchiveSha256') and proof['captureControlSetSha256'] == proof.get('qualifiedControlSetSha256') and proof['privateBundleSha256'] == capture.get('privateBundleSha256'), 'CORRECTION_DIAGNOSTIC_SOURCE_JOIN_REFUSED')
+
+
 def validate(inputs, admission, repo, now, run=command):
     bridge = admission.get('kind') == 'mobile-csa-bridge-cloud-submission-177-five-v1' and admission.get('effectType') == 'unchanged-me-csa-bridge'
     integrated = admission.get('kind') == 'mobile-finite-hub-correction-cloud-submission-177-five-v1' and admission.get('effectType') == 'finite-hub-corrective-functional'
     correction = integrated or (admission.get('kind') == 'mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1' and admission.get('effectType') == 'runtime-controller-chart-metadata-correction')
     require(bridge or correction, 'BRIDGE_EFFECT_KIND_REFUSED')
     method = admission.get('qualificationMethod')
-    require(method is None or (correction and method == FRESH_CORRECTION), 'CORRECTION_QUALIFICATION_METHOD_REFUSED')
-    require(not integrated or (method == FRESH_CORRECTION and admission.get('effectScope') == INTEGRATED_SCOPE), 'CORRECTION_INTEGRATED_METHOD_REQUIRED')
+    require(method is None or (correction and method == FRESH_CORRECTION) or (integrated and method == DIAGNOSTIC_CORRECTION), 'CORRECTION_QUALIFICATION_METHOD_REFUSED')
+    require(not integrated or (method in [FRESH_CORRECTION, DIAGNOSTIC_CORRECTION] and admission.get('effectScope') == INTEGRATED_SCOPE), 'CORRECTION_INTEGRATED_METHOD_REQUIRED')
     require(all(admission.get(k) == v for k, v in {'project': 'veyviz-staging', 'region': 'global', 'canonicalEntryPoint': WRAPPER}.items()), 'BRIDGE_FIXED_TARGET_SCOPE_REFUSED')
     require(admission.get('rootReviewed') is True and admission.get('runtimeEffectsAuthorized') is True, 'BRIDGE_ROOT_ADMISSION_REFUSED')
     require(admission.get('cloudRequest') == {k: inputs[k] for k in ['uri', 'generation', 'sha256']} and is_hash(inputs['sha256']), 'BRIDGE_REQUEST_PIN_REFUSED')
@@ -109,7 +140,10 @@ def validate(inputs, admission, repo, now, run=command):
         require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'SUCCESS' and all(proof.get(k) is True for k in ['qualificationPassed', 'exactRequestedStepsJoinedAfterStandardSubstitution', 'originalControlPinsJoined', 'mandatoryOriginalProofGatePassed', 'retentionAllUploadsAndReceiptPassed']), 'BRIDGE_SUCCESSFUL_ORIGINAL_QUALIFICATION_REQUIRED')
         require(proof.get('canonicalPolicyProofCount') == 5 and all(proof.get(k) is False for k in ['liveBridgeAssertionPassed', 'runtimeEffectsAuthorized']) and all(type(proof.get(k)) is int and proof[k] == 0 for k in ['runtimeMutations', 'providerRequests', 'sendRequests']), 'BRIDGE_QUALIFICATION_SCOPE_REFUSED')
     else:
-        if method == FRESH_CORRECTION:
+        if method == DIAGNOSTIC_CORRECTION:
+            require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'FAILURE', 'CORRECTION_DIAGNOSTIC_PROVIDER_FAILURE_REQUIRED')
+            validate_integrated_diagnostic(qualification, proof)
+        elif method == FRESH_CORRECTION:
             require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'SUCCESS', 'CORRECTION_SUCCESSFUL_CAPTURE_PROVIDER_REQUIRED')
             validate_fresh_correction(qualification, proof, now, integrated)
         else:
@@ -124,7 +158,7 @@ def validate(inputs, admission, repo, now, run=command):
         require(digest(capsule_bytes) == capsule_binding['sha256'], 'CORRECTION_LIVE_MEMBER_PROOF_CHANGED')
         capsule = json.loads(capsule_bytes)
         capsule_kind = 'finite-hub-correction-fresh177-live-capsule-source-proof-v1' if integrated else ('finite-controller-correction-fresh177-live-capsule-source-proof-v1' if method == FRESH_CORRECTION else 'finite-controller-correction-live-capsule-source-proof-v1')
-        member_flag = 'freshReadSourceControlMembersByteEqual' if method == FRESH_CORRECTION else 'allQualifiedEngineSourceControlMembersByteEqual'
+        member_flag = 'freshReadSourceControlMembersByteEqual' if method in [FRESH_CORRECTION, DIAGNOSTIC_CORRECTION] else 'allQualifiedEngineSourceControlMembersByteEqual'
         require(capsule.get('kind') == capsule_kind and all(capsule.get(k) is True for k in [member_flag, 'allOriginalProofBindingsJoined']) and capsule.get('qualificationSourceArchiveSha256') == expected['qualificationSourceArchiveSha256'] and capsule.get('qualifiedControlSetSha256') == expected['qualifiedControlSetSha256'] and capsule.get('qualificationProofSha256') == qualification['proofSha256'] and capsule.get('qualificationBuildId') == qualification['buildId'] and capsule.get('liveSourceArchiveSha256') == admission.get('sourceArchiveSha256') and capsule.get('liveSource') == admission.get('source'), 'CORRECTION_SEPARATE_LIVE_CAPSULE_SOURCE_JOIN_REFUSED')
         if integrated:
             # Admission binds the conditional Cloud gate; its combined replay has not run yet.
@@ -135,6 +169,8 @@ def validate(inputs, admission, repo, now, run=command):
             scope = json.loads(scope_raw)
             require(scope.get('effectScope') == INTEGRATED_SCOPE and scope.get('baselineRevision') == 177 and scope.get('rootReviewed') is True and scope.get('mandatoryCombinedOrderedGateRequired') is True and scope.get('combinedTargetQualified') is False and scope.get('sendAuthorized') is False, 'CORRECTION_INTEGRATED_CONDITIONAL_SCOPE_REQUIRED')
             require(is_hash(scope.get('preEffectControlSetSha256')) and scope['preEffectControlSetSha256'] == capsule.get('integratedPreEffectControlSetSha256'), 'CORRECTION_INTEGRATED_GATE_CONTROL_JOIN_REFUSED')
+            if method == DIAGNOSTIC_CORRECTION:
+                require(scope.get('mandatoryPreEffectGateRequired') is True and all(capsule.get(k) == proof.get(k) for k in ['captureReceiptSha256', 'diagnosticInterpretationSha256', 'privateBundleSha256']), 'CORRECTION_DIAGNOSTIC_CAPSULE_JOIN_REFUSED')
     source = admission.get('source', {}).get('storageSource', {})
     require(source.get('bucket') == 'veyviz-staging_cloudbuild' and isinstance(source.get('object'), str) and source['object'].startswith('source/') and re.fullmatch(r'[0-9]+', source.get('generation', '')) and is_hash(admission.get('sourceArchiveSha256')), 'BRIDGE_SOURCE_ARCHIVE_REQUIRED')
     require(isinstance(admission.get('buildServiceAccount'), str) and re.fullmatch(r'projects/[^/]+/serviceAccounts/[^/]+@veyviz-staging\.iam\.gserviceaccount\.com', admission['buildServiceAccount']), 'BRIDGE_BUILD_CALLER_REQUIRED')

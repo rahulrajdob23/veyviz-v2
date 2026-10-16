@@ -320,6 +320,91 @@ class BridgeControlTests(unittest.TestCase):
                     self.submit()
         self.assertEqual(self.posts, [])
 
+    def as_diagnostic_correction(self):
+        self.as_integrated_correction()
+        self.admission['qualificationMethod'] = control.DIAGNOSTIC_CORRECTION
+        self.proof.update(kind='finite-hub-diagnostic-admission-v1', qualificationMethod=control.DIAGNOSTIC_CORRECTION, providerStatus='FAILURE', diagnosticCoverageComplete=True, retainedEvidenceBound=True, independentSourceImageQualificationsBound=True, mandatoryPreEffectGateRequired=True, diagnosticEvidenceReuseRequiresFreshBaseline=True, originalProcessScalerReadinessGateRequired=True, privateBundleSha256='d' * 64)
+        for key in ['completeOrderedDriftCaptured', 'freshRelease177BaselineBound', 'zeroUnexplainedDifferences', 'originalProcessScalerReadinessPassed', 'capturedFiniteCorrectionVerified', 'integratedSourceQualificationsBound']:
+            self.proof.pop(key)
+        known = [175, 199, 200, 215, 227, 228, 229]
+        self.capture.update(readGatePassed=False, privateRetentionPassed=True, privateBundleSha256='d' * 64, wrapper={'actualScriptExitCode': 1, 'readOnly': True}, outcome={'state': 'VALID', 'value': {'exitCode': 1, 'stage': 'fresh-full-inventory-proof'}})
+        self.capture['proof'].update(completed=False, protectedInventoryUnchanged=False, unadmittedEntryCount=7)
+        for i in known:
+            self.capture['proof']['rows'][i]['withinExistingFiniteCandidate'] = False
+        self.interpretation = {'materialDetails': [{'ordinal': i} for i in known], 'inventoryChangedIdentityCount': 19, 'allInventoryChangesOnlyManagedFieldsTime': True, 'protectedInventoryChanges': [{'ordinal': i, 'kindClass': 'HorizontalPodAutoscaler', 'leafCount': 1, 'paths': [['metadata', 'managedFields', '1', 'time']], 'onlyManagedFieldsTime': True, 'managers': [{'managerClass': 'OTHER', 'managerSha256': '3c29208ad53a0a7725c23227b07e7138c3440cf696de6bbcbd8ffbecea16d237', 'operation': 'Update', 'subresource': 'status', 'apiVersion': 'autoscaling/v2'}]} for i in [207] + list(range(209, 227))], 'rawBeforeAfterSnapshotHashEqual': {key: True for key in ['values', 'manifest', 'hooks', 'history', 'release-metadata']}}
+        self.admission['qualification']['diagnosticInterpretation'] = {'path': str(self.repo / 'interpretation.safe.json')}
+        self.scope['mandatoryPreEffectGateRequired'] = True
+        self.seal_diagnostic()
+
+    def seal_diagnostic(self):
+        binding = self.admission['qualification']['diagnosticInterpretation']
+        raw = json.dumps(self.interpretation).encode()
+        Path(binding['path']).write_bytes(raw)
+        binding['sha256'] = self.proof['diagnosticInterpretationSha256'] = control.digest(raw)
+        self.seal_capture()
+        capsule_path = Path(self.admission['correctionLiveSourceProof']['path'])
+        capsule = json.loads(capsule_path.read_bytes())
+        for key in ['captureReceiptSha256', 'diagnosticInterpretationSha256', 'privateBundleSha256']:
+            capsule[key] = self.proof[key]
+        capsule_path.write_bytes(json.dumps(capsule).encode())
+        self.seal_integrated()
+
+    def test_diagnostic_admission_keeps_failed_capture_failed_and_requires_future_gate(self):
+        self.as_diagnostic_correction()
+        self.assertEqual(self.proof['providerStatus'], 'FAILURE')
+        self.assertFalse(self.capture['proof']['completed'])
+        self.assertFalse(self.capture['readGatePassed'])
+        self.assertFalse(self.proof['combinedTargetQualified'])
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+
+    def test_diagnostic_refuses_relabeling_missing_coverage_and_other_failure_causes(self):
+        self.as_diagnostic_correction()
+        original = copy.deepcopy(self.capture)
+        cases = [('readGatePassed', True), ('privateRetentionPassed', False), ('proofState', 'INVALID')]
+        for key, value in cases:
+            with self.subTest(key=key):
+                self.capture = copy.deepcopy(original)
+                self.capture[key] = value
+                self.seal_diagnostic()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        for key, value in [('completed', True), ('getCount', 539), ('replayErrorCount', 1), ('unadmittedEntryCount', 8)]:
+            with self.subTest(key=key):
+                self.capture = copy.deepcopy(original)
+                self.capture['proof'][key] = value
+                self.seal_diagnostic()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.capture = copy.deepcopy(original)
+        self.capture['outcome']['value']['stage'] = 'source-restoration'
+        self.seal_diagnostic()
+        with self.assertRaisesRegex(ValueError, 'FAILURE_CAUSE'):
+            self.submit()
+        self.capture = original
+        self.proof['providerStatus'] = 'SUCCESS'
+        self.seal_diagnostic()
+        with self.assertRaisesRegex(ValueError, 'PROVIDER_FAILURE'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_diagnostic_refuses_new_clock_owner_membership_or_unclassified_differences(self):
+        self.as_diagnostic_correction()
+        original = copy.deepcopy(self.interpretation)
+        for key, value in [('paths', [['spec', 'minReplicas']]), ('ordinal', 208), ('kindClass', 'Deployment'), ('managers', [])]:
+            with self.subTest(key=key):
+                self.interpretation = copy.deepcopy(original)
+                self.interpretation['protectedInventoryChanges'][0][key] = value
+                self.seal_diagnostic()
+                with self.assertRaisesRegex(ValueError, 'CLOCK_SCOPE'):
+                    self.submit()
+        self.interpretation = original
+        self.interpretation['materialDetails'].append({'ordinal': 230})
+        self.seal_diagnostic()
+        with self.assertRaisesRegex(ValueError, 'CLASSIFICATION'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
     def test_fresh_method_refuses_wrong_method_source_missing_proof_and_expiry(self):
         self.as_fresh_correction()
         original = copy.deepcopy(self.proof)
