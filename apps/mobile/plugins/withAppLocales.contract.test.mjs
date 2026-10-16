@@ -102,7 +102,7 @@ test('native locale restart cleans one-shot listeners on completion, Activity de
   assert.match(restart, /lifecycle\.removeObserver/);
   assert.match(restart, /event == Lifecycle\.Event\.ON_DESTROY\) cleanup\(\)/);
   assert.match(restart, /cancel\?\.invoke\(\)/);
-  const callback = restart.slice(restart.indexOf('listener = ReactInstanceEventListener'), restart.indexOf('restartInFlight = true'));
+  const callback = restart.slice(restart.indexOf('listener = object : ReactInstanceEventListener'), restart.indexOf('restartInFlight = true'));
   assert.ok(callback.indexOf('newContext !== oldContext') < callback.indexOf('cleanup()'));
   assert.ok(callback.indexOf('manager.currentReactContext === newContext') < callback.indexOf('cleanup()'));
   assert.ok(callback.indexOf('cleanup()') < callback.indexOf('delegate.loadApp()'));

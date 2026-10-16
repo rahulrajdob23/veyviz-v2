@@ -18,6 +18,7 @@ import com.facebook.react.ReactActivity
 import com.facebook.react.ReactInstanceEventListener
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactContext
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
@@ -107,28 +108,30 @@ class VeyvizLocaleModule(context: ReactApplicationContext) : ReactContextBaseJav
         observer = LifecycleEventObserver { _, event ->
           if (event == Lifecycle.Event.ON_DESTROY) cleanup()
         }
-        listener = ReactInstanceEventListener { newContext ->
-          UiThreadUtil.assertOnUiThread()
-          if (!cleaned && newContext !== oldContext && manager.currentReactContext === newContext) {
-            // Remove callbacks before loadApp can publish another root/context event.
-            cleanup()
-            try {
-              val contextActivity = newContext.currentActivity
-              check((contextActivity == null || contextActivity === activity) && !activity.isFinishing && !activity.isDestroyed &&
-                activity.reactDelegate === delegate && delegate.getReactInstanceManager() === manager &&
-                delegate.reactRootView == null && oldRoot.parent === parent &&
-                parent === activity.findViewById<ViewGroup>(android.R.id.content) &&
-                parent.indexOfChild(oldRoot) == index && oldRoot.layoutParams === params) {
-                "Application language root ownership changed"
+        listener = object : ReactInstanceEventListener {
+          override fun onReactContextInitialized(newContext: ReactContext) {
+            UiThreadUtil.assertOnUiThread()
+            if (!cleaned && newContext !== oldContext && manager.currentReactContext === newContext) {
+              // Remove callbacks before loadApp can publish another root/context event.
+              cleanup()
+              try {
+                val contextActivity = newContext.currentActivity
+                check((contextActivity == null || contextActivity === activity) && !activity.isFinishing && !activity.isDestroyed &&
+                  activity.reactDelegate === delegate && delegate.getReactInstanceManager() === manager &&
+                  delegate.reactRootView == null && oldRoot.parent === parent &&
+                  parent === activity.findViewById<ViewGroup>(android.R.id.content) &&
+                  parent.indexOfChild(oldRoot) == index && oldRoot.layoutParams === params) {
+                  "Application language root ownership changed"
+                }
+                // NOARG preserves the delegate's component, options and Expo root factory.
+                delegate.loadApp()
+                val newRoot = checkNotNull(delegate.reactRootView)
+                check(newRoot !== oldRoot && newRoot.parent == null)
+                parent.removeViewAt(index)
+                parent.addView(newRoot, index, params)
+              } catch (error: Exception) {
+                Log.w("VeyvizLocale", "Application language root replacement did not complete", error)
               }
-              // NOARG preserves the delegate's component, options and Expo root factory.
-              delegate.loadApp()
-              val newRoot = checkNotNull(delegate.reactRootView)
-              check(newRoot !== oldRoot && newRoot.parent == null)
-              parent.removeViewAt(index)
-              parent.addView(newRoot, index, params)
-            } catch (error: Exception) {
-              Log.w("VeyvizLocale", "Application language root replacement did not complete", error)
             }
           }
         }
