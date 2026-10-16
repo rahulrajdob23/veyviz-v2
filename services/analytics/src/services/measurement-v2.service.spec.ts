@@ -8,6 +8,7 @@ import {AnalyticsCoreController} from '../domains/analytics-core/analytics-core.
 import {MeasurementV2OutboxService} from './measurement-v2-outbox.service';
 
 const uri=process.env.ANALYTICS_V2_MONGO_URI;
+async function collectHistory<T>(rows:AsyncIterable<T>){const result:T[]=[];for await(const row of rows)result.push(row);return result;}
 (uri?describe:describe.skip)('REAL Mongo canonical frame acquisition and episodes',()=>{
   let connection:Connection,service:MeasurementV2Service,projection:MeasurementConfigProjectionService,base:number,scope:string;
   const oldEnv={...process.env};
@@ -166,5 +167,34 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
     for(const {name} of MEASUREMENT_V2_DURABLE_MODELS){expect(await model(name).countDocuments({tenantId:'tenant-a'})).toBe(0);expect(await model(name).countDocuments({tenantId:'tenant-b'})).toBeGreaterThan(0);}
     expect(Object.values(await service.purgeTenant('tenant-a')).every(n=>n===0)).toBe(true);
     console.log(JSON.stringify({dbName:connection.name,proof:'real Mongo transactional inbox/state/history/episode/outbox, concurrency, retry, replay, source pin, configuration withdrawal and six-collection purge',status:'PASS'}));
+  });
+  it('cold-reads real persisted binding current/zero and retains historical revisions after class change, flags and withdrawal',async()=>{
+    const config=p();
+    config.projectionSeq=2;config.rules=[];config.geometryRevisionIdByRuleId={} as typeof config.geometryRevisionIdByRuleId;
+    config.bindings=config.bindings.map(b=>({...b,currentAnalyticsEnabled:true,historyAnalyticsEnabled:true}));
+    expect((await projection.project('tenant-a',config)).data.status).toBe('accepted');
+    const positive={...frame(`read-positive-${scope}`,1,7,4,0,[]),projectionSeq:2};
+    const zero={...frame(`read-zero-${scope}`,2,0,0,6000,[]),projectionSeq:2};
+    expect((await service.submit('tenant-a','publisher-a',positive)).data.result).toBe('accepted');
+    expect((await service.submit('tenant-a','publisher-a',zero)).data.result).toBe('accepted');
+    const cold=new MeasurementV2Service(connection);
+    const current=await cold.readCurrentAnalytics('tenant-a',[scope]);
+    expect(current.map(r=>[r.measurementBindingId,r.value])).toEqual([['queue',0],['crowd',0]]);
+    expect(await model('RuleEpisode').countDocuments({registryId:scope})).toBe(0);
+    const changed={...config,projectionSeq:3,bindings:config.bindings.map(b=>({...b,bindingRevisionId:`new-${b.bindingRevisionId}`,objectClass:'vehicle',currentAnalyticsEnabled:false,historyAnalyticsEnabled:false}))};
+    expect((await projection.project('tenant-a',changed)).data.status).toBe('accepted');
+    expect((await cold.readCurrentAnalytics('tenant-a',[scope])).every(r=>r.value===null)).toBe(true);
+    const historical=await collectHistory(cold.readAnalyticsHistory('tenant-a',[scope],base-1,Date.now(),'crowd'));
+    expect(historical.map(r=>r.value)).toEqual([4,0]);
+    expect(historical.every(r=>r.objectClass==='person'&&r.bindingRevisionId==='crowd-revision')).toBe(true);
+    const withdrawn={...changed,projectionSeq:4,bindings:[],geometryRevisionIdByMeasurementBindingId:{}};
+    expect((await projection.project('tenant-a',withdrawn)).data.status).toBe('accepted');
+    expect((await cold.readCurrentAnalytics('tenant-a',[scope])).every(r=>r.value===null&&!r.enabled)).toBe(true);
+    process.env.MEASUREMENT_V2_INGEST_ENABLED='false';
+    try{
+      expect((await collectHistory(cold.readAnalyticsHistory('tenant-a',[scope],base-1,Date.now(),'crowd'))).map(r=>r.value)).toEqual([4,0]);
+      expect(await collectHistory(cold.readAnalyticsHistory('tenant-b',[scope],base-1,Date.now(),'crowd'))).toEqual([]);
+      expect(await collectHistory(cold.readAnalyticsHistory('tenant-a',[`foreign-${scope}`],base-1,Date.now(),'crowd'))).toEqual([]);
+    }finally{process.env.MEASUREMENT_V2_INGEST_ENABLED='true';}
   });
 });
