@@ -17,15 +17,23 @@ describe('Analytics queries consume canonical V2 measurements',()=>{
       observation:{geometryId:b.geometryId,measurementKind:b.measurementKind,objectClass:b.objectClass,measurementBindingId:b.measurementBindingId,bindingRevisionId:b.bindingRevisionId,bindingHash:b.bindingHash,...(index?{occupancy:0}:{queueDepth:8})}}));
     const history=states.map((s,index)=>({...s,eventId:`event-${index}`}));
     const lean=(rows:unknown)=>({select:jest.fn().mockReturnValue({lean:async()=>rows}),lean:async()=>rows});
+    // Apply the query predicates used by these readers so mocks cannot inject an
+    // authorized identity or return legacy rows outside the requested scope.
+    const matches=(row:Record<string,unknown>,filter:Record<string,unknown>):boolean=>Object.entries(filter).every(([key,value])=>{
+      if(key==='$or')return (value as Record<string,unknown>[]).some(part=>matches(row,part));
+      if(value&&typeof value==='object'&&'$in' in value)return (value.$in as unknown[]).includes(row[key]);
+      if(value&&typeof value==='object'&&'$exists' in value)return (row[key]!==undefined)===value.$exists;
+      return row[key]===value;
+    });
     const tables={ [MeasurementConfigProjectionEntity.name]:[{tenantId:p.tenantId,registryId:p.registryId,projection:p}],MeasurementCurrentState:states,MeasurementHistory:history };
     const models=Object.fromEntries(Object.entries(tables).map(([name,rows])=>[name,{find:jest.fn().mockImplementation(()=>({...lean(rows),sort:()=>({lean:()=>({cursor:()=>({async *[Symbol.asyncIterator](){yield* rows;},close:async()=>{}})})})}))}]));
     const owner=new MeasurementV2Service({model:(name:string)=>models[name]} as never);
     const cameras=[{tenantId:'tenant-a',id:'resource-a',cameraId:'local-a',siteId:'site-a',agentId:'floor-a',zoneLabel:'Gate'}];
     const legacy=[{tenantId:'tenant-a',id:'ai:resource-a:geometry-a:1:person:queue_zone',registryId:'resource-a',cameraId:'resource-a',polygonId:'geometry-a',objectClass:'person',label:'Gate count',type:'perimeter',latestCount:99,lastUpdated:now},
       {tenantId:'tenant-a',id:'legacy-unrelated',cameraId:'resource-a',label:'Other area',type:'perimeter',latestCount:3,lastUpdated:now}];
-    const perimeter={find:jest.fn().mockImplementation((filter:Record<string,unknown>)=>lean(filter.type==='footfall'||filter.is_stall===true?[]:legacy)),findOne:jest.fn().mockReturnValue(lean(null))};
+    const perimeter={find:jest.fn().mockImplementation((filter:Record<string,unknown>)=>lean(legacy.filter(row=>matches(row,filter)))),findOne:jest.fn().mockReturnValue(lean(null))};
     const events={aggregate:jest.fn().mockResolvedValue([])};
-    const cameraModel={find:jest.fn().mockImplementation(()=>lean(cameras)),findOne:jest.fn().mockImplementation(()=>lean(cameras[0]))};
+    const cameraModel={find:jest.fn().mockImplementation((filter:Record<string,unknown>)=>lean(cameras.filter(row=>matches(row,filter)))),findOne:jest.fn().mockImplementation((filter:Record<string,unknown>)=>lean(cameras.find(row=>matches(row,filter))??null))};
     const service=new AnalyticsQueriesService(perimeter as never,events as never,{aggregate:async()=>[]} as never,{find:()=>lean([])} as never,cameraModel as never,{} as never,{} as never,{} as never,{} as never,{} as never,undefined,owner);
     return {service,p,states,history,cameras,legacy,perimeter,events,cameraModel};
   }
@@ -49,12 +57,13 @@ describe('Analytics queries consume canonical V2 measurements',()=>{
   });
   it('uses canonical camera/site scope and denies foreign IDs and ambiguous transport aliases',async()=>{
     const {service,cameras}=fixture();
-    cameras.push({...cameras[0],id:'foreign-resource',siteId:'site-b'});
+    cameras.push({...cameras[0],id:'foreign-resource',cameraId:'foreign-local',siteId:'site-b'});
     expect((await service.getCameraAnalytics('tenant-a','foreign-resource',['resource-a'])).livePerimeters).toEqual([]);
-    const ambiguous=await service.getCameraAnalytics('tenant-a','local-a',['resource-a','foreign-resource']);
-    expect(ambiguous.livePerimeters.some(r=>r.id.startsWith('measurement-v2:'))).toBe(false);
     const directory=await service.getDirectory('tenant-a',undefined,['resource-a'],'site-b');
     expect(directory.perimeters.some(r=>r.id.startsWith('measurement-v2:'))).toBe(false);
+    cameras[1].cameraId='local-a';
+    const ambiguous=await service.getCameraAnalytics('tenant-a','local-a',['resource-a','foreign-resource']);
+    expect(ambiguous.livePerimeters.some(r=>r.id.startsWith('measurement-v2:'))).toBe(false);
   });
   it('returns scoped directory bindings without adding overlapping observations or fabricating dwell',async()=>{
     const {service}=fixture();
