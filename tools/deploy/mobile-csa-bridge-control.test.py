@@ -561,7 +561,8 @@ class BridgeControlTests(unittest.TestCase):
         names = control.FCM_SAME_RUN_CONTROLS
         existing = {x['path'] for x in members['files']}
         members['files'].extend({'path': n, 'sha256': control.digest(n.encode()), 'bytes': len(n)} for n in names if n not in existing)
-        profile = {'schema': 'finite-fcm-same-run-gate-controls-v1', 'phases': ['first-use', 'cleanup'], 'candidateQualificationMethod': 'same-run-finite-ordered-csa-v1', 'inputSchema': 'finite-fcm-successor-ordered-input-v1', 'orderedReceiptSchema': 'finite-fcm-successor-ordered-dry-run-v1', 'phaseReceiptSchema': 'finite-fcm-phase-qualification-v1', 'entryCount': 271, 'uniqueIdentityCount': 270, 'dryRun': 'All', 'fieldValidation': 'Strict', 'mandatoryBeforeHelm': True, 'effectBoundaryRecheckRequired': True, 'controlSha256': {n: control.digest(n.encode()) for n in names}}
+        members['files'].append({'path': 'integrated-source-binding.json', 'sha256': 'b' * 64, 'bytes': 405})
+        profile = {'schema': 'finite-fcm-same-run-gate-controls-v1', 'phases': ['first-use', 'cleanup'], 'candidateQualificationMethod': 'same-run-finite-ordered-csa-v1', 'inputSchema': 'finite-fcm-successor-ordered-input-v1', 'orderedReceiptSchema': 'finite-fcm-successor-ordered-dry-run-v1', 'phaseReceiptSchema': 'finite-fcm-phase-qualification-v1', 'entryCount': 271, 'uniqueIdentityCount': 270, 'dryRun': 'All', 'fieldValidation': 'Strict', 'mandatoryBeforeHelm': True, 'effectBoundaryRecheckRequired': True, 'integratedSourceBindingSha256': 'b' * 64, 'controlSha256': {n: control.digest(n.encode()) for n in names}}
         fcm['sameRunGateProfile'] = self.fcm_bind('gate-control-binding.json', profile)
         self.proof['sameRunGateProfileSha256'] = self.fcm_runtime['sameRunGateControlSha256'] = fcm['sameRunGateProfile']['sha256']
         members['files'].append({'path': 'gate-control-binding.json', 'sha256': fcm['sameRunGateProfile']['sha256'], 'bytes': len(Path(fcm['sameRunGateProfile']['path']).read_bytes())})
@@ -623,6 +624,22 @@ class BridgeControlTests(unittest.TestCase):
         self.seal()
         with self.assertRaises(ValueError):
             self.submit()
+        for missing in [False, True]:
+            self.configure_fcm_conditional('cleanup')
+            fcm = self.admission['fcm']
+            manifest = json.loads(Path(fcm['phaseControlManifest']['path']).read_bytes())
+            if missing:
+                manifest['files'] = [x for x in manifest['files'] if x['path'] != 'integrated-source-binding.json']
+            else:
+                next(x for x in manifest['files'] if x['path'] == 'integrated-source-binding.json')['sha256'] = '0' * 64
+            fcm['phaseControlManifest'] = self.fcm_bind('fcm-controls.manifest.json', manifest)
+            self.proof['phaseControlSetSha256'] = fcm['phaseControlManifest']['sha256']
+            capsule = json.loads(Path(fcm['liveSourceProof']['path']).read_bytes())
+            capsule['phaseControlSetSha256'] = fcm['phaseControlManifest']['sha256']
+            fcm['liveSourceProof'] = self.fcm_bind('fcm-live-source-proof.json', capsule)
+            self.reseal_fcm_runtime()
+            with self.assertRaises(ValueError):
+                self.submit()
         self.assertEqual(self.posts, [])
 
     def test_fcm_first_use_and_cleanup_preview_remain_control_only(self):
