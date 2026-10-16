@@ -356,6 +356,24 @@ class BridgeControlTests(unittest.TestCase):
         self.scope.update(includeOriginalSingletonBridge=False, images={'controller': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:1cd3a905ccfc287d5d0c14056f46c8397e2196eb06b5debd99f519420db9bb8f', 'gateway': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:c749e5a3310f538a25c348ebf4f5521d73ec6a3b5f2444273d30834939a72f1d', 'alerts': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:03cd14d268b5b6824e0c4dd780ec619886b95bebb2fc3618e792aab43d148a20', 'analytics': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:340e30ff652075a209f775f533e0df557c8a90c9c21f23c04ae3feed8b31a9de'}, imageValueKeys={'controller': 'runtime-config-controller', 'gateway': 'api-gateway', 'alerts': 'alerts-service', 'analytics': 'analytics-service'}, optionalHomeTargets={'analytics': {'kind': 'Deployment', 'name': 'analytics-service', 'container': 'analytics-service'}}, optionalHomeImageReceipts={'analytics': {'path': 'source-receipts/analytics.actual.json', 'sha256': 'e' * 64}}, topologyPatchSha256='5bad60a5730e6d400c95a23f2bfe9c29b20f1b69af299bcd37a694eaf2abc0d0', topologyChecksumSourceSha256='f' * 64, existingGatewayHookImageAliasCount=4)
         self.scope.update(dict.fromkeys(control.GATE_UNCHANGED_FLAGS, False))
         self.scope['controllerImageChangeAuthorized'] = True
+        policy_path = Path('/workspace/prospective-gate-policy.actual.json')
+        raw = policy_path.read_bytes()
+        policy_sha = control.digest(raw)
+        policy = json.loads(raw)
+        for bound in [self.proof, self.admission['correction']]:
+            bound.update(controllerImage=control.GATE_IMAGES['controller'], controllerSourceCommit=policy['controllerQualification']['sourceRevision'], controllerImageQualificationReceiptSha256=policy['controllerQualification']['receipt']['sha256'])
+        self.admission['prospectiveGatePolicy'] = {'path': str(policy_path), 'sha256': policy_sha}
+        self.admission['prospectiveGatePolicySha256'] = self.proof['prospectiveGatePolicySha256'] = policy_sha
+        self.scope['prospectiveGatePolicy'] = {'path': 'prospective-gate-policy.actual.json', 'sha256': policy_sha}
+        for bound in [self.scope, self.proof, self.admission['correction']]:
+            bound.update(correctedConfigMapCount=4, correctedConfigMapOrdinals=[125, 126, 127, 128], fourConfigMapUidSetSha256='5a55a1f3759e3c711e910a616bfd9fe971beafeb9faf5d9b94613b12abe79461')
+        for bound in [self.scope, self.proof]:
+            bound.update(mandatorySameRun271ApiValidationRequired=True, mandatoryPostproofRequired=True)
+        capsule_path = Path(self.admission['correctionLiveSourceProof']['path'])
+        capsule = json.loads(capsule_path.read_bytes())
+        capsule['prospectiveGatePolicySha256'] = policy_sha
+        capsule_path.write_bytes(json.dumps(capsule).encode())
+        self.admission['correctionLiveSourceProof']['sha256'] = control.digest(capsule_path.read_bytes())
         self.seal_diagnostic()
 
     def test_gate_admission_authorizes_qualified_controller_repair_without_claiming_deployment(self):
@@ -428,6 +446,68 @@ class BridgeControlTests(unittest.TestCase):
                 self.seal_diagnostic()
                 with self.assertRaises(ValueError):
                     self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_gate_requires_four_current_uid_bound_configmaps_without_changing_legacy_scope(self):
+        self.as_gate_correction()
+        original = copy.deepcopy(self.proof)
+        for key, value in [('correctedConfigMapCount', 3), ('correctedConfigMapOrdinals', [125, 126, 127]), ('fourConfigMapUidSetSha256', '0' * 64)]:
+            with self.subTest(key=key):
+                self.proof = copy.deepcopy(original)
+                self.proof[key] = value
+                self.seal_diagnostic()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_gate_requires_reviewed_policy_join_and_same_run_api_postproof(self):
+        self.as_gate_correction()
+        original_scope, original_proof = copy.deepcopy(self.scope), copy.deepcopy(self.proof)
+        for target, key in [('proof', 'mandatorySameRun271ApiValidationRequired'), ('scope', 'mandatoryPostproofRequired')]:
+            self.scope, self.proof = copy.deepcopy(original_scope), copy.deepcopy(original_proof)
+            getattr(self, target)[key] = False
+            self.seal_diagnostic()
+            with self.assertRaisesRegex(ValueError, 'SAME_RUN_AND_POSTPROOF'):
+                self.submit()
+        self.scope, self.proof = original_scope, original_proof
+        self.admission['prospectiveGatePolicySha256'] = '0' * 64
+        self.seal_diagnostic()
+        with self.assertRaisesRegex(ValueError, 'POLICY_JOIN'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_gate_cannot_replace_reviewed_policy_with_missing_uid_or_historical_pass(self):
+        self.as_gate_correction()
+        original = json.loads(Path(self.admission['prospectiveGatePolicy']['path']).read_bytes())
+        for mutate in [lambda p: p['rows'].pop(), lambda p: p.update(historicalAcceptance=True), lambda p: p.update(qualificationAccepted=True)]:
+            policy = copy.deepcopy(original)
+            mutate(policy)
+            raw = json.dumps(policy).encode()
+            local = self.repo / 'unreviewed-policy.json'
+            local.write_bytes(raw)
+            changed = control.digest(raw)
+            self.admission['prospectiveGatePolicy'] = {'path': str(local), 'sha256': changed}
+            self.admission['prospectiveGatePolicySha256'] = self.proof['prospectiveGatePolicySha256'] = changed
+            self.scope['prospectiveGatePolicy']['sha256'] = changed
+            capsule_path = Path(self.admission['correctionLiveSourceProof']['path'])
+            capsule = json.loads(capsule_path.read_bytes())
+            capsule['prospectiveGatePolicySha256'] = changed
+            capsule_path.write_bytes(json.dumps(capsule).encode())
+            self.admission['correctionLiveSourceProof']['sha256'] = control.digest(capsule_path.read_bytes())
+            self.seal_diagnostic()
+            with self.assertRaisesRegex(ValueError, 'REVIEWED_POLICY'):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_gate_controller_qualification_cannot_be_replaced_by_generic_historical_join(self):
+        self.as_gate_correction()
+        expected, proof = copy.deepcopy(self.admission['correction']), copy.deepcopy(self.proof)
+        for key, value in [('controllerSourceCommit', '0' * 40), ('controllerImageQualificationReceiptSha256', '0' * 64)]:
+            self.admission['correction'], self.proof = copy.deepcopy(expected), copy.deepcopy(proof)
+            self.admission['correction'][key] = self.proof[key] = value
+            self.seal_diagnostic()
+            with self.assertRaisesRegex(ValueError, 'CONTROLLER_QUALIFICATION_JOIN'):
+                self.submit()
         self.assertEqual(self.posts, [])
 
     def test_diagnostic_admission_keeps_failed_capture_failed_and_requires_future_gate(self):

@@ -140,6 +140,52 @@ def validate_gate_scope(scope):
     require(scope.get('topologyPatchSha256') == '5bad60a5730e6d400c95a23f2bfe9c29b20f1b69af299bcd37a694eaf2abc0d0' and is_hash(scope.get('topologyChecksumSourceSha256')) and type(scope.get('existingGatewayHookImageAliasCount')) is int and scope['existingGatewayHookImageAliasCount'] == 4, 'CORRECTION_GATE_TOPOLOGY_OR_ALIAS_REQUIRED')
 
 
+def validate_gate_policy(admission, proof, scope, capsule, expected):
+    binding = admission.get('prospectiveGatePolicy', {})
+    require(type(binding) is dict and set(binding) == {'path', 'sha256'} and type(scope.get('prospectiveGatePolicy')) is dict, 'CORRECTION_GATE_POLICY_BINDING_REQUIRED')
+    require(binding.get('sha256') == admission.get('prospectiveGatePolicySha256') == proof.get('prospectiveGatePolicySha256') == capsule.get('prospectiveGatePolicySha256') == scope.get('prospectiveGatePolicy', {}).get('sha256'), 'CORRECTION_GATE_POLICY_JOIN_REQUIRED')
+    require(scope['prospectiveGatePolicy'].get('path') == 'prospective-gate-policy.actual.json', 'CORRECTION_GATE_POLICY_PATH_REQUIRED')
+    policy = fcm_bound(binding)
+    require(binding['sha256'] == '22fa36d8d20479b8097ce737ce7089e28bd9584255adb8501ff1da58078652fb', 'CORRECTION_GATE_REVIEWED_POLICY_REQUIRED')
+    require(policy.get('schema') == 'prospective-gate-policy-v1' and policy.get('rootReviewed') is True and all(policy.get(k) is False for k in ['effectsAuthorized', 'qualificationAccepted', 'historicalAcceptance']), 'CORRECTION_GATE_HISTORICAL_PASS_REFUSED')
+    rows = policy.get('rows', [])
+    classes = {49: 'pdb-status-clock', 53: 'pdb-status-clock', 125: 'controller-owned-generated', 126: 'controller-owned-generated', 127: 'controller-owned-generated', 128: 'controller-owned-request'}
+    require(type(rows) is list and len(rows) == 6 and all(type(r) is dict and type(r.get('ordinal')) is int for r in rows) and sorted(r['ordinal'] for r in rows) == sorted(classes), 'CORRECTION_GATE_EXACT_SIX_CLASSES_REQUIRED')
+    for row in rows:
+        require(row.get('class') == classes[row['ordinal']] and is_hash(row.get('fingerprint')) and isinstance(row.get('uid'), str) and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', row['uid']), 'CORRECTION_GATE_IDENTITY_CLASS_REQUIRED')
+        for side in ['historical', 'current']:
+            item = row.get(side, {})
+            require(type(item) is dict and set(item) == {'path', 'sha256'} and item['path'] == '/workspace/prospective-policy-evidence/' + ('old-' if side == 'historical' else 'current-') + str(row['ordinal']) + '.private.json' and is_hash(item['sha256']), 'CORRECTION_GATE_CURRENT_BASELINE_REQUIRED')
+        require(isinstance(row.get('sourceTemplatePath'), str) and row['sourceTemplatePath'].startswith('/workspace/prospective-source/') and '..' not in row['sourceTemplatePath'].split('/') and is_hash(row.get('sourceTemplateSha256')), 'CORRECTION_GATE_SOURCE_TEMPLATE_REQUIRED')
+    uids = sorted(r['uid'] for r in rows if r['ordinal'] >= 125)
+    require(len(set(uids)) == 4 and len({r['fingerprint'] for r in rows}) == 6 and len({r['uid'] for r in rows}) == 6, 'CORRECTION_GATE_FOUR_UIDS_REQUIRED')
+    uid_hash = digest(json.dumps(uids, separators=(',', ':')).encode())
+    for bound in [scope, proof, expected]:
+        require(type(bound.get('correctedConfigMapCount')) is int and bound['correctedConfigMapCount'] == 4 and bound.get('correctedConfigMapOrdinals') == [125, 126, 127, 128] and bound.get('fourConfigMapUidSetSha256') == uid_hash, 'CORRECTION_GATE_FOUR_CONFIGMAP_BINDINGS_REQUIRED')
+    require(all(bound.get(key) is True for bound in [scope, proof] for key in ['mandatorySameRun271ApiValidationRequired', 'mandatoryPostproofRequired']), 'CORRECTION_GATE_SAME_RUN_AND_POSTPROOF_REQUIRED')
+    read = policy.get('readEvidence', {})
+    require(read.get('buildId') == 'db233e06-bb05-4455-b52b-f6f35de86e21' and all(type(read.get(k)) is dict and set(read[k]) == {'path', 'sha256'} and is_hash(read[k]['sha256']) for k in ['provider', 'safeReceipt', 'sourcePins', 'collector']), 'CORRECTION_GATE_ACTUAL_READ_REQUIRED')
+    source = policy.get('controllerQualification', {})
+    require(source.get('imageDigest') == GATE_IMAGES['controller'].split('@')[1] and source.get('sourceRevision') == '65c7868ebdf3715397059e307d2b5aa551fc9bf0' and type(source.get('tapPass')) is int and source['tapPass'] == 168 and all(type(source.get(k)) is dict and set(source[k]) == {'path', 'sha256'} and is_hash(source[k]['sha256']) for k in ['receipt', 'clientSource', 'generatorSource']), 'CORRECTION_GATE_QUALIFIED_CONTROLLER_SOURCE_REQUIRED')
+    require(expected.get('controllerImage') == GATE_IMAGES['controller'] and expected.get('controllerSourceCommit') == source['sourceRevision'] and expected.get('controllerImageQualificationReceiptSha256') == source['receipt']['sha256'], 'CORRECTION_GATE_CONTROLLER_QUALIFICATION_JOIN_REQUIRED')
+    def public_receipt(item, filename):
+        require(item.get('path') == '/workspace/prospective-policy-evidence/' + filename, 'CORRECTION_GATE_PUBLIC_RECEIPT_PATH_REQUIRED')
+        root = Path(binding['path']).resolve().parent
+        local = root / 'prospective-policy-evidence' / filename
+        require(not local.is_symlink() and local.resolve().is_relative_to(root / 'prospective-policy-evidence'), 'CORRECTION_GATE_PUBLIC_RECEIPT_PATH_REQUIRED')
+        return fcm_bound({'path': str(local), 'sha256': item['sha256']})
+    provider = public_receipt(read['provider'], 'provider.actual.json')
+    observed = public_receipt(read['safeReceipt'], 'six-current-drift.safe.json')
+    require(provider.get('id') == read['buildId'] and provider.get('status') == 'SUCCESS' and observed.get('buildId') == read['buildId'] and observed.get('schema') == 'six-current-drift-read-v1' and all(observed.get(k) is True for k in ['readComplete', 'contextBound', 'privateReadbackVerified']) and observed.get('qualificationAccepted') is False and all(type(observed.get(k)) is int and observed[k] == 0 for k in ['runtimeMutations', 'providerRequests', 'sendRequests']), 'CORRECTION_GATE_ACTUAL_READ_RECEIPT_REQUIRED')
+    require(len(observed.get('rows', [])) == 6, 'CORRECTION_GATE_ACTUAL_READ_MEMBERSHIP_REQUIRED')
+    for row in rows:
+        actual = [r for r in observed['rows'] if r.get('ordinal') == row['ordinal']]
+        require(len(actual) == 1 and actual[0].get('uidEqual') is True and actual[0].get('fingerprint') == row['fingerprint'] and actual[0].get('currentRawSha256') == row['current']['sha256'] and actual[0].get('historicalRawSha256') == row['historical']['sha256'], 'CORRECTION_GATE_ACTUAL_CURRENT_SOURCE_JOIN_REQUIRED')
+    qualified = public_receipt(source['receipt'], 'controller.actual.json')
+    require(qualified.get('providerStatus') == 'SUCCESS' and qualified.get('qualified') is True and qualified.get('sourceRevision') == source['sourceRevision'] and qualified.get('image', {}).get('digest') == source['imageDigest'] and qualified.get('tap') == {'tests': 168, 'pass': 168, 'fail': 0, 'cancelled': 0, 'skipped': 0, 'todo': 0} and all(qualified.get(k) is False for k in ['controllerRolloutAuthorized', 'fullCsaAccepted', 'runtimeAcceptance']), 'CORRECTION_GATE_ACTUAL_CONTROLLER_QUALIFICATION_REQUIRED')
+
+
+
 def fcm_phase(admission):
     selected = FCM_KINDS.get(admission.get('kind'))
     return selected[0] if selected and admission.get('effectType') == selected[1] else None
@@ -304,7 +350,7 @@ def validate(inputs, admission, repo, now, run=command):
             validate_fresh_correction(qualification, proof, now, integrated)
         else:
             require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'SUCCESS' and all(proof.get(k) is True for k in ['correctionQualificationPassed', 'exactRequestedStepsJoinedAfterStandardSubstitution', 'originalControlPinsJoined', 'mandatoryCorrectionProofGatePassed', 'retentionAllUploadsAndReceiptPassed', 'sourceDefinedMetadataOnly', 'allCorrectedUidsMatched', 'controllerImageOnly', 'controllerImageQualificationPassed', 'completeLiveInventoryUnchanged']), 'CORRECTION_SUCCESSFUL_NAMED_QUALIFICATION_REQUIRED')
-        require(proof.get('canonicalPolicyProofCount') == 5 and proof.get('correctedConfigMapCount') == 3 and proof.get('completeLiveInventoryCount') == 271 and proof.get('uniqueIdentityCount') == 270 and all(proof.get(k) is False for k in ['originalBridgeOraclePassed', 'runtimeEffectsAuthorized', 'liveCorrectionAssertionPassed']) and all(type(proof.get(k)) is int and proof[k] == 0 for k in ['runtimeMutations', 'providerRequests', 'sendRequests']), 'CORRECTION_QUALIFICATION_SCOPE_REFUSED')
+        require(proof.get('canonicalPolicyProofCount') == 5 and proof.get('correctedConfigMapCount') == (4 if gate else 3) and proof.get('completeLiveInventoryCount') == 271 and proof.get('uniqueIdentityCount') == 270 and all(proof.get(k) is False for k in ['originalBridgeOraclePassed', 'runtimeEffectsAuthorized', 'liveCorrectionAssertionPassed']) and all(type(proof.get(k)) is int and proof[k] == 0 for k in ['runtimeMutations', 'providerRequests', 'sendRequests']), 'CORRECTION_QUALIFICATION_SCOPE_REFUSED')
         expected = admission.get('correction', {})
         require(re.fullmatch(r'asia-south1-docker\.pkg\.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:[a-f0-9]{64}', expected.get('controllerImage', '')) and is_hash(expected.get('controllerSourceCommit'), 40) and all(is_hash(expected.get(k)) for k in ['controllerImageQualificationReceiptSha256', 'correctionBindingSha256', 'correctedIdentityUidSetSha256', 'qualificationSourceArchiveSha256', 'qualifiedControlSetSha256']), 'CORRECTION_FIXED_SOURCE_IMAGE_REQUIRED')
         require(all(proof.get(k) == expected[k] for k in ['controllerImage', 'controllerSourceCommit', 'controllerImageQualificationReceiptSha256', 'correctionBindingSha256', 'correctedIdentityUidSetSha256']) and proof.get('sourceArchiveSha256') == expected['qualificationSourceArchiveSha256'] and proof.get('qualifiedControlSetSha256') == expected['qualifiedControlSetSha256'], 'CORRECTION_QUALIFIED_CAPSULE_JOIN_REFUSED')
@@ -326,6 +372,7 @@ def validate(inputs, admission, repo, now, run=command):
             require(scope.get('effectScope') == admission['effectScope'] and scope.get('baselineRevision') == 177 and scope.get('rootReviewed') is True and scope.get('mandatoryCombinedOrderedGateRequired') is True and scope.get('combinedTargetQualified') is False and scope.get('sendAuthorized') is False, 'CORRECTION_INTEGRATED_CONDITIONAL_SCOPE_REQUIRED')
             if gate:
                 validate_gate_scope(scope)
+                validate_gate_policy(admission, proof, scope, capsule, expected)
             require(is_hash(scope.get('preEffectControlSetSha256')) and scope['preEffectControlSetSha256'] == capsule.get('integratedPreEffectControlSetSha256'), 'CORRECTION_INTEGRATED_GATE_CONTROL_JOIN_REFUSED')
             if method == DIAGNOSTIC_CORRECTION:
                 require(scope.get('mandatoryPreEffectGateRequired') is True and all(capsule.get(k) == proof.get(k) for k in ['captureReceiptSha256', 'diagnosticInterpretationSha256', 'privateBundleSha256']), 'CORRECTION_DIAGNOSTIC_CAPSULE_JOIN_REFUSED')
