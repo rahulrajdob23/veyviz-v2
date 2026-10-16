@@ -734,6 +734,124 @@ class BridgeControlTests(unittest.TestCase):
         fcm['liveSourceProof'] = self.fcm_bind('fcm-live-source-proof.json', capsule)
         self.reseal_fcm_runtime()
 
+    def configure_fcm_current(self, phase):
+        self.configure_fcm_phase(phase)
+        fcm = self.admission['fcm']
+        method = control.FCM_CURRENT179_METHOD if phase == 'first-use' else control.FCM_CURRENT_CLEANUP_METHOD
+        self.admission['qualificationMethod'] = method
+        self.proof.update(kind='mobile-fcm-current-deployed-phase-admission-v1', qualificationMethod=method, finiteChangedObjectRenderRequired=True, affectedRuntimeGuardsRequired=True)
+        for key in control.candidate_keys_for_finite():
+            self.proof.pop(key, None)
+        for key in ['candidateQualifiedValuesCanonicalSha256', 'candidateQualifiedRenderCanonicalSha256']:
+            self.fcm_runtime.pop(key, None)
+        self.fcm_runtime.pop('integratedBaselineTerminalSuccess', None)
+        self.fcm_runtime.update(candidateQualificationReviewed=False, candidateQualificationMethod=method, phaseTargetQualified=False, mandatoryPreEffectGateRequired=True, finiteChangedObjectRenderRequired=True, affectedRuntimeGuardsRequired=True, meSourceRevision=control.FCM_NEW_ME_SOURCE, qualifiedMeBuildId='01234567-1234-1234-1234-123456789abc', meDigest='sha256:' + 'a' * 64)
+        image = self.fcm_runtime['meDigest']
+        provider = {'id': self.fcm_runtime['qualifiedMeBuildId'], 'status': 'SUCCESS', 'steps': [{'status': 'SUCCESS'}], 'results': {'images': [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service:fixture', 'digest': image}]}}
+        files = [{'path': 'fixture-input-' + str(i), 'sha256': 'b' * 64} for i in range(609)]
+        copied = {'schema': 'generic-fcm-qualified-search-composition-v1', 'newImageQualified': False, 'productTestsRun': False, 'copiedFiles': [{'path': x['path'], 'sourceSha256': x['sha256'], 'afterSha256': x['sha256']} for x in files[:8]]}
+        composition = {'new-me-provider.json': self.fcm_bind('new-me-provider.json', provider), 'new-me-source-manifest.json': self.fcm_bind('new-me-source-manifest.json', {'files': files}), 'search-composition.actual.json': self.fcm_bind('search-composition.actual.json', copied)}
+        qualified = {'kind': 'fcm-generic-full-provider-qualification-v1', 'status': 'SUCCESS', 'buildId': provider['id'], 'requestedSourceRevision': control.FCM_NEW_ME_SOURCE, 'fetchLogResolvedGitCommit': control.FCM_NEW_ME_SOURCE, 'project': 'veyviz-staging', 'region': 'asia-south1', 'configSha256': '0097ecae183d2f8767ef6f31cb4e5898d65f3a9b2ead2b250463f0476562a5ef', 'image': {'digest': image}, 'artifactRegistryDigest': image, 'sourcePinsPassed': 609, 'runtimeEffect': False, 'phoneOrProviderEffect': False, 'fullMeJest': {'sourceRevision': control.FCM_NEW_ME_SOURCE, 'success': True, 'tests': 300, 'passed': 300, 'testSuites': 16, 'passedSuites': 16, 'pending': 0, 'todo': 0}, 'fullHelm': {'sourceRevision': control.FCM_NEW_ME_SOURCE, 'tests': 240, 'passed': 240, 'failed': 0, 'skipped': 0}, 'fullHelmTapSummary': {'tests': 240, 'passed': 240, 'failed': 0, 'cancelled': 0, 'skipped': 0, 'todo': 0}, 'originalHelmFiles': ['tools/deploy/helm-runtime-chart.test.mjs', 'tools/deploy/helm-runtime-bundle-parity.test.mjs', 'tools/deploy/forensics-owner-runtime-helm.test.mjs'], 'helmFailedTestIdentities': [], 'originals': {'provider.json': {'sha256': composition['new-me-provider.json']['sha256']}}}
+        for key in ['sourcePinInventoryExact', 'providerCommandsExactlyMatchSubmittedControls', 'contractsBuildPassed', 'sharedBuildPassed', 'meBuildPassed', 'originalMeSuiteInventoryExact', 'allAssertionIdentitiesRetainedFromCloudLogs', 'helmPublishedChecksumPassed', 'helmFullTapRetained']:
+            qualified[key] = True
+        composition['new-me-qualification.actual.json'] = self.fcm_bind('new-me-qualification.actual.json', qualified)
+        search_patch = patch.object(control, 'FCM_SEARCH_COMPOSITION_SHA', composition['search-composition.actual.json']['sha256'])
+        search_patch.start()
+        self.addCleanup(search_patch.stop)
+        fcm['meCompositionArtifacts'] = composition
+        self.fcm_runtime['meCompositionArtifactSHA256'] = {n: v['sha256'] for n, v in composition.items()}
+        if phase == 'first-use':
+            self.fcm_runtime.update(baselineRevision=179, predecessorMethod=method, predecessorBasis=control.FCM_CURRENT179_BASIS, currentReadSourceArchiveSha256=control.FCM_CURRENT179_SOURCE_SHA, currentReadBuildId=control.FCM_CURRENT179_READ, historicalPostproofPassed=False)
+            self.proof.update(buildId=control.FCM_CURRENT179_READ, predecessorBasis=control.FCM_CURRENT179_BASIS, historicalPostproofPassed=False, currentReadSourceArchiveSha256=control.FCM_CURRENT179_SOURCE_SHA)
+            self.admission['qualification']['buildId'] = control.FCM_CURRENT179_READ
+            fcm['predecessorSource']['storageSource']['generation'] = '1792169115964648'
+            rows = []
+            for name in ['alerts-service', 'analytics-service', 'api-gateway-alerts', 'api-gateway-core', 'runtime-config-controller', 'topology-service', 'mobile-experience-service', 'mqtt-bridge']:
+                images = {name: 'fixture-image'}
+                if name == 'mobile-experience-service':
+                    images[name] = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@' + self.fcm_runtime['baselineMeDigest']
+                rows.append({'name': name, 'generation': 1, 'observedGeneration': 1, 'desired': 1, 'ready': 1, 'available': 1, 'updated': 1, 'images': images, 'pods': [{'ready': True, 'images': images, 'imageIDs': images}]})
+            maps = copy.deepcopy(control.METADATA_REPAIR_CONFIGMAPS) + [{'name': 'runtime-config-request', 'uid': 'b07d6b6b-cefc-4d19-a59f-33d3ee769548'}]
+            originals = [dict(x, managedFieldsPresent=True, helmDataOwnership=[], originalSha256='c' * 64) for x in maps]
+            maps = [dict(x, helmMetadataRepaired=True, managedFieldsPresent=True, helmDataOwnershipUnchanged=True, dataSha256='d' * 64, binaryDataSha256='e' * 64) for x in maps]
+            values = {'current-read-provider.json': {'id': control.FCM_CURRENT179_READ, 'status': 'SUCCESS', 'source': fcm['predecessorSource']}, 'current179-verification.safe.json': {'schema': 'hub179-current-read-completion-v1', 'verificationBuildId': control.FCM_CURRENT179_READ, 'passed': True, 'currentReadinessPassed': True, 'runtimeSmokePassed': True, 'historicalPostproofPassed': False, 'runtimeMutations': 0, 'runtimeSmokeSourceBuildId': '38f70996-32bd-4137-981b-2188632760f0'}, 'current178-readiness.actual.json': {'schema': 'hub178-current-readiness-v1', 'passed': True, 'errors': [], 'historicalPostproofPassed': False, 'runtimeMutations': 0, 'release': {'version': '179', 'status': 'deployed', 'owner': 'helm'}, 'workloads': rows, 'mobilePush': {'enabled': 'false', 'providerMode': 'no-send'}, 'topology': {'host': 'analytics-service', 'port': '7001'}, 'transcoderMemory': ['1Gi'], 'configMaps': maps, 'metadataPersistedSince': 'retained-observation', 'completedAt': 'retained-completion'}, 'authentic-r6-ownership-baseline.safe.json': {'objects': originals}, 'runtime-slo.actual.json': {'suite': 'runtime-slo-security', 'results': [{'name': n, 'status': v, 'ok': True} for n, v in {'gateway-health': 200, 'gateway-deep-health': 200, 'login-page': 200, 'bff-browser-block': 403, 'query-token-rejection': 400}.items()]}, 'failed-r6-provider.json': {'id': control.METADATA_REPAIR_PREDECESSOR, 'status': 'FAILURE'}, 'failed-repair-provider.json': {'id': '38f70996-32bd-4137-981b-2188632760f0', 'status': 'FAILURE'}}
+            docs = {n: self.fcm_bind(n, v) for n, v in values.items()}
+            retained_names = ['current179-verification.safe.json', 'current178-readiness.actual.json', 'authentic-r6-ownership-baseline.safe.json', 'runtime-slo.actual.json']
+            docs['current-read-retention.actual.json'] = self.fcm_bind('current-read-retention.actual.json', {'schema': 'hub179-current-read-retention-v1', 'runtimeMutations': 0, 'objects': [{'name': n, 'sha256': docs[n]['sha256'], 'bytes': Path(docs[n]['path']).stat().st_size, 'generation': '1'} for n in retained_names]})
+            fcm['predecessorArtifacts'] = docs
+            self.fcm_runtime['currentReadArtifactSHA256'] = {n: v['sha256'] for n, v in docs.items()}
+        else:
+            self.fcm_runtime['firstUseRevision'] = 180
+            docs = fcm['predecessorArtifacts']
+            first = json.loads(Path(docs['first-use-runtime-proof.json']['path']).read_bytes())
+            first.update(helmRevision=180, meImage='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@' + image, meSourceRevision=control.FCM_NEW_ME_SOURCE)
+            docs['first-use-runtime-proof.json'] = self.fcm_bind('first-use-runtime-proof.json', first)
+            facts = json.loads(Path(docs['first-use-prerequisites.after.json']['path']).read_bytes())
+            facts.update(helmRevisionBefore=180, helmRevisionAfter=180)
+            docs['first-use-prerequisites.after.json'] = self.fcm_bind('first-use-prerequisites.after.json', facts)
+            approved = {'meDigest': image, 'restoreBaselineRevision': 177, 'meSourceRevision': control.FCM_NEW_ME_SOURCE, 'qualifiedMeBuildId': self.fcm_runtime['qualifiedMeBuildId'], 'meCompositionArtifactSHA256': self.fcm_runtime['meCompositionArtifactSHA256'], 'predecessorMethod': control.FCM_CURRENT179_METHOD}
+            docs['first-use-approved-admission.json'] = self.fcm_bind('first-use-approved-admission.json', approved)
+            self.fcm_runtime['firstUseArtifactSHA256'] = {n: v['sha256'] for n, v in docs.items()}
+        self.reseal_fcm_runtime()
+
+    def test_fcm_current_methods_both_phase_submit_with_future_gate_unawarded(self):
+        for phase in ['first-use', 'cleanup']:
+            with self.subTest(phase=phase):
+                self.configure_fcm_current(phase)
+                self.assertFalse(self.proof['phaseTargetQualified'])
+                self.assertTrue(self.submit()['submitted'])
+
+    def test_fcm_current_methods_missing_gate_future_pass_and_crossphase_refuse(self):
+        self.configure_fcm_current('first-use')
+        original = copy.deepcopy(self.fcm_runtime)
+        for key, value in [('affectedRuntimeGuardsRequired', False), ('finiteChangedObjectRenderRequired', False), ('candidateQualificationReviewed', True), ('phaseTargetQualified', True), ('candidateQualifiedValuesCanonicalSha256', 'e' * 64), ('historicalPostproofPassed', True), ('meDigest', control.FCM_ME_DIGEST)]:
+            self.fcm_runtime = copy.deepcopy(original)
+            self.fcm_runtime[key] = value
+            self.reseal_fcm_runtime()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.fcm_runtime = original
+        self.proof['originalFullCsaOracleRequired'] = True
+        self.reseal_fcm_runtime()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.proof.pop('originalFullCsaOracleRequired')
+        self.admission['qualificationMethod'] = control.FCM_CURRENT_CLEANUP_METHOD
+        self.proof['qualificationMethod'] = control.FCM_CURRENT_CLEANUP_METHOD
+        self.reseal_fcm_runtime()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_current_methods_actual_qualification_and_source_failure_refuse(self):
+        self.configure_fcm_current('cleanup')
+        self.fcm_runtime['meSourceRevision'] = 'f' * 40
+        self.reseal_fcm_runtime()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.fcm_runtime['meSourceRevision'] = control.FCM_NEW_ME_SOURCE
+        fcm = self.admission['fcm']
+        q = json.loads(Path(fcm['meCompositionArtifacts']['new-me-qualification.actual.json']['path']).read_bytes())
+        q['fullMeJest']['pending'] = 1
+        fcm['meCompositionArtifacts']['new-me-qualification.actual.json'] = self.fcm_bind('new-me-qualification.actual.json', q)
+        self.fcm_runtime['meCompositionArtifactSHA256'] = {n: v['sha256'] for n, v in fcm['meCompositionArtifacts'].items()}
+        self.reseal_fcm_runtime()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_current_cleanup_preserves_actual_marker_and_first_use_image_source(self):
+        self.configure_fcm_current('cleanup')
+        fcm = self.admission['fcm']
+        first = json.loads(Path(fcm['predecessorArtifacts']['first-use-runtime-proof.json']['path']).read_bytes())
+        first['meSourceRevision'] = '0' * 40
+        fcm['predecessorArtifacts']['first-use-runtime-proof.json'] = self.fcm_bind('first-use-runtime-proof.json', first)
+        self.fcm_runtime['firstUseArtifactSHA256'] = {n: v['sha256'] for n, v in fcm['predecessorArtifacts'].items()}
+        self.reseal_fcm_runtime()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
     def test_fcm_conditional_both_phases_submit_only_required_future_gate(self):
         for phase in ['first-use', 'cleanup']:
             with self.subTest(phase=phase):
