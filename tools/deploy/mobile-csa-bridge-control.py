@@ -38,7 +38,9 @@ def clock():
 
 
 def validate(inputs, admission, repo, now, run=command):
-    require(admission.get('kind') == 'mobile-csa-bridge-cloud-submission-177-five-v1' and admission.get('effectType') == 'unchanged-me-csa-bridge', 'BRIDGE_EFFECT_KIND_REFUSED')
+    bridge = admission.get('kind') == 'mobile-csa-bridge-cloud-submission-177-five-v1' and admission.get('effectType') == 'unchanged-me-csa-bridge'
+    correction = admission.get('kind') == 'mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1' and admission.get('effectType') == 'runtime-controller-chart-metadata-correction'
+    require(bridge or correction, 'BRIDGE_EFFECT_KIND_REFUSED')
     require(all(admission.get(k) == v for k, v in {'project': 'veyviz-staging', 'region': 'global', 'canonicalEntryPoint': WRAPPER}.items()), 'BRIDGE_FIXED_TARGET_SCOPE_REFUSED')
     require(admission.get('rootReviewed') is True and admission.get('runtimeEffectsAuthorized') is True, 'BRIDGE_ROOT_ADMISSION_REFUSED')
     require(admission.get('cloudRequest') == {k: inputs[k] for k in ['uri', 'generation', 'sha256']} and is_hash(inputs['sha256']), 'BRIDGE_REQUEST_PIN_REFUSED')
@@ -59,8 +61,21 @@ def validate(inputs, admission, repo, now, run=command):
     proof_bytes = Path(qualification['proofPath']).read_bytes()
     require(digest(proof_bytes) == qualification['proofSha256'], 'BRIDGE_QUALIFICATION_BYTES_CHANGED')
     proof = json.loads(proof_bytes)
-    require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'SUCCESS' and all(proof.get(k) is True for k in ['qualificationPassed', 'exactRequestedStepsJoinedAfterStandardSubstitution', 'originalControlPinsJoined', 'mandatoryOriginalProofGatePassed', 'retentionAllUploadsAndReceiptPassed']), 'BRIDGE_SUCCESSFUL_ORIGINAL_QUALIFICATION_REQUIRED')
-    require(proof.get('canonicalPolicyProofCount') == 5 and all(proof.get(k) is False for k in ['liveBridgeAssertionPassed', 'runtimeEffectsAuthorized']) and all(type(proof.get(k)) is int and proof[k] == 0 for k in ['runtimeMutations', 'providerRequests', 'sendRequests']), 'BRIDGE_QUALIFICATION_SCOPE_REFUSED')
+    if bridge:
+        require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'SUCCESS' and all(proof.get(k) is True for k in ['qualificationPassed', 'exactRequestedStepsJoinedAfterStandardSubstitution', 'originalControlPinsJoined', 'mandatoryOriginalProofGatePassed', 'retentionAllUploadsAndReceiptPassed']), 'BRIDGE_SUCCESSFUL_ORIGINAL_QUALIFICATION_REQUIRED')
+        require(proof.get('canonicalPolicyProofCount') == 5 and all(proof.get(k) is False for k in ['liveBridgeAssertionPassed', 'runtimeEffectsAuthorized']) and all(type(proof.get(k)) is int and proof[k] == 0 for k in ['runtimeMutations', 'providerRequests', 'sendRequests']), 'BRIDGE_QUALIFICATION_SCOPE_REFUSED')
+    else:
+        require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'SUCCESS' and all(proof.get(k) is True for k in ['correctionQualificationPassed', 'exactRequestedStepsJoinedAfterStandardSubstitution', 'originalControlPinsJoined', 'mandatoryCorrectionProofGatePassed', 'retentionAllUploadsAndReceiptPassed', 'sourceDefinedMetadataOnly', 'allCorrectedUidsMatched', 'controllerImageOnly', 'controllerImageQualificationPassed', 'completeLiveInventoryUnchanged']), 'CORRECTION_SUCCESSFUL_NAMED_QUALIFICATION_REQUIRED')
+        require(proof.get('canonicalPolicyProofCount') == 5 and proof.get('correctedConfigMapCount') == 3 and proof.get('completeLiveInventoryCount') == 271 and proof.get('uniqueIdentityCount') == 270 and all(proof.get(k) is False for k in ['originalBridgeOraclePassed', 'runtimeEffectsAuthorized', 'liveCorrectionAssertionPassed']) and all(type(proof.get(k)) is int and proof[k] == 0 for k in ['runtimeMutations', 'providerRequests', 'sendRequests']), 'CORRECTION_QUALIFICATION_SCOPE_REFUSED')
+        expected = admission.get('correction', {})
+        require(re.fullmatch(r'asia-south1-docker\.pkg\.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:[a-f0-9]{64}', expected.get('controllerImage', '')) and is_hash(expected.get('controllerSourceCommit'), 40) and all(is_hash(expected.get(k)) for k in ['controllerImageQualificationReceiptSha256', 'correctionBindingSha256', 'correctedIdentityUidSetSha256', 'qualificationSourceArchiveSha256', 'qualifiedControlSetSha256']), 'CORRECTION_FIXED_SOURCE_IMAGE_REQUIRED')
+        require(all(proof.get(k) == expected[k] for k in ['controllerImage', 'controllerSourceCommit', 'controllerImageQualificationReceiptSha256', 'correctionBindingSha256', 'correctedIdentityUidSetSha256']) and proof.get('sourceArchiveSha256') == expected['qualificationSourceArchiveSha256'] and proof.get('qualifiedControlSetSha256') == expected['qualifiedControlSetSha256'], 'CORRECTION_QUALIFIED_CAPSULE_JOIN_REFUSED')
+        capsule_binding = admission.get('correctionLiveSourceProof', {})
+        require(is_hash(capsule_binding.get('sha256')) and isinstance(capsule_binding.get('path'), str), 'CORRECTION_LIVE_MEMBER_PROOF_REQUIRED')
+        capsule_bytes = Path(capsule_binding['path']).read_bytes()
+        require(digest(capsule_bytes) == capsule_binding['sha256'], 'CORRECTION_LIVE_MEMBER_PROOF_CHANGED')
+        capsule = json.loads(capsule_bytes)
+        require(capsule.get('kind') == 'finite-controller-correction-live-capsule-source-proof-v1' and all(capsule.get(k) is True for k in ['allQualifiedEngineSourceControlMembersByteEqual', 'allOriginalProofBindingsJoined']) and capsule.get('qualificationSourceArchiveSha256') == expected['qualificationSourceArchiveSha256'] and capsule.get('qualifiedControlSetSha256') == expected['qualifiedControlSetSha256'] and capsule.get('qualificationProofSha256') == qualification['proofSha256'] and capsule.get('qualificationBuildId') == qualification['buildId'] and capsule.get('liveSourceArchiveSha256') == admission.get('sourceArchiveSha256') and capsule.get('liveSource') == admission.get('source'), 'CORRECTION_SEPARATE_LIVE_CAPSULE_SOURCE_JOIN_REFUSED')
     source = admission.get('source', {}).get('storageSource', {})
     require(source.get('bucket') == 'veyviz-staging_cloudbuild' and isinstance(source.get('object'), str) and source['object'].startswith('source/') and re.fullmatch(r'[0-9]+', source.get('generation', '')) and is_hash(admission.get('sourceArchiveSha256')), 'BRIDGE_SOURCE_ARCHIVE_REQUIRED')
     require(isinstance(admission.get('buildServiceAccount'), str) and re.fullmatch(r'projects/[^/]+/serviceAccounts/[^/]+@veyviz-staging\.iam\.gserviceaccount\.com', admission['buildServiceAccount']), 'BRIDGE_BUILD_CALLER_REQUIRED')
@@ -87,14 +102,16 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     request = json.loads(request_bytes)
     require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == '3600s', 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
     # Exact reviewed request bytes are posted unchanged; there is no plan/step renderer.
-    intent = admission_path.parent / 'canonical-bridge-submission.intent.actual.json'
-    receipt = admission_path.parent / 'canonical-bridge-submission.operation.actual.json'
+    correction = admission['kind'] == 'mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1'
+    stem = 'canonical-runtime-controller-metadata-correction-submission' if correction else 'canonical-bridge-submission'
+    intent = admission_path.parent / (stem + '.intent.actual.json')
+    receipt = admission_path.parent / (stem + '.operation.actual.json')
     require(not intent.exists() and not receipt.exists(), 'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION')
     token = os.environ.get('CLOUDSDK_AUTH_ACCESS_TOKEN') or run([GCLOUD, 'auth', 'print-access-token', '--account=' + inputs['caller'], '--project=veyviz-staging']).decode().strip()
     require(bool(token), 'BRIDGE_CLOUD_CREDENTIAL_UNAVAILABLE')
     validate(inputs, admission, repo, now(), run)
     with intent.open('x', encoding='utf-8') as stream:
-        json.dump({'kind': 'canonical-mobile-csa-bridge-submission-intent', 'requestSha256': inputs['sha256'], 'admissionSha256': inputs['admissionSha256'], 'sourceRevision': inputs['sourceRevision'], 'submitted': False, 'noAutomaticRetry': True}, stream)
+        json.dump({'kind': 'canonical-runtime-controller-metadata-correction-submission-intent' if correction else 'canonical-mobile-csa-bridge-submission-intent', 'requestSha256': inputs['sha256'], 'admissionSha256': inputs['admissionSha256'], 'sourceRevision': inputs['sourceRevision'], 'submitted': False, 'noAutomaticRetry': True}, stream)
     result = send(request_bytes, token)
     with receipt.open('x', encoding='utf-8') as stream:
         json.dump(result, stream, indent=2)

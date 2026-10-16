@@ -45,6 +45,13 @@ class BridgeControlTests(unittest.TestCase):
         raw = json.dumps(self.proof).encode()
         Path(self.admission['qualification']['proofPath']).write_bytes(raw)
         self.admission['qualification']['proofSha256'] = control.digest(raw)
+        if 'correctionLiveSourceProof' in self.admission:
+            capsule_path = Path(self.admission['correctionLiveSourceProof']['path'])
+            capsule = json.loads(capsule_path.read_bytes())
+            capsule['qualificationProofSha256'] = self.admission['qualification']['proofSha256']
+            capsule_raw = json.dumps(capsule).encode()
+            capsule_path.write_bytes(capsule_raw)
+            self.admission['correctionLiveSourceProof']['sha256'] = control.digest(capsule_raw)
 
     def seal(self):
         raw = json.dumps(self.admission).encode()
@@ -147,6 +154,88 @@ class BridgeControlTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
             self.submit()
         self.assertEqual(len(self.posts), 1)
+
+
+    def as_correction(self):
+        self.admission.update(kind='mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1', effectType='runtime-controller-chart-metadata-correction')
+        self.admission['correction'] = {'controllerImage': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:' + '1' * 64, 'controllerSourceCommit': '2' * 40, 'controllerImageQualificationReceiptSha256': '3' * 64, 'correctionBindingSha256': '4' * 64, 'correctedIdentityUidSetSha256': '5' * 64, 'qualificationSourceArchiveSha256': '6' * 64, 'qualifiedControlSetSha256': '7' * 64}
+        self.proof.update(self.admission['correction'])
+        self.proof.update(correctionQualificationPassed=True, mandatoryCorrectionProofGatePassed=True, sourceDefinedMetadataOnly=True, allCorrectedUidsMatched=True, controllerImageOnly=True, controllerImageQualificationPassed=True, completeLiveInventoryUnchanged=True, correctedConfigMapCount=3, completeLiveInventoryCount=271, uniqueIdentityCount=270, originalBridgeOraclePassed=False, liveCorrectionAssertionPassed=False, sourceArchiveSha256=self.admission['correction']['qualificationSourceArchiveSha256'])
+        self.seal_proof()
+        capsule = {'kind': 'finite-controller-correction-live-capsule-source-proof-v1', 'allQualifiedEngineSourceControlMembersByteEqual': True, 'allOriginalProofBindingsJoined': True, 'qualificationSourceArchiveSha256': self.admission['correction']['qualificationSourceArchiveSha256'], 'qualifiedControlSetSha256': self.admission['correction']['qualifiedControlSetSha256'], 'qualificationProofSha256': self.admission['qualification']['proofSha256'], 'qualificationBuildId': self.proof['buildId'], 'liveSourceArchiveSha256': self.admission['sourceArchiveSha256'], 'liveSource': self.admission['source']}
+        capsule_path = self.repo / 'correction-live-source-proof.json'
+        capsule_raw = json.dumps(capsule).encode()
+        capsule_path.write_bytes(capsule_raw)
+        self.admission['correctionLiveSourceProof'] = {'path': str(capsule_path), 'sha256': control.digest(capsule_raw)}
+        self.seal()
+
+    def test_named_correction_preview_and_one_exact_submission(self):
+        self.as_correction()
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-runtime-controller-metadata-correction-submission.intent.actual.json').exists())
+        self.assertFalse((self.repo / 'canonical-bridge-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+        self.assertEqual(len(self.posts), 1)
+
+    def test_named_correction_cannot_relabel_bridge_or_hide_missing_proofs(self):
+        self.as_correction()
+        for key, bad in [('originalBridgeOraclePassed', True), ('correctedConfigMapCount', 4), ('uniqueIdentityCount', 271), ('allCorrectedUidsMatched', False), ('controllerImageQualificationPassed', False), ('sourceDefinedMetadataOnly', False), ('controllerImage', 'unqualified'), ('controllerSourceCommit', 'f' * 40), ('correctionBindingSha256', 'f' * 64), ('runtimeMutations', 1)]:
+            original = copy.deepcopy(self.proof)
+            self.proof[key] = bad
+            self.seal_proof()
+            with self.assertRaises(ValueError):
+                control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+            self.proof = original
+        self.seal_proof()
+        for key, bad in [('kind', 'mobile-csa-bridge-cloud-submission-177-five-v1'), ('effectType', 'unchanged-me-csa-bridge')]:
+            changed = copy.deepcopy(self.admission)
+            changed[key] = bad
+            with self.assertRaises(ValueError):
+                control.validate(self.inputs, changed, self.repo, self.now, self.run_command)
+        self.assertEqual(self.posts, [])
+
+    def test_named_correction_uncertain_post_never_retries(self):
+        self.as_correction()
+        def uncertain(raw, token):
+            self.posts.append(raw)
+            raise TimeoutError('fixture timeout')
+        with patch.dict(control.os.environ, {'CLOUDSDK_AUTH_ACCESS_TOKEN': 'fixture-only'}):
+            with self.assertRaises(TimeoutError):
+                control.submit(self.inputs, self.repo, run=self.run_command, send=uncertain, now=lambda: self.now)
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+        self.assertEqual(len(self.posts), 1)
+
+
+    def test_named_correction_live_archive_distinct_but_member_proof_exact(self):
+        self.as_correction()
+        self.assertNotEqual(self.proof['sourceArchiveSha256'], self.admission['sourceArchiveSha256'])
+        control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        capsule_path = Path(self.admission['correctionLiveSourceProof']['path'])
+        original = json.loads(capsule_path.read_bytes())
+        for key, bad in [('allQualifiedEngineSourceControlMembersByteEqual', False), ('allOriginalProofBindingsJoined', False), ('qualificationSourceArchiveSha256', 'f' * 64), ('qualifiedControlSetSha256', 'f' * 64), ('qualificationProofSha256', 'f' * 64), ('liveSourceArchiveSha256', 'f' * 64), ('liveSource', {'storageSource': {'generation': 'other'}})]:
+            changed = copy.deepcopy(original)
+            changed[key] = bad
+            raw = json.dumps(changed).encode()
+            capsule_path.write_bytes(raw)
+            admission = copy.deepcopy(self.admission)
+            admission['correctionLiveSourceProof']['sha256'] = control.digest(raw)
+            with self.assertRaises(ValueError):
+                control.validate(self.inputs, admission, self.repo, self.now, self.run_command)
+        raw = json.dumps(original).encode()
+        capsule_path.write_bytes(raw)
+        self.admission['correctionLiveSourceProof']['sha256'] = control.digest(raw)
+        for image in ['asia-south1-docker.pkg.dev/veyviz-staging/other/runtime-config-controller@sha256:' + '1' * 64, 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/other@sha256:' + '1' * 64]:
+            admission = copy.deepcopy(self.admission)
+            admission['correction']['controllerImage'] = image
+            with self.assertRaises(ValueError):
+                control.validate(self.inputs, admission, self.repo, self.now, self.run_command)
 
 
 if __name__ == '__main__':
