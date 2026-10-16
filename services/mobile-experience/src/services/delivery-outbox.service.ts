@@ -152,6 +152,56 @@ export function matchesMobilePushTrialJob(job: Pick<DeliveryJobRecord, 'channel'
     payload.cameraId === policy.cameraId);
 }
 
+export type MobilePushFreshEventPolicy = Omit<MobilePushTrialPolicy, 'notificationId'>;
+export type MobilePushDispatchScope =
+  | { kind: 'ordinary' }
+  | { kind: 'restricted-trial'; policy: MobilePushFreshEventPolicy }
+  | { kind: 'legacy'; policy: MobilePushTrialPolicy };
+
+// A configured trial is never an ordinary-send fallback, even when its file is invalid.
+export function readMobilePushDispatchScope(now = new Date()): MobilePushDispatchScope | undefined {
+  const mode = process.env.MOBILE_PUSH_DISPATCH_SCOPE?.trim().toLowerCase();
+  const legacyFile = Boolean(process.env.MOBILE_PUSH_TRIAL_POLICY_FILE?.trim());
+  const freshFile = Boolean(process.env.MOBILE_PUSH_FRESH_EVENT_POLICY_FILE?.trim());
+  if (mode === 'ordinary') return legacyFile || freshFile ? undefined : { kind: 'ordinary' };
+  if (!mode) {
+    if (freshFile) return undefined;
+    const policy = readMobilePushTrialPolicy(now);
+    return policy ? { kind: 'legacy', policy } : undefined;
+  }
+  if (mode !== 'restricted-trial' || legacyFile || !freshFile) return undefined;
+  try {
+    const raw = resolveSecretEnvValue({ fileKeys: ['MOBILE_PUSH_FRESH_EVENT_POLICY_FILE'], valueKeys: [],
+      readFile: path => readFileSync(path, 'utf8'), rejectSentinel: true });
+    if (!raw || raw.length > 4096) return undefined;
+    const policy = JSON.parse(raw) as MobilePushFreshEventPolicy;
+    const keys = TRIAL_POLICY_KEYS.filter(key => key !== 'notificationId');
+    if (!policy || typeof policy !== 'object' || Array.isArray(policy) ||
+      Object.keys(policy).length !== keys.length || keys.some(key =>
+        typeof policy[key] !== 'string' || !policy[key].trim() || policy[key] !== policy[key].trim() || policy[key].length > 256) ||
+      !/^sha256:[a-f0-9]{64}$/.test(policy.sessionIdHash) ||
+      !Number.isFinite(Date.parse(policy.expiresAt)) || Date.parse(policy.expiresAt) <= now.getTime()) return undefined;
+    return { kind: 'restricted-trial', policy };
+  } catch { return undefined; }
+}
+
+type MobilePushJobIdentity = Pick<DeliveryJobRecord, 'channel' | 'provider' | 'tenantId' | 'sourceDomain' | 'sourceId' | 'recipientHash' | 'payload'>;
+export function matchesMobilePushDispatchJob(job: MobilePushJobIdentity, now = new Date()) {
+  const scope = readMobilePushDispatchScope(now);
+  if (!scope) return false;
+  if (scope.kind === 'legacy') return !job.payload?.dispatchScope && matchesMobilePushTrialJob(job, now);
+  const payload = job.payload;
+  if (!payload || job.channel !== 'push' || job.provider !== 'expo' || job.sourceDomain !== 'alerts' ||
+    payload.dispatchScope !== scope.kind || !['tenantId', 'eventId', 'cameraId', 'registrationId', 'notificationId', 'principalId', 'sessionIdHash'].every(key =>
+      typeof payload[key] === 'string' && Boolean((payload[key] as string).trim())) ||
+    !/^sha256:[a-f0-9]{64}$/.test(String(payload.sessionIdHash)) ||
+    job.tenantId !== payload.tenantId || job.sourceId !== payload.eventId ||
+    job.recipientHash !== hashDeliveryRecipient(String(payload.registrationId))) return false;
+  if (scope.kind === 'ordinary') return true;
+  return (['tenantId', 'eventId', 'cameraId', 'registrationId', 'principalId', 'sessionIdHash'] as const).every(key =>
+    payload[key] === scope.policy[key]);
+}
+
 const INDETERMINATE_FAILURE =
   'Provider acceptance is indeterminate after worker lease expiry; automatic retry blocked to prevent duplicate delivery';
 
@@ -504,7 +554,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async sendClaimedJob(job: DeliveryJobRecord, registration: RegisteredAdapter, now: Date) {
-    if (this.isMobilePush(job) && (!matchesMobilePushTrialJob(job) || job.attemptCount !== 1 || job.providerAcceptanceState !== 'pending')) return;
+    if (this.isMobilePush(job) && (!matchesMobilePushDispatchJob(job) || job.attemptCount !== 1 || job.providerAcceptanceState !== 'pending')) return;
     const tenantId = this.requireNonEmpty(job.tenantId, 'tenantId');
     const jobId = String(job._id);
     const claimToken = this.requireNonEmpty(job.claimToken, 'claimToken');
@@ -758,7 +808,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   private matchesTrialInput(input: EnqueueDeliveryJobInput, now: Date) {
     const scope = this.lifecycle.trialPolicy;
     if (scope && !sameMobilePushTrialPolicy(scope, readMobilePushTrialPolicy(now))) return false;
-    return this.mobilePushActive() && matchesMobilePushTrialJob({
+    return this.mobilePushActive() && matchesMobilePushDispatchJob({
       ...input,
       recipientHash: hashDeliveryRecipient(input.recipient),
     }, now);
@@ -767,10 +817,12 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   private trialJobFilter(registration: RegisteredAdapter, now: Date): Record<string, unknown> | undefined {
     if (!this.isMobilePush(registration.adapter)) return this.lifecycle.trialPolicy ? undefined : {};
     if (!this.mobilePushActive()) return undefined;
-    const policy = readMobilePushTrialPolicy(now);
-    if (!policy || !registration.adapter.sendWithJob) return undefined;
+    const dispatch = readMobilePushDispatchScope(now);
+    if (!dispatch || !registration.adapter.sendWithJob) return undefined;
     const scope = this.lifecycle.trialPolicy;
-    if (scope && !sameMobilePushTrialPolicy(scope, policy)) return undefined;
+    if (scope && (dispatch.kind !== 'legacy' || !sameMobilePushTrialPolicy(scope, dispatch.policy))) return undefined;
+    if (dispatch.kind === 'ordinary') return { sourceDomain: 'alerts', 'payload.dispatchScope': 'ordinary' };
+    const policy = dispatch.policy;
     return {
       tenantId: policy.tenantId,
       sourceDomain: 'alerts',
@@ -779,8 +831,10 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       'payload.tenantId': policy.tenantId,
       'payload.eventId': policy.eventId,
       'payload.registrationId': policy.registrationId,
-      'payload.notificationId': policy.notificationId,
       'payload.cameraId': policy.cameraId,
+      ...(dispatch.kind === 'legacy' ? { 'payload.notificationId': dispatch.policy.notificationId,
+        'payload.dispatchScope': { $exists: false } } : { 'payload.dispatchScope': 'restricted-trial',
+        'payload.principalId': policy.principalId, 'payload.sessionIdHash': policy.sessionIdHash }),
     };
   }
 

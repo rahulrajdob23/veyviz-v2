@@ -114,6 +114,25 @@ test('live target requires canonical, camera, and agent identities without fabri
   );
 });
 
+test('live frame receipt is optional canonical UTC data independent of status and response freshness', () => {
+  const target = {
+    identity: { resourceId: 'canonical-1', cameraId: 'cam-1', agentId: 'agent-1' },
+    location, sourceStatus: 'offline', availability: 'unavailable', capabilities,
+    freshness: freshness('complete'),
+  };
+  assert.equal('lastFrameAt' in MobileLiveTargetSchema.parse(target), false);
+  const lastFrameAt = '2026-07-19T10:00:00.123Z';
+  const parsed = MobileLiveTargetSchema.parse({ ...target, lastFrameAt });
+  assert.equal(parsed.lastFrameAt, lastFrameAt);
+  assert.equal(parsed.freshness.generatedAt, at);
+  assert.equal(parsed.identity.resourceId, 'canonical-1');
+  for (const value of [null, 123, '', 'invalid', '2026-02-30T10:00:00.000Z',
+    '2026-07-19T10:00:00Z', '2026-07-19T10:00:00.123+00:00']) {
+    assert.equal(MobileLiveTargetSchema.safeParse({ ...target, lastFrameAt: value }).success, false);
+  }
+  assert.equal(MobileLiveTargetSchema.safeParse({ ...target, unrecognizedField: at }).success, false);
+});
+
 test('partial, empty, denied, and unavailable remain distinct', () => {
   for (const value of ['partial', 'empty', 'denied', 'unavailable'])
     assert.equal(MobileAvailabilitySchema.parse(value), value);

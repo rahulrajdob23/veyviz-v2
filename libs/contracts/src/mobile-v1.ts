@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AlertSearchTypeAliasesSchema, AlertSearchTypeAliasesHttpSchema } from './alert-search';
 
 export const MOBILE_V1_PREFIX = '/api/mobile/v1' as const;
 
@@ -67,10 +68,14 @@ const MobileV1AlertQueryObjectSchema = MobileV1ListQuerySchema.extend({
   type: MobileAlertFilterListSchema.optional(),
   category: MobileAlertFilterListSchema.optional(),
   search: z.string().trim().min(1).max(200).optional(),
+  searchTypeAliases: AlertSearchTypeAliasesSchema.optional(),
   order: z.enum(['occurredAt_desc', 'occurredAt_asc']).default('occurredAt_desc'),
 }).strict();
 
 export const MobileV1AlertQuerySchema = MobileV1AlertQueryObjectSchema
+  .refine(value => !value.searchTypeAliases || Boolean(value.search?.trim()), {
+    message: 'searchTypeAliases requires search', path: ['searchTypeAliases'],
+  })
   .refine((value) => value.from === undefined || value.to === undefined || value.from <= value.to, {
     message: 'from must be less than or equal to to',
     path: ['from'],
@@ -78,6 +83,9 @@ export const MobileV1AlertQuerySchema = MobileV1AlertQueryObjectSchema
 
 export const MobileV1AlertAggregateQuerySchema = MobileV1AlertQueryObjectSchema
   .extend({ view: z.enum(['incidents', 'detections']).optional() })
+  .refine(value => !value.searchTypeAliases || Boolean(value.search?.trim()), {
+    message: 'searchTypeAliases requires search', path: ['searchTypeAliases'],
+  })
   .refine((value) => value.from === undefined || value.to === undefined || value.from <= value.to, {
     message: 'from must be less than or equal to to',
     path: ['from'],
@@ -92,6 +100,14 @@ export const MobileV1AlertAggregateQuerySchema = MobileV1AlertQueryObjectSchema
     message: 'incidents view does not support status, category or search',
     path: ['view'],
   });
+
+// Public HTTP is a single encoded string; all internal consumers use validated arrays.
+export const MobileV1AlertQueryHttpSchema = MobileV1AlertQueryObjectSchema
+  .extend({ searchTypeAliases: AlertSearchTypeAliasesHttpSchema.optional() })
+  .pipe(MobileV1AlertQuerySchema);
+export const MobileV1AlertAggregateQueryHttpSchema = MobileV1AlertQueryObjectSchema
+  .extend({ view: z.enum(['incidents', 'detections']).optional(), searchTypeAliases: AlertSearchTypeAliasesHttpSchema.optional() })
+  .pipe(MobileV1AlertAggregateQuerySchema);
 
 export type MobileV1AlertQuery = z.infer<typeof MobileV1AlertQuerySchema>;
 export type MobileV1AlertAggregateQuery = z.infer<typeof MobileV1AlertAggregateQuerySchema>;

@@ -8,7 +8,7 @@ import {
   DeliveryProviderError,
   type DeliveryProviderAdapter,
 } from '@veyviz/shared/dist/domain/delivery-outbox';
-import { DeliveryOutboxService, matchesMobilePushTrialJob, readMobilePushTrialPolicy, type DurableAdapter } from './delivery-outbox.service';
+import { DeliveryOutboxService, matchesMobilePushDispatchJob, readMobilePushDispatchScope, type DurableAdapter } from './delivery-outbox.service';
 import { MobilePushDeviceService } from './mobile-push-device.service';
 import { IamRevocationClient } from './iam-revocation.client';
 import { MobilePreferencesService } from './mobile-preferences.service';
@@ -20,6 +20,9 @@ type PushPayload = {
   registrationId: string;
   notificationId: string;
   ttl: number;
+  dispatchScope?: 'ordinary' | 'restricted-trial';
+  principalId?: string;
+  sessionIdHash?: string;
   body?: never;
 };
 
@@ -67,13 +70,16 @@ export class MobilePushDeliveryService {
     const tenantId = event.tenantId.trim();
     const cameraId = event.cameraId.trim();
     const eventId = event.eventId.trim();
-    if (!tenantId || !cameraId || !eventId) return { queued: 0 };
-    const policy = readMobilePushTrialPolicy();
-    if (!policy || tenantId !== policy.tenantId || eventId !== policy.eventId || cameraId !== policy.cameraId || event.notificationId !== policy.notificationId) return { queued: 0 };
-    const recipients = await this.devices.recipientsForAlert(tenantId, cameraId, new Date(), policy.registrationId);
+    if (!tenantId || !cameraId || !eventId || !event.notificationId?.trim()) return { queued: 0 };
+    const scope = readMobilePushDispatchScope();
+    if (!scope) return { queued: 0 };
+    const policy = scope.kind === 'ordinary' ? undefined : scope.policy;
+    if (policy && (tenantId !== policy.tenantId || eventId !== policy.eventId || cameraId !== policy.cameraId ||
+      (scope.kind === 'legacy' && event.notificationId !== scope.policy.notificationId))) return { queued: 0 };
+    const recipients = await this.devices.recipientsForAlert(tenantId, cameraId, new Date(), policy?.registrationId);
     let queued = 0;
     await forEachBounded(recipients, this.enqueueConcurrency(), async (device) => {
-      if (device.registrationId !== policy.registrationId || device.principalId !== policy.principalId) return;
+      if (policy && (device.registrationId !== policy.registrationId || device.principalId !== policy.principalId)) return;
       if (
         !(await this.preferences.allowsCriticalAlert({
           tenantId,
@@ -82,6 +88,8 @@ export class MobilePushDeliveryService {
       )
         return;
       const registrationId = device.registrationId;
+      const target = scope.kind === 'ordinary' ? await this.devices.resolveDeliveryTarget({ tenantId, registrationId, cameraId }) : undefined;
+      if (scope.kind === 'ordinary' && (!target?.pushToken || target.principalId !== device.principalId || !target.sessionIdHash)) return;
       await this.outbox.enqueueAndSend(
         {
           tenantId,
@@ -105,6 +113,11 @@ export class MobilePushDeliveryService {
             registrationId,
             notificationId: event.notificationId,
             ttl: 3_600,
+            ...(scope.kind === 'legacy' ? {} : {
+              dispatchScope: scope.kind,
+              principalId: policy?.principalId ?? target!.principalId,
+              sessionIdHash: policy?.sessionIdHash ?? target!.sessionIdHash,
+            }),
           },
         },
         this.adapter,
@@ -130,7 +143,7 @@ export class MobilePushDeliveryService {
       },
       sendWithJob: async (rawPayload, job) => {
         const payload = rawPayload as PushPayload;
-        if (rawPayload !== job.payload || !matchesMobilePushTrialJob(job) || job.attemptCount !== 1 || job.status !== 'sending' || job.providerAcceptanceState !== 'pending' || !job._id || !job.claimToken || !job.claimExpiresAt || new Date(job.claimExpiresAt).getTime() <= Date.now() || new Date(job.expiresAt).getTime() <= Date.now()) {
+        if (rawPayload !== job.payload || !matchesMobilePushDispatchJob(job) || job.attemptCount !== 1 || job.status !== 'sending' || job.providerAcceptanceState !== 'pending' || !job._id || !job.claimToken || !future(job.claimExpiresAt) || !future(job.expiresAt)) {
           throw new DeliveryProviderError('Mobile push trial job identity is not authorized', { retryable: false });
         }
         if (!this.enabled()) {
@@ -141,8 +154,9 @@ export class MobilePushDeliveryService {
           registrationId: payload.registrationId,
           cameraId: payload.cameraId,
         });
-        const policy = readMobilePushTrialPolicy();
-        if (!target?.pushToken || !policy || target.platform !== 'android' || target.sessionIdHash !== policy.sessionIdHash || target.principalId !== policy.principalId) {
+        const scope = readMobilePushDispatchScope();
+        const binding = scope?.kind === 'legacy' ? scope.policy : payload;
+        if (!target?.pushToken || !scope || !binding || (scope.kind !== 'ordinary' && target.platform !== 'android') || target.sessionIdHash !== binding.sessionIdHash || target.principalId !== binding.principalId) {
           throw new DeliveryProviderError('Mobile push registration is no longer authorized', {
             retryable: false,
           });
@@ -172,16 +186,16 @@ export class MobilePushDeliveryService {
             { retryable: false },
           );
         }
+        const preferenceAllowed = await this.preferences.allowsCriticalAlert({ tenantId: payload.tenantId, principalId: target.principalId });
         const finalTarget = await this.devices.resolveDeliveryTarget({
           tenantId: payload.tenantId,
           registrationId: payload.registrationId,
           cameraId: payload.cameraId,
         });
-        const finalPolicy = readMobilePushTrialPolicy();
-        if (!this.enabled() || !matchesMobilePushTrialJob(job) || !finalPolicy ||
-          finalTarget?.principalId !== finalPolicy.principalId || finalTarget?.sessionIdHash !== finalPolicy.sessionIdHash ||
-          finalTarget?.pushToken !== target.pushToken || finalTarget?.platform !== 'android' ||
-          new Date(job.claimExpiresAt!).getTime() <= Date.now() || new Date(job.expiresAt).getTime() <= Date.now()) {
+        if (!this.enabled() || !matchesMobilePushDispatchJob(job) || !preferenceAllowed ||
+          finalTarget?.principalId !== target.principalId || finalTarget?.sessionIdHash !== target.sessionIdHash ||
+          finalTarget?.pushToken !== target.pushToken || finalTarget?.platform !== target.platform ||
+          !future(job.claimExpiresAt) || !future(job.expiresAt)) {
           throw new DeliveryProviderError('Mobile push trial expired before provider submission', { retryable: false });
         }
         const providerPayload: ExpoPushPayload = {
@@ -305,6 +319,11 @@ async function forEachBounded<T>(
     }
   });
   await Promise.all(workers);
+}
+
+function future(value: Date | string | undefined) {
+  const time = value === undefined ? NaN : new Date(value).getTime();
+  return Number.isFinite(time) && time > Date.now();
 }
 
 function safeJson(value: string): Record<string, unknown> | undefined {
