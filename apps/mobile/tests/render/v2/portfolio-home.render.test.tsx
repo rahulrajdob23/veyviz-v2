@@ -607,3 +607,21 @@ it.each(['error', 'incomplete'] as const)('Home gives the correct action for a %
     expect(onRetry).not.toHaveBeenCalled();
   }
 });
+
+it.each([
+  ['en', 'Active incidents and camera issues', 'View active incidents and camera issues', 'Active incidents could not be loaded.'],
+  ['ar', 'الحوادث النشطة ومشكلات الكاميرات', 'عرض الحوادث النشطة ومشكلات الكاميرات', 'تعذّر تحميل الحوادث النشطة.'],
+])('Home names the active grouped lifecycle separately from Today in %s', async (language, heading, action, warning) => {
+  const previous = i18n.language;
+  await act(async () => { await i18n.changeLanguage(language); });
+  const onOpenAttentionCentre = jest.fn();
+  const view = wrap(<PortfolioHomeScreen {...props} onOpenAttentionCentre={onOpenAttentionCentre}
+    state={{ status: 'ready', data: { ...model, activeIncidentTotal: null, incidentsToday: 217, openIncidentsToday: 3, unavailable: ['active incidents'] }, error: null, truncated: null }} />);
+  try {
+    expect(view.getByText(heading)).toBeTruthy();
+    expect(view.getByText(warning)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(action));
+    expect(onOpenAttentionCentre).toHaveBeenCalledTimes(1);
+    expect(view.queryByText('Alert totals could not be loaded.')).toBeNull();
+  } finally { view.unmount(); await act(async () => { await i18n.changeLanguage(previous); }); }
+});

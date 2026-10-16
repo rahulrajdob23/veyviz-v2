@@ -62,6 +62,7 @@ const api = {
   ),
   listZones: jest.fn(() => apiResult([])),
   getAlerts: jest.fn(() => apiResult([])),
+  listIncidents: jest.fn(serveHomeIncidents),
   getAlertAggregate: jest.fn(() =>
     apiResult({
       total: 0,
@@ -104,6 +105,22 @@ function tree(node: React.ReactElement) {
 
 function wrap(node: React.ReactElement) {
   return render(tree(node));
+}
+
+// Adapt the retained raw fixtures to the grouped owner contract without making raw API calls.
+function incidentPage(rows: Array<Record<string, unknown>>, page: number, total: number) {
+  return Promise.resolve({ ok: true as const, data: rows.map(row => ({ ...row,
+    id: `incident-${row.id}`, incidentId: `incident-${row.id}`, latestEventId: row.id,
+    incidentStatus: 'active', summary: row.title, lastSeenAt: Date.now(),
+    snapshotUrl: row.hasPreview ? '/representative.jpg' : undefined,
+  })), meta: { page, limit: 50, total, completeness: total > page * 50 ? 'partial' : 'complete' } });
+}
+async function serveHomeIncidents(...args: unknown[]): ReturnType<typeof incidentPage> {
+  const query = args[1] as { page: number };
+  const fetch = api.getAlerts.getMockImplementation()! as (...args: unknown[]) => Promise<{ data: Array<Record<string, unknown>> }>;
+  const count = api.getAlertAggregate.getMockImplementation()! as (...args: unknown[]) => Promise<{ data: { total: number } }>;
+  const [rows, aggregate] = await Promise.all([fetch(args[0], undefined, query.page, { status: 'new,ack' }), count(args[0], undefined, { status: 'new,ack' })]);
+  return incidentPage(rows.data, query.page, aggregate.data.total);
 }
 
 // One page of the alerts list is fifty rows. These two fixtures are what that page
@@ -238,11 +255,11 @@ describe('HomeNavigator', () => {
       await view.findByText('Crowd threshold exceeded');
       expect(view.queryByText('Second attention item')).toBeNull();
       expect(view.queryByText('Third attention item')).toBeNull();
-      fireEvent.press(view.getByLabelText('View alerts and camera issues'));
+      fireEvent.press(view.getByLabelText('View active incidents and camera issues'));
       await view.findByRole('header', { name: 'Needs your attention' });
-      const list = view.UNSAFE_getAllByType(FlatList).find((node) => node.props.data?.some((item: { target?: { alertId?: string } }) => item.target?.alertId === alerts[0].id));
+      const list = view.UNSAFE_getAllByType(FlatList).find((node) => node.props.data?.some((item: { target?: { incidentId?: string } }) => item.target?.incidentId === `incident-${alerts[0].id}`));
       expect(list).toBeDefined();
-      expect(list!.props.data.map((item: { target: { alertId: string } }) => item.target.alertId)).toEqual(expect.arrayContaining(alerts.map((item) => item.id)));
+      expect(list!.props.data.map((item: { target: { incidentId: string } }) => item.target.incidentId)).toEqual(expect.arrayContaining(alerts.map((item) => `incident-${item.id}`)));
       expect(list!.props.data).toHaveLength(3);
       expect(await view.findByText('Second attention item')).toBeTruthy();
       expect(view.getByText('Third attention item')).toBeTruthy();
@@ -251,14 +268,17 @@ describe('HomeNavigator', () => {
 
   it('the portfolio attention remainder opens all-site alerts despite a remembered site', async () => {
     mockStoredScope = JSON.stringify({ kind: 'site', siteId: 'site-1', siteName: 'Warehouse' });
-    api.getAlerts.mockImplementation(() => apiResult(openPage));
+    api.listIncidents.mockImplementation(async (...args: unknown[]) => {
+      const page = (args[1] as { page: number }).page;
+      return incidentPage(openPage.map((row, index) => ({ ...row, id: `page-${page}-${index}` })), page, 201);
+    });
     api.getAlertAggregate.mockImplementation(() => apiResult(largeRollup(78)));
     const view = wrap(<HomeNavigator />);
     await view.findByText('78 incidents today.');
     await waitFor(() => expect(view.getByTestId('home-test-scope').props.children).toContain('site-1'));
-    fireEvent.press(view.getByLabelText('View alerts and camera issues'));
-    fireEvent.press(await view.findByText('Showing 50 of 78 open alerts. Open the Alerts tab for the rest.'));
-    expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Alerts', 'AlertsList', { returnTab: 'Home' });
+    fireEvent.press(view.getByLabelText('View active incidents and camera issues'));
+    fireEvent.press(await view.findByText('Showing 200 of 201 active incidents. Open incidents for the rest.'));
+    expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Alerts', 'AlertsList', { view: 'incidents', status: 'active', returnTab: 'Home' });
     await waitFor(() => expect(view.getByTestId('home-test-scope').props.children).toBe(JSON.stringify({ kind: 'all-sites' })));
     view.unmount();
   });
@@ -393,7 +413,8 @@ describe('HomeNavigator', () => {
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
     await waitFor(() => expect(view.getByLabelText(/^Incidents today: 5,123(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy());
     expect(api.getAlertAggregate).toHaveBeenCalledWith(services.session, 'site-1', expect.objectContaining({ view: 'incidents', from: expect.any(Number), to: expect.any(Number) }));
-    expect(api.getAlerts).toHaveBeenCalledTimes(4);
+    expect(api.listIncidents).toHaveBeenCalledTimes(4);
+    expect(api.getAlerts).not.toHaveBeenCalled();
     fireEvent.press(view.getByLabelText('Go back'));
     expect(await view.findByText('71,658 incidents today.')).toBeTruthy();
     view.unmount();
@@ -524,6 +545,8 @@ describe('HomeNavigator', () => {
     api.getCameras.mockImplementation(() =>
       apiResult([{ id: 'cam-1', siteId: 'site-1', status: 'online', name: 'Cam 1' }]),
     );
+    api.listIncidents.mockClear();
+    api.listIncidents.mockImplementation(serveHomeIncidents);
     api.getAlerts.mockImplementation(() => apiResult([]));
     api.getAlertAggregate.mockImplementation(() =>
       apiResult({
@@ -537,6 +560,60 @@ describe('HomeNavigator', () => {
         completeness: 'complete' as const,
       }),
     );
+  });
+
+  it('loads active grouped lifecycle across pages without any raw list or all-time aggregate request', async () => {
+    api.getAlerts.mockClear(); api.getAlertAggregate.mockClear();
+    api.listIncidents.mockImplementation(async (...args: unknown[]) => {
+      const query = args[1] as { page: number };
+      return incidentPage(Array.from({ length: query.page === 1 ? 50 : 28 }, (_, i) => ({
+        ...openPage[0], id: `latest-${(query.page - 1) * 50 + i}`, status: 'closed',
+      })), query.page, 78);
+    });
+    const view = wrap(<HomeNavigator />);
+    try {
+      expect(await view.findByText('78 need attention')).toBeTruthy();
+      expect(api.listIncidents.mock.calls.map(call => call[1])).toEqual([
+        { status: 'active', page: 1, limit: 50 }, { status: 'active', page: 2, limit: 50 },
+      ]);
+      expect(api.getAlerts).not.toHaveBeenCalled();
+      expect(api.getAlertAggregate.mock.calls.every(call => (call[2] as { view?: string }).view === 'incidents')).toBe(true);
+      fireEvent.press(view.getByRole('button', { name: /Crowd threshold exceeded/ }));
+      expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Alerts', 'IncidentDetail', { incidentId: 'incident-latest-0', returnTab: 'Home' });
+    } finally { view.unmount(); }
+  });
+
+  it.each(['failed-page', 'changed-total', 'duplicate'] as const)('keeps useful grouped rows but withholds exact site counts after %s', async variant => {
+    api.listIncidents.mockImplementation(async (...args: unknown[]) => {
+      const page = (args[1] as { page: number }).page;
+      if (page === 2 && variant === 'failed-page') return { ok: false, error: { status: 502, code: 'HTTP_502', message: 'Unavailable', retryable: true }, meta: {} } as never;
+      return incidentPage(Array.from({ length: page === 1 ? 50 : 28 }, (_, i) => ({ ...openPage[0], id: page === 2 && variant === 'duplicate' ? `item-${i}` : `item-${(page - 1) * 50 + i}` })), page, page === 2 && variant === 'changed-total' ? 79 : 78);
+    });
+    const view = wrap(<HomeNavigator />);
+    try {
+      expect(await view.findByText('Active incidents could not be loaded.')).toBeTruthy();
+      expect(view.queryByText('50 need attention')).toBeNull();
+      expect(view.queryByText('78 need attention')).toBeNull();
+      expect(view.getByText('Crowd threshold exceeded')).toBeTruthy();
+    } finally { view.unmount(); }
+  });
+
+  it('discards a delayed active incident collection after the account/session changes', async () => {
+    const previousSession = services.session;
+    let resolveOld!: (value: Awaited<ReturnType<typeof incidentPage>>) => void;
+    const oldPage = new Promise<Awaited<ReturnType<typeof incidentPage>>>(resolve => { resolveOld = resolve; });
+    api.listIncidents.mockImplementation((...args: unknown[]) => args[0] === previousSession
+      ? oldPage : incidentPage([{ ...openPage[0], id: 'new-account', title: 'New account incident' }], 1, 1));
+    const view = wrap(<HomeNavigator />);
+    try {
+      await waitFor(() => expect(api.listIncidents).toHaveBeenCalledWith(previousSession, { status: 'active', page: 1, limit: 50 }));
+      services.session = { changed: true };
+      view.rerender(tree(<HomeNavigator />));
+      expect(await view.findByText('New account incident')).toBeTruthy();
+      await act(async () => { resolveOld(await incidentPage([{ ...openPage[0], id: 'old-account', title: 'Old account incident' }], 1, 1)); });
+      expect(view.queryByText('Old account incident')).toBeNull();
+      expect(view.getByText('New account incident')).toBeTruthy();
+    } finally { services.session = previousSession; view.unmount(); }
   });
 
   it('mounts Portfolio Home as the root screen and greets the owner by name', async () => {
@@ -621,7 +698,7 @@ describe('HomeNavigator', () => {
 
     const view = wrap(<HomeNavigator />);
     await waitFor(() =>
-      expect(view.getByLabelText('View alerts and camera issues')).toBeTruthy(),
+      expect(view.getByLabelText('View active incidents and camera issues')).toBeTruthy(),
     );
     expect(view.getAllByText('Crowd threshold exceeded').length).toBe(1);
   });
@@ -736,7 +813,7 @@ describe('HomeNavigator', () => {
     expect(view.queryByText('77 urgent')).toBeNull();
     // The summary-first layout's one-card teaser, and the way through to the rest of the feed.
     expect(view.getAllByText('Crowd threshold exceeded').length).toBe(1);
-    expect(view.getByLabelText('View alerts and camera issues')).toBeTruthy();
+    expect(view.getByLabelText('View active incidents and camera issues')).toBeTruthy();
     // All three doors, each with the number it is entitled to state. Sites needing
     // attention is genuinely unknowable here - no site's health could be established -
     // so it reads as a dash rather than a reassuring zero.
@@ -787,7 +864,7 @@ describe('HomeNavigator', () => {
     const view = wrap(<HomeNavigator />);
     await waitFor(() => expect(view.getByText('Sites could not be loaded.')).toBeTruthy());
 
-    fireEvent.press(view.getByLabelText('View alerts and camera issues'));
+    fireEvent.press(view.getByLabelText('View active incidents and camera issues'));
 
     await waitFor(() =>
       expect(view.getByRole('header', { name: 'Needs your attention' })).toBeTruthy(),
@@ -804,6 +881,8 @@ describe('HomeNavigator', () => {
   it('still says there is nothing to show for a business that really has nothing', async () => {
     api.listSites.mockImplementation(() => apiResult([]));
     api.getCameras.mockImplementation(() => apiResult([]));
+    api.listIncidents.mockClear();
+    api.listIncidents.mockImplementation(serveHomeIncidents);
     api.getAlerts.mockImplementation(() => apiResult([]));
     api.getAlertAggregate.mockImplementation(() =>
       apiResult({

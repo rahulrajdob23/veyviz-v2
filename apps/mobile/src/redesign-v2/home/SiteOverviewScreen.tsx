@@ -244,12 +244,12 @@ export function SiteOverviewScreen({
             const alertsUnknown = current.openAlerts === null;
             return (
               <View style={{ gap: theme.spacing.xs }}>
-                <SectionHeader title={incidentsState ? t('recentAlertsCamera') : t('recentIncidents')} />
+                <SectionHeader title={incidentsState ? t(state.data?.activeIncidentTotal !== undefined ? 'recentIncidentsCamera' : 'recentAlertsCamera') : t('recentIncidents')} />
                 {incidents.length === 0 && alertsUnknown ? (
                   <EmptyState
                     icon="help"
-                    title={t('recentIncomplete')}
-                    body={t('previewIncomplete')}
+                    title={t(state.data?.activeIncidentTotal !== undefined ? 'recentIncidentsIncomplete' : 'recentIncomplete')}
+                    body={t(state.data?.activeIncidentTotal !== undefined ? 'incidentPreviewIncomplete' : 'previewIncomplete')}
                   />
                 ) : incidents.length === 0 ? (
                   <EmptyState

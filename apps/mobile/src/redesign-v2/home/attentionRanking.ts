@@ -1,3 +1,4 @@
+import { projectIncident } from '../alerts/incidentProjection';
 import type { TFunction } from 'i18next';
 // apps/mobile/src/redesign-v2/home/attentionRanking.ts
 //
@@ -27,6 +28,7 @@ export type AttentionKind =
   | 'vehicle-activity';
 
 export type AttentionTarget =
+  | { screen: 'IncidentDetail'; incidentId: string }
   | { screen: 'AlertDetail'; alertId: string }
   | { screen: 'CameraDetail'; cameraId: string };
 
@@ -156,6 +158,24 @@ export function attentionFromAlert(names: NameMaps, alert: unknown): AttentionIt
     severityRank: severity ? (SEVERITY_RANK[severity] ?? 5) : 5,
     evidence: evidenceForAlert(alert),
     target: { screen: 'AlertDetail', alertId: id },
+  };
+}
+
+export function attentionFromIncident(names: NameMaps, incident: unknown): AttentionItem | null {
+  const id = readString(incident, 'incidentId');
+  if (!id || readString(incident, 'incidentStatus') !== 'active') return null;
+  const projected = projectIncident(incident, names);
+  if (!projected) return null;
+  const row = projected.alert;
+  return {
+    id: `incident:${id}`, kind: row.isWatchlistMatch ? 'watchlist-match' : 'urgent-alert',
+    title: row.title, rawTitle: row.titleKey ? readString(incident, 'type') : readString(incident, 'summary', 'ruleName', 'type'),
+    detail: [row.location, row.cameraName].filter(Boolean).join(' · '),
+    siteId: readString(incident, 'siteId'), occurredAt: row.occurredAt,
+    severityRank: row.severity ? (SEVERITY_RANK[row.severity] ?? 5) : 5,
+    evidence: projected.evidenceUnknown ? { label: 'Evidence unknown', labelKey: 'evidenceUnknown', icon: 'help-outline' }
+      : evidenceForAlert({ hasPreview: row.hasPreview, hasClip: row.hasClip }),
+    target: { screen: 'IncidentDetail', incidentId: id },
   };
 }
 

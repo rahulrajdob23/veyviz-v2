@@ -12,6 +12,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { useServices } from '../state/ServicesContext';
 import { PAGE_LIMIT, useResource, type LoaderResult } from '../state/useResource';
+import { loadActiveIncidentPages, HOME_INCIDENT_PAGE_SIZE } from './activeIncidents';
 import { AttentionCentreScreen } from './AttentionCentreScreen';
 import type { AttentionItem, AttentionTarget } from './attentionRanking';
 import { BusinessOverviewScreen } from './BusinessOverviewScreen';
@@ -111,37 +112,6 @@ function useUnreadNotifications(): boolean {
   return unread;
 }
 
-// The unresolved statuses, named. `status=open` was sent here once and matched nothing,
-// because the vocabulary is 'new' | 'ack' | 'closed' (libs/shared/src/domain/alert.ts:48)
-// and there is no 'open' - which is how a tenant holding 78 alerts read as having none.
-// A comma list is not a second guess: the wire contract admits up to eight comma-joined
-// values (MobileAlertFilterListSchema) and the alerts service splits on the comma into a
-// Mongo `$in`. Asking unfiltered instead is what actually breaks, and quietly: a page
-// holds fifty rows newest-first, so a tenant with thousands of closed alerts would fill
-// all fifty with resolved ones and Home would show an empty attention list under a
-// headline saying three things need attention.
-//
-// The rollup is asked the same question, and that is what brings the red "77 urgent"
-// badge back. The rollup reports statuses and severities as two independent tallies with
-// no cross-tab, so an unfiltered rollup's "77 high" silently included alerts already
-// closed; the projection could not tell the two apart and withheld the badge outright
-// from the moment a tenant closed their first alert (homeProjection.ts:242-247). Asking
-// the server for the population the badge is about makes the severities answer for that
-// population, and the guard simply stops firing.
-const OPEN_ALERT_STATUSES = { status: 'new,ack' };
-
-// One page holds fifty alerts and this tenant has seventy-eight open, so Home used to
-// reason about the newest fifty and hedge everywhere else: every site's "needs attention"
-// count was withheld rather than stated, and "See everything needing attention" opened a
-// screen that stopped at fifty of seventy-eight with nothing on it saying so. The rollup
-// already knows the real total, so the pages after the first are asked for all at once -
-// the whole open set costs one extra round trip, not one round trip per page.
-//
-// ponytail: ceiling is four pages. A business holding more than two hundred open alerts
-// is back to reading a prefix; `capped.alerts` stays true there, so every count Home
-// cannot stand behind is still withheld rather than guessed.
-const MAX_ALERT_PAGES = 4;
-
 function useSiteIncidentDay(timezone?: string) {
   const [, tick] = useState(0);
   const day = siteIncidentDay(new Date(), timezone);
@@ -194,7 +164,7 @@ function hasSomethingToShow(model: HomeModel): boolean {
     model.unavailable.length > 0 ||
     (model.siteCount ?? 0) > 0 ||
     (model.camerasTotal ?? 0) > 0 ||
-    (model.openAlerts ?? 0) > 0 ||
+    (model.activeIncidentTotal ?? model.openAlerts ?? 0) > 0 ||
     (model.incidentsToday ?? 0) > 0
   );
 }
@@ -218,8 +188,7 @@ function useHomeModel() {
     (window: { from: number; to: number }) =>
       Promise.all([
         services.api.getCameras(services.session, undefined),
-        services.api.getAlerts(services.session, undefined, 1, OPEN_ALERT_STATUSES),
-        services.api.getAlertAggregate(services.session, undefined, OPEN_ALERT_STATUSES),
+        loadActiveIncidentPages(page => services.api.listIncidents(services.session, { status: 'active', page, limit: HOME_INCIDENT_PAGE_SIZE })),
         services.api.getAlertAggregate(services.session, undefined, { view: 'incidents', ...window }),
       ]),
     [services.api, services.session, services.activeWorkspaceId, incidentDay],
@@ -229,7 +198,7 @@ function useHomeModel() {
     // Scoped facts belong to this load, including refreshes that later fail.
     setCameraLoadEpoch((epoch) => epoch + 1);
     const incidentWindow = todayIncidentWindow();
-    const [sitesResult, zonesResult, [camerasResult, alertsResult, aggregateResult, incidentsResult]] =
+    const [sitesResult, zonesResult, [camerasResult, activeIncidentsResult, incidentsResult]] =
       await Promise.all([
         services.api.listSites(services.session),
         services.api.listZones(services.session),
@@ -261,66 +230,31 @@ function useHomeModel() {
     ) {
       failed.push('camera status');
     }
-    // Copied, not aliased: the pages after the first are appended to this list, and the
-    // array inside the API result is not this screen's to grow.
-    const firstPage = alertsResult.ok ? [...alertsResult.data] : (failed.push('alerts'), []);
-    const alertAggregate = aggregateResult.ok
-      ? aggregateResult.data
-      : (failed.push('alert totals'), null);
-    // Zones only feed name resolution, never a top-level count or claim, so a
-    // failed zone fetch degrades location labels rather than the model itself.
+    if (activeIncidentsResult.error?.status === 401 || activeIncidentsResult.error?.status === 403) {
+      return { ok: false, error: activeIncidentsResult.error };
+    }
+    if (activeIncidentsResult.failed) failed.push('active incidents');
     const zones = zonesResult.ok ? zonesResult.data : [];
 
-    // The rollup was asked the same status question as the list, so its total is the
-    // number of open alerts and nothing else. Without it there is no way to know how
-    // many pages exist, so one page is all Home reads - which is what it always did.
-    const openTotal = alertAggregate?.total ?? null;
-    const pagesHolding = openTotal === null ? 1 : Math.ceil(openTotal / PAGE_LIMIT);
-    const remainingPages =
-      firstPage.length >= PAGE_LIMIT ? Math.max(0, Math.min(pagesHolding, MAX_ALERT_PAGES) - 1) : 0;
-    const laterPages = await Promise.all(
-      Array.from({ length: remainingPages }, (_unused, index) =>
-        services.api.getAlerts(services.session, undefined, index + 2, OPEN_ALERT_STATUSES),
-      ),
-    );
-    for (const page of laterPages) {
-      if (page.ok) firstPage.push(...page.data);
-      // A page that did not answer leaves the set a prefix again, which is exactly what
-      // `failed` already means to every count on this screen.
-      else if (!failed.includes('alerts')) failed.push('alerts');
-    }
-
-    // Alerts arriving between the first request and the rest shift the window, so the
-    // same alert can come back on two pages. Left in, it would be counted twice in its
-    // site's total and drawn twice in the list under one key.
-    const alerts = Array.from(
-      new Map(firstPage.map((alert) => [alert.id, alert] as const)).values(),
-    );
-
-    // Every site the business has - cameras and alerts above were fetched unscoped
-    // to match.
     const sites = sitesResult.data;
 
     const capped = {
       sites: sitesResult.data.length >= PAGE_LIMIT,
       cameras: camerasResult.ok && hasCompleteCameraInventory(camerasResult.meta ?? {}, cameras.length)
         ? false : cameras.length >= PAGE_LIMIT,
-      // Fifty is the page size, never a count, so every per-site "N need attention" used
-      // to be a share of page one presented as that site's total and was withheld for
-      // it. Home may state those counts only when it is holding the whole open set, and
-      // it knows it is holding the whole set when the rollup named a size and the pages
-      // delivered exactly that many. Any other answer - more pages than could be read,
-      // or a rollup and a list that disagree about how many there are - leaves the
-      // counts withheld rather than stated from a prefix.
-      alerts: openTotal === null ? alerts.length >= PAGE_LIMIT : alerts.length !== openTotal,
+      // A prefix cannot establish exact per-site active incident counts.
+      alerts: !activeIncidentsResult.complete,
     };
 
     const model = projectHome({
       names: buildNameMaps({ cameras, sites: sitesResult.data, zones }),
       sites,
       cameras,
-      alerts,
-      alertAggregate,
+      alerts: [],
+      alertAggregate: null,
+      activeIncidents: activeIncidentsResult.rows,
+      activeIncidentTotal: activeIncidentsResult.total,
+      activeIncidentsComplete: activeIncidentsResult.complete,
       failed,
       capped,
       incidentsToday,
@@ -340,8 +274,8 @@ function useHomeModel() {
       // Home has no single paginated list, so this is the closest honest
       // count to show in the "more not loaded" banner.
       //
-      // The alerts cap is deliberately not reported here. Now that the whole open set is
-      // read, it is only true for a business holding more than two hundred open alerts,
+      // The alerts cap is deliberately not reported here. Now that the active grouped collection is
+      // read, it is only true for a business holding more than two hundred active incidents,
       // and the banner would read "Showing 200 - more not loaded" over three attention
       // cards, which describes nothing the owner can see. That cap is already told
       // honestly where it matters: the per-site counts are withheld rather than stated.
@@ -379,7 +313,9 @@ function openAttentionTarget(navigation: NavigatesAcrossTabs, target: AttentionT
   // AttentionCard is always pressable, but a card with no target has no
   // honest destination, so pressing it does nothing rather than guessing.
   if (!target) return;
-  if (target.screen === 'AlertDetail') {
+  if (target.screen === 'IncidentDetail') {
+    openCrossTab(navigation, 'Alerts', 'IncidentDetail', { incidentId: target.incidentId, returnTab: 'Home' });
+  } else if (target.screen === 'AlertDetail') {
     openCrossTab(navigation, 'Alerts', 'AlertDetail', { alertId: target.alertId, returnTab: 'Home' });
   } else {
     openCrossTab(navigation, 'Live', 'CameraDetail', { cameraId: target.cameraId, returnTab: 'Home' });
@@ -517,7 +453,7 @@ export default function HomeNavigator() {
   };
   const openPortfolioAlerts = (navigation: NavigatesAcrossTabs) => {
     setScope(ALL_SITES);
-    navigateToTabScreen(navigation, 'Alerts', 'AlertsList', { returnTab: 'Home' });
+    navigateToTabScreen(navigation, 'Alerts', 'AlertsList', { view: 'incidents', status: 'active', returnTab: 'Home' });
   };
   const openPortfolioIncidents = (navigation: NavigatesAcrossTabs, openOnly: boolean) => {
     setScope(ALL_SITES);

@@ -6,6 +6,7 @@ import type { TFunction } from 'i18next';
 //
 import {
   attentionFromAlert,
+  attentionFromIncident,
   attentionFromCameraFault,
   rankAttention,
   summariseAttention,
@@ -54,6 +55,7 @@ export type HomeModel = {
   incidentCountState?: 'complete' | 'incomplete' | 'error';
   incidentCountRetryable?: boolean;
   openIncidentsToday?: number | null;
+  activeIncidentTotal?: number | null;
   attention: AttentionItem[];
   // How many of the attention rows cannot wait until morning. The design puts this in
   // the section header so the list is triaged before it is read (prototype line 238).
@@ -156,6 +158,9 @@ export function projectHome(input: {
     byStatus: Array<{ status: string; count: number }>;
     bySeverity?: Array<{ severity: string; count: number }>;
   } | null;
+  activeIncidents?: unknown[];
+  activeIncidentTotal?: number | null;
+  activeIncidentsComplete?: boolean;
   // Human labels of sources whose fetch failed, e.g. ['alerts'].
   failed: readonly string[];
   // Which lists came back at the server page cap, so their counts are floors.
@@ -169,6 +174,9 @@ export function projectHome(input: {
   cameraInventoryTotal?: number | null;
 }): HomeModel {
   const { names, sites, cameras, alerts, alertAggregate, failed, capped } = input;
+  const grouped = input.activeIncidents !== undefined;
+  const attentionRows = grouped ? input.activeIncidents!.filter(row => readString(row, 'incidentStatus') === 'active') : alerts.filter(isOpen);
+  const collectionComplete = grouped ? input.activeIncidentsComplete === true : !capped.alerts && !failed.includes('alerts');
 
   // A count is only claimed when there was something to count. Otherwise it stays unknown.
   // When the page was capped the number is a floor, which `camerasPartial` says out loud
@@ -190,7 +198,7 @@ export function projectHome(input: {
   // said 77 new and 1 acknowledged. An empty byStatus array stays null - no bucket to
   // sum is not a rollup that counted zero.
   const openBuckets = alertAggregate?.byStatus.filter((entry) => entry.status !== CLOSED_STATUS);
-  const openAlerts = openBuckets?.length
+  const openAlerts = grouped ? input.activeIncidentTotal ?? null : openBuckets?.length
     ? openBuckets.reduce((total, entry) => total + entry.count, 0)
     : null;
 
@@ -205,9 +213,7 @@ export function projectHome(input: {
     const siteCameras = cameras.filter((camera) => readString(camera, 'siteId') === id);
     const siteEmpty = completeCameraInventory && siteCameras.length === 0 &&
       (confirmedEmpty || (cameras.length > 0 && input.cameraInventoryTotal === cameras.length && cameras.every((camera) => readString(camera, 'siteId') !== null)));
-    const siteAlerts = alerts.filter(
-      (alert) => readString(alert, 'siteId') === id && isOpen(alert),
-    );
+    const siteAlerts = attentionRows.filter(row => readString(row, 'siteId') === id);
     // Offline and degraded are both faults. Only a status that could not be read at all
     // is unknown, and unknown is never counted as a fault.
     const faulty = siteCameras.filter((camera) => {
@@ -253,7 +259,7 @@ export function projectHome(input: {
       // established - "Open alerts: -" on a business with 78 live alerts, on every site,
       // forever. Once the whole open set was read (uncapped and not on the failed list)
       // a zero here is the real, counted answer and gets to say so.
-      openAlerts: !capped.alerts && !failed.includes('alerts') ? siteAlerts.length : null,
+      openAlerts: collectionComplete ? siteAlerts.length : null,
       tone: toneForSite(siteAlerts.length, faulty, known),
       // Named cameras only. A camera the registry cannot name would have to be listed
       // by its identifier, which this app never does.
@@ -269,7 +275,7 @@ export function projectHome(input: {
 
   const attention = rankAttention(
     [
-      ...alerts.filter(isOpen).map((alert) => attentionFromAlert(names, alert)),
+      ...attentionRows.map(row => grouped ? attentionFromIncident(names, row) : attentionFromAlert(names, row)),
       ...cameras.map((camera) => attentionFromCameraFault(names, camera)),
     ].filter((item): item is AttentionItem => item !== null),
   );
@@ -296,7 +302,8 @@ export function projectHome(input: {
   // server's rollup put the real figure at 78. The rollup is the only source entitled to
   // make a portfolio-wide claim.
   const cameraFaults = attention.filter((item) => item.kind === 'camera-fault').length;
-  const attentionTotal = openAlerts !== null && !capped.cameras ? openAlerts + cameraFaults : null;
+  const cameraFactsComplete = currentCameraStatus && camerasStatusNotReported === 0 && completeCameraInventory;
+  const attentionTotal = openAlerts !== null && (grouped ? cameraFactsComplete : !capped.cameras) ? openAlerts + cameraFaults : null;
 
   // The urgent badge must describe the same population as the summary line, so it comes
   // from the rollup too. The rollup carries byStatus and bySeverity as separate arrays with
@@ -336,7 +343,8 @@ export function projectHome(input: {
     ...(input.incidentsToday === undefined ? {} : { incidentsToday: input.incidentsToday }),
     ...(input.incidentsToday === undefined ? {} : { openIncidentsToday: input.openIncidentsToday ?? null }),
     attention,
-    urgentCount: input.incidentsToday === undefined ? urgentCount : null,
+    urgentCount: grouped ? collectionComplete ? attention.filter(item => item.kind !== 'camera-fault' && item.severityRank <= 1).length : null : input.incidentsToday === undefined ? urgentCount : null,
+    ...(grouped ? { activeIncidentTotal: input.activeIncidentTotal ?? null } : {}),
     camerasOnline,
     camerasKnownOnline,
     camerasStatusNotReported,

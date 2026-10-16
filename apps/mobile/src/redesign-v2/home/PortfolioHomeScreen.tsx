@@ -367,7 +367,7 @@ export function PortfolioHomeScreen({
                       justifyContent: 'space-between',
                     }}
                   >
-                    <SectionHeader title={model.incidentsToday === undefined ? t('needsYourAttention') : t('alertsCameraIssues')} />
+                    <SectionHeader title={model.incidentsToday === undefined ? t('needsYourAttention') : t(model.activeIncidentTotal !== undefined ? 'incidentsCameraIssues' : 'alertsCameraIssues')} />
                     {/* Null means the count could not be established from the server's rollup.
                       The badge is then omitted rather than shown as 0 - "0 urgent" beside a
                       list of alerts reads as an all-clear over the opposite. */}
@@ -412,7 +412,7 @@ export function PortfolioHomeScreen({
                         title already carries the number that is entitled to be there. */}
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={model.incidentsToday === undefined ? t('seeAttention') : t('viewAlertsCameraIssues')}
+                          accessibilityLabel={model.incidentsToday === undefined ? t('seeAttention') : t(model.activeIncidentTotal !== undefined ? 'viewIncidentsCameraIssues' : 'viewAlertsCameraIssues')}
                           onPress={onOpenAttentionCentre}
                           style={({ pressed }) => ({
                             minHeight: theme.touch.minimum,
@@ -428,7 +428,7 @@ export function PortfolioHomeScreen({
                               fontFamily: theme.fontFamily.semibold,
                             }}
                           >
-                            {model.incidentsToday === undefined ? t('seeAttention') : t('viewAlertsCameraIssues')}
+                            {model.incidentsToday === undefined ? t('seeAttention') : t(model.activeIncidentTotal !== undefined ? 'viewIncidentsCameraIssues' : 'viewAlertsCameraIssues')}
                           </Text>
                         </Pressable>
                       {model.attention.slice(0, ATTENTION_TEASER).map((item) => (

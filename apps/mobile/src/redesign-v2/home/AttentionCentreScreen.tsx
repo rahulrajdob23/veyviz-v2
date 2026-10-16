@@ -90,11 +90,12 @@ export function AttentionCentreScreen({
           // Only said when there is at least one card: with an empty list the screen is
           // already claiming "everything looks normal", and a line underneath naming a
           // pile of open alerts would contradict it on the same screen.
+          const activeTotal = model.activeIncidentTotal === undefined ? model.openAlerts : model.activeIncidentTotal;
           const withheldAlerts =
-            model.openAlerts !== null &&
-            model.openAlerts > listedAlerts &&
+            activeTotal !== null &&
+            activeTotal > listedAlerts &&
             model.attention.length > 0;
-          const withheldCopy = t('remainingAlerts', { shown: new Intl.NumberFormat(locale).format(listedAlerts), total: new Intl.NumberFormat(locale).format(model.openAlerts ?? 0) });
+          const withheldCopy = t(model.activeIncidentTotal === undefined ? 'remainingAlerts' : 'remainingIncidents', { shown: new Intl.NumberFormat(locale).format(listedAlerts), total: new Intl.NumberFormat(locale).format(activeTotal ?? 0) });
           const withheldStyle = {
             color: theme.color.text2,
             fontSize: theme.fontSize.label,

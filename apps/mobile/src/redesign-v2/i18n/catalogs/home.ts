@@ -1,4 +1,12 @@
 export const en = {
+  "incidentsCameraIssues": "Active incidents and camera issues",
+  "viewIncidentsCameraIssues": "View active incidents and camera issues",
+  "recentIncidentsCamera": "Active incidents and camera issues",
+  "recentIncidentsIncomplete": "Active incidents and camera issues are incomplete",
+  "incidentPreviewIncomplete": "This preview does not include every active incident for this site.",
+  "sourceActiveIncidents": "Active incidents",
+  "remainingIncidents": "Showing {{shown}} of {{total}} active incidents. Open incidents for the rest.",
+
   "business": "Business",
   "businessSwitch": "Business · switch",
   "viewBusiness": "View business",
@@ -164,6 +172,14 @@ export const en = {
 };
 
 export const ar = {
+  "incidentsCameraIssues": "الحوادث النشطة ومشكلات الكاميرات",
+  "viewIncidentsCameraIssues": "عرض الحوادث النشطة ومشكلات الكاميرات",
+  "recentIncidentsCamera": "الحوادث النشطة ومشكلات الكاميرات",
+  "recentIncidentsIncomplete": "الحوادث النشطة ومشكلات الكاميرات غير مكتملة",
+  "incidentPreviewIncomplete": "لا تتضمن هذه المعاينة جميع الحوادث النشطة لهذا الموقع.",
+  "sourceActiveIncidents": "الحوادث النشطة",
+  "remainingIncidents": "تُعرض {{shown}} من {{total}} حادثة نشطة. افتح الحوادث لعرض البقية.",
+
   "business": "المؤسسة",
   "businessSwitch": "المؤسسة · تبديل",
   "viewBusiness": "عرض المؤسسة",

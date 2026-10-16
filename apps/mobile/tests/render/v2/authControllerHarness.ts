@@ -135,6 +135,7 @@ export function createApi() {
       data: [],
       meta: {},
     })),
+    listIncidents: jest.fn(async () => ({ ok: true as const, data: [], meta: { page: 1, limit: 50, total: 0, completeness: 'complete' as const } })),
     getAlerts: jest.fn(async () => ({ ok: true as const, data: [], meta: {} })),
     getAlertAggregate: jest.fn(async () => ({
       ok: true as const,

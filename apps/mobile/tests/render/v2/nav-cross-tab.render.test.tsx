@@ -95,12 +95,16 @@ async function launch(withPreview = false, additionalAlert?: typeof ALERT, sites
   const api = environment.api as unknown as Record<string, jest.Mock>;
   if (sites) api.listSites.mockImplementation(() => ok(sites));
   if (additionalCameras.length) api.getCameras.mockImplementation(() => ok([{ id: 'camera-a', name: 'Front door', siteId: 'site-a' }, ...additionalCameras]));
-  api.listIncidents = jest.fn(async () => ({
-    ok: true,
-    data: [{ ...ALERT, summary: ALERT.title, firstSeenAt: Date.parse(ALERT.occurredAt), lastSeenAt: Date.parse(ALERT.occurredAt), id: 'incident-1', incidentId: 'incident-1', latestEventId: ALERT.id }],
-    meta: { total: 1, hasMore: false },
-  }));
   const alerts = additionalAlert ? [ALERT, additionalAlert] : [ALERT];
+  const incidents = alerts.map((alert, index) => ({ ...alert, summary: alert.title,
+    incidentStatus: 'active', status: 'closed', firstSeenAt: Date.parse(alert.occurredAt), lastSeenAt: Date.parse(alert.occurredAt),
+    id: `incident-${index + 1}`, incidentId: `incident-${index + 1}`, latestEventId: alert.id }));
+  api.listIncidents = jest.fn(async (_session: unknown, query: { page?: number; limit?: number }) => ({
+    ok: true, data: incidents, meta: { page: query.page ?? 1, limit: query.limit ?? 50, total: incidents.length, completeness: 'complete', hasMore: false },
+  }));
+  api.getIncident = jest.fn(async (_session: unknown, id: string) => ok({
+    ...incidents.find(incident => incident.incidentId === id), sourceEvents: [{ id: incidents.find(incident => incident.incidentId === id)?.latestEventId }], detectionCount: 2,
+  }));
   api.getAlerts = jest.fn(async () => ok(alerts));
   api.getAlertAggregate = jest.fn(async () =>
     ok({
@@ -243,7 +247,7 @@ describe('cross-tab navigation', () => {
     } finally { subscription.mockRestore(); }
   });
 
-  it('one Home press clears prior site and Open Today history, then the Home preview and full attention list open their exact alert IDs', async () => {
+  it('one Home press clears prior site and Open Today history, then the Home preview and full attention list open their exact incident IDs before opening detection evidence', async () => {
     const secondAlert = { ...ALERT, id: 'alert-2', title: 'Loading bay motion' };
     const view = await launch(false, secondAlert);
     fireEvent.press(await view.findByRole('button', { name: /^Head office\./ }));
@@ -259,6 +263,10 @@ describe('cross-tab navigation', () => {
     expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
     expect(view.queryByRole('header', { name: 'Head office' })).toBeNull();
     fireEvent.press(await view.findByRole('button', { name: /Perimeter breach/ }));
+    expect(await view.findByRole('header', { name: 'Incident' })).toBeTruthy();
+    await waitFor(() => expect(view.api.getIncident).toHaveBeenLastCalledWith(expect.anything(), 'incident-1', expect.anything()));
+    expect(view.api.getAlertDetail).not.toHaveBeenCalled();
+    fireEvent.press(view.getByRole('button', { name: 'Open detection' }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     await waitFor(() => expect(view.api.getAlertDetail).toHaveBeenLastCalledWith(expect.anything(), ALERT.id));
     expect(view.queryByRole('header', { name: 'Open incidents today' })).toBeNull();
@@ -271,15 +279,39 @@ describe('cross-tab navigation', () => {
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     expect(view.api.getAlertDetail).toHaveBeenLastCalledWith(expect.anything(), ALERT.id);
     fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+    expect(await view.findByRole('header', { name: 'Incident' })).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Go back' }));
     expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
     expect(view.queryByRole('header', { name: 'Head office' })).toBeNull();
     expect(view.queryByRole('button', { name: /Loading bay motion/ })).toBeNull();
-    fireEvent.press(await view.findByRole('button', { name: /View alerts and camera issues|See everything needing attention/ }));
+    fireEvent.press(await view.findByRole('button', { name: /View active incidents and camera issues|See everything needing attention/ }));
     fireEvent.press(await view.findByRole('button', { name: /Loading bay motion/ }));
+    expect(await view.findByRole('header', { name: 'Incident' })).toBeTruthy();
+    await waitFor(() => expect(view.api.getIncident).toHaveBeenLastCalledWith(expect.anything(), 'incident-2', expect.anything()));
+    fireEvent.press(view.getByRole('button', { name: 'Open detection' }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     await waitFor(() => expect(view.api.getAlertDetail).toHaveBeenLastCalledWith(expect.anything(), secondAlert.id));
     expect(view.getByText(secondAlert.title)).toBeTruthy();
     expect(view.queryByRole('header', { name: 'Open incidents today' })).toBeNull();
+  });
+
+  it('Android Back from a Home active incident returns directly to Home despite retained Alerts history', async () => {
+    const handlers = new Set<() => boolean | null | undefined>();
+    const subscription = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+      handlers.add(handler); return { remove: () => { handlers.delete(handler); } };
+    });
+    const view = await launch();
+    try {
+      fireEvent.press(await view.findByRole('button', { name: /Opens today\'s open incidents/ }));
+      expect(await view.findByRole('header', { name: 'Open incidents today' })).toBeTruthy();
+      fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+      fireEvent.press(await view.findByRole('button', { name: /Perimeter breach/ }));
+      expect(await view.findByRole('header', { name: 'Incident' })).toBeTruthy();
+      await waitFor(() => expect(view.api.getIncident).toHaveBeenCalledWith(expect.anything(), 'incident-1', expect.anything()));
+      await act(async () => { expect(Array.from(handlers).reverse().some(handler => handler() === true)).toBe(true); });
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      expect(view.queryByRole('header', { name: 'Open incidents today' })).toBeNull();
+    } finally { view.unmount(); subscription.mockRestore(); }
   });
 
   it('lands on MoreHub on the first More press after a recordings crosslink, stays stable on reselect, and accepts a fresh crosslink', async () => {
