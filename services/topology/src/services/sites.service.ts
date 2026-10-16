@@ -4,16 +4,11 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
-  OnModuleDestroy,
   Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { randomUUID } from 'crypto';
-import { readFileSync } from 'node:fs';
-import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
-import { firstValueFrom, timeout } from 'rxjs';
-import { RECORDING_SITE_ARCHIVE_COMMAND, RecordingsSiteArchiveReplySchema } from '@veyviz/contracts';
 import type { ClientSession, Model } from 'mongoose';
 import { AgentEntity } from '../models/agent.model';
 import { CameraEntity } from '../models/camera.model';
@@ -22,7 +17,6 @@ import { ZoneEntity } from '../models/zone.model';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
 import { AiCameraRegistryService } from './ai-camera-registry.service';
 import { RuntimeConfigRefreshService } from './runtime-config-refresh.service';
-import { resolvePolicyAuditTlsOptions } from './policy-audit.service';
 import {
   SiteBusinessTimePolicySchema,
   SiteReportingTimeInputSchema,
@@ -36,8 +30,7 @@ export type SitePolicyActor = {
 };
 
 @Injectable()
-export class SitesService implements OnModuleDestroy {
-  private recordingsClient?: ClientProxy;
+export class SitesService {
   constructor(
     @InjectModel(SiteEntity.name)
     private readonly siteModel: Model<SiteEntity>,
@@ -52,8 +45,6 @@ export class SitesService implements OnModuleDestroy {
     @Optional() private readonly runtimeConfig?: RuntimeConfigRefreshService,
   ) {}
 
-  async onModuleDestroy() { await this.recordingsClient?.close(); }
-
   async list(tenantId: string) {
     const docs = (await this.siteModel
       .find({ tenantId })
@@ -61,19 +52,14 @@ export class SitesService implements OnModuleDestroy {
       .lean()
       .exec()) as Array<SiteEntity>;
     return {
-      data: docs.map((doc) => {
-        // Legacy applied rows prove runtime withdrawal, but have no recording barrier receipt yet.
-        const archiveRuntime = doc.archiveRuntime?.state === 'applied' && !this.recordingsStopped(doc.archiveRuntime.recordings)
-          ? { ...doc.archiveRuntime, state: 'pending' as const } : doc.archiveRuntime;
-        return {
-          id: doc.id,
-          tenantId: doc.tenantId,
-          name: doc.name,
-          groupId: doc.groupId,
-          ...(doc.status ? { status: doc.status, archivedAt: doc.archivedAt, archivedBy: doc.archivedBy, archiveRuntime } : {}),
-          ...this.reportingTimeFields(doc),
-        };
-      }),
+      data: docs.map((doc) => ({
+        id: doc.id,
+        tenantId: doc.tenantId,
+        name: doc.name,
+        groupId: doc.groupId,
+        ...(doc.status ? { status: doc.status, archivedAt: doc.archivedAt, archivedBy: doc.archivedBy, archiveRuntime: doc.archiveRuntime } : {}),
+        ...this.reportingTimeFields(doc),
+      })),
     };
   }
 
@@ -309,61 +295,22 @@ export class SitesService implements OnModuleDestroy {
       await this.topologySyncOutbox.appendSiteUpsert(session, tenantId, archived);
       return { site: archived, cameras: disabled };
     });
-    const previous = result.site.archiveRuntime;
-    let recordings = previous?.recordings;
-    if (previous?.state === 'applied' && this.recordingsStopped(recordings)) return result.site;
+    if (result.site.archiveRuntime?.state === 'applied') return result.site;
     // The committed archive remains pending if a downstream owner is unavailable. Retry re-drives it.
-    let generation = previous?.generation;
-    let runtimeApplied = previous?.runtimeApplied ?? (previous?.state === 'applied');
-    if (!this.recordingsStopped(recordings)) {
-      try { recordings = await this.archiveRecordings(tenantId, trimmed); }
-      catch { /* Runtime withdrawal still proceeds when the media owner is unavailable. */ }
-    }
-    if (!runtimeApplied) {
-      try {
-        if (!this.aiRegistry || !this.runtimeConfig) throw new Error('Archive runtime authorities unavailable');
-        for (const camera of result.cameras) await this.aiRegistry.upsert(camera);
-        const targets = ['acl', 'processor', 'transcoder'] as const;
-        const requested = await this.runtimeConfig.requestRefresh([...targets], 'sites.archive', tenantId);
-        generation = requested.generation;
-        const receipt = await this.runtimeConfig.waitForAppliedGeneration([...targets], generation, 3000);
-        runtimeApplied = receipt.appliedGeneration >= generation && targets.every((target) => receipt.targetStates?.[target]?.state === 'Applied') &&
-          await this.runtimeConfig.confirmCameraWithdrawal(tenantId, result.cameras.map((camera) => camera.id));
-      } catch { /* Durable pending status is the failure receipt; never claim stopped. */ }
-    }
-    const archiveRuntime = { state: runtimeApplied && this.recordingsStopped(recordings) ? 'applied' as const : 'pending' as const,
-      runtimeApplied, ...(generation === undefined ? {} : { generation }), ...(recordings ? { recordings } : {}) };
-    await this.siteModel.updateOne({ tenantId, id: trimmed, status: 'archived', $or: [
-      { 'archiveRuntime.state': { $ne: 'applied' } },
-      { 'archiveRuntime.recordings.state': { $ne: 'applied' } },
-      { 'archiveRuntime.recordings.uploadsExpireAt': { $exists: false } },
-      { 'archiveRuntime.recordings.uploadsExpireAt': { $gt: Date.now() } },
-    ] }, { $set: { archiveRuntime } }).exec();
-    const saved = await this.siteModel.findOne({ tenantId, id: trimmed, status: 'archived' }).lean<SiteEntity | null>().exec();
-    if (!saved) throw new NotFoundException('Archived site not found');
-    return saved;
-  }
-
-  private recordingsStopped(receipt?: NonNullable<SiteEntity['archiveRuntime']>['recordings']) {
-    return receipt?.state === 'applied' && Number.isSafeInteger(receipt.uploadsExpireAt) &&
-      receipt.uploadsExpireAt >= 0 && receipt.uploadsExpireAt <= Date.now();
-  }
-
-  private async archiveRecordings(tenantId: string, siteId: string) {
-    const file = process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();
-    const internalToken = file ? readFileSync(file, 'utf8').trim() : process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!internalToken) throw new ServiceUnavailableException('Recording archive owner authentication unavailable');
-    const host = process.env.RECORDINGS_SERVICE_HOST?.trim() || 'recordings-service';
-    const tls = process.env.RECORDINGS_SERVICE_TLS_ENABLED ?? process.env.INTERNAL_SERVICE_TLS_ENABLED;
-    this.recordingsClient ??= ClientProxyFactory.create({ transport: Transport.TCP, options: {
-      host, port: Number(process.env.RECORDINGS_SERVICE_PORT || 7001),
-      tlsOptions: resolvePolicyAuditTlsOptions({ ...process.env, INTERNAL_SERVICE_TLS_ENABLED: tls }, host),
-    } });
-    const reply = RecordingsSiteArchiveReplySchema.parse(await firstValueFrom(this.recordingsClient.send(
-      { cmd: RECORDING_SITE_ARCHIVE_COMMAND }, { tenantId, siteId, internalToken },
-    ).pipe(timeout(5000))));
-    if (reply.tenantId !== tenantId || reply.siteId !== siteId)
-      throw new ServiceUnavailableException('Recording archive owner scope mismatch');
-    return { state: reply.state, uploadsExpireAt: reply.uploadsExpireAt };
+    let generation: number | undefined;
+    let applied = false;
+    try {
+      if (!this.aiRegistry || !this.runtimeConfig) throw new Error('Archive runtime authorities unavailable');
+      for (const camera of result.cameras) await this.aiRegistry.upsert(camera);
+      const targets = ['acl', 'processor', 'transcoder'] as const;
+      const requested = await this.runtimeConfig.requestRefresh([...targets], 'sites.archive', tenantId);
+      generation = requested.generation;
+      const receipt = await this.runtimeConfig.waitForAppliedGeneration([...targets], generation, 3000);
+      applied = receipt.appliedGeneration >= generation && targets.every((target) => receipt.targetStates?.[target]?.state === 'Applied') &&
+        await this.runtimeConfig.confirmCameraWithdrawal(tenantId, result.cameras.map((camera) => camera.id));
+    } catch { /* Durable pending status is the failure receipt; never claim stopped. */ }
+    const archiveRuntime = { state: applied ? 'applied' as const : 'pending' as const, ...(generation === undefined ? {} : { generation }) };
+    await this.siteModel.updateOne({ tenantId, id: trimmed, status: 'archived', 'archiveRuntime.state': { $ne: 'applied' } }, { $set: { archiveRuntime } }).exec();
+    return { ...result.site, archiveRuntime };
   }
 }
