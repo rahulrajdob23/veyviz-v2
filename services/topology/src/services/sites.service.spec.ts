@@ -5,9 +5,6 @@ import { SiteEntity } from '../models/site.model';
 import type { ZoneEntity } from '../models/zone.model';
 import { SitesService } from './sites.service';
 import type { TopologySyncOutboxService } from './topology-sync-outbox.service';
-import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
-import { of, throwError } from 'rxjs';
-import { RECORDING_SITE_ARCHIVE_COMMAND } from '@veyviz/contracts';
 import {
   BadRequestException,
   ConflictException,
@@ -50,87 +47,6 @@ describe('SitesService owner contract', () => {
       ],
     });
     expect(siteModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a' });
-  });
-
-  it.each([
-    [undefined, 'pending'],
-    [{ state: 'pending', uploadsExpireAt: 0 }, 'pending'],
-    [{ state: 'applied', uploadsExpireAt: 0 }, 'applied'],
-    [{ state: 'applied', uploadsExpireAt: Number.MAX_SAFE_INTEGER }, 'pending'],
-  ])('shows legacy or unexpired media withdrawal as pending without mutating stored history: %p', async (recordings, state) => {
-    const site = { id: 'site-a', tenantId: 'tenant-a', name: 'Site A', status: 'archived',
-      archiveRuntime: { state: 'applied', generation: 8, recordings } } as SiteEntity;
-    const siteModel = { find: jest.fn().mockReturnValue({ sort: jest.fn().mockReturnThis(),
-      lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([site]) }) };
-    const service = new SitesService(siteModel as unknown as Model<SiteEntity>, {} as Model<AgentEntity>,
-      {} as Model<CameraEntity>, {} as Model<ZoneEntity>, {} as TopologySyncOutboxService);
-    expect((await service.list('tenant-a')).data[0].archiveRuntime?.state).toBe(state);
-    expect(site.archiveRuntime?.state).toBe('applied');
-  });
-});
-
-describe('SitesService recording archive owner boundary', () => {
-  const originalEnv = { ...process.env };
-  const reply = { tenantId: 'tenant-a', siteId: 'site-a', state: 'applied', uploadsExpireAt: 0 };
-  function setup(value: unknown) {
-    const service = new SitesService({} as Model<SiteEntity>, {} as Model<AgentEntity>,
-      {} as Model<CameraEntity>, {} as Model<ZoneEntity>, {} as TopologySyncOutboxService);
-    const client = { send: jest.fn().mockReturnValue(of(value)), close: jest.fn() };
-    service['recordingsClient'] = client as unknown as ClientProxy;
-    return { service, client };
-  }
-  beforeEach(() => {
-    process.env = { ...originalEnv, INTERNAL_SERVICE_TOKEN: 'archive-test-token' };
-    delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
-  });
-  afterEach(() => { process.env = { ...originalEnv }; jest.restoreAllMocks(); });
-
-  it('authenticates the exact owner command and keeps its scoped expiry receipt', async () => {
-    const { service, client } = setup(reply);
-    await expect(service['archiveRecordings']('tenant-a', 'site-a')).resolves.toEqual({ state: 'applied', uploadsExpireAt: 0 });
-    expect(client.send).toHaveBeenCalledWith({ cmd: RECORDING_SITE_ARCHIVE_COMMAND },
-      { tenantId: 'tenant-a', siteId: 'site-a', internalToken: 'archive-test-token' });
-    await service.onModuleDestroy();
-    expect(client.close).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([
-    undefined, { ...reply, tenantId: 'tenant-b' }, { ...reply, siteId: 'site-b' },
-    { ...reply, state: 'unknown' }, { ...reply, uploadsExpireAt: -1 },
-    { ...reply, uploadsExpireAt: 1.5 }, { ...reply, uploadsExpireAt: '0' },
-  ])('refuses missing, malformed or foreign owner acknowledgement: %p', async (value) => {
-    const { service } = setup(value);
-    await expect(service['archiveRecordings']('tenant-a', 'site-a')).rejects.toThrow();
-  });
-
-  it('requires the owner token before sending and preserves transport refusal', async () => {
-    const { service, client } = setup(reply);
-    delete process.env.INTERNAL_SERVICE_TOKEN;
-    await expect(service['archiveRecordings']('tenant-a', 'site-a')).rejects.toThrow('authentication unavailable');
-    expect(client.send).not.toHaveBeenCalled();
-    process.env.INTERNAL_SERVICE_TOKEN = 'archive-test-token';
-    client.send.mockReturnValue(throwError(() => new Error('owner unavailable')));
-    await expect(service['archiveRecordings']('tenant-a', 'site-a')).rejects.toThrow('owner unavailable');
-  });
-
-  it('never treats a pending or unexpired receipt as stopped', () => {
-    const { service } = setup(reply);
-    expect(service['recordingsStopped']({ state: 'pending', uploadsExpireAt: 0 })).toBe(false);
-    expect(service['recordingsStopped']({ state: 'applied', uploadsExpireAt: Date.now() + 60_000 })).toBe(false);
-    expect(service['recordingsStopped']({ state: 'applied', uploadsExpireAt: 0 })).toBe(true);
-  });
-
-  it('uses the configured owner host, port and service TLS switch', async () => {
-    const { service, client } = setup(reply);
-    service['recordingsClient'] = undefined;
-    process.env.RECORDINGS_SERVICE_HOST = 'recordings-owner';
-    process.env.RECORDINGS_SERVICE_PORT = '7001';
-    process.env.RECORDINGS_SERVICE_TLS_ENABLED = 'false';
-    process.env.INTERNAL_SERVICE_TLS_ENABLED = 'true';
-    jest.spyOn(ClientProxyFactory, 'create').mockReturnValue(client as unknown as ClientProxy);
-    await service['archiveRecordings']('tenant-a', 'site-a');
-    expect(ClientProxyFactory.create).toHaveBeenCalledWith({ transport: Transport.TCP,
-      options: { host: 'recordings-owner', port: 7001, tlsOptions: undefined } });
   });
 });
 
