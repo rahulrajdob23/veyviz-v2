@@ -17,6 +17,16 @@ GCLOUD = 'gcloud.cmd' if os.name == 'nt' else 'gcloud'
 FRESH_CORRECTION = 'complete-ordered-drift-fresh177-v1'
 INTEGRATED_SCOPE = 'integrated-corrective-functional-v1'
 GATE_SCOPE = 'gate-functional-v1'
+METADATA_REPAIR_KIND = 'mobile-current-hub-metadata-repair-submission-v1'
+METADATA_REPAIR_EFFECT = 'current-hub-three-configmap-metadata-repair'
+METADATA_REPAIR_METHOD = 'same-run-current178-metadata-guard-v1'
+METADATA_REPAIR_PREDECESSOR = '02481fae-4d9b-4fa7-b926-dc533b0f0256'
+METADATA_REPAIR_CONFIGMAPS = [
+    {'name': 'runtime-config-mqtt-acl', 'uid': 'e6cafa4c-bff4-476d-88a5-efbcb5bcc44c'},
+    {'name': 'runtime-config-processor-cameras', 'uid': '8282252f-9fd2-4182-971d-8d1778cad109'},
+    {'name': 'runtime-config-live-transcoder-cameras', 'uid': '7d310d90-cbf2-4796-96ad-f3107e587ca9'},
+]
+METADATA_REPAIR_FLAGS = ['preEffectGuardRequired', 'postEffectProofRequired', 'noHooks', 'clientSideApply', 'noForce', 'preserveData', 'preserveWorkloads']
 GATE_UNCHANGED_FLAGS = ['mobileExperienceChangeAuthorized', 'hpaChangeAuthorized', 'mqttChangeAuthorized']
 GATE_IMAGES = {
     'controller': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:1cd3a905ccfc287d5d0c14056f46c8397e2196eb06b5debd99f519420db9bb8f',
@@ -305,14 +315,47 @@ def validate_fcm_request(request, admission, phase):
     require(effect.get('entrypoint') == 'bash' and effect.get('allowFailure') is True and '/workspace/dispatch.sh' in ' '.join(effect.get('args', [])) and retain.get('entrypoint') == gate.get('entrypoint') == 'python3' and retain.get('args') == ['/workspace/retain-fcm.py'] and gate.get('args') == ['/workspace/gate-fcm.py'] and gate.get('allowFailure', False) is False, 'FCM_ALL_PATH_RETENTION_AND_GATE_REQUIRED')
 
 
+def validate_current_metadata_repair(admission, qualification, proof):
+    """Admit only the current178 three-map metadata repair; Cloud guards remain mandatory."""
+    common = {'kind', 'effectType', 'qualificationMethod', 'project', 'region', 'canonicalEntryPoint', 'rootReviewed', 'runtimeEffectsAuthorized', 'cloudRequest', 'executorSourceRevision', 'expectedOperatorAccount', 'issuedAt', 'startNotAfter', 'completeNotAfter', 'qualification', 'source', 'sourceArchiveSha256', 'buildServiceAccount', 'wrapperSha256', 'dispatcherSha256', 'controlSha256'}
+    fields = {'currentRevision', 'targetRevision', 'controllerImage', 'configMaps', 'metadataRepairPolicy', 'metadataRepairSourceProof'} | set(METADATA_REPAIR_FLAGS)
+    require(set(admission) == common | fields and admission['qualificationMethod'] == METADATA_REPAIR_METHOD, 'METADATA_REPAIR_CLOSED_SCOPE_REQUIRED')
+    for obj in [admission, proof]:
+        require(type(obj.get('currentRevision')) is int and obj['currentRevision'] == 178 and type(obj.get('targetRevision')) is int and obj['targetRevision'] == 179, 'METADATA_REPAIR_EXACT_REVISIONS_REQUIRED')
+    require(admission['controllerImage'] == GATE_IMAGES['controller'] and admission['configMaps'] == METADATA_REPAIR_CONFIGMAPS and all(admission.get(k) is True for k in METADATA_REPAIR_FLAGS), 'METADATA_REPAIR_FINITE_SCOPE_REQUIRED')
+    require(qualification['buildId'] == METADATA_REPAIR_PREDECESSOR and proof.get('kind') == 'current-hub-metadata-repair-admission-proof-v1' and proof.get('buildId') == METADATA_REPAIR_PREDECESSOR and proof.get('providerStatus') == 'FAILURE' and proof.get('historicalPostproofPassed') is False and proof.get('helmWaitCompleted') is True and proof.get('effectStage') == 'finite-postproof', 'METADATA_REPAIR_ACTUAL_PREDECESSOR_REQUIRED')
+    require(proof.get('mandatoryCurrentGuardRequired') is True and proof.get('mandatoryPostRepairProofRequired') is True and proof.get('futureGuardPassed') is False, 'METADATA_REPAIR_FUTURE_GUARDS_REQUIRED')
+    provider = fcm_bound(proof.get('predecessorProvider', {}))
+    outcome = fcm_bound(proof.get('predecessorOutcome', {}))
+    require(provider.get('id') == METADATA_REPAIR_PREDECESSOR and provider.get('status') == 'FAILURE', 'METADATA_REPAIR_PROVIDER_REQUIRED')
+    require(outcome == {'schema': 'finite-correction-runner-outcome-v1', 'stage': 'finite-postproof', 'exitCode': 2, 'helmDispatched': 1, 'postproofPassed': 0, 'state': 'EFFECT_OUTCOME_UNCERTAIN', 'automaticRetry': False} and all(type(outcome[k]) is int for k in ['exitCode', 'helmDispatched', 'postproofPassed']), 'METADATA_REPAIR_ORIGINAL_OUTCOME_REQUIRED')
+    policy_binding, source_binding = admission['metadataRepairPolicy'], admission['metadataRepairSourceProof']
+    policy, source = fcm_bound(policy_binding), fcm_bound(source_binding)
+    require(proof.get('metadataRepairPolicySha256') == policy_binding['sha256'] == source.get('metadataRepairPolicySha256') and proof.get('metadataRepairSourceProofSha256') == source_binding['sha256'], 'METADATA_REPAIR_SOURCE_POLICY_JOIN_REQUIRED')
+    require(policy.get('kind') == 'current-hub-three-configmap-metadata-policy-v1' and type(policy.get('currentRevision')) is int and policy['currentRevision'] == 178 and type(policy.get('targetRevision')) is int and policy['targetRevision'] == 179 and policy.get('controllerImage') == GATE_IMAGES['controller'] and policy.get('configMaps') == METADATA_REPAIR_CONFIGMAPS and all(policy.get(k) is True for k in METADATA_REPAIR_FLAGS) and is_hash(policy.get('manifestSha256')), 'METADATA_REPAIR_POLICY_SCOPE_REQUIRED')
+    require(set(policy) <= {'kind', 'currentRevision', 'targetRevision', 'controllerImage', 'configMaps', 'sourceBindings', 'manifestSha256'} | set(METADATA_REPAIR_FLAGS), 'METADATA_REPAIR_UNKNOWN_POLICY_SCOPE')
+    combined = fcm_bound(proof.get('predecessorCombinedGate', {}))
+    require(combined.get('schema') == 'finite-hub-combined-ordered-gate-v1' and combined.get('preEffectGatePassed') is True and combined.get('combinedTargetQualified') is True and combined.get('targetManifestSha256') == policy['manifestSha256'], 'METADATA_REPAIR_ACTUAL_TARGET_MANIFEST_REQUIRED')
+    require(source.get('kind') == 'current-hub-metadata-repair-source-proof-v1' and source.get('liveSource') == admission['source'] and source.get('liveSourceArchiveSha256') == admission['sourceArchiveSha256'], 'METADATA_REPAIR_LIVE_SOURCE_JOIN_REQUIRED')
+    files, bindings = source.get('controlFiles'), policy.get('sourceBindings')
+    require(type(files) is list and len(files) > 0 and type(bindings) is list and len(bindings) > 0, 'METADATA_REPAIR_CONTROL_FILES_REQUIRED')
+    seen = set()
+    for item in files:
+        require(type(item) is dict and set(item) == {'path', 'sha256', 'bytes'} and isinstance(item['path'], str) and item['path'] and not item['path'].startswith(('/', '\\')) and ':' not in item['path'] and '\\' not in item['path'] and '..' not in item['path'].split('/') and item['path'] not in seen and is_hash(item['sha256']) and type(item['bytes']) is int and item['bytes'] >= 0, 'METADATA_REPAIR_CONTROL_MEMBER_REFUSED')
+        seen.add(item['path'])
+    require(len({item.get('path') for item in bindings if type(item) is dict}) == len(bindings) and all(item in files for item in bindings), 'METADATA_REPAIR_POLICY_SOURCE_MEMBERS_REQUIRED')
+    require(sum(item['sha256'] == policy_binding['sha256'] for item in files) == 1 and all(item['sha256'] != policy_binding['sha256'] for item in bindings), 'METADATA_REPAIR_POLICY_MEMBER_JOIN_REQUIRED')
+
+
 def validate(inputs, admission, repo, now, run=command):
     bridge = admission.get('kind') == 'mobile-csa-bridge-cloud-submission-177-five-v1' and admission.get('effectType') == 'unchanged-me-csa-bridge'
     integrated = admission.get('kind') == 'mobile-finite-hub-correction-cloud-submission-177-five-v1' and admission.get('effectType') == 'finite-hub-corrective-functional'
     correction = integrated or (admission.get('kind') == 'mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1' and admission.get('effectType') == 'runtime-controller-chart-metadata-correction')
     phase = fcm_phase(admission)
-    require(bridge or correction or phase, 'BRIDGE_EFFECT_KIND_REFUSED')
+    metadata_repair = admission.get('kind') == METADATA_REPAIR_KIND and admission.get('effectType') == METADATA_REPAIR_EFFECT
+    require(bridge or correction or phase or metadata_repair, 'BRIDGE_EFFECT_KIND_REFUSED')
     method = admission.get('qualificationMethod')
-    require((not phase and method is None) or (correction and method == FRESH_CORRECTION) or (integrated and method == DIAGNOSTIC_CORRECTION) or (phase and method in [FCM_PHASE_METHOD, FCM_CONDITIONAL_METHOD]), 'CORRECTION_QUALIFICATION_METHOD_REFUSED')
+    require((not phase and not metadata_repair and method is None) or (correction and method == FRESH_CORRECTION) or (integrated and method == DIAGNOSTIC_CORRECTION) or (phase and method in [FCM_PHASE_METHOD, FCM_CONDITIONAL_METHOD]) or (metadata_repair and method == METADATA_REPAIR_METHOD), 'CORRECTION_QUALIFICATION_METHOD_REFUSED')
     require(not integrated or (method in [FRESH_CORRECTION, DIAGNOSTIC_CORRECTION] and admission.get('effectScope') in [INTEGRATED_SCOPE, GATE_SCOPE]), 'CORRECTION_INTEGRATED_METHOD_REQUIRED')
     gate = admission.get('effectScope') == GATE_SCOPE
     require(not gate or (integrated and method == DIAGNOSTIC_CORRECTION), 'CORRECTION_GATE_DIAGNOSTIC_METHOD_REQUIRED')
@@ -336,7 +379,9 @@ def validate(inputs, admission, repo, now, run=command):
     proof_bytes = Path(qualification['proofPath']).read_bytes()
     require(digest(proof_bytes) == qualification['proofSha256'], 'BRIDGE_QUALIFICATION_BYTES_CHANGED')
     proof = json.loads(proof_bytes)
-    if phase:
+    if metadata_repair:
+        validate_current_metadata_repair(admission, qualification, proof)
+    elif phase:
         validate_fcm_phase(admission, qualification, proof, phase, now)
     elif bridge:
         require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'SUCCESS' and all(proof.get(k) is True for k in ['qualificationPassed', 'exactRequestedStepsJoinedAfterStandardSubstitution', 'originalControlPinsJoined', 'mandatoryOriginalProofGatePassed', 'retentionAllUploadsAndReceiptPassed']), 'BRIDGE_SUCCESSFUL_ORIGINAL_QUALIFICATION_REQUIRED')
@@ -404,11 +449,16 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     phase = fcm_phase(admission)
     if phase:
         validate_fcm_request(request, admission, phase)
+    if admission['kind'] == METADATA_REPAIR_KIND:
+        require(not request.get('images') and not request.get('secrets') and not request.get('availableSecrets') and type(request.get('steps')) is list and len(request['steps']) > 0 and all(type(step) is dict and not step.get('secretEnv') for step in request['steps']), 'METADATA_REPAIR_BUILD_OR_SECRET_SCOPE_REFUSED')
     # Exact reviewed request bytes are posted unchanged; there is no plan/step renderer.
     correction = admission['kind'] in ['mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1', 'mobile-finite-hub-correction-cloud-submission-177-five-v1']
     stem = 'canonical-runtime-controller-metadata-correction-submission' if correction else 'canonical-bridge-submission'
     if phase:
         stem = 'canonical-fcm-' + ('first-use' if phase == 'first-use' else 'bootstrap-cleanup') + '-submission'
+    metadata_repair = admission['kind'] == METADATA_REPAIR_KIND
+    if metadata_repair:
+        stem = 'canonical-current-hub-metadata-repair-submission'
     intent = admission_path.parent / (stem + '.intent.actual.json')
     receipt = admission_path.parent / (stem + '.operation.actual.json')
     require(not intent.exists() and not receipt.exists(), 'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION')
@@ -416,7 +466,7 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     require(bool(token), 'BRIDGE_CLOUD_CREDENTIAL_UNAVAILABLE')
     validate(inputs, admission, repo, now(), run)
     with intent.open('x', encoding='utf-8') as stream:
-        json.dump({'kind': stem + '-intent' if phase else ('canonical-runtime-controller-metadata-correction-submission-intent' if correction else 'canonical-mobile-csa-bridge-submission-intent'), 'requestSha256': inputs['sha256'], 'admissionSha256': inputs['admissionSha256'], 'sourceRevision': inputs['sourceRevision'], 'submitted': False, 'noAutomaticRetry': True}, stream)
+        json.dump({'kind': stem + '-intent' if phase or metadata_repair else ('canonical-runtime-controller-metadata-correction-submission-intent' if correction else 'canonical-mobile-csa-bridge-submission-intent'), 'requestSha256': inputs['sha256'], 'admissionSha256': inputs['admissionSha256'], 'sourceRevision': inputs['sourceRevision'], 'submitted': False, 'noAutomaticRetry': True}, stream)
     result = send(request_bytes, token)
     with receipt.open('x', encoding='utf-8') as stream:
         json.dump(result, stream, indent=2)

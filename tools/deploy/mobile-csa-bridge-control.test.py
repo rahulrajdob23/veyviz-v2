@@ -901,5 +901,94 @@ class BridgeControlTests(unittest.TestCase):
         self.assertEqual(self.posts, [])
 
 
+    def current_metadata_repair_file(self, name, value):
+        raw = json.dumps(value).encode()
+        path = self.repo / name
+        path.write_bytes(raw)
+        return {'path': str(path), 'sha256': control.digest(raw)}
+
+    def as_current_metadata_repair(self):
+        flags = dict.fromkeys(control.METADATA_REPAIR_FLAGS, True)
+        source_member = {'path': 'repair.py', 'sha256': control.digest(b'fixture-only'), 'bytes': len(b'fixture-only')}
+        policy = {'kind': 'current-hub-three-configmap-metadata-policy-v1', 'currentRevision': 178, 'targetRevision': 179, 'controllerImage': control.GATE_IMAGES['controller'], 'configMaps': copy.deepcopy(control.METADATA_REPAIR_CONFIGMAPS), 'manifestSha256': '8' * 64, 'sourceBindings': [source_member], **flags}
+        policy_binding = self.current_metadata_repair_file('metadata-repair-policy.json', policy)
+        policy_member = {'path': 'metadata-repair-policy.json', 'sha256': policy_binding['sha256'], 'bytes': len(Path(policy_binding['path']).read_bytes())}
+        source = {'kind': 'current-hub-metadata-repair-source-proof-v1', 'liveSource': self.admission['source'], 'liveSourceArchiveSha256': self.admission['sourceArchiveSha256'], 'metadataRepairPolicySha256': policy_binding['sha256'], 'controlFiles': [source_member, policy_member]}
+        source_binding = self.current_metadata_repair_file('metadata-repair-source-proof.json', source)
+        provider = self.current_metadata_repair_file('r6-provider.json', {'id': control.METADATA_REPAIR_PREDECESSOR, 'status': 'FAILURE'})
+        outcome = self.current_metadata_repair_file('r6-outcome.json', {'schema': 'finite-correction-runner-outcome-v1', 'stage': 'finite-postproof', 'exitCode': 2, 'helmDispatched': 1, 'postproofPassed': 0, 'state': 'EFFECT_OUTCOME_UNCERTAIN', 'automaticRetry': False})
+        combined = self.current_metadata_repair_file('r6-combined.json', {'schema': 'finite-hub-combined-ordered-gate-v1', 'preEffectGatePassed': True, 'combinedTargetQualified': True, 'targetManifestSha256': policy['manifestSha256']})
+        self.admission.update(kind=control.METADATA_REPAIR_KIND, effectType=control.METADATA_REPAIR_EFFECT, qualificationMethod=control.METADATA_REPAIR_METHOD, currentRevision=178, targetRevision=179, controllerImage=control.GATE_IMAGES['controller'], configMaps=copy.deepcopy(control.METADATA_REPAIR_CONFIGMAPS), metadataRepairPolicy=policy_binding, metadataRepairSourceProof=source_binding, **flags)
+        self.admission['qualification']['buildId'] = control.METADATA_REPAIR_PREDECESSOR
+        self.proof = {'kind': 'current-hub-metadata-repair-admission-proof-v1', 'buildId': control.METADATA_REPAIR_PREDECESSOR, 'providerStatus': 'FAILURE', 'historicalPostproofPassed': False, 'helmWaitCompleted': True, 'effectStage': 'finite-postproof', 'currentRevision': 178, 'targetRevision': 179, 'predecessorProvider': provider, 'predecessorOutcome': outcome, 'predecessorCombinedGate': combined, 'mandatoryCurrentGuardRequired': True, 'mandatoryPostRepairProofRequired': True, 'futureGuardPassed': False, 'metadataRepairPolicySha256': policy_binding['sha256'], 'metadataRepairSourceProofSha256': source_binding['sha256']}
+        self.seal_proof()
+        self.seal()
+
+    def test_current_hub_metadata_repair_exact_contract_and_one_shot(self):
+        self.as_current_metadata_repair()
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-current-hub-metadata-repair-submission.intent.actual.json').is_file())
+        self.assertTrue((self.repo / 'canonical-current-hub-metadata-repair-submission.operation.actual.json').is_file())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+        self.assertEqual(len(self.posts), 1)
+
+    def test_current_hub_metadata_repair_closed_scope_and_protection_refusals(self):
+        self.as_current_metadata_repair()
+        for key, value in [('currentRevision', 177), ('targetRevision', 180), ('currentRevision', True), ('controllerImage', 'wrong'), ('configMaps', control.METADATA_REPAIR_CONFIGMAPS + [{'name': 'fourth', 'uid': 'wrong'}]), ('configMaps', [{'name': 'runtime-config-mqtt-acl', 'uid': 'wrong'}]), ('effectScope', 'gate-functional-v1'), ('sendAuthorized', True)] + [(key, False) for key in control.METADATA_REPAIR_FLAGS]:
+            with self.subTest(key=key):
+                changed = copy.deepcopy(self.admission)
+                changed[key] = value
+                with self.assertRaises(ValueError):
+                    control.validate(self.inputs, changed, self.repo, self.now, self.run_command)
+        self.assertEqual(self.posts, [])
+
+    def test_current_hub_metadata_repair_original_failure_and_source_joins(self):
+        self.as_current_metadata_repair()
+        original = copy.deepcopy(self.proof)
+        for key, value in [('providerStatus', 'SUCCESS'), ('buildId', 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'), ('historicalPostproofPassed', True), ('helmWaitCompleted', False), ('futureGuardPassed', True), ('mandatoryCurrentGuardRequired', False), ('mandatoryPostRepairProofRequired', False), ('metadataRepairPolicySha256', '1' * 64), ('metadataRepairSourceProofSha256', '1' * 64)]:
+            with self.subTest(key=key):
+                self.proof = copy.deepcopy(original)
+                self.proof[key] = value
+                self.seal_proof()
+                self.seal()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.proof = original
+        self.seal_proof()
+        combined = control.fcm_bound(self.proof['predecessorCombinedGate'])
+        combined['targetManifestSha256'] = '9' * 64
+        self.proof['predecessorCombinedGate'] = self.current_metadata_repair_file('r6-combined.json', combined)
+        self.seal_proof()
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'ACTUAL_TARGET_MANIFEST'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_current_hub_metadata_repair_no_build_secret_or_automatic_retry(self):
+        self.as_current_metadata_repair()
+        original = self.request
+        for key, value in [('images', ['unapproved']), ('availableSecrets', {'secretManager': ['unapproved']})]:
+            changed = json.loads(original)
+            changed[key] = value
+            self.request = json.dumps(changed).encode()
+            self.inputs['sha256'] = control.digest(self.request)
+            self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'BUILD_OR_SECRET'):
+                self.submit()
+        self.request = original
+        self.inputs['sha256'] = control.digest(original)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        self.seal()
+        with patch.dict(control.os.environ, {'CLOUDSDK_AUTH_ACCESS_TOKEN': 'fixture-only'}):
+            with self.assertRaises(TimeoutError):
+                control.submit(self.inputs, self.repo, run=self.run_command, send=lambda *_: (_ for _ in ()).throw(TimeoutError('fixture-only')), now=lambda: self.now)
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+
 if __name__ == '__main__':
     unittest.main()
