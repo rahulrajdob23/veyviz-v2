@@ -465,13 +465,17 @@ describe('cross-tab navigation', () => {
     expect(await view.findByText('Search cameras or sites')).toBeTruthy();
   });
 
-  it('opens the alert behind an attention card, and reaches the camera from there', async () => {
+  it('opens an attention incident, its actual detection, and the camera, then returns through the same journey', async () => {
     const view = await launch();
 
-    // Two levels of nesting at once: Home -> Alerts tab -> that tab's own
-    // AlertDetail screen.
+    // Home names the incident; its detection retains the raw alert and camera action.
     fireEvent.press(await view.findByRole('button', { name: /Perimeter breach/ }));
+    expect(await view.findByRole('header', { name: 'Incident' })).toBeTruthy();
+    await waitFor(() => expect(view.api.getIncident).toHaveBeenLastCalledWith(expect.anything(), 'incident-1', expect.anything()));
+    expect(view.api.getAlertDetail).not.toHaveBeenCalled();
+    fireEvent.press(view.getByRole('button', { name: 'Open detection' }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
+    await waitFor(() => expect(view.api.getAlertDetail).toHaveBeenLastCalledWith(expect.anything(), ALERT.id));
 
     // And back out again to a different tab, which is the second call site.
     fireEvent.press(await view.findByRole('button', { name: 'Open live' }));
@@ -479,6 +483,11 @@ describe('cross-tab navigation', () => {
     expect((await view.findAllByText('Loading Dock C')).length).toBeGreaterThan(0);
     fireEvent.press(view.getByRole('button', { name: 'Exit fullscreen' }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
+    expect(view.api.getAlertDetail).toHaveBeenLastCalledWith(expect.anything(), ALERT.id);
+    fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+    expect(await view.findByRole('header', { name: 'Incident' })).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Go back' }));
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
   });
 
   it('opens notifications from the bell, and the alert behind a notification', async () => {

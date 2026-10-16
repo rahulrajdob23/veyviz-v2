@@ -360,7 +360,7 @@ describe('HomeNavigator', () => {
     expect(view.getByLabelText(/^Open incidents today: 3(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
     expect(view.queryByLabelText('Open alerts: 54884. Opens alerts')).toBeNull();
     expect(view.queryByText('3553 urgent')).toBeNull();
-    expect(view.getByText('Alerts and camera issues')).toBeTruthy();
+    expect(view.getByText('Active incidents and camera issues')).toBeTruthy();
     fireEvent.press(view.getByLabelText(/^Warehouse\./));
     expect(await view.findByLabelText(/^Incidents today: 217(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
     expect(view.getByLabelText(/^Open incidents today: 3(?:\. Opens today\x27s (?:open )?incidents)?$/)).toBeTruthy();
@@ -566,9 +566,10 @@ describe('HomeNavigator', () => {
     api.getAlerts.mockClear(); api.getAlertAggregate.mockClear();
     api.listIncidents.mockImplementation(async (...args: unknown[]) => {
       const query = args[1] as { page: number };
-      return incidentPage(Array.from({ length: query.page === 1 ? 50 : 28 }, (_, i) => ({
-        ...openPage[0], id: `latest-${(query.page - 1) * 50 + i}`, status: 'closed',
+      const result = await incidentPage(Array.from({ length: query.page === 1 ? 50 : 28 }, (_, i) => ({
+        ...openPage[0], id: `latest-${(query.page - 1) * 50 + i}`, title: `Grouped incident ${(query.page - 1) * 50 + i}`, status: 'closed',
       })), query.page, 78);
+      return { ...result, data: result.data.map(row => ({ ...row, lastSeenAt: Date.UTC(2026, 9, 16) + Number(String(row.latestEventId).replace('latest-', '')) * 1000 })) };
     });
     const view = wrap(<HomeNavigator />);
     try {
@@ -578,8 +579,8 @@ describe('HomeNavigator', () => {
       ]);
       expect(api.getAlerts).not.toHaveBeenCalled();
       expect(api.getAlertAggregate.mock.calls.every(call => (call[2] as { view?: string }).view === 'incidents')).toBe(true);
-      fireEvent.press(view.getByRole('button', { name: /Crowd threshold exceeded/ }));
-      expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Alerts', 'IncidentDetail', { incidentId: 'incident-latest-0', returnTab: 'Home' });
+      fireEvent.press(view.getByRole('button', { name: /Grouped incident 77\./ }));
+      expect(navigateToTabScreen).toHaveBeenLastCalledWith(expect.anything(), 'Alerts', 'IncidentDetail', { incidentId: 'incident-latest-77', returnTab: 'Home' });
     } finally { view.unmount(); }
   });
 
