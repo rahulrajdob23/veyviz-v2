@@ -13,13 +13,13 @@ COPY libs/shared/package.json libs/shared/package.json
 COPY tsconfig.base.json ./tsconfig.base.json
 ARG PNPM_INSTALL_OPTIONS=--no-frozen-lockfile
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-  pnpm install ${PNPM_INSTALL_OPTIONS} --config.auto-install-peers=false --filter @veyviz/contracts... --filter @veyviz/shared... --filter @veyviz/analytics...
+  pnpm install ${PNPM_INSTALL_OPTIONS} --filter @veyviz/contracts... --filter @veyviz/shared... --filter @veyviz/analytics...
 COPY libs/contracts ./libs/contracts
 COPY libs/shared ./libs/shared
 COPY services/analytics ./services/analytics
 RUN pnpm --filter @veyviz/contracts build && pnpm --filter @veyviz/shared build && pnpm --filter @veyviz/analytics build
 RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh \
-  pnpm --config.auto-install-peers=false --filter @veyviz/analytics deploy --prod /out \
+  pnpm --filter @veyviz/analytics deploy --prod /out \
   && sh /prune-node-runtime.sh /out
 
 FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS runner

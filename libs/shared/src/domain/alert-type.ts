@@ -137,7 +137,6 @@ export const DEFAULT_ALERT_TYPES: AlertTypeDefinition[] = [
     category: 'operational',
     description:
       'People or vehicles remained inside a dwell zone beyond the configured AI rule threshold.',
-    thresholds: { low: 0, medium: 60, high: 300 },
     defaultSeverity: 'medium',
     isDefault: true,
     enabled: true,

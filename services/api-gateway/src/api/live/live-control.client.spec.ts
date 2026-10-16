@@ -82,6 +82,16 @@ describe('LiveControlClient', () => {
     );
   });
 
+  it('preserves an AI owner target-conflict code', async () => {
+    jest.spyOn(global, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ code: 'ai_session_target_conflict' }), {
+        status: 409, headers: { 'content-type': 'application/json' },
+      }),
+    );
+    const client = new LiveControlClient();
+    await expect(client.aiSession('prepare', { tenantId: 'tenant-a', clientId: 'ai', sessionId: 'id' })).rejects.toThrow('ai_session_target_conflict');
+  });
+
   it('parses the signaling readiness owner response', async () => {
     jest.spyOn(global, 'fetch').mockResolvedValue(
       new Response(

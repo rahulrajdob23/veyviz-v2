@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AlertSearchTypeAliasesHttpSchema } from '@veyviz/contracts/dist/alert-search';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -89,11 +90,14 @@ export const AlertsListQuerySchema = withTimeRangeRefinement(
     zoneId: IdSchema.optional(),
     tag: z.string().trim().min(1).max(48).optional(),
     query: z.string().optional(),
+    searchTypeAliases: AlertSearchTypeAliasesHttpSchema.optional(),
     view: z.enum(['events', 'incidents']).optional(),
     projection: z.literal('summary').optional(),
     timeBasis: z.enum(['last_seen', 'detection_event_time']).optional(),
   }).merge(TimeRangeObjectSchema),
-).refine((query) => query.projection === undefined || query.view === 'incidents', {
+).refine(query => !query.searchTypeAliases || Boolean(query.query?.trim()), {
+  message: 'searchTypeAliases requires query', path: ['searchTypeAliases'],
+}).refine((query) => query.projection === undefined || query.view === 'incidents', {
   message: '`projection=summary` requires `view=incidents`',
   path: ['projection'],
 });

@@ -13,7 +13,7 @@ import { LprVehiclePolicyEntity } from '../models/lpr-vehicle-policy.model';
 import { LprVisitSessionEntity } from '../models/lpr-visit-session.model';
 import { AnalyticsService } from './analytics.service';
 import { MeasurementConfigProjectionService } from './measurement-config-projection.service';
-import {MeasurementV2Service} from './measurement-v2.service';
+import {MeasurementV2Service,type MeasurementAnalyticsReading,type MeasurementAnalyticsHistoryReading} from './measurement-v2.service';
 import { normalizeId } from '../utils/normalize';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
@@ -56,6 +56,33 @@ function currentObservation(value: unknown, lastUpdated: unknown): number | null
   const observedAt = finiteNonNegative(lastUpdated);
   if (observedAt === null || observedAt === 0 || isStale(observedAt)) return null;
   return finiteNonNegative(value);
+}
+
+async function measurementHistorySeries(rows:AsyncIterable<MeasurementAnalyticsHistoryReading>|undefined,range:string,from:number,patternFrom:number) {
+  const grouped=new Map<string,{label:string;row:MeasurementAnalyticsHistoryReading;sum:number;count:number;peak:number;at:number}>();
+  const hourly=new Map<string,{time:string;row:MeasurementAnalyticsHistoryReading;sum:number;count:number}>();
+  for await(const row of rows??[]){
+    if(row.value===null||typeof row.occurredAt!=='number')continue;
+    const date=new Date(row.occurredAt),hour=date.getUTCHours();
+    const provenance=`${row.id}:${row.geometryId}:${row.measurementKind}:${row.objectClass}:${row.bindingRevisionId}:${row.bindingHash}`;
+    if(row.occurredAt>=from){
+      const bucket=range==='day'?`${hour}:00`:date.toISOString().slice(0,10);
+      const label=range==='month'?`Day ${date.getUTCDate()}`:bucket;
+      const key=`${provenance}:${bucket}`;
+      const entry=grouped.get(key)??{label,row,sum:0,count:0,peak:0,at:row.occurredAt};
+      entry.sum+=row.value;entry.count++;entry.peak=Math.max(entry.peak,row.value);grouped.set(key,entry);
+    }
+    if(row.occurredAt>=patternFrom){
+      const key=`${provenance}:${hour}`;
+      const entry=hourly.get(key)??{time:`${hour}:00`,row,sum:0,count:0};
+      entry.sum+=row.value;entry.count++;hourly.set(key,entry);
+    }
+  }
+  const provenance=(row:MeasurementAnalyticsHistoryReading)=>({registryId:row.registryId,geometryId:row.geometryId,measurementBindingId:row.measurementBindingId,measurementKind:row.measurementKind,objectClass:row.objectClass,bindingRevisionId:row.bindingRevisionId,bindingHash:row.bindingHash});
+  return {
+    trendData:[...grouped.values()].sort((a,b)=>a.at-b.at).map(({label,row,sum,count,peak})=>({label,entries:null,exits:null,directReading:Math.round(sum/count),peakDirectReading:peak,...provenance(row)})),
+    patternData:[...hourly.values()].map(({time,row,sum,count})=>({time,averageDirectReading:Math.round(sum/count),...provenance(row)})),
+  };
 }
 
 function unavailableLegacyCounter(): number | null {
@@ -369,6 +396,13 @@ export class AnalyticsQueriesService {
     };
     Object.assign(filter, this.buildAllowedCameraFilter(allowedCameraIds));
 
+    const v2Cameras=await this.measurementCameras(tenantId,allowedCameraIds,type==='camera'?unitId:undefined);
+    const v2Current=this.measurementV2?await this.measurementV2.readCurrentAnalytics(tenantId,v2Cameras.map(c=>c.id)):[];
+    const yesterdayForV2=now.getTime()-24*60*60*1000;
+    const v2History=this.measurementV2?.readAnalyticsHistory(tenantId,v2Cameras.map(c=>c.id),Math.min(startDate.getTime(),yesterdayForV2),now.getTime(),type==='camera'?undefined:unitId);
+    const v2Series=await measurementHistorySeries(v2History,range.toLowerCase(),startDate.getTime(),yesterdayForV2);
+    if(type!=='camera'&&(unitId.startsWith('measurement-v2:')||v2Series.trendData.length>0||v2Series.patternData.length>0||v2Current.some(r=>r.id===unitId||r.measurementBindingId===unitId)))return v2Series;
+
     if (type === 'camera') {
       const normalizedUnitId = unitId.trim();
       const cameraKeys = new Set<string>(expandCameraUnitHistoryKeys(normalizedUnitId));
@@ -532,7 +566,7 @@ export class AnalyticsQueriesService {
           : null,
     }));
 
-    return { trendData, patternData };
+    return { trendData:[...trendData,...v2Series.trendData], patternData:[...patternData,...v2Series.patternData] };
   }
 
   async getCameraAnalytics(tenantId: string, cameraId: string, allowedCameraIds?: string[]) {
@@ -565,12 +599,15 @@ export class AnalyticsQueriesService {
       return this.emptyCameraAnalytics(cameraId);
     }
 
-    const perimeters = await this.perimeterModel
+    const storedPerimeters = await this.perimeterModel
       .find({
         tenantId,
         cameraId: { $in: cameraKeys },
       })
       .lean();
+    const v2Cameras=await this.measurementCameras(tenantId,allowedCameraIds,cameraId);
+    const v2Readings=this.measurementV2?await this.measurementV2.readCurrentAnalytics(tenantId,v2Cameras.map(c=>c.id)):[];
+    const perimeters=storedPerimeters.filter(item=>!this.measurementOwnsLegacy(item,v2Readings));
 
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
@@ -620,7 +657,7 @@ export class AnalyticsQueriesService {
         };
       });
 
-    const livePerimeters = perimeters
+    const legacyLivePerimeters = perimeters
       .filter((item) => item.type === 'perimeter')
       .map((item) => {
         const metrics = item as typeof item & Record<string, unknown>;
@@ -645,6 +682,18 @@ export class AnalyticsQueriesService {
         ...(item.lastUpdated ? { lastUpdated: item.lastUpdated } : {}),
         };
       });
+    const v2LivePerimeters=v2Readings.map(row=>{
+      const camera=v2Cameras.find(c=>c.id===row.registryId);
+      return {id:row.id,name:this.measurementName(row,storedPerimeters),category:'Common Area',zoneName:camera?.zoneLabel??camera?.zoneId??'',
+        directReading:row.value,unit:row.objectClass==='person'?'people' as const:row.objectClass==='vehicle'?'vehicles' as const:null,
+        aiRuleIntent:row.intent,occupancy:finiteNonNegative(row.observation?.occupancy),queueDepth:finiteNonNegative(row.observation?.queueDepth),
+        subjectCount:finiteNonNegative(row.observation?.subjectCount),dwellSeconds:null,
+        status:row.value===null?'unavailable' as const:'available' as const,isStale:!row.occurredAt||Date.now()-row.occurredAt>(row.freshnessThresholdSeconds??0)*1000,
+        ...(row.occurredAt?{lastUpdated:row.occurredAt}:{}),registryId:row.registryId,geometryId:row.geometryId,
+        measurementBindingId:row.measurementBindingId,bindingRevisionId:row.bindingRevisionId,bindingHash:row.bindingHash,projectionSeq:row.projectionSeq};
+    });
+    const livePerimeters=[...legacyLivePerimeters,...v2LivePerimeters];
+    configItems.push(...v2LivePerimeters.map(row=>({id:row.id,label:row.name,type:'Perimeter',category:row.category,zoneName:row.zoneName})));
 
     return {
       cameraId,
@@ -1473,6 +1522,8 @@ export class AnalyticsQueriesService {
     const baseFilter: Record<string, unknown> = { tenantId };
     if (agentId) baseFilter.agentId = agentId;
     Object.assign(baseFilter, this.buildAllowedCameraFilter(allowedCameraIds));
+    const v2Cameras=await this.measurementCameras(tenantId,allowedCameraIds,undefined,agentId,siteId);
+    const v2Readings=this.measurementV2?await this.measurementV2.readCurrentAnalytics(tenantId,v2Cameras.map(c=>c.id)):[];
 
     const agents = await this.agentModel.find({ tenantId }).select('id name').lean();
     const agentNameMap = new Map<string, string>();
@@ -1482,9 +1533,10 @@ export class AnalyticsQueriesService {
     const stallEntries = await this.perimeterModel
       .find({ ...baseFilter, type: 'footfall', is_stall_entry: true })
       .lean();
-    const stallPerimeters = await this.perimeterModel
+    const storedStallPerimeters = await this.perimeterModel
       .find({ ...baseFilter, type: 'perimeter', is_stall: true })
       .lean();
+    const stallPerimeters=storedStallPerimeters.filter(p=>!this.measurementOwnsLegacy(p,v2Readings));
 
     // A perimeter row carries running totals only, never a time breakdown. Use the same
     // rolling sample window as the entry totals for the peak-hour calculation.
@@ -1658,7 +1710,7 @@ export class AnalyticsQueriesService {
       ]),
     );
 
-    const perimeters = perimeterItems.map((p) => ({
+    const perimeters = perimeterItems.filter(p=>!this.measurementOwnsLegacy(p,v2Readings)).map((p) => ({
       id: p.id,
       name: p.label,
       floor: agentNameMap.get(p.agentId) ?? p.agentId,
@@ -1669,11 +1721,17 @@ export class AnalyticsQueriesService {
       ...(p.lastUpdated ? { directReadingObservedAt: p.lastUpdated } : {}),
       calibrationCorrelation: projectCalibrationCorrelation(p as Record<string, unknown>),
     }));
+    const measurementPerimeters=v2Readings.map(row=>{
+      const camera=v2Cameras.find(c=>c.id===row.registryId);
+      return {id:row.id,name:this.measurementName(row,perimeterItems),floor:camera?agentNameMap.get(camera.agentId)??camera.agentId:'',directReading:row.value,dwellMinutes:null,
+        type:'common_area',cameraId:row.registryId,...(row.occurredAt?{directReadingObservedAt:row.occurredAt}:{}),
+        calibrationCorrelation:{registryId:row.registryId,calibrationVersion:row.calibrationVersion,polygonId:row.geometryId,measurementBindingId:row.measurementBindingId,bindingRevisionId:row.bindingRevisionId,bindingHash:row.bindingHash,projectionSeq:row.projectionSeq}};
+    });
 
     return {
       stores,
       passages,
-      perimeters,
+      perimeters:[...perimeters,...measurementPerimeters],
       sampledWindow: { from: sampleFrom, to: sampleTo, basis: 'rolling_24h_event_time' as const },
       crossingTotals: unavailableLegacyCrossingTotals(),
     };
@@ -2419,6 +2477,33 @@ export class AnalyticsQueriesService {
     const allowed = new Set(allowedCameraIds.map((key) => aliases.get(key)).filter(Boolean));
     return cameras.filter((camera) => camera.siteId === siteId.trim() && allowed.has(camera.id))
       .flatMap((camera) => [...new Set([camera.id, camera.cameraId])]);
+  }
+
+  private async measurementCameras(tenantId:string,allowedCameraIds?:string[],target?:string,agentId?:string,siteId?:string) {
+    if(!this.measurementV2)return [];
+    const cameras=await this.cameraModel.find({tenantId}).select('id cameraId siteId agentId zoneId zoneLabel').lean();
+    const aliases=new Map<string,number>();const canonicalIds=new Set(cameras.map(c=>c.id));
+    for(const camera of cameras)aliases.set(camera.cameraId,(aliases.get(camera.cameraId)??0)+1);
+    const allowed=allowedCameraIds===undefined?undefined:new Set(allowedCameraIds);
+    const exactTarget=target?cameras.find(c=>c.id===target):undefined;
+    return cameras.filter(camera=>{
+      const uniqueAlias=aliases.get(camera.cameraId)===1&&(!canonicalIds.has(camera.cameraId)||camera.cameraId===camera.id);
+      return (!allowed||allowed.has(camera.id)||(uniqueAlias&&allowed.has(camera.cameraId)))&&
+        (!target||(exactTarget?camera.id===target:uniqueAlias&&camera.cameraId===target))&&(!agentId||camera.agentId===agentId)&&(!siteId||camera.siteId===siteId);
+    });
+  }
+
+  private measurementOwnsLegacy(item:Partial<PerimeterEntity>,readings:MeasurementAnalyticsReading[]) {
+    return readings.some(row=>{
+      const sameCamera=(item.registryId??item.cameraId)===row.registryId;
+      const sameGeometry=(item.polygonId??item.polygonCalibrationId)===row.geometryId;
+      const encoded=String(item.id??'').startsWith(`ai:${encodeURIComponent(row.registryId)}:${encodeURIComponent(row.geometryId)}:`);
+      return (sameCamera&&sameGeometry||encoded)&&(!row.objectClass||!item.objectClass||item.objectClass===row.objectClass);
+    });
+  }
+  private measurementName(row:MeasurementAnalyticsReading,legacy:Partial<PerimeterEntity>[]) {
+    const label=legacy.find(item=>this.measurementOwnsLegacy(item,[row]))?.label?.trim();
+    return label||(row.measurementKind==='queue_depth'?'Queue depth':row.objectClass==='vehicle'?'Vehicle count':'People count');
   }
 
   private buildAllowedCameraFilter(allowedCameraIds?: string[]) {

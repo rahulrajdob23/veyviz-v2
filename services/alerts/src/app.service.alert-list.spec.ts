@@ -430,7 +430,7 @@ describe('incident reads preserve stored rows', () => {
     expect(limit).toHaveBeenCalledWith(50);
     expect(aggregate).toHaveBeenCalledWith([
       { $match: { tenantId: 'tenant-a', incidentId: { $in: ['b', 'a'] } } },
-      { $sort: { ts: -1, _id: -1 } },
+      { $sort: { incidentId: 1, ts: -1, _id: -1 } },
       { $group: { _id: '$incidentId', alert: { $first: '$$ROOT' } } },
     ]);
     expect(findImages).toHaveBeenCalledWith({

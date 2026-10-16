@@ -8,6 +8,23 @@ import {evaluateMeasurementRuleCondition} from './measurement-v2-evaluator';
 import {episodeCloseIntent,episodeOutboxRow,measurementPayloadHash,ruleScheduleActive,firstScheduleEnd} from './measurement-v2-episode';
 
 class FrameRejection extends Error {constructor(readonly reason:MeasurementRejectReason){super(reason);}}
+export type MeasurementAnalyticsReading = {
+  id:string; registryId:string; siteId:string; cameraId:string; geometryId:string;
+  measurementBindingId:string; measurementKind:string; objectClass:string; intent:string;
+  bindingRevisionId?:string; bindingHash?:string; projectionSeq?:number; calibrationVersion?:number;
+  enabled:boolean; currentAnalyticsEnabled:boolean; historyAnalyticsEnabled:boolean;
+  value:number|null; occurredAt?:number; observation?:Record<string,unknown>; eventId?:string; freshnessThresholdSeconds?:number;
+};
+export type MeasurementAnalyticsHistoryReading = Pick<MeasurementAnalyticsReading,
+  'id'|'registryId'|'geometryId'|'measurementBindingId'|'measurementKind'|'objectClass'|'bindingRevisionId'|'bindingHash'|'eventId'> & {
+  value:number;occurredAt:number;observation:Record<string,unknown>;
+};
+
+function analyticsValue(observation:Record<string,unknown>|undefined):number|null {
+  const value=observation?.measurementKind==='occupancy'?observation.occupancy:
+    observation?.measurementKind==='queue_depth'?observation.queueDepth:undefined;
+  return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0?value:null;
+}
 /** Canonical V2 has its own ingress. Legacy AiRuleMeasurementEvent and threshold processing stay intact. */
 @Injectable()
 export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
@@ -26,6 +43,73 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   capabilities(tenantId:string){
     const flags=readMeasurementV2Flags(process.env);
     return {data:{schemaVersion:2,tenantId,evaluatorVersion:'scalar-v2-1',available:isMeasurementV2EnabledForTenant(flags,tenantId)&&flags.ruleEngineMode==='active',supportedPredicates:['queue_depth','occupancy_count'],supportedMeasurementKinds:['queue_depth','occupancy']}};
+  }
+  /** Read only explicit camera scopes; alert-rule switches never suppress measurement bindings. */
+  async readCurrentAnalytics(tenantId:string,registryIds:readonly string[],now=Date.now()):Promise<MeasurementAnalyticsReading[]> {
+    if(!registryIds.length)return [];
+    const configurations=await this.model(MeasurementConfigProjectionEntity.name).find({tenantId,registryId:{$in:registryIds}}).lean();
+    const states=await this.model('MeasurementCurrentState').find({tenantId,registryId:{$in:registryIds}}).lean();
+    const flags=readMeasurementV2Flags(process.env);
+    const available=isMeasurementV2EnabledForTenant(flags,tenantId)&&flags.ruleEngineMode==='active';
+    const readings:MeasurementAnalyticsReading[]=[];
+    for(const configuration of configurations){
+      const p=configuration.projection as MeasurementConfigProjectionV2;
+      if(p.tenantId!==tenantId||p.registryId!==configuration.registryId||!registryIds.includes(p.registryId))continue;
+      const owned=states.filter(s=>s.tenantId===tenantId&&s.registryId===p.registryId);
+      for(const binding of p.bindings){
+        if(binding.tenantId!==tenantId||binding.registryId!==p.registryId||binding.siteId!==p.siteId||binding.cameraId!==p.cameraId||binding.calibrationVersion!==p.calibrationVersion)continue;
+        if(binding.measurementKind!=='occupancy'&&binding.measurementKind!=='queue_depth')continue;
+        const current=owned.find(s=>s.measurementBindingId===binding.measurementBindingId&&s.geometryId===binding.geometryId&&s.measurementKind===binding.measurementKind);
+        const exact=current?.projectionSeq===p.projectionSeq&&current.bindingRevisionId===binding.bindingRevisionId&&current.bindingHash===binding.bindingHash;
+        const fresh=typeof current?.occurredAt==='number'&&current.occurredAt<=now+120_000&&now-current.occurredAt<=binding.freshnessThresholdSeconds*1000;
+        const visible=available&&binding.enabled&&binding.currentAnalyticsEnabled&&current?.analyticsEnabled===true&&exact&&fresh;
+        const stored=current?.observation;
+        const observation=visible&&stored?.geometryId===binding.geometryId&&stored?.measurementKind===binding.measurementKind&&stored?.objectClass===binding.objectClass&&stored?.measurementBindingId===binding.measurementBindingId&&stored?.bindingRevisionId===binding.bindingRevisionId&&stored?.bindingHash===binding.bindingHash?stored as Record<string,unknown>:undefined;
+        readings.push({
+          id:`measurement-v2:${encodeURIComponent(p.registryId)}:${encodeURIComponent(binding.measurementBindingId)}`,
+          registryId:p.registryId,siteId:p.siteId,cameraId:p.cameraId,geometryId:binding.geometryId,
+          measurementBindingId:binding.measurementBindingId,measurementKind:binding.measurementKind,
+          objectClass:binding.objectClass,intent:binding.intent,bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,
+          projectionSeq:p.projectionSeq,calibrationVersion:p.calibrationVersion,enabled:available&&binding.enabled,
+          freshnessThresholdSeconds:binding.freshnessThresholdSeconds,
+          currentAnalyticsEnabled:binding.currentAnalyticsEnabled,historyAnalyticsEnabled:binding.historyAnalyticsEnabled,
+          value:analyticsValue(observation),...(typeof current?.occurredAt==='number'?{occurredAt:current.occurredAt}:{}),...(observation?{observation}:{}),
+        });
+      }
+      // Withdrawn bindings retain an unavailable identity, never fall back to a legacy current value.
+      for(const old of owned){
+        if(old.measurementKind!=='occupancy'&&old.measurementKind!=='queue_depth')continue;
+        if(p.bindings.some(b=>b.measurementBindingId===old.measurementBindingId)||readings.some(r=>r.registryId===p.registryId&&r.measurementBindingId===old.measurementBindingId))continue;
+        readings.push({id:`measurement-v2:${encodeURIComponent(p.registryId)}:${encodeURIComponent(old.measurementBindingId)}`,
+          registryId:p.registryId,siteId:p.siteId,cameraId:p.cameraId,geometryId:old.geometryId,
+          measurementBindingId:old.measurementBindingId,measurementKind:old.measurementKind,objectClass:old.observation?.objectClass??'',intent:'',
+          bindingRevisionId:old.bindingRevisionId,bindingHash:old.bindingHash,enabled:false,currentAnalyticsEnabled:false,historyAnalyticsEnabled:false,value:null});
+      }
+    }
+    return readings;
+  }
+  async *readAnalyticsHistory(tenantId:string,registryIds:readonly string[],from:number,to:number,unitId?:string):AsyncGenerator<MeasurementAnalyticsHistoryReading> {
+    if(!registryIds.length)return;
+    const filter:Record<string,unknown>={tenantId,registryId:{$in:registryIds},occurredAt:{$gte:from,$lte:to}};
+    if(unitId?.startsWith('measurement-v2:')){
+      const parts=unitId.split(':');
+      if(parts.length!==3)return;
+      try{
+        const registryId=decodeURIComponent(parts[1]);
+        if(!registryIds.includes(registryId))return;
+        filter.registryId=registryId;filter.measurementBindingId=decodeURIComponent(parts[2]);
+      }catch{return;}
+    }else if(unitId)filter.measurementBindingId=unitId;
+    const cursor=this.model('MeasurementHistory').find(filter).sort({occurredAt:1}).lean().cursor();
+    try{for await(const row of cursor){
+      const value=analyticsValue(row.observation);
+      const id=`measurement-v2:${encodeURIComponent(row.registryId)}:${encodeURIComponent(row.measurementBindingId)}`;
+      if(row.tenantId!==tenantId||!registryIds.includes(row.registryId)||(unitId&&id!==unitId&&row.measurementBindingId!==unitId)||value===null||typeof row.occurredAt!=='number'||row.occurredAt<from||row.occurredAt>to||!row.bindingRevisionId||!row.bindingHash||row.observation?.geometryId!==row.geometryId||row.observation?.measurementKind!==row.measurementKind||row.observation?.measurementBindingId!==row.measurementBindingId||row.observation?.bindingRevisionId!==row.bindingRevisionId||row.observation?.bindingHash!==row.bindingHash)continue;
+      // History keeps its original revision/hash, never labels an old sample with today's projection.
+      yield {id,registryId:row.registryId,geometryId:row.geometryId,measurementBindingId:row.measurementBindingId,
+        measurementKind:row.measurementKind,objectClass:row.observation.objectClass,bindingRevisionId:row.bindingRevisionId,bindingHash:row.bindingHash,
+        value,occurredAt:row.occurredAt,observation:row.observation,eventId:row.eventId};
+    }}finally{await cursor.close();}
   }
   private async deadLetter(tenantId:string,eventId:string,payloadHash:string,reason:string,body:unknown){
     await this.model('MeasurementDeadLetter').updateOne({tenantId,eventId,payloadHash,reason},{$setOnInsert:{tenantId,eventId,payloadHash,reason,body,recordedAt:new Date()}},{upsert:true});

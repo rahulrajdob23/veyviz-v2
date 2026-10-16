@@ -10,6 +10,32 @@ describe('UpsertLiveStateSchema', () => {
     cameraId: 'Gate-cam-01',
   };
 
+  it('accepts an exact canonical frame receipt and leaves legacy status-only payloads absent', () => {
+    const lastFrameAt = '2026-07-20T10:00:00.123Z';
+    expect(UpsertLiveStateSchema.parse({ ...basePayload, status: 'online', lastFrameAt }).lastFrameAt)
+      .toBe(lastFrameAt);
+    expect(UpsertLiveStateSchema.parse({ ...basePayload, status: 'offline' }))
+      .not.toHaveProperty('lastFrameAt');
+  });
+
+  it.each([null, 123, '', 'invalid', '2026-02-30T10:00:00.000Z',
+    '2026-07-20T10:00:00Z', '2026-07-20T10:00:00.000+00:00', '9999-01-01T00:00:00.000Z'])(
+    'rejects malformed or future frame receipt %p', (lastFrameAt) => {
+      expect(UpsertLiveStateSchema.safeParse({ ...basePayload, status: 'online', lastFrameAt }).success).toBe(false);
+    },
+  );
+
+  it('bounds the sender clock tolerance to 30 seconds', () => {
+    const now = Date.parse('2026-07-20T10:00:00.000Z');
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(now);
+    try {
+      expect(UpsertLiveStateSchema.safeParse({ ...basePayload, status: 'online',
+        lastFrameAt: new Date(now + 30_000).toISOString() }).success).toBe(true);
+      expect(UpsertLiveStateSchema.safeParse({ ...basePayload, status: 'online',
+        lastFrameAt: new Date(now + 30_001).toISOString() }).success).toBe(false);
+    } finally { clock.mockRestore(); }
+  });
+
   it('keeps viewer readiness separate and strips connector-supplied receipt time', () => {
     const parsed = UpsertLiveStateSchema.parse({
       ...basePayload,
@@ -228,12 +254,13 @@ describe('LiveStateController tenant source contract', () => {
       {
         ...basePayload,
         tenantId: 'pukalakkatt-builders',
+        lastFrameAt: '2026-07-20T10:00:00.123Z',
       },
       'pukalakkatt-builders',
     );
 
     expect(liveStateService.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: 'pukalakkatt-builders' }),
+      expect.objectContaining({ tenantId: 'pukalakkatt-builders', lastFrameAt: '2026-07-20T10:00:00.123Z' }),
     );
   });
 

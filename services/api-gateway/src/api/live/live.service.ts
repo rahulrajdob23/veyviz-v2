@@ -1,6 +1,7 @@
 import {
   BadGatewayException,
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -400,7 +401,7 @@ export class LiveService {
       record = await this.liveControl.aiSession('get', identity);
     const agentId =
       record?.agentId ?? this.requireNonEmpty(input.agentId ?? '', 'agentId');
-    const cameraId =
+    let cameraId =
       record?.cameraId ??
       this.requireNonEmpty(input.cameraId ?? '', 'cameraId');
     let directFeed: Awaited<ReturnType<LiveService['resolveDirectFeed']>>;
@@ -417,12 +418,23 @@ export class LiveService {
       )?.streamPolicy;
       if (
         !policy?.aiHdEnabled ||
-        policy.aiHdDelivery !== 'direct' ||
         !policy.aiHdAllowedClients?.includes(user.sub) ||
         (record && record.resourceId !== access.camera?.id)
       ) {
         throw new ForbiddenException('direct AI camera permission denied');
       }
+      if (policy.aiHdDelivery !== 'direct') {
+        throw new ForbiddenException(
+          'camera is not configured for direct AI delivery; use /api/live/rtsp-access for cloud delivery',
+        );
+      }
+      const sourceCameraId = this.cameraSourceId(access.camera);
+      if (record && record.cameraId !== sourceCameraId) {
+        throw new ConflictException(
+          'AI session source binding changed; create a new session with a fresh idempotency key',
+        );
+      }
+      cameraId = sourceCameraId;
       const listener = access.camera?.streamRuntime?.directFeed;
       if (!listener?.running)
         throw new ServiceUnavailableException('direct AI listener unavailable');
@@ -462,7 +474,9 @@ export class LiveService {
     } else {
       record = await this.liveControl.aiSession('close', identity);
     }
-    const path = this.mediaPath(tenantId, agentId, cameraId, 'hd_ai');
+    const path = this.mediaPath(
+      record.tenantId, record.agentId, record.cameraId, 'hd_ai',
+    );
     const token = await this.rtspAuth.issueAiSessionLease({
       ...record,
       subject: user.sub,
@@ -478,6 +492,12 @@ export class LiveService {
       revision: record.revision,
       appliedExpiry: ack.appliedExpiry,
     });
+    this.logger.log({
+      event: 'ai-session-applied', tenantId: applied.tenantId,
+      sessionId: applied.sessionId, revision: applied.appliedRevision,
+      agentId: applied.agentId, cameraId: applied.cameraId,
+      appliedExpiry: applied.appliedLeaseExpiresAt,
+    });
     const result = {
       sessionId: applied.sessionId,
       revision: applied.appliedRevision,
@@ -489,8 +509,8 @@ export class LiveService {
       tenantId,
       subject: user.sub,
       principalType: 'client',
-      agentId,
-      cameraId,
+      agentId: record.agentId,
+      cameraId: record.cameraId,
       variant: 'hd_ai',
       path,
       directFeed,
@@ -540,6 +560,12 @@ export class LiveService {
       throw new ServiceUnavailableException(
         'AI control authentication unavailable',
       );
+    this.logger.log({
+      event: 'ai-session-control-requested', tenantId: record.tenantId,
+      sessionId: record.sessionId, revision: record.revision,
+      agentId: record.agentId, cameraId: record.cameraId,
+      leaseExpiresAt: record.leaseExpiresAt,
+    });
     const response = await fetchWithTimeoutAndRetry(
       `${base}/bridge/ai-session`,
       {
@@ -563,10 +589,16 @@ export class LiveService {
         },
       },
     );
-    if (!response.ok)
+    if (!response.ok) {
+      this.logger.warn({
+        event: 'ai-session-control-unconfirmed', tenantId: record.tenantId,
+        sessionId: record.sessionId, revision: record.revision,
+        status: response.status,
+      });
       throw new ServiceUnavailableException(
         'connector authorization not confirmed',
       );
+    }
     const ack = (await response.json()) as {
       sessionId?: string;
       revision?: number;
@@ -581,6 +613,12 @@ export class LiveService {
         'connector authorization acknowledgement invalid',
       );
     }
+    this.logger.log({
+      event: 'ai-session-connector-acknowledged', tenantId: record.tenantId,
+      sessionId: ack.sessionId, revision: ack.revision,
+      agentId: record.agentId, cameraId: record.cameraId,
+      appliedExpiry: ack.appliedExpiry,
+    });
     return ack;
   }
 
@@ -591,17 +629,18 @@ export class LiveService {
     target: RtspReadAccessTarget,
   ) {
     const agentId = this.requireNonEmpty(target.agentId, 'agentId');
-    const cameraId = this.requireNonEmpty(target.cameraId, 'cameraId');
+    const requestedCameraId = this.requireNonEmpty(target.cameraId, 'cameraId');
     const variant = this.requireLiveReadStreamVariant(target.variant);
     const access = await this.authorizeStreamAccess(tenantId, user, sourceIp, {
       agentId,
-      cameraId,
+      cameraId: requestedCameraId,
     });
     if (variant === 'hd_ai' && access.principalType !== 'client') {
       throw new ForbiddenException(
         'HD_AI viewing requires an authorized machine service client',
       );
     }
+    const cameraId = this.cameraSourceId(access.camera);
     const clientSurface =
       access.principalType === 'client' || access.principalType === 'device'
         ? 'machine'
@@ -869,6 +908,14 @@ export class LiveService {
         rowId === `${agentId}-${cameraId}` ||
         rowId === cameraId)
     );
+  }
+
+  private cameraSourceId(camera?: LiveCameraRow) {
+    const sourceId = this.normalizeValue(camera?.cameraId);
+    if (!sourceId) {
+      throw new ServiceUnavailableException('camera source identity unavailable');
+    }
+    return sourceId;
   }
 
   private normalizeValue(value?: string) {
