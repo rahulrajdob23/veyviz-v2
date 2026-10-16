@@ -5,12 +5,17 @@ import android.content.pm.ActivityInfo
 import android.content.res.Resources
 import android.os.Build
 import android.text.TextUtils
+import android.util.Log
 import android.view.View
+import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.ConfigurationCompat
 import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.facebook.react.ReactActivity
+import com.facebook.react.ReactInstanceEventListener
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
@@ -21,6 +26,7 @@ import com.facebook.react.bridge.WritableMap
 
 class VeyvizLocaleModule(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
   override fun getName() = "VeyvizLocale"
+  private var restartInFlight = false // Accessed only on the UI thread.
 
   private fun applicationLocales(activity: AppCompatActivity): LocaleListCompat =
     if (Build.VERSION.SDK_INT >= 33) {
@@ -61,19 +67,83 @@ class VeyvizLocaleModule(context: ReactApplicationContext) : ReactContextBaseJav
 
   @ReactMethod fun restartApplicationLocaleActivity(promise: Promise) {
     UiThreadUtil.runOnUiThread {
+      if (restartInFlight) {
+        promise.reject("E_LOCALE_RESTART_UNCERTAIN", "Application language restart is already in progress")
+        return@runOnUiThread
+      }
       val activity = reactApplicationContext.currentActivity as? ReactActivity
       val delegate = activity?.reactDelegate
       if (activity == null || activity.isFinishing || activity.isDestroyed || delegate == null) {
         promise.reject("E_LOCALE_RESTART_REJECTED", "Application language restart requires an active React Activity")
         return@runOnUiThread
       }
+      var mutated = false
+      var cancel: (() -> Unit)? = null
       try {
-        // Expo's delegate owns root/context teardown. A second Activity recreation races its UI batches.
+        @Suppress("DEPRECATION")
+        val manager = delegate.getReactInstanceManager()
+        val oldContext = manager.currentReactContext
+        val oldRoot = delegate.reactRootView
+        val parent = oldRoot?.parent as? ViewGroup
+        val index = parent?.indexOfChild(oldRoot) ?: -1
+        val params = oldRoot?.layoutParams
+        val lifecycle = activity.lifecycle
+        require(oldContext === reactApplicationContext && oldRoot != null &&
+          oldRoot.reactInstanceManager === manager && parent != null && index >= 0 && params != null &&
+          parent === activity.findViewById<ViewGroup>(android.R.id.content) &&
+          lifecycle.currentState != Lifecycle.State.DESTROYED) { "Application language root ownership is unavailable" }
+
+        var cleaned = false
+        var listener: ReactInstanceEventListener? = null
+        var observer: LifecycleEventObserver? = null
+        fun cleanup() {
+          if (cleaned) return
+          cleaned = true
+          listener?.let { manager.removeReactInstanceEventListener(it) }
+          observer?.let { lifecycle.removeObserver(it) }
+          restartInFlight = false
+        }
+        cancel = { cleanup() }
+        observer = LifecycleEventObserver { _, event ->
+          if (event == Lifecycle.Event.ON_DESTROY) cleanup()
+        }
+        listener = ReactInstanceEventListener { newContext ->
+          UiThreadUtil.assertOnUiThread()
+          if (!cleaned && newContext !== oldContext && manager.currentReactContext === newContext) {
+            // Remove callbacks before loadApp can publish another root/context event.
+            cleanup()
+            try {
+              val contextActivity = newContext.currentActivity
+              check((contextActivity == null || contextActivity === activity) && !activity.isFinishing && !activity.isDestroyed &&
+                activity.reactDelegate === delegate && delegate.getReactInstanceManager() === manager &&
+                delegate.reactRootView == null && oldRoot.parent === parent &&
+                parent === activity.findViewById<ViewGroup>(android.R.id.content) &&
+                parent.indexOfChild(oldRoot) == index && oldRoot.layoutParams === params) {
+                "Application language root ownership changed"
+              }
+              // NOARG preserves the delegate's component, options and Expo root factory.
+              delegate.loadApp()
+              val newRoot = checkNotNull(delegate.reactRootView)
+              check(newRoot !== oldRoot && newRoot.parent == null)
+              parent.removeViewAt(index)
+              parent.addView(newRoot, index, params)
+            } catch (error: Exception) {
+              Log.w("VeyvizLocale", "Application language root replacement did not complete", error)
+            }
+          }
+        }
+        restartInFlight = true
+        manager.addReactInstanceEventListener(checkNotNull(listener))
+        lifecycle.addObserver(checkNotNull(observer))
+        // Paper reuses an uncleared root on reload; detach it before creating the new context.
+        mutated = true
+        delegate.unloadApp()
         delegate.reload()
         promise.resolve(null) // Admission only; the old JS runtime must stop committing UI.
       } catch (error: Exception) {
-        // Once reload was invoked, an exception cannot prove that teardown was never scheduled.
-        promise.reject("E_LOCALE_RESTART_UNCERTAIN", "Application language restart outcome is uncertain", error)
+        cancel?.invoke()
+        promise.reject(if (mutated) "E_LOCALE_RESTART_UNCERTAIN" else "E_LOCALE_RESTART_REJECTED",
+          "Application language restart could not complete", error)
       }
     }
   }

@@ -69,14 +69,44 @@ test('native locale calls are bounded and reject an unavailable Android bridge',
   assert.match(source, /throw new Error\('Native application locale bridge is unavailable'\)/);
 });
 
-test('native locale restart has one SDK delegate owner and rejects only before invoking it', () => {
+test('native Paper locale restart unloads once and rebuilds through the original delegate after one reload', () => {
   const source = read('modules/veyviz-secure-session/android/src/main/java/ai/veyviz/securesession/VeyvizLocaleModule.kt');
   const restart = source.slice(source.indexOf('@ReactMethod fun restartApplicationLocaleActivity'), source.indexOf('@ReactMethod fun setApplicationLocale'));
   assert.equal((restart.match(/delegate\.reload\(\)/g) ?? []).length, 1);
-  assert.doesNotMatch(restart, /\.recreate\(/);
-  assert.ok(restart.indexOf('E_LOCALE_RESTART_REJECTED') < restart.indexOf('delegate.reload()'));
-  assert.ok(restart.indexOf('E_LOCALE_RESTART_UNCERTAIN') > restart.indexOf('delegate.reload()'));
-  assert.doesNotMatch(restart, /killProcess|System\.exit/);
+  assert.equal((restart.match(/delegate\.unloadApp\(\)/g) ?? []).length, 1);
+  assert.equal((restart.match(/delegate\.loadApp\(\)/g) ?? []).length, 1);
+  assert.ok(restart.indexOf('manager.addReactInstanceEventListener') < restart.indexOf('delegate.unloadApp()'));
+  assert.ok(restart.indexOf('delegate.unloadApp()') < restart.indexOf('delegate.reload()'));
+  assert.match(restart, /if \(mutated\) "E_LOCALE_RESTART_UNCERTAIN" else "E_LOCALE_RESTART_REJECTED"/);
+  assert.doesNotMatch(restart, /\.recreate\(|setContentView|removeAllViews|killProcess|System\.exit|delegate\.loadApp\("/);
+});
+
+test('native locale root replacement is bound to the original parent and a different current context', () => {
+  const source = read('modules/veyviz-secure-session/android/src/main/java/ai/veyviz/securesession/VeyvizLocaleModule.kt');
+  const restart = source.slice(source.indexOf('@ReactMethod fun restartApplicationLocaleActivity'), source.indexOf('@ReactMethod fun setApplicationLocale'));
+  for (const guard of ['oldContext === reactApplicationContext', 'oldRoot.reactInstanceManager === manager',
+    'newContext !== oldContext', 'manager.currentReactContext === newContext', 'contextActivity == null || contextActivity === activity',
+    'activity.reactDelegate === delegate', 'delegate.reactRootView == null', 'oldRoot.parent === parent',
+    'parent.indexOfChild(oldRoot) == index', 'oldRoot.layoutParams === params',
+    'parent === activity.findViewById<ViewGroup>(android.R.id.content)', 'newRoot !== oldRoot && newRoot.parent == null']) {
+    assert.ok(restart.includes(guard), guard);
+  }
+  assert.ok(restart.indexOf('parent.removeViewAt(index)') < restart.indexOf('parent.addView(newRoot, index, params)'));
+});
+
+test('native locale restart cleans one-shot listeners on completion, Activity destruction and dispatch failure', () => {
+  const source = read('modules/veyviz-secure-session/android/src/main/java/ai/veyviz/securesession/VeyvizLocaleModule.kt');
+  const restart = source.slice(source.indexOf('@ReactMethod fun restartApplicationLocaleActivity'), source.indexOf('@ReactMethod fun setApplicationLocale'));
+  assert.match(restart, /if \(cleaned\) return/);
+  assert.match(restart, /manager\.removeReactInstanceEventListener/);
+  assert.match(restart, /lifecycle\.removeObserver/);
+  assert.match(restart, /event == Lifecycle\.Event\.ON_DESTROY\) cleanup\(\)/);
+  assert.match(restart, /cancel\?\.invoke\(\)/);
+  const callback = restart.slice(restart.indexOf('listener = ReactInstanceEventListener'), restart.indexOf('restartInFlight = true'));
+  assert.ok(callback.indexOf('newContext !== oldContext') < callback.indexOf('cleanup()'));
+  assert.ok(callback.indexOf('manager.currentReactContext === newContext') < callback.indexOf('cleanup()'));
+  assert.ok(callback.indexOf('cleanup()') < callback.indexOf('delegate.loadApp()'));
+  assert.doesNotMatch(source, /override fun invalidate/);
 });
 
 test('the installed Expo SDK selects only patched Expo Video for Android source compilation', async () => {
