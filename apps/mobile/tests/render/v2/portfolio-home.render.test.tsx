@@ -3,7 +3,7 @@ import { localizedNumber } from '../../../src/redesign-v2/state/localizedFormatt
 // apps/mobile/tests/render/v2/portfolio-home.render.test.tsx
 import React from 'react';
 import { Dimensions, StyleSheet, Text } from 'react-native';
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, within } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { fontFamily } from '../../../src/redesign-v2/design-system/tokens';
@@ -11,6 +11,7 @@ import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityCon
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { PortfolioHomeScreen } from '../../../src/redesign-v2/home/PortfolioHomeScreen';
+import { i18n } from '../../../src/redesign-v2/i18n/instance';
 
 const mockScrollTo = jest.fn();
 jest.mock('react-native/Libraries/Components/ScrollView/ScrollView', () => {
@@ -82,10 +83,10 @@ const services = {
 // font size, which is the setting this screen deliberately lays out differently.
 // Pinning it to the ordinary setting keeps every other test here describing the
 // phone as most owners hold it; the one test about large type sets its own.
-function setFontScale(fontScale: number) {
+function setFontScale(fontScale: number, width = 393) {
   jest
     .spyOn(Dimensions, 'get')
-    .mockReturnValue({ width: 393, height: 851, scale: 3, fontScale } as never);
+    .mockReturnValue({ width, height: 851, scale: 3, fontScale } as never);
 }
 
 beforeEach(() => { setFontScale(1); mockScrollTo.mockClear(); });
@@ -159,7 +160,54 @@ describe('PortfolioHomeScreen', () => {
     expect(view.getByText('We couldn’t load today’s incident count')).toBeTruthy();
     expect(view.queryByText('Incident totals today could not be loaded.')).toBeNull();
     expect(view.getByText('Cameras could not be loaded.')).toBeTruthy();
-    expect(StyleSheet.flatten(view.getByLabelText('Cameras online: 18 of 21. Opens live cameras').props.style).flexBasis).toBe('48%');
+    expect(within(view.getByTestId('home-metric-row-0')).getByText('Incidents today')).toBeTruthy();
+    expect(within(view.getByTestId('home-metric-row-1')).getByText('Open incidents today')).toBeTruthy();
+  });
+
+  it.each(['en', 'ar'])('places four %s metric doors in two explicit rows and preserves all four destinations', async (language) => {
+    await act(async () => { await i18n.changeLanguage(language); });
+    const onOpenCameras = jest.fn();
+    const onOpenIncidents = jest.fn();
+    const onOpenAttentionCentre = jest.fn();
+    const view = wrap(<PortfolioHomeScreen {...props} onOpenCameras={onOpenCameras} onOpenIncidents={onOpenIncidents} onOpenAttentionCentre={onOpenAttentionCentre}
+      state={{ status: 'ready', data: { ...model, incidentsToday: 217, openIncidentsToday: null }, error: null, truncated: null }} />);
+    try {
+      const first = view.getByTestId('home-metric-row-0');
+      const second = view.getByTestId('home-metric-row-1');
+      const tx = i18n.getFixedT(language, 'home');
+      for (const row of [first, second]) {
+        expect(StyleSheet.flatten(row.props.style).flexDirection).toBe('row');
+        expect(within(row).getAllByRole('button')).toHaveLength(2);
+      }
+      const camera = within(first).getByRole('button', { name: new RegExp(`^${tx('camerasOnline')}:`) });
+      fireEvent.press(camera);
+      fireEvent.press(within(first).getByRole('button', { name: new RegExp(`^${tx('incidentsToday')}:`) }));
+      fireEvent.press(within(second).getByRole('button', { name: new RegExp(`^${tx('openIncidentsToday')}:`) }));
+      fireEvent.press(within(second).getByRole('button', { name: new RegExp(`^${tx('sitesNeedAttention')}:`) }));
+      expect(onOpenCameras).toHaveBeenCalledTimes(1);
+      expect(onOpenIncidents.mock.calls).toEqual([[false], [true]]);
+      expect(onOpenAttentionCentre).toHaveBeenCalledTimes(1);
+      expect(StyleSheet.flatten(camera.props.style)).toEqual(expect.objectContaining({ flex: 1, minWidth: 0 }));
+      expect(StyleSheet.flatten(camera.props.style).flexBasis).toBeUndefined();
+    } finally { view.unmount(); await act(async () => { await i18n.changeLanguage('en'); }); }
+  });
+
+  it.each([
+    ['en', 320, 1], ['ar', 320, 1], ['en', 393, 1.3], ['ar', 393, 1.3],
+  ] as const)('stacks every %s metric at width %s and font scale %s without dropping its doors', async (language, width, fontScale) => {
+    setFontScale(fontScale, width);
+    await act(async () => { await i18n.changeLanguage(language); });
+    const view = wrap(<PortfolioHomeScreen {...props} onOpenIncidents={jest.fn()}
+      state={{ status: 'ready', data: { ...model, incidentsToday: 217, openIncidentsToday: 3 }, error: null, truncated: null }} />);
+    try {
+      for (const id of ['home-metric-row-0', 'home-metric-row-1']) {
+        const row = view.getByTestId(id);
+        expect(StyleSheet.flatten(row.props.style).flexDirection).toBe('column');
+        const doors = within(row).getAllByRole('button');
+        expect(doors).toHaveLength(2);
+        for (const door of doors) expect(StyleSheet.flatten(door.props.style).flex).toBeUndefined();
+      }
+    } finally { view.unmount(); await act(async () => { await i18n.changeLanguage('en'); }); }
   });
   it('labels grouped today counts and keeps raw detections and unsupported urgency separate', () => {
     const view = wrap(<PortfolioHomeScreen {...props} state={{ status: 'ready', data: {
@@ -457,6 +505,8 @@ describe('PortfolioHomeScreen', () => {
         .style,
     ) as { flex?: number };
     expect(tile.flex).toBe(1);
+    expect(within(view.getByTestId('home-metric-row-0')).getAllByRole('button')).toHaveLength(3);
+    expect(view.queryByTestId('home-metric-row-1')).toBeNull();
   });
 
   // A tenant slug in this header - "Sites in kgf-studio" - breaks the register of the

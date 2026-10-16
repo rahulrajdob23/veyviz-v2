@@ -30,14 +30,9 @@ import { cameraOnlineMetric, type HomeModel, type SiteSummary } from './homeProj
 // Keep the portfolio summary visible; the full ranked feed has its own screen.
 const ATTENTION_TEASER = 1;
 
-// Past this font setting the three-across metric row no longer fits the phone it is
-// drawn on. At 393dp each tile keeps roughly 83dp of label width, and the single word
-// "attention" is wider than that once the label grows past about 17dp - one word cannot
-// be wrapped, so it is simply cut off, and a three-digit alert count goes with it. Above
-// the threshold the tiles go one per row instead. Nothing is dropped and no label is
-// shortened to make room: the row just stops being a row, which is the only way all
-// three numbers stay readable for the person who turned the font up to read them.
+// Large text and narrow windows need the full row width for readable metric labels.
 const METRIC_STACK_FONT_SCALE = 1.3;
+const METRIC_STACK_MIN_WIDTH = 360;
 
 // "Every number on this screen is a door." A metric that answers "18 cameras online"
 // and then refuses to say which two are not is a dead end, so each tile carries the
@@ -53,7 +48,6 @@ function MetricDoor({
   stateLabel = 'Unavailable',
   onPress,
   stacked,
-  paired = false,
 }: {
   children: React.ReactNode;
   label: string;
@@ -68,7 +62,6 @@ function MetricDoor({
   // inside a scrolling column a flex child is given no height of its own to share,
   // and the tile would collapse to nothing.
   stacked: boolean;
-  paired?: boolean;
 }) {
   const { t } = useTranslation('home');
   const { locale } = useAppLanguage();
@@ -82,9 +75,8 @@ function MetricDoor({
       accessibilityLabel={`${label}: ${spokenValue}${onPress ? `${destinationSeparator}${destination}` : ''}`}
       onPress={onPress}
       style={({ pressed }) => ({
-        flex: stacked || paired ? undefined : 1,
-        flexBasis: paired && !stacked ? '48%' : undefined,
-        flexGrow: paired && !stacked ? 1 : undefined,
+        flex: stacked ? undefined : 1,
+        minWidth: 0,
         opacity: pressed ? 0.7 : 1,
       })}
     >
@@ -133,8 +125,8 @@ export function PortfolioHomeScreen({
   const sectionsTop = useRef(0);
   const sitesTop = useRef(0);
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
-  const { fontScale } = useWindowDimensions();
-  const stackMetrics = fontScale >= METRIC_STACK_FONT_SCALE;
+  const { fontScale, width } = useWindowDimensions();
+  const stackMetrics = fontScale >= METRIC_STACK_FONT_SCALE || width < METRIC_STACK_MIN_WIDTH;
   // The design closes the scroll with "Sites in Mehta Group" (prototype 296) so a long
   // page re-confirms whose sites these are at the bottom. `displayLabel` is a human
   // name from tenant discovery; when there is none the header stays generic rather than
@@ -231,6 +223,24 @@ export function PortfolioHomeScreen({
               ? t('totalUnavailable')
               : undefined;
             const pairedMetrics = model.incidentsToday !== undefined;
+            const attentionMetricDoor = (
+              <MetricDoor
+                destination={t('openAttention')}
+                label={t('sitesNeedAttention')}
+                onPress={onOpenAttentionCentre}
+                stacked={stackMetrics}
+                stateLabel={attentionStateLabel}
+                value={attentionValue}
+                caption={attentionCaption}
+              >
+                <MetricCard
+                  caption={attentionCaption}
+                  label={t('sitesNeedAttention')}
+                  value={attentionValue}
+                  stateLabel={attentionStateLabel}
+                />
+              </MetricDoor>
+            );
             const unavailable = model.unavailable.filter((source) => source !== 'incident totals today');
             return (
               // Whole sections are separated by this gap; inside each section below, the
@@ -273,10 +283,12 @@ export function PortfolioHomeScreen({
                   {/* Insights is a top-bar button in the design, not a section
                     action - see HomeHeader. */}
                   <SectionHeader title={t('portfolioStatus')} />
+                  <View style={{ gap: theme.spacing.xs }}>
+                  {/* Keep each pair in its own row instead of relying on percentage wrapping. */}
                   <View
+                    testID="home-metric-row-0"
                     style={{
                       flexDirection: stackMetrics ? 'column' : 'row',
-                      flexWrap: pairedMetrics && !stackMetrics ? 'wrap' : 'nowrap',
                       gap: theme.spacing.xs,
                     }}
                   >
@@ -291,7 +303,6 @@ export function PortfolioHomeScreen({
                       label={cameraMetric.label}
                       onPress={onOpenCameras}
                       stacked={stackMetrics}
-                      paired={pairedMetrics}
                       value={cameraMetric.value}
                     >
                       <MetricCard stateLabel={t('unavailable')}
@@ -301,14 +312,9 @@ export function PortfolioHomeScreen({
                       />
                     </MetricDoor>
                     {model.incidentsToday !== undefined ? (
-                      <>
-                        <MetricDoor label={t('incidentsToday')} value={model.incidentsToday} destination={t('openTodayIncidents')} onPress={onOpenIncidents ? () => onOpenIncidents(false) : undefined} stacked={stackMetrics} paired>
+                        <MetricDoor label={t('incidentsToday')} value={model.incidentsToday} destination={t('openTodayIncidents')} onPress={onOpenIncidents ? () => onOpenIncidents(false) : undefined} stacked={stackMetrics}>
                           <MetricCard stateLabel={t('unavailable')} label={t('incidentsToday')} value={model.incidentsToday} />
                         </MetricDoor>
-                        <MetricDoor label={t('openIncidentsToday')} value={model.openIncidentsToday ?? null} destination={t('openTodayOpenIncidents')} onPress={onOpenIncidents ? () => onOpenIncidents(true) : undefined} stacked={stackMetrics} paired>
-                          <MetricCard stateLabel={t('unavailable')} label={t('openIncidentsToday')} value={model.openIncidentsToday ?? null} />
-                        </MetricDoor>
-                      </>
                     ) : <MetricDoor
                       destination={t('openAlertsAction')}
                       label={t('openAlerts')}
@@ -326,23 +332,16 @@ export function PortfolioHomeScreen({
                       (prototype 1182). The build had lengthened it to "Sites needing
                       attention", which is the longest of the three labels and the first
                       to be cut off in the narrowest box on the screen. */}
-                    <MetricDoor
-                      destination={t('openAttention')}
-                      label={t('sitesNeedAttention')}
-                      paired={pairedMetrics}
-                      onPress={onOpenAttentionCentre}
-                      stacked={stackMetrics}
-                      stateLabel={attentionStateLabel}
-                      value={attentionValue}
-                      caption={attentionCaption}
-                    >
-                      <MetricCard
-                        caption={attentionCaption}
-                        label={t('sitesNeedAttention')}
-                        value={attentionValue}
-                        stateLabel={attentionStateLabel}
-                      />
-                    </MetricDoor>
+                    {!pairedMetrics ? attentionMetricDoor : null}
+                  </View>
+                  {pairedMetrics ? (
+                    <View testID="home-metric-row-1" style={{ flexDirection: stackMetrics ? 'column' : 'row', gap: theme.spacing.xs }}>
+                      <MetricDoor label={t('openIncidentsToday')} value={model.openIncidentsToday ?? null} destination={t('openTodayOpenIncidents')} onPress={onOpenIncidents ? () => onOpenIncidents(true) : undefined} stacked={stackMetrics}>
+                        <MetricCard stateLabel={t('unavailable')} label={t('openIncidentsToday')} value={model.openIncidentsToday ?? null} />
+                      </MetricDoor>
+                      {attentionMetricDoor}
+                    </View>
+                  ) : null}
                   </View>
                   {model.sites.length > 0 ? (
                     <Pressable
