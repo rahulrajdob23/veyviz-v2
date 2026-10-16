@@ -15,6 +15,7 @@ CONTROL = 'tools/deploy/mobile-csa-bridge-control.py'
 ENDPOINT = 'https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/global/builds'
 GCLOUD = 'gcloud.cmd' if os.name == 'nt' else 'gcloud'
 FRESH_CORRECTION = 'complete-ordered-drift-fresh177-v1'
+INTEGRATED_SCOPE = 'integrated-corrective-functional-v1'
 
 
 def require(condition, reason):
@@ -38,9 +39,13 @@ def clock():
     return datetime.datetime.now(datetime.timezone.utc)
 
 
-def validate_fresh_correction(qualification, proof, now):
-    require(proof.get('kind') == 'finite-controller-correction-fresh177-proof-v1' and proof.get('qualificationMethod') == FRESH_CORRECTION, 'CORRECTION_FRESH_METHOD_REQUIRED')
-    require(all(proof.get(k) is True for k in ['completeOrderedDriftCaptured', 'freshRelease177BaselineBound', 'zeroUnexplainedDifferences', 'exactFiniteCorrectionVerified', 'originalProcessScalerReadinessPassed', 'allEvidenceRetained', 'exactRequestedStepsJoinedAfterStandardSubstitution', 'originalControlPinsJoined', 'controllerImageQualificationPassed', 'allCorrectedUidsMatched', 'sourceDefinedMetadataOnly', 'controllerImageOnly']), 'CORRECTION_FRESH_PROOF_INCOMPLETE')
+def validate_fresh_correction(qualification, proof, now, integrated=False):
+    kind = 'finite-hub-correction-fresh177-proof-v1' if integrated else 'finite-controller-correction-fresh177-proof-v1'
+    require(proof.get('kind') == kind and proof.get('qualificationMethod') == FRESH_CORRECTION, 'CORRECTION_FRESH_METHOD_REQUIRED')
+    scope_flags = ['capturedFiniteCorrectionVerified', 'integratedSourceQualificationsBound', 'mandatoryCombinedOrderedGateRequired'] if integrated else ['exactFiniteCorrectionVerified', 'sourceDefinedMetadataOnly', 'controllerImageOnly']
+    require(all(proof.get(k) is True for k in ['completeOrderedDriftCaptured', 'freshRelease177BaselineBound', 'zeroUnexplainedDifferences', 'originalProcessScalerReadinessPassed', 'allEvidenceRetained', 'exactRequestedStepsJoinedAfterStandardSubstitution', 'originalControlPinsJoined', 'controllerImageQualificationPassed', 'allCorrectedUidsMatched'] + scope_flags), 'CORRECTION_FRESH_PROOF_INCOMPLETE')
+    if integrated:
+        require(proof.get('effectScope') == INTEGRATED_SCOPE and proof.get('combinedTargetQualified') is False and all(k not in proof for k in ['controllerImageOnly', 'sourceDefinedMetadataOnly', 'correctionQualificationPassed', 'mandatoryCorrectionProofGatePassed']), 'CORRECTION_INTEGRATED_FUTURE_PASS_REFUSED')
     require(proof.get('qualificationAccepted') is False and proof.get('baselineRevision') == 177, 'CORRECTION_FRESH_BASELINE_REFUSED')
     for key in ['captureReceiptSha256', 'captureSourceArchiveSha256', 'captureControlSetSha256', 'freshValuesSha256', 'literalManifestSha256', 'baselineHooksSha256', 'fullInventorySha256']:
         require(is_hash(proof.get(key)), 'CORRECTION_FRESH_HASH_REQUIRED')
@@ -74,10 +79,12 @@ def validate_fresh_correction(qualification, proof, now):
 
 def validate(inputs, admission, repo, now, run=command):
     bridge = admission.get('kind') == 'mobile-csa-bridge-cloud-submission-177-five-v1' and admission.get('effectType') == 'unchanged-me-csa-bridge'
-    correction = admission.get('kind') == 'mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1' and admission.get('effectType') == 'runtime-controller-chart-metadata-correction'
+    integrated = admission.get('kind') == 'mobile-finite-hub-correction-cloud-submission-177-five-v1' and admission.get('effectType') == 'finite-hub-corrective-functional'
+    correction = integrated or (admission.get('kind') == 'mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1' and admission.get('effectType') == 'runtime-controller-chart-metadata-correction')
     require(bridge or correction, 'BRIDGE_EFFECT_KIND_REFUSED')
     method = admission.get('qualificationMethod')
     require(method is None or (correction and method == FRESH_CORRECTION), 'CORRECTION_QUALIFICATION_METHOD_REFUSED')
+    require(not integrated or (method == FRESH_CORRECTION and admission.get('effectScope') == INTEGRATED_SCOPE), 'CORRECTION_INTEGRATED_METHOD_REQUIRED')
     require(all(admission.get(k) == v for k, v in {'project': 'veyviz-staging', 'region': 'global', 'canonicalEntryPoint': WRAPPER}.items()), 'BRIDGE_FIXED_TARGET_SCOPE_REFUSED')
     require(admission.get('rootReviewed') is True and admission.get('runtimeEffectsAuthorized') is True, 'BRIDGE_ROOT_ADMISSION_REFUSED')
     require(admission.get('cloudRequest') == {k: inputs[k] for k in ['uri', 'generation', 'sha256']} and is_hash(inputs['sha256']), 'BRIDGE_REQUEST_PIN_REFUSED')
@@ -104,7 +111,7 @@ def validate(inputs, admission, repo, now, run=command):
     else:
         if method == FRESH_CORRECTION:
             require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'SUCCESS', 'CORRECTION_SUCCESSFUL_CAPTURE_PROVIDER_REQUIRED')
-            validate_fresh_correction(qualification, proof, now)
+            validate_fresh_correction(qualification, proof, now, integrated)
         else:
             require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'SUCCESS' and all(proof.get(k) is True for k in ['correctionQualificationPassed', 'exactRequestedStepsJoinedAfterStandardSubstitution', 'originalControlPinsJoined', 'mandatoryCorrectionProofGatePassed', 'retentionAllUploadsAndReceiptPassed', 'sourceDefinedMetadataOnly', 'allCorrectedUidsMatched', 'controllerImageOnly', 'controllerImageQualificationPassed', 'completeLiveInventoryUnchanged']), 'CORRECTION_SUCCESSFUL_NAMED_QUALIFICATION_REQUIRED')
         require(proof.get('canonicalPolicyProofCount') == 5 and proof.get('correctedConfigMapCount') == 3 and proof.get('completeLiveInventoryCount') == 271 and proof.get('uniqueIdentityCount') == 270 and all(proof.get(k) is False for k in ['originalBridgeOraclePassed', 'runtimeEffectsAuthorized', 'liveCorrectionAssertionPassed']) and all(type(proof.get(k)) is int and proof[k] == 0 for k in ['runtimeMutations', 'providerRequests', 'sendRequests']), 'CORRECTION_QUALIFICATION_SCOPE_REFUSED')
@@ -116,9 +123,18 @@ def validate(inputs, admission, repo, now, run=command):
         capsule_bytes = Path(capsule_binding['path']).read_bytes()
         require(digest(capsule_bytes) == capsule_binding['sha256'], 'CORRECTION_LIVE_MEMBER_PROOF_CHANGED')
         capsule = json.loads(capsule_bytes)
-        capsule_kind = 'finite-controller-correction-fresh177-live-capsule-source-proof-v1' if method == FRESH_CORRECTION else 'finite-controller-correction-live-capsule-source-proof-v1'
+        capsule_kind = 'finite-hub-correction-fresh177-live-capsule-source-proof-v1' if integrated else ('finite-controller-correction-fresh177-live-capsule-source-proof-v1' if method == FRESH_CORRECTION else 'finite-controller-correction-live-capsule-source-proof-v1')
         member_flag = 'freshReadSourceControlMembersByteEqual' if method == FRESH_CORRECTION else 'allQualifiedEngineSourceControlMembersByteEqual'
         require(capsule.get('kind') == capsule_kind and all(capsule.get(k) is True for k in [member_flag, 'allOriginalProofBindingsJoined']) and capsule.get('qualificationSourceArchiveSha256') == expected['qualificationSourceArchiveSha256'] and capsule.get('qualifiedControlSetSha256') == expected['qualifiedControlSetSha256'] and capsule.get('qualificationProofSha256') == qualification['proofSha256'] and capsule.get('qualificationBuildId') == qualification['buildId'] and capsule.get('liveSourceArchiveSha256') == admission.get('sourceArchiveSha256') and capsule.get('liveSource') == admission.get('source'), 'CORRECTION_SEPARATE_LIVE_CAPSULE_SOURCE_JOIN_REFUSED')
+        if integrated:
+            # Admission binds the conditional Cloud gate; its combined replay has not run yet.
+            scope_binding = admission.get('integratedScope', {})
+            require(is_hash(scope_binding.get('sha256')) and isinstance(scope_binding.get('path'), str), 'CORRECTION_INTEGRATED_SCOPE_REQUIRED')
+            scope_raw = Path(scope_binding['path']).read_bytes()
+            require(digest(scope_raw) == scope_binding['sha256'] == proof.get('integratedScopeSha256') == capsule.get('integratedScopeSha256'), 'CORRECTION_INTEGRATED_SCOPE_JOIN_REFUSED')
+            scope = json.loads(scope_raw)
+            require(scope.get('effectScope') == INTEGRATED_SCOPE and scope.get('baselineRevision') == 177 and scope.get('rootReviewed') is True and scope.get('mandatoryCombinedOrderedGateRequired') is True and scope.get('combinedTargetQualified') is False and scope.get('sendAuthorized') is False, 'CORRECTION_INTEGRATED_CONDITIONAL_SCOPE_REQUIRED')
+            require(is_hash(scope.get('preEffectControlSetSha256')) and scope['preEffectControlSetSha256'] == capsule.get('integratedPreEffectControlSetSha256'), 'CORRECTION_INTEGRATED_GATE_CONTROL_JOIN_REFUSED')
     source = admission.get('source', {}).get('storageSource', {})
     require(source.get('bucket') == 'veyviz-staging_cloudbuild' and isinstance(source.get('object'), str) and source['object'].startswith('source/') and re.fullmatch(r'[0-9]+', source.get('generation', '')) and is_hash(admission.get('sourceArchiveSha256')), 'BRIDGE_SOURCE_ARCHIVE_REQUIRED')
     require(isinstance(admission.get('buildServiceAccount'), str) and re.fullmatch(r'projects/[^/]+/serviceAccounts/[^/]+@veyviz-staging\.iam\.gserviceaccount\.com', admission['buildServiceAccount']), 'BRIDGE_BUILD_CALLER_REQUIRED')
@@ -145,7 +161,7 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     request = json.loads(request_bytes)
     require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == '3600s', 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
     # Exact reviewed request bytes are posted unchanged; there is no plan/step renderer.
-    correction = admission['kind'] == 'mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1'
+    correction = admission['kind'] in ['mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1', 'mobile-finite-hub-correction-cloud-submission-177-five-v1']
     stem = 'canonical-runtime-controller-metadata-correction-submission' if correction else 'canonical-bridge-submission'
     intent = admission_path.parent / (stem + '.intent.actual.json')
     receipt = admission_path.parent / (stem + '.operation.actual.json')

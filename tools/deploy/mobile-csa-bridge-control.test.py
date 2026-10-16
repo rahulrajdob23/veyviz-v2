@@ -265,6 +265,61 @@ class BridgeControlTests(unittest.TestCase):
                         self.submit()
         self.assertEqual(self.posts, [])
 
+    def as_integrated_correction(self):
+        self.as_fresh_correction()
+        self.admission.update(kind='mobile-finite-hub-correction-cloud-submission-177-five-v1', effectType='finite-hub-corrective-functional', effectScope=control.INTEGRATED_SCOPE)
+        self.proof.update(kind='finite-hub-correction-fresh177-proof-v1', effectScope=control.INTEGRATED_SCOPE, capturedFiniteCorrectionVerified=True, integratedSourceQualificationsBound=True, mandatoryCombinedOrderedGateRequired=True, combinedTargetQualified=False)
+        for key in ['controllerImageOnly', 'sourceDefinedMetadataOnly', 'exactFiniteCorrectionVerified']:
+            self.proof.pop(key)
+        self.scope = {'effectScope': control.INTEGRATED_SCOPE, 'baselineRevision': 177, 'rootReviewed': True, 'mandatoryCombinedOrderedGateRequired': True, 'combinedTargetQualified': False, 'sendAuthorized': False, 'preEffectControlSetSha256': 'c' * 64}
+        self.admission['integratedScope'] = {'path': str(self.repo / 'integrated-scope.json')}
+        capsule_path = Path(self.admission['correctionLiveSourceProof']['path'])
+        capsule = json.loads(capsule_path.read_bytes())
+        capsule.update(kind='finite-hub-correction-fresh177-live-capsule-source-proof-v1', integratedPreEffectControlSetSha256='c' * 64)
+        capsule_path.write_bytes(json.dumps(capsule).encode())
+        self.seal_integrated()
+
+    def seal_integrated(self):
+        raw = json.dumps(self.scope).encode()
+        Path(self.admission['integratedScope']['path']).write_bytes(raw)
+        bound = self.admission['integratedScope']['sha256'] = self.proof['integratedScopeSha256'] = control.digest(raw)
+        capsule_path = Path(self.admission['correctionLiveSourceProof']['path'])
+        capsule = json.loads(capsule_path.read_bytes())
+        capsule['integratedScopeSha256'] = bound
+        raw = json.dumps(capsule).encode()
+        capsule_path.write_bytes(raw)
+        self.admission['correctionLiveSourceProof']['sha256'] = control.digest(raw)
+        self.seal_proof()
+        self.seal()
+
+    def test_integrated_admission_binds_future_cloud_gate_without_claiming_it_passed(self):
+        self.as_integrated_correction()
+        self.assertNotIn('controllerImageOnly', self.proof)
+        self.assertFalse(self.proof['combinedTargetQualified'])
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+
+    def test_integrated_cannot_relabel_future_pass_or_bypass_exact_conditional_gate(self):
+        self.as_integrated_correction()
+        original = copy.deepcopy(self.proof)
+        for key, value in [('controllerImageOnly', True), ('sourceDefinedMetadataOnly', True), ('combinedTargetQualified', True), ('capturedFiniteCorrectionVerified', False), ('integratedSourceQualificationsBound', False), ('mandatoryCombinedOrderedGateRequired', False)]:
+            with self.subTest(proof=key):
+                self.proof = copy.deepcopy(original)
+                self.proof[key] = value
+                self.seal_integrated()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.proof = original
+        original_scope = copy.deepcopy(self.scope)
+        for key, value in [('effectScope', 'controller-only'), ('baselineRevision', 176), ('rootReviewed', False), ('mandatoryCombinedOrderedGateRequired', False), ('combinedTargetQualified', True), ('sendAuthorized', True), ('preEffectControlSetSha256', 'f' * 64)]:
+            with self.subTest(scope=key):
+                self.scope = copy.deepcopy(original_scope)
+                self.scope[key] = value
+                self.seal_integrated()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.assertEqual(self.posts, [])
+
     def test_fresh_method_refuses_wrong_method_source_missing_proof_and_expiry(self):
         self.as_fresh_correction()
         original = copy.deepcopy(self.proof)
