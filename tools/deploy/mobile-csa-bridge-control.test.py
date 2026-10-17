@@ -158,6 +158,120 @@ class BridgeControlTests(unittest.TestCase):
         self.assertEqual(len(self.posts), 1)
 
 
+    def as_me_image_only(self):
+        self.admission.update(kind=control.ME_IMAGE_KIND, effectType=control.ME_IMAGE_EFFECT, qualificationMethod=None)
+        self.admission.update(dict.fromkeys(['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry'], True))
+        self.admission.update(dict.fromkeys(['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized'], False))
+        self.proof = {
+            'id': self.admission['qualification']['buildId'], 'projectId': 'veyviz-staging', 'status': 'SUCCESS',
+            'source': {'connectedRepository': {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': control.ME_IMAGE_SOURCE}},
+            'substitutions': {'_SOURCE_REVISION': control.ME_IMAGE_SOURCE},
+            'steps': [{'id': name, 'status': 'SUCCESS'} for name in control.ME_IMAGE_STEPS],
+            'results': {'images': [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service:fixture', 'digest': 'sha256:' + '1' * 64}]},
+        }
+        self.seal_proof()
+        names = ['/workspace/services/mobile-experience/src/' + name for name in control.ME_IMAGE_SUITES]
+        self.me_junit = {'success': True, 'numTotalTests': 319, 'numPassedTests': 319, 'numTotalTestSuites': 16, 'numPassedTestSuites': 16, **dict.fromkeys(['numFailedTests', 'numFailedTestSuites', 'numPendingTests', 'numPendingTestSuites', 'numTodoTests'], 0), 'testResults': []}
+        for index, name in enumerate(names):
+            count = 304 if index == 0 else 1
+            self.me_junit['testResults'].append({'name': name, 'status': 'passed', 'assertionResults': [{'fullName': name + ' assertion ' + str(i), 'status': 'passed'} for i in range(count)]})
+        guard = self.repo / 'me-image-only.py'
+        guard.write_bytes(b'# fixture guard never executed\n')
+        update = {'baselineRevision': 181, 'service': 'mobile-experience-service', 'fromDigest': control.FRESH_TRIAL_IMAGE, 'toDigest': 'sha256:' + '1' * 64, 'imageSourceRevision': control.ME_IMAGE_SOURCE, 'meJUnit': self.current_metadata_repair_file('me-junit.json', self.me_junit), 'meSuiteInventory': self.current_metadata_repair_file('me-inventory.json', names), 'runtimeGuard': {'path': str(guard), 'sha256': control.digest(guard.read_bytes())}}
+        request = json.loads(self.request)
+        request['steps'] = [{'name': 'fixture-only-never-executed', 'entrypoint': 'python3', 'args': ['/workspace/me-image-only.py']}]
+        self.request = json.dumps(request, separators=(',', ':')).encode()
+        self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        self.me_manifest = {'kind': 'qualified-me-image-only-live-source-v1', 'liveSource': copy.deepcopy(self.admission['source']), 'liveSourceArchiveSha256': self.admission['sourceArchiveSha256'], 'imageUpdate': {k: update[k] for k in ['baselineRevision', 'service', 'fromDigest', 'toDigest', 'imageSourceRevision']}, 'runtimeGuard': {'path': guard.name, 'sha256': update['runtimeGuard']['sha256']}, 'controlFiles': [{'path': guard.name, 'sha256': update['runtimeGuard']['sha256'], 'bytes': len(guard.read_bytes())}], 'requestStepSha256': [control.digest(json.dumps(s, sort_keys=True, separators=(',', ':')).encode()) for s in request['steps']], 'mandatoryImageOnlyFullRenderGuard': True, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
+        for name, binding in [('me-provider.json', {'path': self.admission['qualification']['proofPath'], 'sha256': self.admission['qualification']['proofSha256']}), ('me-junit.json', update['meJUnit']), ('me-inventory.json', update['meSuiteInventory'])]:
+            self.me_manifest['controlFiles'].append({'path': name, 'sha256': binding['sha256'], 'bytes': len(Path(binding['path']).read_bytes())})
+        update['sourceManifest'] = self.current_metadata_repair_file('me-live-source.json', self.me_manifest)
+        self.admission['imageUpdate'] = update
+        self.seal()
+
+    def test_me_image_only_preview_and_one_unchanged_request(self):
+        self.as_me_image_only()
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-qualified-me-image-only-submission.intent.actual.json').is_file())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+        self.assertEqual(len(self.posts), 1)
+
+    def test_me_image_only_forged_source_failed_steps_or_other_image_refused(self):
+        self.as_me_image_only()
+        original = copy.deepcopy(self.proof)
+        for mutate in [lambda p: p['source']['connectedRepository'].update(revision='b' * 40), lambda p: p['substitutions'].update(_SOURCE_REVISION='b' * 40), lambda p: p.update(status='FAILURE'), lambda p: p['steps'][0].update(status='FAILURE'), lambda p: p['steps'][-1].update(allowFailure=True), lambda p: p['steps'].pop(), lambda p: p['results']['images'][0].update(name='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:fixture'), lambda p: p['results']['images'][0].update(digest='sha256:' + '2' * 64)]:
+            self.proof = copy.deepcopy(original)
+            mutate(self.proof)
+            self.seal_proof()
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_me_image_only_baseline_service_extra_scope_and_send_authority_refused(self):
+        self.as_me_image_only()
+        original = copy.deepcopy(self.admission)
+        for field, value in [('baselineRevision', 180), ('baselineRevision', True), ('service', 'api-gateway'), ('fromDigest', 'sha256:' + '2' * 64), ('imageSourceRevision', 'b' * 40), ('toDigest', control.FRESH_TRIAL_IMAGE), ('extraService', 'alerts')]:
+            changed = copy.deepcopy(original)
+            changed['imageUpdate'][field] = value
+            with self.assertRaises(ValueError):
+                control.validate(self.inputs, changed, self.repo, self.now, self.run_command)
+        for field, value in [('providerEffectsAuthorized', True), ('sendAuthorized', True), ('phoneEffectsAuthorized', True), ('soleHelmEffectOwner', False), ('qualificationMethod', control.FCM_PHASE_METHOD)]:
+            changed = copy.deepcopy(original)
+            changed[field] = value
+            with self.assertRaises(ValueError):
+                control.validate(self.inputs, changed, self.repo, self.now, self.run_command)
+        self.assertEqual(self.posts, [])
+
+    def test_me_image_only_failed_incomplete_or_skipped_me_results_refused(self):
+        self.as_me_image_only()
+        original = copy.deepcopy(self.me_junit)
+        mutations = [lambda j: j.update(success=False), lambda j: j.update(numTotalTests=318, numPassedTests=318), lambda j: j.update(numPendingTests=1), lambda j: j.update(numTodoTests=1), lambda j: j['testResults'][0]['assertionResults'][0].update(status='failed'), lambda j: j['testResults'][0]['assertionResults'][0].update(status='pending'), lambda j: j['testResults'].pop()]
+        for mutate in mutations:
+            current = copy.deepcopy(original)
+            mutate(current)
+            self.admission['imageUpdate']['meJUnit'] = self.current_metadata_repair_file('me-junit.json', current)
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.admission['imageUpdate']['meJUnit'] = self.current_metadata_repair_file('me-junit.json', original)
+        self.admission['imageUpdate']['meSuiteInventory'] = self.current_metadata_repair_file('me-inventory.json', [s['name'] for s in original['testResults']][1:])
+        self.seal()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_me_image_only_guard_bytes_live_source_or_request_bypass_refused(self):
+        self.as_me_image_only()
+        guard = Path(self.admission['imageUpdate']['runtimeGuard']['path'])
+        original = guard.read_bytes()
+        guard.write_bytes(original + b'# changed\n')
+        with self.assertRaises(ValueError):
+            self.submit()
+        guard.write_bytes(original)
+        self.me_manifest['liveSource']['storageSource']['generation'] = '999'
+        self.admission['imageUpdate']['sourceManifest'] = self.current_metadata_repair_file('me-live-source.json', self.me_manifest)
+        self.seal()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.as_me_image_only()
+        request = json.loads(self.request)
+        request['steps'][0]['args'] = ['/workspace/bypass.py']
+        self.request = json.dumps(request).encode()
+        self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'ME_IMAGE_REQUEST_STEPS_CHANGED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
     def as_correction(self):
         self.admission.update(kind='mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1', effectType='runtime-controller-chart-metadata-correction')
         self.admission['correction'] = {'controllerImage': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:' + '1' * 64, 'controllerSourceCommit': '2' * 40, 'controllerImageQualificationReceiptSha256': '3' * 64, 'correctionBindingSha256': '4' * 64, 'correctedIdentityUidSetSha256': '5' * 64, 'qualificationSourceArchiveSha256': '6' * 64, 'qualifiedControlSetSha256': '7' * 64}
