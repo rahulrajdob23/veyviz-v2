@@ -801,6 +801,128 @@ class BridgeControlTests(unittest.TestCase):
                 self.assertFalse(self.proof['phaseTargetQualified'])
                 self.assertTrue(self.submit()['submitted'])
 
+    def configure_fcm_recovery(self):
+        self.configure_fcm_current('cleanup')
+        fcm = self.admission['fcm']
+        docs = fcm['predecessorArtifacts']
+        method = control.FCM_CURRENT_RECOVERY_METHOD
+        self.admission['qualificationMethod'] = self.proof['qualificationMethod'] = method
+        self.fcm_runtime.update(candidateQualificationMethod=method, predecessorMethod=method)
+        self.admission['qualification']['buildId'] = self.proof['buildId'] = 'abcdef01-1234-1234-1234-123456789abc'
+        self.fcm_runtime['firstUseBuildId'] = control.FCM_FAILED_FIRST_USE
+        predecessor = json.loads(Path(docs['first-use-provider.json']['path']).read_bytes())
+        predecessor.update(id=control.FCM_FAILED_FIRST_USE, status='FAILURE')
+        docs['first-use-provider.json'] = self.fcm_bind('first-use-provider.json', predecessor)
+        docs['first-use-outcome.json'] = self.fcm_bind('first-use-outcome.json', {'exitCode': 1, 'mutationStarted': True})
+        pins = {n: docs[n]['sha256'] for n in control.FCM_FAILED_FIRST_USE_PINS}
+        for name, value in [('FCM_FAILED_FIRST_USE_PINS', pins), ('FCM_CURRENT180_READ_SOURCE_SHA', '8' * 64)]:
+            pin_patch = patch.object(control, name, value)
+            pin_patch.start()
+            self.addCleanup(pin_patch.stop)
+        source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/recovery-read.tgz', 'generation': '2'}}
+        provider = {'id': self.proof['buildId'], 'status': 'SUCCESS', 'source': source, 'steps': [{'id': n, 'status': 'SUCCESS', 'exitCode': 0, 'args': ['verify-sha256', '8' * 64]} for n in control.FCM_CURRENT180_READ_STEPS]}
+        self.fcm_runtime.update(recoveryReadBuildId=provider['id'], recoveryReadSource=source, recoveryReadSourceArchiveSha256='8' * 64)
+        facts = json.loads(Path(docs['first-use-prerequisites.after.json']['path']).read_bytes())
+        facts.update(buildId=provider['id'], project='veyviz-staging', namespace='veyviz-staging', runtimeMutations=0, providerRequests=0)
+        for role in ['alerts', 'mobile-experience']:
+            owner = facts['owners'].setdefault(role, {})
+            owner['runtimeIdentityStable'] = True
+            owner.setdefault('facts', {}).update(status='read-complete', databaseWrites=0, appBootstrap=False, registry={'count': 0, 'versionGroupsTruncated': False})
+        facts['owners']['mobile-experience']['facts'].update(flags={'enabled': False, 'providerMode': 'no-send', 'registrationAuthority': 'mobile-experience', 'migrationEnabled': True}, expoJobs=dict.fromkeys(['total', 'pending', 'due', 'sending', 'staleLease'], 0))
+        docs['first-use-prerequisites.after.json'] = self.fcm_bind('first-use-prerequisites.after.json', facts)
+        self.fcm_recovery = json.loads(Path(docs['first-use-runtime-proof.json']['path']).read_bytes())
+        self.fcm_recovery.update(status='current180-state-reconciled', historicalWatchProved=False, originalFirstUseAccepted=False, recoveryReadOnly=True, runtimeMutations=0, providerRequests=0, fullCurrentRenderBound=True, currentEightWorkloadsBound=True, protectedImagesAndHpaBound=True, uniqueCurrentMePodBound=True, recoveryProvider=provider, recoveryReadSourceArchiveSha256='8' * 64)
+        self.reseal_fcm_recovery()
+
+    def reseal_fcm_recovery(self):
+        docs = self.admission['fcm']['predecessorArtifacts']
+        docs['first-use-runtime-proof.json'] = self.fcm_bind('first-use-runtime-proof.json', self.fcm_recovery)
+        self.fcm_runtime['firstUseArtifactSHA256'] = {n: v['sha256'] for n, v in docs.items()}
+        self.fcm_runtime['recoveryProviderSha256'] = control.digest(json.dumps(self.fcm_recovery['recoveryProvider'], sort_keys=True, separators=(',', ':')).encode())
+        self.reseal_fcm_runtime()
+
+    def test_fcm_current180_recovery_admits_only_current_cleanup_without_historical_pass(self):
+        self.configure_fcm_recovery()
+        control.validate_fcm_phase(self.admission, self.admission['qualification'], self.proof, 'cleanup', self.now)
+        for step in self.fcm_recovery['recoveryProvider']['steps']:
+            del step['exitCode']
+        self.reseal_fcm_recovery()
+        self.assertTrue(self.submit()['submitted'])
+        self.assertFalse(self.fcm_recovery['historicalWatchProved'])
+        self.assertFalse(self.fcm_recovery['originalFirstUseAccepted'])
+        with self.assertRaisesRegex(ValueError, 'FCM_CURRENT_METHOD_CROSS_PHASE_REFUSED'):
+            control.validate_fcm_phase(self.admission, self.admission['qualification'], self.proof, 'first-use', self.now)
+
+    def test_fcm_current180_recovery_requires_complete_current_read_and_no_effects(self):
+        self.configure_fcm_recovery()
+        original = copy.deepcopy(self.fcm_recovery)
+        for key, value in [('status', 'canonical-empty-first-use-marker-proved'), ('helmRevision', 181), ('historicalWatchProved', True), ('originalFirstUseAccepted', True), ('recoveryReadOnly', False), ('runtimeMutations', True), ('providerRequests', 1), ('fullCurrentRenderBound', False), ('currentEightWorkloadsBound', False), ('protectedImagesAndHpaBound', False), ('uniqueCurrentMePodBound', False), ('noSend', False), ('recoveryReadSourceArchiveSha256', '9' * 64)]:
+            with self.subTest(field=key):
+                self.fcm_recovery = copy.deepcopy(original)
+                self.fcm_recovery[key] = value
+                self.reseal_fcm_recovery()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_current180_recovery_refuses_stale_nonempty_or_send_enabled_facts(self):
+        self.configure_fcm_recovery()
+        docs = self.admission['fcm']['predecessorArtifacts']
+        original = json.loads(Path(docs['first-use-prerequisites.after.json']['path']).read_bytes())
+        for failure in ['stale-build', 'registry', 'jobs', 'send', 'migration', 'identity']:
+            with self.subTest(failure=failure):
+                facts = copy.deepcopy(original)
+                me = facts['owners']['mobile-experience']
+                if failure == 'stale-build':
+                    facts['buildId'] = control.FCM_FAILED_FIRST_USE
+                elif failure == 'registry':
+                    facts['owners']['alerts']['facts']['registry']['count'] = 1
+                elif failure == 'jobs':
+                    me['facts']['expoJobs']['pending'] = 1
+                elif failure == 'send':
+                    me['facts']['flags']['enabled'] = True
+                elif failure == 'migration':
+                    me['facts']['flags']['migrationEnabled'] = False
+                else:
+                    me['runtimeIdentityStable'] = False
+                docs['first-use-prerequisites.after.json'] = self.fcm_bind('first-use-prerequisites.after.json', facts)
+                self.reseal_fcm_recovery()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_current180_recovery_requires_actual_complete_provider_and_original_failure(self):
+        self.configure_fcm_recovery()
+        original = copy.deepcopy(self.fcm_recovery)
+        for failure in ['provider-status', 'provider-id', 'provider-source', 'missing-step', 'failed-step', 'exit-code-bool', 'exit-code-null', 'exit-code-nonzero', 'exit-code-string', 'source-pin']:
+            with self.subTest(failure=failure):
+                self.fcm_recovery = copy.deepcopy(original)
+                provider = self.fcm_recovery['recoveryProvider']
+                if failure == 'provider-status':
+                    provider['status'] = 'FAILURE'
+                elif failure == 'provider-id':
+                    provider['id'] = control.FCM_FAILED_FIRST_USE
+                elif failure == 'provider-source':
+                    provider['source']['storageSource']['generation'] = '3'
+                elif failure == 'missing-step':
+                    provider['steps'].pop()
+                elif failure == 'failed-step':
+                    provider['steps'][2]['status'] = 'FAILURE'
+                elif failure.startswith('exit-code-'):
+                    provider['steps'][2]['exitCode'] = {'exit-code-bool': True, 'exit-code-null': None, 'exit-code-nonzero': 1, 'exit-code-string': '0'}[failure]
+                else:
+                    provider['steps'][0]['args'] = ['wrong-source']
+                self.reseal_fcm_recovery()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.fcm_recovery = original
+        docs = self.admission['fcm']['predecessorArtifacts']
+        docs['first-use-outcome.json'] = self.fcm_bind('first-use-outcome.json', {'exitCode': 0, 'mutationStarted': True})
+        self.reseal_fcm_recovery()
+        with self.assertRaisesRegex(ValueError, 'FCM_RECOVERY_ORIGINAL_FAILURE_BYTES_REQUIRED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
     def test_fcm_current_methods_missing_gate_future_pass_and_crossphase_refuse(self):
         self.configure_fcm_current('first-use')
         original = copy.deepcopy(self.fcm_runtime)

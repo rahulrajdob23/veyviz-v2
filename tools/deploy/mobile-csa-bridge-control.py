@@ -39,6 +39,11 @@ FCM_PHASE_METHOD = 'fcm-phase-gated-successor-v1'
 FCM_CONDITIONAL_METHOD = 'fcm-phase-conditional-successor-v1'
 FCM_CURRENT179_METHOD = 'current179-read-v1'
 FCM_CURRENT_CLEANUP_METHOD = 'current-qualified-first-use-v1'
+FCM_CURRENT_RECOVERY_METHOD = 'current180-recovery-v1'
+FCM_CURRENT180_READ_SOURCE_SHA = 'df6b56dfb51a0514d1c92a57509fba43135eec57647c704f00fbfe5de1936bd6'
+FCM_CURRENT180_READ_STEPS = ['verify-current180-read-source', 'copy-pinned-cloud-tooling-only', 'reconcile-current180-no-effects', 'retain-current180-read-proof']
+FCM_FAILED_FIRST_USE = '9db8aaf3-73e9-4936-a5c0-a765648cfe62'
+FCM_FAILED_FIRST_USE_PINS = {'first-use-provider.json': '2af1a91e2636bb8d9713128156ae588176b92a6eb0201efd503fb955a08b490b', 'first-use-outcome.json': 'f06f4539609f11575c6a6bfec19a8dd068fc2fc1f8429dd758e974dc422da21b'}
 FCM_CURRENT179_BASIS = 'current-deployed179-read-completion-v1'
 FCM_CURRENT179_READ = 'ed2a7ec6-e5b7-493b-9e9c-fab9e22f8e34'
 FCM_CURRENT179_SOURCE_SHA = 'd3d5e19d617fe6d53c056a04adece8339185eaffccc485b57c6f59a25c1d1c49'
@@ -278,13 +283,38 @@ def candidate_keys_for_finite():
     return ['candidateQualifiedValuesCanonicalSha256', 'candidateQualifiedRenderCanonicalSha256', 'originalFullCsaOracleRequired', 'complete271InventoryOracleRequired']
 
 
+def validate_fcm_current180_recovery(first, facts, runtime, qualification, artifacts):
+    require(all(artifacts[n]['sha256'] == sha for n, sha in FCM_FAILED_FIRST_USE_PINS.items()), 'FCM_RECOVERY_ORIGINAL_FAILURE_BYTES_REQUIRED')
+    require(first.get('status') == 'current180-state-reconciled' and type(first.get('helmRevision')) is int and first['helmRevision'] == 180 and runtime.get('predecessorMethod') == FCM_CURRENT_RECOVERY_METHOD and first.get('historicalWatchProved') is False and first.get('originalFirstUseAccepted') is False, 'FCM_RECOVERY_HISTORICAL_ACCEPTANCE_REFUSED')
+    require(all(first.get(k) is True for k in ['recoveryReadOnly', 'fullCurrentRenderBound', 'currentEightWorkloadsBound', 'protectedImagesAndHpaBound', 'uniqueCurrentMePodBound']) and all(type(first.get(k)) is int and first[k] == 0 for k in ['runtimeMutations', 'providerRequests']), 'FCM_RECOVERY_COMPLETE_CURRENT_READ_REQUIRED')
+    provider = first.get('recoveryProvider', {})
+    require(type(provider) is dict and provider.get('id') == qualification['buildId'] == runtime.get('recoveryReadBuildId') and provider.get('id') != FCM_FAILED_FIRST_USE and provider.get('status') == 'SUCCESS' and provider.get('source') == runtime.get('recoveryReadSource'), 'FCM_RECOVERY_ACTUAL_READ_PROVIDER_REQUIRED')
+    source = provider.get('source', {}).get('storageSource', {})
+    require(source.get('bucket') == 'veyviz-staging_cloudbuild' and isinstance(source.get('object'), str) and source['object'].startswith('source/') and re.fullmatch('[1-9][0-9]*', str(source.get('generation', ''))), 'FCM_RECOVERY_IMMUTABLE_READ_SOURCE_REQUIRED')
+    require(is_hash(FCM_CURRENT180_READ_SOURCE_SHA) and first.get('recoveryReadSourceArchiveSha256') == runtime.get('recoveryReadSourceArchiveSha256') == FCM_CURRENT180_READ_SOURCE_SHA and runtime.get('recoveryProviderSha256') == digest(json.dumps(provider, sort_keys=True, separators=(',', ':')).encode()), 'FCM_RECOVERY_FRESH_READ_SOURCE_JOIN_REQUIRED')
+    steps = provider.get('steps', [])
+    require(type(steps) is list and [s.get('id') for s in steps] == FCM_CURRENT180_READ_STEPS and all(s.get('status') == 'SUCCESS' and ('exitCode' not in s or (type(s['exitCode']) is int and s['exitCode'] == 0)) for s in steps) and any(FCM_CURRENT180_READ_SOURCE_SHA in arg for arg in steps[0].get('args', []) if isinstance(arg, str)), 'FCM_RECOVERY_COMPLETE_ORIGINAL_READ_STEPS_REQUIRED')
+    require(facts.get('buildId') == provider['id'] and facts.get('project') == facts.get('namespace') == 'veyviz-staging' and all(type(facts.get(k)) is int and facts[k] == 0 for k in ['runtimeMutations', 'providerRequests']), 'FCM_RECOVERY_FRESH_FACTS_REQUIRED')
+    owners = facts.get('owners', {})
+    for role in ['alerts', 'mobile-experience']:
+        owner = owners.get(role, {})
+        observed = owner.get('facts', {})
+        registry = observed.get('registry', {})
+        require(owner.get('runtimeIdentityStable') is True and observed.get('status') == 'read-complete' and type(observed.get('databaseWrites')) is int and observed['databaseWrites'] == 0 and observed.get('appBootstrap') is False and type(registry.get('count')) is int and registry['count'] == 0 and registry.get('versionGroupsTruncated') is False, 'FCM_RECOVERY_EMPTY_STABLE_REGISTRIES_REQUIRED')
+    me = owners['mobile-experience']['facts']
+    flags = me.get('flags', {})
+    require(flags.get('enabled') is False and flags.get('providerMode') == 'no-send' and flags.get('registrationAuthority') == 'mobile-experience' and flags.get('migrationEnabled') is True and all(type(me.get('expoJobs', {}).get(k)) is int and me['expoJobs'][k] == 0 for k in ['total', 'pending', 'due', 'sending', 'staleLease']), 'FCM_RECOVERY_NO_SEND_EMPTY_JOBS_REQUIRED')
+
+
 def validate_fcm_phase(admission, qualification, proof, phase, now):
     method = admission.get('qualificationMethod')
     conditional = method == FCM_CONDITIONAL_METHOD
     current179 = method == FCM_CURRENT179_METHOD
     fresh_cleanup = method == FCM_CURRENT_CLEANUP_METHOD
-    finite = current179 or fresh_cleanup
-    require(not finite or (current179 and phase == 'first-use') or (fresh_cleanup and phase == 'cleanup'), 'FCM_CURRENT_METHOD_CROSS_PHASE_REFUSED')
+    recovery = method == FCM_CURRENT_RECOVERY_METHOD
+    current_cleanup = fresh_cleanup or recovery
+    finite = current179 or current_cleanup
+    require(not finite or (current179 and phase == 'first-use') or (current_cleanup and phase == 'cleanup'), 'FCM_CURRENT_METHOD_CROSS_PHASE_REFUSED')
     common = 'kind effectType qualificationMethod project region canonicalEntryPoint cloudRequest executorSourceRevision expectedOperatorAccount rootReviewed runtimeEffectsAuthorized wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter qualification source sourceArchiveSha256 buildServiceAccount soleHelmEffectOwner noParallelBootstrapOrManualWriter noLegacyWriterRollback providerEffectsAuthorized phoneEffectsAuthorized sendAuthorized noAutomaticRetry fcm'
     require(set(admission) <= set(common.split()), 'FCM_UNREVIEWED_OR_PAYLOAD_FIELD_REFUSED')
     require(all(admission.get(k) is True for k in ['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noLegacyWriterRollback', 'noAutomaticRetry']) and all(admission.get(k) is False for k in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']), 'FCM_OWNER_OR_SEND_SCOPE_REFUSED')
@@ -343,7 +373,10 @@ def validate_fcm_phase(admission, qualification, proof, phase, now):
     require(type(artifacts) is dict and set(artifacts) == (FCM_CURRENT179_ARTIFACTS if current179 else first_names if phase == 'first-use' else cleanup_names), 'FCM_COMPLETE_PHASE_PREDECESSOR_SET_REQUIRED')
     docs = {name: fcm_bound(value) for name, value in artifacts.items()}
     predecessor = docs['current-read-provider.json' if current179 else 'integrated-provider.json' if phase == 'first-use' else 'first-use-provider.json']
-    require(predecessor.get('id') == qualification['buildId'] and predecessor.get('status') == 'SUCCESS' and predecessor.get('source') == fcm['predecessorSource'], 'FCM_SUCCESSFUL_EXACT_PREDECESSOR_REQUIRED')
+    if recovery:
+        require(predecessor.get('id') == FCM_FAILED_FIRST_USE and predecessor.get('status') == 'FAILURE' and predecessor.get('source') == fcm['predecessorSource'], 'FCM_RECOVERY_ORIGINAL_FAILED_PREDECESSOR_REQUIRED')
+    else:
+        require(predecessor.get('id') == qualification['buildId'] and predecessor.get('status') == 'SUCCESS' and predecessor.get('source') == fcm['predecessorSource'], 'FCM_SUCCESSFUL_EXACT_PREDECESSOR_REQUIRED')
     if current179:
         validate_fcm_current179(fcm, runtime, qualification, proof)
         require(runtime.get('cipherVersion') == 'v1' and runtime.get('keyResource') == 'projects/687844045024/secrets/veyviz-staging-premium-cell-mobile-push-token-encryption-key/versions/1' and re.fullmatch(r'projects/687844045024/secrets/veyviz-staging-premium-cell-alerts-mongo-uri/versions/[1-9][0-9]*', runtime.get('sourceResource', '')), 'FCM_NUMERIC_SECRET_VERSION_REFS_ONLY')
@@ -366,12 +399,14 @@ def validate_fcm_phase(admission, qualification, proof, phase, now):
         require(type(runtime.get('firstUseRevision')) is int and runtime['firstUseRevision'] > 177 and runtime.get('firstUseBuildId') == predecessor['id'] and runtime.get('registrationCapabilityEnableApproved') is True, 'FCM_ACTUAL_FIRST_USE_PREDECESSOR_REQUIRED')
         require(runtime.get('firstUseArtifactSHA256') == {n: v['sha256'] for n, v in artifacts.items()}, 'FCM_FIRST_USE_ORIGINAL_ARTIFACTS_CHANGED')
         first, facts, outcome, approved = [docs[n] for n in ['first-use-runtime-proof.json', 'first-use-prerequisites.after.json', 'first-use-outcome.json', 'first-use-approved-admission.json']]
-        require(first.get('status') == 'canonical-empty-first-use-marker-proved' and first.get('helmRevision') == runtime['firstUseRevision'] and all(first.get(k) is True for k in ['noSend', 'sourceRetained', 'unrelatedRuntimeStrict', 'cleanupStillRequired']) and first.get('providerDeliveryProved') is False, 'FCM_DURABLE_FIRST_USE_PROOF_REQUIRED')
-        require(isinstance(first.get('meImage'), str) and first['meImage'].endswith('@' + (runtime['meDigest'] if fresh_cleanup else FCM_ME_DIGEST)), 'FCM_ACTUAL_FIRST_USE_IMAGE_UNQUALIFIED')
+        if recovery:
+            validate_fcm_current180_recovery(first, facts, runtime, qualification, artifacts)
+        require(first.get('status') == ('current180-state-reconciled' if recovery else 'canonical-empty-first-use-marker-proved') and first.get('helmRevision') == runtime['firstUseRevision'] and all(first.get(k) is True for k in ['noSend', 'sourceRetained', 'unrelatedRuntimeStrict', 'cleanupStillRequired']) and first.get('providerDeliveryProved') is False, 'FCM_DURABLE_FIRST_USE_PROOF_REQUIRED')
+        require(isinstance(first.get('meImage'), str) and first['meImage'].endswith('@' + (runtime['meDigest'] if current_cleanup else FCM_ME_DIGEST)), 'FCM_ACTUAL_FIRST_USE_IMAGE_UNQUALIFIED')
         marker = facts.get('owners', {}).get('mobile-experience', {}).get('facts', {}).get('authorityMarker')
         require(facts.get('complete') is True and facts.get('helmRevisionBefore') == facts.get('helmRevisionAfter') == runtime['firstUseRevision'] and marker == {'found': True, 'unique': True, 'state': 'target_authoritative', 'currentAuthority': 'mobile-experience', 'previousAuthority': 'alerts', 'sourceRetained': True, 'switchEnabled': True, 'tenantProofPresent': True}, 'FCM_ACTUAL_DURABLE_MARKER_REQUIRED')
-        require(outcome.get('exitCode') == 0 and outcome.get('mutationStarted') is True and approved.get('meDigest') == (runtime['meDigest'] if fresh_cleanup else FCM_ME_DIGEST) and approved.get('restoreBaselineRevision') == runtime['restoreBaselineRevision'], 'FCM_FIRST_USE_OUTCOME_SOURCE_RESTORE_REQUIRED')
-    if fresh_cleanup:
+        require(outcome.get('exitCode') == (1 if recovery else 0) and outcome.get('mutationStarted') is True and approved.get('meDigest') == (runtime['meDigest'] if current_cleanup else FCM_ME_DIGEST) and approved.get('restoreBaselineRevision') == runtime['restoreBaselineRevision'], 'FCM_FIRST_USE_OUTCOME_SOURCE_RESTORE_REQUIRED')
+    if current_cleanup:
         require(runtime['firstUseRevision'] > 179 and approved.get('meSourceRevision') == runtime.get('meSourceRevision') == FCM_NEW_ME_SOURCE and approved.get('qualifiedMeBuildId') == runtime.get('qualifiedMeBuildId') and approved.get('meCompositionArtifactSHA256') == runtime.get('meCompositionArtifactSHA256') and approved.get('predecessorMethod') == FCM_CURRENT179_METHOD and first.get('meSourceRevision') == FCM_NEW_ME_SOURCE, 'FCM_FIRST_USE_NEW_ME_SOURCE_JOIN_REQUIRED')
     manifest = fcm_bound(fcm['phaseControlManifest'])
     require(manifest.get('schema') == 'fcm-after-integrated-controls-v1' and proof.get('phaseControlSetSha256') == fcm['phaseControlManifest']['sha256'], 'FCM_PHASE_CONTROL_SET_REQUIRED')
@@ -443,7 +478,7 @@ def validate(inputs, admission, repo, now, run=command):
     metadata_repair = admission.get('kind') == METADATA_REPAIR_KIND and admission.get('effectType') == METADATA_REPAIR_EFFECT
     require(bridge or correction or phase or metadata_repair, 'BRIDGE_EFFECT_KIND_REFUSED')
     method = admission.get('qualificationMethod')
-    require((not phase and not metadata_repair and method is None) or (correction and method == FRESH_CORRECTION) or (integrated and method == DIAGNOSTIC_CORRECTION) or (phase and method in [FCM_PHASE_METHOD, FCM_CONDITIONAL_METHOD, FCM_CURRENT179_METHOD, FCM_CURRENT_CLEANUP_METHOD]) or (metadata_repair and method == METADATA_REPAIR_METHOD), 'CORRECTION_QUALIFICATION_METHOD_REFUSED')
+    require((not phase and not metadata_repair and method is None) or (correction and method == FRESH_CORRECTION) or (integrated and method == DIAGNOSTIC_CORRECTION) or (phase and method in [FCM_PHASE_METHOD, FCM_CONDITIONAL_METHOD, FCM_CURRENT179_METHOD, FCM_CURRENT_CLEANUP_METHOD, FCM_CURRENT_RECOVERY_METHOD]) or (metadata_repair and method == METADATA_REPAIR_METHOD), 'CORRECTION_QUALIFICATION_METHOD_REFUSED')
     require(not integrated or (method in [FRESH_CORRECTION, DIAGNOSTIC_CORRECTION] and admission.get('effectScope') in [INTEGRATED_SCOPE, GATE_SCOPE]), 'CORRECTION_INTEGRATED_METHOD_REQUIRED')
     gate = admission.get('effectScope') == GATE_SCOPE
     require(not gate or (integrated and method == DIAGNOSTIC_CORRECTION), 'CORRECTION_GATE_DIAGNOSTIC_METHOD_REQUIRED')
