@@ -33,7 +33,10 @@ import {
   buildLiveStateThrottleKey,
   buildLiveStateForwardPayload,
   buildTenantMqttUserProperties,
+  FrameLiveStateForwarder,
+  frameBroadcastReceipt,
   type HubLiveStatus,
+  type LiveStateForwardPayload,
   type LiveStateThrottleKind,
   normalizeHubLiveStatus,
   type RawHeartbeatPayload,
@@ -316,6 +319,10 @@ async function consumeWsTicket(ticket: string, scope: WsTicketScope): Promise<Ve
 type WsAuth = { kind: 'bearer' | 'ticket'; value: string };
 const PTZ_RATE_PREFIX = 'mqtt-bridge:ptz-rate';
 const LIVE_STATE_PREFIX = 'mqtt-bridge:live-state';
+const configuredLiveStateInterval = Number(process.env.LIVE_STATE_POST_INTERVAL_MS || 10000);
+const LIVE_STATE_INTERVAL_MS =
+  Number.isFinite(configuredLiveStateInterval) && configuredLiveStateInterval > 0
+    ? Math.max(1, Math.floor(configuredLiveStateInterval)) : 10000;
 let redisClient: Redis | null = null;
 let redisSubscriber: Redis | null = null;
 if (!REDIS_URL) {
@@ -324,7 +331,7 @@ if (!REDIS_URL) {
   );
 }
 try {
-  redisClient = new Redis(REDIS_URL, { lazyConnect: true });
+  redisClient = new Redis(REDIS_URL, { lazyConnect: true, commandTimeout: 5000 });
   redisClient.connect().catch((err: unknown) => {
     const message = err instanceof Error ? err.message : String(err);
     log('error', 'bridge_redis_connect_failed', { message });
@@ -519,6 +526,7 @@ const bridgeTokenProvider = createBridgeServiceTokenProvider({
   keycloakBaseUrl: KC_BASE,
   clientId: BRIDGE_CLIENT_ID,
   clientSecret: BRIDGE_CLIENT_SECRET,
+  fetchImpl: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(5000) }),
   onTokenAcquired: ({ realm, expiresIn }) => {
     log('info', 'bridge_jwt_acquired', { realm, expiresIn });
   },
@@ -618,7 +626,6 @@ async function shouldPostLiveState(
   kind: LiveStateThrottleKind,
 ) {
   const now = Date.now();
-  const interval = Number(process.env.LIVE_STATE_POST_INTERVAL_MS || 10000);
   const redis = requireRedisState('live state throttle');
 
   try {
@@ -629,13 +636,7 @@ async function shouldPostLiveState(
       cameraId: camId,
       kind,
     });
-    const raw = await redis.get(key);
-    const last = Number(raw ?? '0');
-    if (Number.isFinite(last) && now - last < interval) {
-      return false;
-    }
-    await redis.set(key, String(now), 'PX', interval * 3);
-    return true;
+    return (await redis.set(key, String(now), 'PX', LIVE_STATE_INTERVAL_MS, 'NX')) === 'OK';
   } catch {
     throw new Error('failed to evaluate live-state throttle in redis');
   }
@@ -728,20 +729,8 @@ class SimpleLRU<V> {
 }
 const lastFrame = new SimpleLRU<FrameItem>(LRU_CAP);
 
-async function postLiveState(
-  tenantId: string,
-  agentId: string,
-  camId: string,
-  status: HubLiveStatus,
-  fps?: number,
-  alertsInLastMin?: number,
-  deviceContext?: {
-    deviceId?: string;
-    userPropertyDeviceId?: string;
-    originProducerPrincipal?: string;
-    streamRuntime?: Record<string, unknown>;
-  },
-) {
+async function postLiveState(payload: LiveStateForwardPayload): Promise<boolean> {
+  const { tenantId, agentId, cameraId: camId } = payload;
   try {
     const url = `${API_GATEWAY_LIVE_STATE_BASE}/api/live/state/upsert`;
     const jwt = await getServiceJwt(tenantId);
@@ -753,20 +742,8 @@ async function postLiveState(
     const response = await fetch(url, {
       method: 'POST',
       headers,
-      body: JSON.stringify(
-        buildLiveStateForwardPayload({
-          tenantId,
-          agentId,
-          cameraId: camId,
-          status,
-          fps,
-          alertsInLastMin,
-          deviceId: deviceContext?.deviceId,
-          userPropertyDeviceId: deviceContext?.userPropertyDeviceId,
-          originProducerPrincipal: deviceContext?.originProducerPrincipal,
-          streamRuntime: deviceContext?.streamRuntime,
-        }),
-      ),
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(5000),
     });
     const text = await response.text();
     const parsed = parseJsonObject(text);
@@ -776,11 +753,33 @@ async function postLiveState(
         `live_state_post_http_${response.status}: ${summarizeErrorReason(parsed) || 'unknown'}`,
       );
     }
+    return true;
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     log('warn', 'live_state_post_failed', { agentId, cameraId: camId, message });
+    return false;
   }
 }
+
+const frameLiveStateForwarder = new FrameLiveStateForwarder({
+  intervalMs: LIVE_STATE_INTERVAL_MS,
+  capacity: Number.isSafeInteger(LRU_CAP) && LRU_CAP > 0 ? LRU_CAP : 512,
+  canPost: ({ tenantId, agentId, cameraId }) =>
+    shouldPostLiveState(tenantId, agentId, cameraId, 'frame'),
+  post: postLiveState,
+  onDrop: ({ tenantId, agentId, cameraId }, reason) => {
+    log('warn', 'frame_live_state_dropped', { tenantId, agentId, cameraId, reason });
+  },
+  onError: ({ tenantId, agentId, cameraId }, error) => {
+    log('warn', 'frame_live_state_retry', {
+      tenantId, agentId, cameraId,
+      message: error instanceof Error ? error.message : String(error),
+    });
+  },
+});
+setInterval(() => {
+  void frameLiveStateForwarder.flushDue(Date.now());
+}, Math.min(1000, LIVE_STATE_INTERVAL_MS)).unref();
 
 // ---------- Metrics ----------
 const reg = new Registry();
@@ -1506,6 +1505,7 @@ async function publishFrameBroadcast(
   key: string,
   payload: Buffer,
   meta: FrameMeta,
+  receivedAt: number,
 ) {
   const redis = ensureRedisPublisher();
   const normalizedTenantId = normalizeTenantId(tenantId);
@@ -1517,7 +1517,7 @@ async function publishFrameBroadcast(
     agentId,
     meta,
     payload: payload.toString('base64'),
-    ts: Date.now(),
+    ts: receivedAt,
   };
   await redis.publish(frameChannel(normalizedTenantId, key), JSON.stringify(message));
 }
@@ -1989,7 +1989,7 @@ client.on('message', async (topic: string, payload: Buffer, packet: Packet) => {
       for (const c of clients) enqueueFrame(c, payloadCopy);
     }
 
-    void publishFrameBroadcast(tenantId, agentId, camId, key, payloadCopy, meta).catch(
+    void publishFrameBroadcast(tenantId, agentId, camId, key, payloadCopy, meta, now).catch(
       (error: unknown) => {
         log('warn', 'bridge_frame_publish_failed', {
           tenantId,
@@ -2000,26 +2000,19 @@ client.on('message', async (topic: string, payload: Buffer, packet: Packet) => {
         });
       },
     );
-    // Update live state periodically based on frame traffic
+    // Keep the latest ingress receipt dirty until acknowledged, including when frame traffic stops.
     const fps = meta.fpsHdr !== undefined ? Number(meta.fpsHdr) : undefined;
-    try {
-      if (await shouldPostLiveState(tenantId, agentId, camId, 'frame')) {
-        void postLiveState(tenantId, agentId, camId, 'online', fps, undefined, {
-          deviceId: deviceIdFromUserProperty,
-          userPropertyDeviceId: deviceIdFromUserProperty,
-          originProducerPrincipal: producerPrincipal,
-        }).catch((error: unknown) => {
-          const message = error instanceof Error ? error.message : String(error);
-          log('warn', 'live_state_post_failed', { tenantId, agentId, cameraId: camId, message });
-        });
-      }
-    } catch (error: unknown) {
-      log('warn', 'live_state_post_gate_failed', {
-        agentId,
-        cameraId: camId,
-        message: error instanceof Error ? error.message : String(error),
-      });
-    }
+    frameLiveStateForwarder.record(buildLiveStateForwardPayload({
+      tenantId,
+      agentId,
+      cameraId: camId,
+      status: 'online',
+      fps,
+      deviceId: deviceIdFromUserProperty,
+      userPropertyDeviceId: deviceIdFromUserProperty,
+      originProducerPrincipal: producerPrincipal,
+      lastFrameAt: new Date(now).toISOString(),
+    }), now);
     return;
   }
 
@@ -2098,7 +2091,12 @@ client.on('message', async (topic: string, payload: Buffer, packet: Packet) => {
       typeof payloadObj.deviceId === 'string' ? payloadObj.deviceId.trim() : undefined;
     try {
       if (await shouldPostLiveState(tenantId, agentId, camId, 'state')) {
-        void postLiveState(tenantId, agentId, camId, stateStatus, fps, undefined, {
+        void postLiveState(buildLiveStateForwardPayload({
+          tenantId,
+          agentId,
+          cameraId: camId,
+          status: stateStatus,
+          fps,
           deviceId: payloadDeviceId,
           userPropertyDeviceId,
           originProducerPrincipal: producerPrincipal,
@@ -2106,7 +2104,7 @@ client.on('message', async (topic: string, payload: Buffer, packet: Packet) => {
             payloadObj.streamRuntime && typeof payloadObj.streamRuntime === 'object'
               ? (payloadObj.streamRuntime as Record<string, unknown>)
               : undefined,
-        }).catch((error: unknown) => {
+        })).catch((error: unknown) => {
           const message = error instanceof Error ? error.message : String(error);
           log('warn', 'live_state_post_failed', { tenantId, agentId, cameraId: camId, message });
         });
@@ -2155,7 +2153,13 @@ if (redisSubscriber) {
           return;
         }
         const frame = Buffer.from(payload.payload, 'base64');
-        const at = payload.ts || Date.now();
+        const at = frameBroadcastReceipt(payload.ts);
+        if (
+          at === undefined || payload.key !== parsedChannel.key ||
+          sdKey(payload.agentId, payload.camId) !== parsedChannel.key
+        ) return;
+        const cached = lastFrame.get(scoped);
+        if (cached && cached.at > at) return;
         lastFrame.set(scoped, { buf: frame, meta: payload.meta ?? {}, at });
         const clients = camSubs.get(scoped);
         if (clients && clients.size) {

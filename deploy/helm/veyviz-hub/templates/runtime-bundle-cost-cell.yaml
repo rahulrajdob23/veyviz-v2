@@ -2065,6 +2065,8 @@ data:
   MEASUREMENT_V2_INGEST_ENABLED: {{ ternary "true" "false" $measurementV2Enabled | squote }}
 {{- if $measurementV2Enabled }}
   MEASUREMENT_V2_RULE_ENGINE_MODE: {{ $measurementV2Mode | squote }}
+  ANALYTICS_SERVICE_HOST: analytics-service
+  ANALYTICS_SERVICE_PORT: '7001'
   ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}
 {{- end }}
   MEASUREMENT_V2_TENANT_ALLOWLIST: {{ join "," $measurementV2Tenants | squote }}
@@ -2878,18 +2880,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  annotations:
-    veyviz.io/gitops-entrypoint: env-cost-cell
-    veyviz.io/scaffold: 'true'
-    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
   labels:
     app.kubernetes.io/component: runtime-config
     app.kubernetes.io/name: runtime-config-controller
     app.kubernetes.io/part-of: veyviz-hub
-    gitops.veyviz.com/environment: prod
-    gitops.veyviz.com/scope: environment
-    runtime.veyviz.com/phase: phase-1
-    veyviz.io/cost-cell: e2-standard-2
   name: runtime-config-controller
 spec:
   ports:
@@ -10581,7 +10575,7 @@ spec:
         checksum.veyviz.com/alerts-service-tls-enabled: '{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | sha256sum }}'
         checksum.veyviz.com/configmap-topology-service-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "topologyAlerts")) "true" }}sha256:2619ccded3e575b7baae9eff624f592559a33aee85c49508309f11af6f42cf05{{ else }}sha256:17f349eb91741d3763e76ae58e92d309fe15053b7bfc875f2e02c61394282807{{ end }}'
 {{- if $measurementV2Enabled }}
-        checksum.veyviz.com/measurement-v2: '{{ toJson (dict "ingestEnabled" $measurementV2Enabled "ruleEngineMode" $measurementV2Mode "tenantAllowlist" $measurementV2Tenants "analyticsServiceTlsEnabled" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled"))) | sha256sum }}'
+        checksum.veyviz.com/measurement-v2: '{{ toJson (dict "ingestEnabled" $measurementV2Enabled "ruleEngineMode" $measurementV2Mode "tenantAllowlist" $measurementV2Tenants "analyticsServiceHost" "analytics-service" "analyticsServicePort" "7001" "analyticsServiceTlsEnabled" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled"))) | sha256sum }}'
 {{- end }}
         checksum.veyviz.com/secretproviderclass-topology-service-secret-manager-owner-v2: sha256:aa7ad8ee9d0b27fd9e199e343096974512f0e4d54eec1c510aed863171ffdfae
       labels:
@@ -12146,7 +12140,7 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: approved-webhook-egress
-  ingress: []
+  # Explicit Ingress denies inbound traffic; omit API-omitted empty rules.
   podSelector:
     matchLabels:
       app.kubernetes.io/name: integration-dispatcher

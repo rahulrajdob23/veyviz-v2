@@ -14,6 +14,13 @@ param(
   # Opt-in native chart/custody; the existing signing continuation still admits all images.
   [string]$ReviewedRuntimeCustodyPath = '',
   [string]$ReviewedRuntimeCustodySha256 = '',
+  # Opt-in canonical Cloud submission; no local Runtime execution.
+  [string]$MobileCsaBridgeRequestUri = '',
+  [string]$MobileCsaBridgeRequestGeneration = '',
+  [string]$MobileCsaBridgeRequestSha256 = '',
+  [string]$MobileCsaBridgeAdmissionPath = '',
+  [string]$MobileCsaBridgeAdmissionSha256 = '',
+  [string]$MobileCsaBridgeSourceRevision = '',
   [string]$ReportsSandboxAdmissionPath = '',
   [string]$ReportsSandboxAdmissionSha256 = '',
   [switch]$PreserveAdminRuntime,
@@ -168,6 +175,32 @@ if ($TargetProfilePath -and $EnvironmentName) {
 
 $preview = -not $Execute
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+# This opt-in only submits the reviewed Cloud job. It never runs Runtime on this host.
+if ($MobileCsaBridgeRequestUri -or $MobileCsaBridgeRequestGeneration -or $MobileCsaBridgeRequestSha256 -or $MobileCsaBridgeAdmissionPath -or $MobileCsaBridgeAdmissionSha256 -or $MobileCsaBridgeSourceRevision) {
+  $bridgeArguments = @('Phase','EnvironmentName','MobileCsaBridgeRequestUri','MobileCsaBridgeRequestGeneration','MobileCsaBridgeRequestSha256','MobileCsaBridgeAdmissionPath','MobileCsaBridgeAdmissionSha256','MobileCsaBridgeSourceRevision','ExpectedOperatorAccount','Execute','DryRun','SourceRepositoryResource')
+  foreach ($key in $PSBoundParameters.Keys) {
+    if ($key -notin $bridgeArguments) { throw 'Mobile CSA bridge refuses unrelated deployment parameters.' }
+  }
+  $bridgeWrapper = Join-Path $PSScriptRoot 'invoke-veyviz-staging-deploy.ps1'
+  $bridgeCaller = @(Get-PSCallStack)[1]
+  if ($Phase.Count -ne 1 -or $Phase[0] -cne 'Runtime' -or $EnvironmentName -cne 'veyviz-staging' -or
+      -not $bridgeCaller -or $bridgeCaller.ScriptName -cne $bridgeWrapper -or
+      $SourceRepositoryResource -cne 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2') {
+    throw 'Exclusive canonical staging Runtime Cloud submission required.'
+  }
+  $bridgePriorParent = $env:VEYVIZ_MOBILE_CSA_CANONICAL_PARENT
+  $bridgeExecute = if ($Execute) { 'true' } else { 'false' }
+  try {
+    $env:VEYVIZ_MOBILE_CSA_CANONICAL_PARENT = "$($PID):tools/deploy/invoke-veyviz-staging-deploy.ps1"
+    & python (Join-Path $repoRoot 'tools/deploy/mobile-csa-bridge-control.py') `
+      --uri $MobileCsaBridgeRequestUri --generation $MobileCsaBridgeRequestGeneration --sha256 $MobileCsaBridgeRequestSha256 `
+      --admissionPath $MobileCsaBridgeAdmissionPath --admissionSha256 $MobileCsaBridgeAdmissionSha256 `
+      --sourceRevision $MobileCsaBridgeSourceRevision --caller $ExpectedOperatorAccount --parentPid $PID --execute $bridgeExecute
+    $bridgeExit = $LASTEXITCODE
+  } finally { $env:VEYVIZ_MOBILE_CSA_CANONICAL_PARENT = $bridgePriorParent }
+  exit $bridgeExit
+}
+
 # This isolated Cloud phase cannot enter the serving Runtime/Signing phase.
 # The staging wrapper remains the only entry point; it supplies the fixed target.
 if ($Phase -contains 'ReportsSandboxDiagnostic' -or $ReportsSandboxAdmissionPath -or $ReportsSandboxAdmissionSha256) {

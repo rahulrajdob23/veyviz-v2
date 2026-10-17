@@ -851,6 +851,30 @@ test('Whole body controls reject probe, third owner, Job, NetworkPolicy, duplica
   assert.throws(() => assertOwnerResourceCopies({ ...options, qualifiedImages: [] }));
 });
 
+test('Complete copy comparison admits only the exact Analytics endpoint correction with its matching checksum', () => {
+  const { next, text, options } = copies();
+  const config = next.find(body => body.kind === 'ConfigMap' && body.metadata.name === 'topology-service-config');
+  Object.assign(config.data, { ANALYTICS_SERVICE_HOST: 'analytics-service', ANALYTICS_SERVICE_PORT: '7001' });
+  const deployment = next.find(body => body.kind === 'Deployment' && body.metadata.name === 'topology-service');
+  deployment.spec.template.metadata.annotations['checksum.veyviz.com/measurement-v2'] = createHash('sha256').update(JSON.stringify({ analyticsServiceHost: 'analytics-service', analyticsServicePort: '7001', analyticsServiceTlsEnabled: 'false', ...OWNER_FLAGS })).digest('hex');
+  assert.equal(assertOwnerResourceCopies({ ...options, afterText: text(next) }).changed.length, 4);
+  for (const edit of [
+    rows => { rows[0].data.ANALYTICS_SERVICE_HOST = 'unrelated'; },
+    rows => { rows[0].data.ANALYTICS_SERVICE_PORT = '7002'; },
+    rows => { rows[0].data.ANALYTICS_SERVICE_PORT = 7001; },
+    rows => { rows[0].data.ANALYTICS_SERVICE_PORT = 'tcp://analytics-service:7001'; },
+    rows => { delete rows[0].data.ANALYTICS_SERVICE_HOST; },
+    rows => { delete rows[0].data.ANALYTICS_SERVICE_PORT; },
+    rows => { rows[1].spec.template.metadata.annotations['checksum.veyviz.com/measurement-v2'] = 'stale'; },
+    rows => { rows[2].data.ANALYTICS_SERVICE_PORT = '7001'; },
+    rows => { rows[4].spec.template.spec.containers[0].image = 'unrelated'; },
+  ]) {
+    const mutated = structuredClone(next);
+    edit(mutated);
+    assert.throws(() => assertOwnerResourceCopies({ ...options, afterText: text(mutated) }));
+  }
+});
+
 test('PowerShell mirrors exact owner authority, source ancestry and default Gateway fences', () => {
   const ps = fs.readFileSync('tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1', 'utf8');
   assert(ps.includes('$comparisonSource = if ($shared) { $Custody.selectedImages.reviewedSourceIntegration.sourceAnchor } elseif ($identity) { $identity.Value.executorBase } elseif ($owners) { $owners.Value.topologySourceCommit }'));

@@ -2100,7 +2100,7 @@ export function materializeMeasurementV2Runtime(dumped, document) {
     } else
       dumped = dumped.replace(
         envEnabled,
-        envEnabled + '\n{{- if $measurementV2Enabled }}\n' + envMode + '\n  ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}\n{{- end }}',
+        envEnabled + '\n{{- if $measurementV2Enabled }}\n' + envMode + '\n  ANALYTICS_SERVICE_HOST: analytics-service\n  ANALYTICS_SERVICE_PORT: \'7001\'\n  ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}\n{{- end }}',
       );
   }
   if (document?.kind === 'Deployment' && ['analytics-service', 'topology-service'].includes(name)) {
@@ -2110,7 +2110,7 @@ export function materializeMeasurementV2Runtime(dumped, document) {
     );
     if (!re.test(dumped)) throw new Error('Measurement V2 source contract changed');
     const ownerChecksum = name === 'topology-service'
-      ? checksum.replace('"tenantAllowlist" $measurementV2Tenants', '"tenantAllowlist" $measurementV2Tenants "analyticsServiceTlsEnabled" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled"))')
+      ? checksum.replace('"tenantAllowlist" $measurementV2Tenants', '"tenantAllowlist" $measurementV2Tenants "analyticsServiceHost" "analytics-service" "analyticsServicePort" "7001" "analyticsServiceTlsEnabled" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled"))')
       : checksum;
     dumped = dumped.replace(re, (line) => line + '\n' + ownerChecksum);
   }
@@ -2120,11 +2120,44 @@ export function materializeMeasurementV2Runtime(dumped, document) {
 export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'default' } = {}) {
   const body = documents
     .map((document) => {
-      let dumped = yaml.dump(document, {
+      let renderedDocument = document;
+      if (
+        profile === 'cost-cell' && document.apiVersion === 'v1' &&
+        document.kind === 'Service' && document.metadata?.name === 'runtime-config-controller'
+      ) {
+        // Retain the reviewed upgrade-compatible Service metadata across regeneration.
+        renderedDocument = structuredClone(document);
+        for (const key of ['veyviz.io/gitops-entrypoint', 'veyviz.io/scaffold', 'veyviz.io/source-doc'])
+          delete renderedDocument.metadata.annotations?.[key];
+        for (const key of ['gitops.veyviz.com/environment', 'gitops.veyviz.com/scope', 'runtime.veyviz.com/phase', 'veyviz.io/cost-cell'])
+          delete renderedDocument.metadata.labels?.[key];
+        if (renderedDocument.metadata.annotations && Object.keys(renderedDocument.metadata.annotations).length === 0)
+          delete renderedDocument.metadata.annotations;
+      }
+      let dumped = yaml.dump(renderedDocument, {
         lineWidth: -1,
         noRefs: true,
         sortKeys: false,
       });
+      if (
+        profile === 'cost-cell' &&
+        document.kind === 'NetworkPolicy' &&
+        document.metadata?.name === 'integrations-dispatcher-egress-boundary'
+      ) {
+        if (
+          !Array.isArray(document.spec?.policyTypes) ||
+          !document.spec.policyTypes.includes('Ingress') ||
+          !Array.isArray(document.spec?.ingress) ||
+          document.spec.ingress.length !== 0 ||
+          dumped.split('  ingress: []\n').length - 1 !== 1
+        ) {
+          throw new Error('cost-cell dispatcher canonical ingress requires explicit Ingress and exactly one empty rule list');
+        }
+        dumped = dumped.replace(
+          '  ingress: []\n',
+          '  # Explicit Ingress denies inbound traffic; omit API-omitted empty rules.\n',
+        );
+      }
       dumped = materializeMeasurementV2Runtime(dumped, document);
       dumped = wrapTopologyIamTlsResources(dumped, document);
       dumped = wrapKeycloakCloudSqlProxy(dumped, document);

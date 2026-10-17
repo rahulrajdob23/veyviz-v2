@@ -541,6 +541,14 @@ export function assertOwnerResourceCopies({
   const old = resources(beforeText),
     next = resources(afterText);
   assert(old.length === next.length, 'Owner complete resource copy count changed');
+  // Retain the historical TLS-only transition and the exact service-link correction.
+  const explicitAnalyticsEndpoint = next.some(([, body]) =>
+    body.kind === 'ConfigMap' && body.metadata.name === 'topology-service-config' &&
+    ['ANALYTICS_SERVICE_HOST', 'ANALYTICS_SERVICE_PORT'].some(key => Object.hasOwn(body.data, key)),
+  );
+  const analyticsEndpointChecksum = explicitAnalyticsEndpoint
+    ? { analyticsServiceHost: 'analytics-service', analyticsServicePort: '7001' }
+    : {};
   assert(
     old.filter(
       ([, body]) =>
@@ -574,6 +582,10 @@ export function assertOwnerResourceCopies({
         if (body.metadata.name === 'topology-service-config') {
           assert(!Object.hasOwn(body.data, 'ANALYTICS_SERVICE_TLS_ENABLED'), 'Owner baseline Analytics transport override must be absent');
           candidate.data.ANALYTICS_SERVICE_TLS_ENABLED = 'false';
+          if (explicitAnalyticsEndpoint) {
+            assert(['ANALYTICS_SERVICE_HOST', 'ANALYTICS_SERVICE_PORT'].every(key => !Object.hasOwn(body.data, key)), 'Owner baseline Analytics endpoint override must be absent');
+            Object.assign(candidate.data, { ANALYTICS_SERVICE_HOST: 'analytics-service', ANALYTICS_SERVICE_PORT: '7001' });
+          }
         }
       }
       if (body.kind === 'Deployment' && OWNER_KEYS.includes(body.metadata.name)) {
@@ -592,7 +604,7 @@ export function assertOwnerResourceCopies({
         containers[0].image = imageRef(values.images[body.metadata.name]);
         candidate.spec.template.metadata.annotations['checksum.veyviz.com/measurement-v2'] =
           body.metadata.name === 'topology-service'
-            ? sha(JSON.stringify(canonical({ ...OWNER_FLAGS, analyticsServiceTlsEnabled: 'false' })))
+            ? sha(JSON.stringify(canonical({ ...OWNER_FLAGS, ...analyticsEndpointChecksum, analyticsServiceTlsEnabled: 'false' })))
             : checksum;
       }
       return [key, canonical(candidate)];

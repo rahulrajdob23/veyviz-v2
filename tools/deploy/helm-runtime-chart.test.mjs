@@ -289,6 +289,9 @@ test('reports owner facts have matching staging transports, scoped ingress, and 
 test('Reports contained printer preserves the combined cost-cell budget and sibling boundary', () => {
   const settings = ['runtimeBundle.profile=cost-cell', 'reportsSeccomp.enabled=true', 'internalHttpPki.enabled=false'];
   const baseline = renderHelmChart({ staging: true, set: settings });
+  const installerBoundary = baseline.find(document => document.kind === 'NetworkPolicy' && document.metadata?.name === 'reports-profile-installer-deny-all');
+  assert.deepEqual(installerBoundary?.spec, { podSelector: {}, policyTypes: ['Ingress', 'Egress'] },
+    'installer keeps both directions isolated with the API-canonical empty-rule representation');
   assert.deepEqual(renderHelmChart({ staging: true, set: [...settings, 'reportsPrinter.enabled=false'] }), baseline);
   const enabled = renderHelmChart({ staging: true, set: [...settings, 'reportsPrinter.enabled=true'] });
   const report = documents => documents.find(document => document.kind === 'Deployment' && document.metadata?.name === 'reports-service');
@@ -5933,6 +5936,8 @@ test('integration-dispatcher can reach device-identity and topology rpc in produ
 
   const egress = named('NetworkPolicy', 'integrations-dispatcher-egress-boundary');
   assert.ok(egress, 'integrations-dispatcher-egress-boundary must render');
+  assert.deepEqual(egress.spec.policyTypes, ['Ingress', 'Egress']);
+  assert.equal(egress.spec.ingress, undefined, 'explicit Ingress with omitted rules denies inbound traffic');
   const allowedEgress = rpcTargets(egress.spec.egress, 'to');
   assert.deepEqual(allowedEgress.get('device-identity-service'), [7012]);
   assert.deepEqual(allowedEgress.get('topology-service'), [7001]);
@@ -6070,7 +6075,7 @@ test('production values stand up redis-core with a password-gated, namespace-sco
 
   const boundary = named('NetworkPolicy', 'redis-core-boundary');
   assert.deepEqual(boundary.spec.policyTypes, ['Ingress', 'Egress']);
-  assert.deepEqual(boundary.spec.egress, [], 'redis-core must originate no traffic');
+  assert.equal(boundary.spec.egress, undefined, 'explicit Egress with omitted rules means redis-core must originate no traffic');
   assert.deepEqual(
     boundary.spec.ingress[0].from,
     [{ namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'veyviz-product' } } }],

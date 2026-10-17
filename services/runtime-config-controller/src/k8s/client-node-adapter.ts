@@ -24,6 +24,7 @@ interface ClientNodeObjectMetadata {
   name?: string;
   namespace?: string;
   resourceVersion?: string;
+  labels?: Record<string, string>;
   annotations?: Record<string, string>;
   generation?: number;
 }
@@ -184,6 +185,7 @@ function clientNodeConfigMap(configMap: KubernetesConfigMapModel): ClientNodeCon
       name: normalized.metadata?.name ?? normalized.name,
       namespace: normalized.metadata?.namespace,
       resourceVersion: normalized.metadata?.resourceVersion,
+      labels: normalized.metadata?.labels,
       annotations: normalized.metadata?.annotations,
     },
     data: normalized.data ?? {},
@@ -197,6 +199,7 @@ function configMapModel(configMap: ClientNodeConfigMap): KubernetesConfigMapMode
       name: configMap.metadata?.name,
       namespace: configMap.metadata?.namespace,
       resourceVersion: configMap.metadata?.resourceVersion,
+      labels: configMap.metadata?.labels,
       annotations: configMap.metadata?.annotations,
     },
     data: configMap.data ?? {},

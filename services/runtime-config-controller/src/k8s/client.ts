@@ -148,6 +148,19 @@ export class KubernetesApiRuntimeConfigClient implements RuntimeConfigKubernetes
         namespace: this.input.namespace,
         resourceVersion: existing?.metadata?.resourceVersion,
       });
+      const existingLabels = existing?.metadata?.labels;
+      const existingAnnotations = existing?.metadata?.annotations;
+      if (existingLabels || existingAnnotations) {
+        normalized.metadata = {
+          ...normalized.metadata,
+          labels: existingLabels
+            ? { ...existingLabels, ...normalized.metadata?.labels }
+            : normalized.metadata?.labels,
+          annotations: existingAnnotations
+            ? { ...existingAnnotations, ...normalized.metadata?.annotations }
+            : normalized.metadata?.annotations,
+        };
+      }
 
       try {
         if (existing) {

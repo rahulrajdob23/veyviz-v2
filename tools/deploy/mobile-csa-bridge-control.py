@@ -1,0 +1,578 @@
+"""Canonical control-plane submission only; never execute the Cloud capsule here."""
+import argparse
+import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import urllib.request
+
+WRAPPER = 'tools/deploy/invoke-veyviz-staging-deploy.ps1'
+DISPATCHER = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1'
+CONTROL = 'tools/deploy/mobile-csa-bridge-control.py'
+ENDPOINT = 'https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/global/builds'
+GCLOUD = 'gcloud.cmd' if os.name == 'nt' else 'gcloud'
+FRESH_CORRECTION = 'complete-ordered-drift-fresh177-v1'
+INTEGRATED_SCOPE = 'integrated-corrective-functional-v1'
+GATE_SCOPE = 'gate-functional-v1'
+METADATA_REPAIR_KIND = 'mobile-current-hub-metadata-repair-submission-v1'
+METADATA_REPAIR_EFFECT = 'current-hub-three-configmap-metadata-repair'
+METADATA_REPAIR_METHOD = 'same-run-current178-metadata-guard-v1'
+METADATA_REPAIR_PREDECESSOR = '02481fae-4d9b-4fa7-b926-dc533b0f0256'
+METADATA_REPAIR_CONFIGMAPS = [
+    {'name': 'runtime-config-mqtt-acl', 'uid': 'e6cafa4c-bff4-476d-88a5-efbcb5bcc44c'},
+    {'name': 'runtime-config-processor-cameras', 'uid': '8282252f-9fd2-4182-971d-8d1778cad109'},
+    {'name': 'runtime-config-live-transcoder-cameras', 'uid': '7d310d90-cbf2-4796-96ad-f3107e587ca9'},
+]
+METADATA_REPAIR_FLAGS = ['preEffectGuardRequired', 'postEffectProofRequired', 'noHooks', 'clientSideApply', 'noForce', 'preserveData', 'preserveWorkloads']
+GATE_UNCHANGED_FLAGS = ['mobileExperienceChangeAuthorized', 'hpaChangeAuthorized', 'mqttChangeAuthorized']
+GATE_IMAGES = {
+    'controller': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:1cd3a905ccfc287d5d0c14056f46c8397e2196eb06b5debd99f519420db9bb8f',
+    'gateway': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:c749e5a3310f538a25c348ebf4f5521d73ec6a3b5f2444273d30834939a72f1d',
+    'alerts': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:03cd14d268b5b6824e0c4dd780ec619886b95bebb2fc3618e792aab43d148a20',
+    'analytics': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:340e30ff652075a209f775f533e0df557c8a90c9c21f23c04ae3feed8b31a9de',
+}
+DIAGNOSTIC_CORRECTION = 'complete-ordered-diagnostic-gated177-v1'
+FCM_PHASE_METHOD = 'fcm-phase-gated-successor-v1'
+FCM_CONDITIONAL_METHOD = 'fcm-phase-conditional-successor-v1'
+FCM_CURRENT179_METHOD = 'current179-read-v1'
+FCM_CURRENT_CLEANUP_METHOD = 'current-qualified-first-use-v1'
+FCM_CURRENT179_BASIS = 'current-deployed179-read-completion-v1'
+FCM_CURRENT179_READ = 'ed2a7ec6-e5b7-493b-9e9c-fab9e22f8e34'
+FCM_CURRENT179_SOURCE_SHA = 'd3d5e19d617fe6d53c056a04adece8339185eaffccc485b57c6f59a25c1d1c49'
+FCM_NEW_ME_SOURCE = '5c65565d8000595ffe0e07b38ef16664d78dbf1f'
+FCM_SEARCH_COMPOSITION_SHA = 'ea47f32786be309c19b87f7ef2bbb76955c3829fc9eff233e9841d57dfa463a2'
+FCM_CURRENT179_ARTIFACTS = {'current-read-provider.json', 'current179-verification.safe.json', 'current178-readiness.actual.json', 'authentic-r6-ownership-baseline.safe.json', 'runtime-slo.actual.json', 'current-read-retention.actual.json', 'failed-r6-provider.json', 'failed-repair-provider.json'}
+FCM_KINDS = {'mobile-fcm-first-use-cloud-submission-v1': ('first-use', 'fcm-first-use-empty-only-bootstrap'), 'mobile-fcm-bootstrap-cleanup-cloud-submission-v1': ('cleanup', 'fcm-first-use-cleanup-and-runtime-restore')}
+FCM_SAME_RUN_CONTROLS = ['dispatch.sh', 'stage-predecessor.sh', 'first-use-release.sh', 'cleanup-release.sh', 'first-use-guard.cjs', 'cleanup-guard.cjs', 'effect-admission.cjs', 'successor-binding.cjs', 'fcm-successor-ordered-gate.go', 'fcm-successor-ordered-gate_test.go', 'phase-qualification.cjs', 'phase-qualification.test.cjs', 'run-ordered-phase-gate.sh', 'ssa-strategy-control.cjs', 'cleanup-strategy-control.cjs', 'probe-cleanup-strategy.sh']
+FCM_PHASE_ORACLES = {
+    'first-use': dict.fromkeys(['markerAbsentBeforeEffectRequired', 'emptyOnlyRequired', 'singletonRequired', 'noOverlapRequired', 'noSendRequired', 'numericSecretVersionsOnlyRequired', 'sourceRetainedUntilCleanupRequired'], True),
+    'cleanup': dict.fromkeys(['durableMarkerRetentionRequired', 'temporaryFlagsFalseRequired', 'sourceEnvAndCsiRemovalRequired', 'normalStrategyAndHpaRestoreRequired', 'allImagesRetainedRequired', 'noSendRequired', 'gatewayNonceOnlyRequired', 'registrationCapabilityOnlyRequired'], True),
+}
+FCM_ME_DIGEST = 'sha256:29a0ad8fadee390277de7b9bb0cbe5083433b7d12761e3e4c9066e819df515ef'
+FCM_ME_SOURCE_PINS = {'original-168.json': '534b57593641345fac8137d7fcee3ef9a847e2b8c9c2107dc634c22e2741ab99', 'original-qualification.json': '572e07f9adff1f2cc64df3fc4af951f2b54985fc8f53a97a364ddedc73d40d16', 'current-manifest.json': 'ac95524e58741f1d22f8fdf5d79a169a0764d167a92415964fd1b0f53bca7503', 'current-provider.json': '901a1d205baf34f8075ebeaee0142bc3ab2150a7b66988f4df48c474d9f09d4d', 'current-qualification.json': 'f5433175f310b35b59c18e50a14010544fc07cfe81a3a537b651cd4368e95621', 'current-me-jest.json': '4b7a86635047f0a9acd0bf867554fcfe02578a6491b6886d13996f0a1cbe4e34'}
+FCM_STEPS = ['verify-actual-composed-source', 'copy-pinned-cloud-tooling-only', 'restore-exact-fcm-successor-controls', 'focused-fixtures-and-canonical-fcm-phase', 'retain-originals-before-final-gate', 'mandatory-fcm-phase-gate']
+
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def digest(value):
+    return hashlib.sha256(value).hexdigest()
+
+
+def is_hash(value, length=64):
+    return isinstance(value, str) and re.fullmatch('[a-f0-9]{' + str(length) + '}', value) is not None
+
+
+def command(args):
+    return subprocess.check_output(args, timeout=60, stderr=subprocess.PIPE)
+
+
+def clock():
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def validate_fresh_correction(qualification, proof, now, integrated=False):
+    kind = 'finite-hub-correction-fresh177-proof-v1' if integrated else 'finite-controller-correction-fresh177-proof-v1'
+    require(proof.get('kind') == kind and proof.get('qualificationMethod') == FRESH_CORRECTION, 'CORRECTION_FRESH_METHOD_REQUIRED')
+    scope_flags = ['capturedFiniteCorrectionVerified', 'integratedSourceQualificationsBound', 'mandatoryCombinedOrderedGateRequired'] if integrated else ['exactFiniteCorrectionVerified', 'sourceDefinedMetadataOnly', 'controllerImageOnly']
+    require(all(proof.get(k) is True for k in ['completeOrderedDriftCaptured', 'freshRelease177BaselineBound', 'zeroUnexplainedDifferences', 'originalProcessScalerReadinessPassed', 'allEvidenceRetained', 'exactRequestedStepsJoinedAfterStandardSubstitution', 'originalControlPinsJoined', 'controllerImageQualificationPassed', 'allCorrectedUidsMatched'] + scope_flags), 'CORRECTION_FRESH_PROOF_INCOMPLETE')
+    if integrated:
+        require(proof.get('effectScope') == INTEGRATED_SCOPE and proof.get('combinedTargetQualified') is False and all(k not in proof for k in ['controllerImageOnly', 'sourceDefinedMetadataOnly', 'correctionQualificationPassed', 'mandatoryCorrectionProofGatePassed']), 'CORRECTION_INTEGRATED_FUTURE_PASS_REFUSED')
+    require(proof.get('qualificationAccepted') is False and proof.get('baselineRevision') == 177, 'CORRECTION_FRESH_BASELINE_REFUSED')
+    for key in ['captureReceiptSha256', 'captureSourceArchiveSha256', 'captureControlSetSha256', 'freshValuesSha256', 'literalManifestSha256', 'baselineHooksSha256', 'fullInventorySha256']:
+        require(is_hash(proof.get(key)), 'CORRECTION_FRESH_HASH_REQUIRED')
+    require(proof['captureSourceArchiveSha256'] == proof.get('sourceArchiveSha256') and proof['captureControlSetSha256'] == proof.get('qualifiedControlSetSha256'), 'CORRECTION_CAPTURE_SOURCE_JOIN_REFUSED')
+    binding = qualification.get('captureReceipt', {})
+    require(isinstance(binding.get('path'), str) and binding.get('sha256') == proof['captureReceiptSha256'], 'CORRECTION_CAPTURE_BINDING_REQUIRED')
+    raw = Path(binding['path']).read_bytes()
+    require(digest(raw) == binding['sha256'], 'CORRECTION_CAPTURE_BYTES_CHANGED')
+    capture = json.loads(raw)
+    require(capture.get('schema') == 'all-ordered-drift-retained-v1' and capture.get('buildId') == proof.get('captureBuildId') == qualification['buildId'] and capture.get('readGatePassed') is True and capture.get('proofState') == 'VALID' and capture.get('wrapper') == {'actualScriptExitCode': 0, 'readOnly': True}, 'CORRECTION_COMPLETE_CAPTURE_REQUIRED')
+    require(capture.get('qualificationAccepted') is False and capture.get('runtimeEffectsAuthorized') is False and type(capture.get('runtimeMutations')) is int and capture['runtimeMutations'] == 0, 'CORRECTION_CAPTURE_EFFECT_REFUSED')
+    outcome = capture.get('outcome', {})
+    require(outcome.get('state') == 'VALID' and outcome.get('value', {}).get('exitCode') == 0, 'CORRECTION_CAPTURE_OUTCOME_REQUIRED')
+    replay = capture.get('proof', {})
+    require(all(replay.get(k) is True for k in ['completed', 'readOnly', 'protectedInventoryUnchanged']) and all(type(replay.get(k)) is int and replay[k] == v for k, v in {'entryCount': 271, 'uniqueIdentityCount': 270, 'getCount': 540, 'replayErrorCount': 0, 'unadmittedEntryCount': 0, 'runtimeMutations': 0, 'serverMutationRequests': 0, 'baselineRevision': 177}.items()), 'CORRECTION_COMPLETE_ORDERED_REPLAY_REQUIRED')
+    require(replay.get('inventoryProjection') == 'FULL_OBJECT_EXCEPT_STATUS_METADATA_RESOURCE_VERSION' and replay.get('completeLiveInventoryBeforeSha256') == replay.get('completeLiveInventoryAfterSha256') == proof['fullInventorySha256'], 'CORRECTION_FRESH_INVENTORY_JOIN_REFUSED')
+    rows = replay.get('rows', [])
+    require(len(rows) == 271 and all(type(row.get('ordinal')) is int and row['ordinal'] == i and row.get('replayComplete') is True and row.get('withinExistingFiniteCandidate') is True for i, row in enumerate(rows)), 'CORRECTION_UNEXPLAINED_ORDERED_DIFFERENCE')
+    require(capture.get('stability') == {'release177Stable': True, 'literalValuesManifestHooksUnchanged': True, 'originalWorkloadScalerProcessProjectionUnchanged': True, 'qualificationAccepted': False, 'runtimeMutations': 0}, 'CORRECTION_FRESH_STABILITY_REQUIRED')
+    anchors = capture.get('baselineOriginalHashes', {})
+    for key, filename in [('freshValuesSha256', 'values.before.json'), ('literalManifestSha256', 'manifest.before.yaml'), ('baselineHooksSha256', 'hooks.before.yaml')]:
+        require(anchors.get(filename, {}).get('sha256') == proof[key], 'CORRECTION_FRESH_RELEASE_HASH_JOIN_REFUSED')
+    dates = []
+    for key in ['capturedAt', 'expiresAt']:
+        value = proof.get(key)
+        require(isinstance(value, str) and value.endswith('Z'), 'CORRECTION_FRESH_UTC_REQUIRED')
+        dates.append(datetime.datetime.fromisoformat(value.replace('Z', '+00:00')))
+    captured, expires = dates
+    require(captured <= now < expires and datetime.timedelta(0) < expires - captured <= datetime.timedelta(minutes=29), 'CORRECTION_FRESH_CAPTURE_EXPIRED')
+
+
+def validate_integrated_diagnostic(qualification, proof, effect_scope=INTEGRATED_SCOPE):
+    require(effect_scope in [INTEGRATED_SCOPE, GATE_SCOPE] and proof.get('kind') == 'finite-hub-diagnostic-admission-v1' and proof.get('qualificationMethod') == DIAGNOSTIC_CORRECTION and proof.get('effectScope') == effect_scope, 'CORRECTION_DIAGNOSTIC_METHOD_REQUIRED')
+    require(proof.get('combinedTargetQualified') is False and all(k not in proof for k in ['controllerImageOnly', 'sourceDefinedMetadataOnly', 'correctionQualificationPassed', 'mandatoryCorrectionProofGatePassed']), 'CORRECTION_DIAGNOSTIC_FUTURE_PASS_REFUSED')
+    if effect_scope == GATE_SCOPE:
+        require(proof.get('controllerImageDeploymentAuthorized') is True and proof.get('controllerImageDeployed', False) is False, 'CORRECTION_GATE_CONTROLLER_DEPLOYMENT_REFUSED')
+    require(all(proof.get(k) is True for k in ['diagnosticCoverageComplete', 'retainedEvidenceBound', 'independentSourceImageQualificationsBound', 'mandatoryPreEffectGateRequired', 'diagnosticEvidenceReuseRequiresFreshBaseline', 'originalProcessScalerReadinessGateRequired', 'controllerImageQualificationPassed', 'allCorrectedUidsMatched']), 'CORRECTION_DIAGNOSTIC_GATES_REQUIRED')
+    objects = {}
+    for key, field in [('captureReceipt', 'captureReceiptSha256'), ('diagnosticInterpretation', 'diagnosticInterpretationSha256')]:
+        binding = qualification.get(key, {})
+        require(isinstance(binding.get('path'), str) and is_hash(binding.get('sha256')) and binding['sha256'] == proof.get(field), 'CORRECTION_DIAGNOSTIC_BINDING_REQUIRED')
+        raw = Path(binding['path']).read_bytes()
+        require(digest(raw) == binding['sha256'], 'CORRECTION_DIAGNOSTIC_BYTES_CHANGED')
+        objects[key] = json.loads(raw)
+    capture, interpretation = objects['captureReceipt'], objects['diagnosticInterpretation']
+    require(capture.get('schema') == 'all-ordered-drift-retained-v1' and capture.get('buildId') == proof.get('captureBuildId') == qualification['buildId'] and capture.get('readGatePassed') is False and capture.get('proofState') == 'VALID' and capture.get('privateRetentionPassed') is True, 'CORRECTION_AUTHENTIC_FAILED_CAPTURE_REQUIRED')
+    require(capture.get('qualificationAccepted') is False and capture.get('runtimeEffectsAuthorized') is False and type(capture.get('runtimeMutations')) is int and capture['runtimeMutations'] == 0 and capture.get('wrapper') == {'actualScriptExitCode': 1, 'readOnly': True}, 'CORRECTION_DIAGNOSTIC_SCOPE_REFUSED')
+    outcome = capture.get('outcome', {})
+    require(outcome.get('state') == 'VALID' and outcome.get('value', {}).get('exitCode') == 1 and outcome['value'].get('stage') == 'fresh-full-inventory-proof', 'CORRECTION_DIAGNOSTIC_FAILURE_CAUSE_REFUSED')
+    replay = capture.get('proof', {})
+    require(replay.get('completed') is False and replay.get('protectedInventoryUnchanged') is False and replay.get('readOnly') is True and all(type(replay.get(k)) is int and replay[k] == v for k, v in {'entryCount': 271, 'uniqueIdentityCount': 270, 'getCount': 540, 'replayErrorCount': 0, 'unadmittedEntryCount': 7, 'runtimeMutations': 0, 'serverMutationRequests': 0, 'baselineRevision': 177}.items()), 'CORRECTION_DIAGNOSTIC_COMPLETE_COVERAGE_REQUIRED')
+    known = [175, 199, 200, 215, 227, 228, 229]
+    rows = replay.get('rows', [])
+    require(len(rows) == 271 and all(type(row.get('ordinal')) is int and row['ordinal'] == i and row.get('replayComplete') is True and row.get('withinExistingFiniteCandidate') is (i not in known) for i, row in enumerate(rows)), 'CORRECTION_DIAGNOSTIC_UNKNOWN_REPLAY_DIFFERENCE')
+    require([row.get('ordinal') for row in interpretation.get('materialDetails', [])] == known and interpretation.get('inventoryChangedIdentityCount') == 19 and interpretation.get('allInventoryChangesOnlyManagedFieldsTime') is True, 'CORRECTION_DIAGNOSTIC_CLASSIFICATION_REQUIRED')
+    clocks = interpretation.get('protectedInventoryChanges', [])
+    require([row.get('ordinal') for row in clocks] == [207] + list(range(209, 227)) and all(row.get('kindClass') == 'HorizontalPodAutoscaler' and row.get('leafCount') == 1 and row.get('paths') == [['metadata', 'managedFields', '1', 'time']] and row.get('onlyManagedFieldsTime') is True and row.get('managers') == [{'managerClass': 'OTHER', 'managerSha256': '3c29208ad53a0a7725c23227b07e7138c3440cf696de6bbcbd8ffbecea16d237', 'operation': 'Update', 'subresource': 'status', 'apiVersion': 'autoscaling/v2'}] for row in clocks), 'CORRECTION_DIAGNOSTIC_CLOCK_SCOPE_REFUSED')
+    require(interpretation.get('rawBeforeAfterSnapshotHashEqual') == {key: True for key in ['values', 'manifest', 'hooks', 'history', 'release-metadata']}, 'CORRECTION_DIAGNOSTIC_RELEASE_DRIFT_REFUSED')
+    for key in ['captureSourceArchiveSha256', 'captureControlSetSha256', 'diagnosticInterpretationSha256', 'captureReceiptSha256', 'privateBundleSha256']:
+        require(is_hash(proof.get(key)), 'CORRECTION_DIAGNOSTIC_SOURCE_PIN_REQUIRED')
+    require(proof['captureSourceArchiveSha256'] == proof.get('sourceArchiveSha256') and proof['captureControlSetSha256'] == proof.get('qualifiedControlSetSha256') and proof['privateBundleSha256'] == capture.get('privateBundleSha256'), 'CORRECTION_DIAGNOSTIC_SOURCE_JOIN_REFUSED')
+
+
+def validate_gate_scope(scope):
+    require(scope.get('includeOriginalSingletonBridge') is False and scope.get('controllerImageChangeAuthorized') is True and all(scope.get(k) is False for k in GATE_UNCHANGED_FLAGS), 'CORRECTION_GATE_EXCLUDED_EFFECT_REFUSED')
+    require(scope.get('images') == GATE_IMAGES and scope.get('imageValueKeys') == {'controller': 'runtime-config-controller', 'gateway': 'api-gateway', 'alerts': 'alerts-service', 'analytics': 'analytics-service'}, 'CORRECTION_GATE_EXACT_IMAGES_REQUIRED')
+    require(scope.get('optionalHomeTargets') == {'analytics': {'kind': 'Deployment', 'name': 'analytics-service', 'container': 'analytics-service'}}, 'CORRECTION_GATE_EXACT_TARGET_REQUIRED')
+    receipts = scope.get('optionalHomeImageReceipts')
+    require(type(receipts) is dict and set(receipts) == {'analytics'} and type(receipts['analytics']) is dict, 'CORRECTION_GATE_EXACT_RECEIPT_REQUIRED')
+    receipt = receipts['analytics']
+    require(set(receipt) == {'path', 'sha256'} and isinstance(receipt['path'], str) and not receipt['path'].startswith(('/', '\\')) and '..' not in receipt['path'].replace('\\', '/').split('/') and is_hash(receipt['sha256']), 'CORRECTION_GATE_IMAGE_RECEIPT_REQUIRED')
+    require(scope.get('topologyPatchSha256') == '5bad60a5730e6d400c95a23f2bfe9c29b20f1b69af299bcd37a694eaf2abc0d0' and is_hash(scope.get('topologyChecksumSourceSha256')) and type(scope.get('existingGatewayHookImageAliasCount')) is int and scope['existingGatewayHookImageAliasCount'] == 4, 'CORRECTION_GATE_TOPOLOGY_OR_ALIAS_REQUIRED')
+
+
+def validate_gate_policy(admission, proof, scope, capsule, expected):
+    binding = admission.get('prospectiveGatePolicy', {})
+    require(type(binding) is dict and set(binding) == {'path', 'sha256'} and type(scope.get('prospectiveGatePolicy')) is dict, 'CORRECTION_GATE_POLICY_BINDING_REQUIRED')
+    require(binding.get('sha256') == admission.get('prospectiveGatePolicySha256') == proof.get('prospectiveGatePolicySha256') == capsule.get('prospectiveGatePolicySha256') == scope.get('prospectiveGatePolicy', {}).get('sha256'), 'CORRECTION_GATE_POLICY_JOIN_REQUIRED')
+    require(scope['prospectiveGatePolicy'].get('path') == 'prospective-gate-policy.actual.json', 'CORRECTION_GATE_POLICY_PATH_REQUIRED')
+    policy = fcm_bound(binding)
+    require(binding['sha256'] == '22fa36d8d20479b8097ce737ce7089e28bd9584255adb8501ff1da58078652fb', 'CORRECTION_GATE_REVIEWED_POLICY_REQUIRED')
+    require(policy.get('schema') == 'prospective-gate-policy-v1' and policy.get('rootReviewed') is True and all(policy.get(k) is False for k in ['effectsAuthorized', 'qualificationAccepted', 'historicalAcceptance']), 'CORRECTION_GATE_HISTORICAL_PASS_REFUSED')
+    rows = policy.get('rows', [])
+    classes = {49: 'pdb-status-clock', 53: 'pdb-status-clock', 125: 'controller-owned-generated', 126: 'controller-owned-generated', 127: 'controller-owned-generated', 128: 'controller-owned-request'}
+    require(type(rows) is list and len(rows) == 6 and all(type(r) is dict and type(r.get('ordinal')) is int for r in rows) and sorted(r['ordinal'] for r in rows) == sorted(classes), 'CORRECTION_GATE_EXACT_SIX_CLASSES_REQUIRED')
+    for row in rows:
+        require(row.get('class') == classes[row['ordinal']] and is_hash(row.get('fingerprint')) and isinstance(row.get('uid'), str) and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', row['uid']), 'CORRECTION_GATE_IDENTITY_CLASS_REQUIRED')
+        for side in ['historical', 'current']:
+            item = row.get(side, {})
+            require(type(item) is dict and set(item) == {'path', 'sha256'} and item['path'] == '/workspace/prospective-policy-evidence/' + ('old-' if side == 'historical' else 'current-') + str(row['ordinal']) + '.private.json' and is_hash(item['sha256']), 'CORRECTION_GATE_CURRENT_BASELINE_REQUIRED')
+        require(isinstance(row.get('sourceTemplatePath'), str) and row['sourceTemplatePath'].startswith('/workspace/prospective-source/') and '..' not in row['sourceTemplatePath'].split('/') and is_hash(row.get('sourceTemplateSha256')), 'CORRECTION_GATE_SOURCE_TEMPLATE_REQUIRED')
+    uids = sorted(r['uid'] for r in rows if r['ordinal'] >= 125)
+    require(len(set(uids)) == 4 and len({r['fingerprint'] for r in rows}) == 6 and len({r['uid'] for r in rows}) == 6, 'CORRECTION_GATE_FOUR_UIDS_REQUIRED')
+    uid_hash = digest(json.dumps(uids, separators=(',', ':')).encode())
+    for bound in [scope, proof, expected]:
+        require(type(bound.get('correctedConfigMapCount')) is int and bound['correctedConfigMapCount'] == 4 and bound.get('correctedConfigMapOrdinals') == [125, 126, 127, 128] and bound.get('fourConfigMapUidSetSha256') == uid_hash, 'CORRECTION_GATE_FOUR_CONFIGMAP_BINDINGS_REQUIRED')
+    require(all(bound.get(key) is True for bound in [scope, proof] for key in ['mandatorySameRun271ApiValidationRequired', 'mandatoryPostproofRequired']), 'CORRECTION_GATE_SAME_RUN_AND_POSTPROOF_REQUIRED')
+    read = policy.get('readEvidence', {})
+    require(read.get('buildId') == 'db233e06-bb05-4455-b52b-f6f35de86e21' and all(type(read.get(k)) is dict and set(read[k]) == {'path', 'sha256'} and is_hash(read[k]['sha256']) for k in ['provider', 'safeReceipt', 'sourcePins', 'collector']), 'CORRECTION_GATE_ACTUAL_READ_REQUIRED')
+    source = policy.get('controllerQualification', {})
+    require(source.get('imageDigest') == GATE_IMAGES['controller'].split('@')[1] and source.get('sourceRevision') == '65c7868ebdf3715397059e307d2b5aa551fc9bf0' and type(source.get('tapPass')) is int and source['tapPass'] == 168 and all(type(source.get(k)) is dict and set(source[k]) == {'path', 'sha256'} and is_hash(source[k]['sha256']) for k in ['receipt', 'clientSource', 'generatorSource']), 'CORRECTION_GATE_QUALIFIED_CONTROLLER_SOURCE_REQUIRED')
+    require(expected.get('controllerImage') == GATE_IMAGES['controller'] and expected.get('controllerSourceCommit') == source['sourceRevision'] and expected.get('controllerImageQualificationReceiptSha256') == source['receipt']['sha256'], 'CORRECTION_GATE_CONTROLLER_QUALIFICATION_JOIN_REQUIRED')
+    def public_receipt(item, filename):
+        require(item.get('path') == '/workspace/prospective-policy-evidence/' + filename, 'CORRECTION_GATE_PUBLIC_RECEIPT_PATH_REQUIRED')
+        root = Path(binding['path']).resolve().parent
+        local = root / 'prospective-policy-evidence' / filename
+        require(not local.is_symlink() and local.resolve().is_relative_to(root / 'prospective-policy-evidence'), 'CORRECTION_GATE_PUBLIC_RECEIPT_PATH_REQUIRED')
+        return fcm_bound({'path': str(local), 'sha256': item['sha256']})
+    provider = public_receipt(read['provider'], 'provider.actual.json')
+    observed = public_receipt(read['safeReceipt'], 'six-current-drift.safe.json')
+    require(provider.get('id') == read['buildId'] and provider.get('status') == 'SUCCESS' and observed.get('buildId') == read['buildId'] and observed.get('schema') == 'six-current-drift-read-v1' and all(observed.get(k) is True for k in ['readComplete', 'contextBound', 'privateReadbackVerified']) and observed.get('qualificationAccepted') is False and all(type(observed.get(k)) is int and observed[k] == 0 for k in ['runtimeMutations', 'providerRequests', 'sendRequests']), 'CORRECTION_GATE_ACTUAL_READ_RECEIPT_REQUIRED')
+    require(len(observed.get('rows', [])) == 6, 'CORRECTION_GATE_ACTUAL_READ_MEMBERSHIP_REQUIRED')
+    for row in rows:
+        actual = [r for r in observed['rows'] if r.get('ordinal') == row['ordinal']]
+        require(len(actual) == 1 and actual[0].get('uidEqual') is True and actual[0].get('fingerprint') == row['fingerprint'] and actual[0].get('currentRawSha256') == row['current']['sha256'] and actual[0].get('historicalRawSha256') == row['historical']['sha256'], 'CORRECTION_GATE_ACTUAL_CURRENT_SOURCE_JOIN_REQUIRED')
+    qualified = public_receipt(source['receipt'], 'controller.actual.json')
+    require(qualified.get('providerStatus') == 'SUCCESS' and qualified.get('qualified') is True and qualified.get('sourceRevision') == source['sourceRevision'] and qualified.get('image', {}).get('digest') == source['imageDigest'] and qualified.get('tap') == {'tests': 168, 'pass': 168, 'fail': 0, 'cancelled': 0, 'skipped': 0, 'todo': 0} and all(qualified.get(k) is False for k in ['controllerRolloutAuthorized', 'fullCsaAccepted', 'runtimeAcceptance']), 'CORRECTION_GATE_ACTUAL_CONTROLLER_QUALIFICATION_REQUIRED')
+
+
+
+def fcm_phase(admission):
+    selected = FCM_KINDS.get(admission.get('kind'))
+    return selected[0] if selected and admission.get('effectType') == selected[1] else None
+
+
+def fcm_bound(binding):
+    require(type(binding) is dict and set(binding) == {'path', 'sha256'} and isinstance(binding['path'], str) and is_hash(binding['sha256']), 'FCM_ARTIFACT_BINDING_REQUIRED')
+    path = Path(binding['path'])
+    require(path.is_file() and not path.is_symlink() and path.stat().st_size <= 16 << 20, 'FCM_ARTIFACT_FILE_REFUSED')
+    raw = path.read_bytes()
+    require(digest(raw) == binding['sha256'], 'FCM_ARTIFACT_BYTES_CHANGED')
+    return json.loads(raw)
+
+
+def validate_fcm_new_me(composition, runtime):
+    names = {'new-me-provider.json', 'new-me-source-manifest.json', 'new-me-qualification.actual.json', 'search-composition.actual.json'}
+    require(type(composition) is dict and set(composition) == names and runtime.get('meCompositionArtifactSHA256') == {n: b.get('sha256') for n, b in composition.items()}, 'FCM_NEW_ME_BINDINGS_REQUIRED')
+    docs = {n: fcm_bound(b) for n, b in composition.items()}
+    provider, manifest, qualified, copied = [docs[n] for n in ['new-me-provider.json', 'new-me-source-manifest.json', 'new-me-qualification.actual.json', 'search-composition.actual.json']]
+    image = runtime.get('meDigest')
+    require(isinstance(image, str) and re.fullmatch('sha256:[a-f0-9]{64}', image) and runtime.get('meSourceRevision') == FCM_NEW_ME_SOURCE, 'FCM_NEW_QUALIFIED_ME_SOURCE_REQUIRED')
+    require(provider.get('status') == 'SUCCESS' and provider.get('id') == runtime.get('qualifiedMeBuildId') and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', str(provider.get('id'))) and provider.get('steps') and all(s.get('status') == 'SUCCESS' for s in provider['steps']) and any(x.get('digest') == image and x.get('name', '').startswith('asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service:') for x in provider.get('results', {}).get('images', [])), 'FCM_NEW_ME_ACTUAL_IMAGE_REQUIRED')
+    require(qualified.get('kind') in ['fcm-generic-full-provider-qualification-v1', 'fcm-673-full-provider-qualification-v1'] and qualified.get('status') == 'SUCCESS' and qualified.get('buildId') == provider['id'] and qualified.get('requestedSourceRevision') == qualified.get('fetchLogResolvedGitCommit') == FCM_NEW_ME_SOURCE and qualified.get('project') == 'veyviz-staging' and qualified.get('region') == 'asia-south1' and qualified.get('configSha256') == '0097ecae183d2f8767ef6f31cb4e5898d65f3a9b2ead2b250463f0476562a5ef' and qualified.get('image', {}).get('digest') == qualified.get('artifactRegistryDigest') == image, 'FCM_NEW_ME_ACTUAL_QUALIFICATION_REQUIRED')
+    require(qualified.get('sourcePinsPassed') == 609 and all(qualified.get(k) is True for k in ['sourcePinInventoryExact', 'providerCommandsExactlyMatchSubmittedControls', 'contractsBuildPassed', 'sharedBuildPassed', 'meBuildPassed', 'originalMeSuiteInventoryExact', 'allAssertionIdentitiesRetainedFromCloudLogs', 'helmPublishedChecksumPassed', 'helmFullTapRetained']) and qualified.get('runtimeEffect') is False and qualified.get('phoneOrProviderEffect') is False, 'FCM_NEW_ME_COMPLETE_SOURCE_GATES_REQUIRED')
+    package = qualified.get('fullMeJest', {})
+    require(package.get('sourceRevision') == FCM_NEW_ME_SOURCE and package.get('success') is True and type(package.get('tests')) is int and package['tests'] > 0 and package.get('passed') == package['tests'] and package.get('testSuites') == package.get('passedSuites') == 16 and package.get('pending') == package.get('todo') == 0, 'FCM_NEW_ME_COMPLETE_TESTS_REQUIRED')
+    helm, tap = qualified.get('fullHelm', {}), qualified.get('fullHelmTapSummary', {})
+    require(qualified.get('originalHelmFiles') == ['tools/deploy/helm-runtime-chart.test.mjs', 'tools/deploy/helm-runtime-bundle-parity.test.mjs', 'tools/deploy/forensics-owner-runtime-helm.test.mjs'] and helm.get('sourceRevision') == FCM_NEW_ME_SOURCE and type(helm.get('tests')) is int and helm['tests'] > 0 and helm.get('passed') == tap.get('tests') == tap.get('passed') == helm['tests'] and helm.get('failed') == helm.get('skipped') == 0 and all(type(tap.get(k)) is int and tap[k] == 0 for k in ['failed', 'cancelled', 'skipped', 'todo']) and qualified.get('helmFailedTestIdentities') == [], 'FCM_NEW_ME_FULL_HELM_REQUIRED')
+    require(composition['new-me-provider.json']['sha256'] in [v.get('sha256') for v in qualified.get('originals', {}).values() if type(v) is dict], 'FCM_NEW_ME_ORIGINAL_PROVIDER_JOIN_REQUIRED')
+    require(composition['search-composition.actual.json']['sha256'] == FCM_SEARCH_COMPOSITION_SHA and copied.get('schema') == 'generic-fcm-qualified-search-composition-v1' and copied.get('newImageQualified') is False and copied.get('productTestsRun') is False, 'FCM_AUTHENTIC_SEARCH_SOURCE_ONLY_REQUIRED')
+    files = manifest.get('files', [])
+    require(type(files) is list and len(files) == 609 and all(type(x) is dict and isinstance(x.get('path'), str) and is_hash(x.get('sha256')) for x in files) and len({x['path'] for x in files}) == len(files), 'FCM_NEW_ME_MANIFEST_REQUIRED')
+    pins = {x['path']: x['sha256'] for x in files}
+    rows = copied.get('copiedFiles', [])
+    require(type(rows) is list and len(rows) == 8 and len({x.get('path') for x in rows}) == 8 and all(x.get('sourceSha256') == x.get('afterSha256') == pins.get(x.get('path')) and is_hash(x.get('afterSha256')) for x in rows), 'FCM_QUALIFIED_SEARCH_INPUTS_CHANGED')
+
+
+def validate_fcm_current179(fcm, runtime, qualification, proof):
+    artifacts = fcm['predecessorArtifacts']
+    require(type(artifacts) is dict and set(artifacts) == FCM_CURRENT179_ARTIFACTS and runtime.get('currentReadArtifactSHA256') == {n: b.get('sha256') for n, b in artifacts.items()}, 'FCM_CURRENT179_ARTIFACTS_REQUIRED')
+    docs = {n: fcm_bound(b) for n, b in artifacts.items()}
+    provider, result, ready, baseline, slo, retained = [docs[n] for n in ['current-read-provider.json', 'current179-verification.safe.json', 'current178-readiness.actual.json', 'authentic-r6-ownership-baseline.safe.json', 'runtime-slo.actual.json', 'current-read-retention.actual.json']]
+    require(provider.get('id') == qualification['buildId'] == runtime.get('currentReadBuildId') == FCM_CURRENT179_READ and provider.get('status') == 'SUCCESS' and provider.get('source') == fcm['predecessorSource'] and fcm['predecessorSource'].get('storageSource', {}).get('generation') == '1792169115964648', 'FCM_CURRENT179_ACTUAL_READ_PROVIDER_REQUIRED')
+    require(proof.get('currentReadSourceArchiveSha256') == runtime.get('currentReadSourceArchiveSha256') == FCM_CURRENT179_SOURCE_SHA and runtime.get('predecessorMethod') == FCM_CURRENT179_METHOD and runtime.get('predecessorBasis') == proof.get('predecessorBasis') == FCM_CURRENT179_BASIS and type(runtime.get('baselineRevision')) is int and runtime['baselineRevision'] == 179 and runtime.get('historicalPostproofPassed') is False and proof.get('historicalPostproofPassed') is False, 'FCM_CURRENT179_SOURCE_BASIS_REQUIRED')
+    require(result.get('schema') == 'hub179-current-read-completion-v1' and result.get('verificationBuildId') == FCM_CURRENT179_READ and all(result.get(k) is True for k in ['passed', 'currentReadinessPassed', 'runtimeSmokePassed']) and result.get('historicalPostproofPassed') is False and type(result.get('runtimeMutations')) is int and result['runtimeMutations'] == 0, 'FCM_CURRENT179_COMPLETION_REQUIRED')
+    for name, build in [('failed-r6-provider.json', METADATA_REPAIR_PREDECESSOR), ('failed-repair-provider.json', '38f70996-32bd-4137-981b-2188632760f0')]:
+        require(docs[name].get('id') == build and docs[name].get('status') == 'FAILURE', 'FCM_HISTORICAL_FAILURE_MUST_REMAIN_FAILURE')
+    require(result.get('runtimeSmokeSourceBuildId') == docs['failed-repair-provider.json']['id'], 'FCM_ACTUAL_SMOKE_SOURCE_REQUIRED')
+    require(ready.get('schema') == 'hub178-current-readiness-v1' and ready.get('passed') is True and ready.get('errors') == [] and ready.get('historicalPostproofPassed') is False and type(ready.get('runtimeMutations')) is int and ready['runtimeMutations'] == 0 and ready.get('release', {}).get('version') == '179' and ready['release'].get('status') == 'deployed' and ready['release'].get('owner') == 'helm', 'FCM_ACTUAL179_READINESS_REQUIRED')
+    expected_names = {'alerts-service', 'analytics-service', 'api-gateway-alerts', 'api-gateway-core', 'runtime-config-controller', 'topology-service', 'mobile-experience-service', 'mqtt-bridge'}
+    rows = ready.get('workloads', [])
+    require(type(rows) is list and len(rows) == 8 and {r.get('name') for r in rows} == expected_names and all(type(r.get('desired')) is int and r['desired'] > 0 and r.get('generation') == r.get('observedGeneration') and all(r.get(k) == r['desired'] for k in ['ready', 'available', 'updated']) and len(r.get('pods', [])) == r['desired'] and all(p.get('ready') is True and p.get('images') == r.get('images') and p.get('imageIDs') == r.get('images') for p in r['pods']) for r in rows), 'FCM_CURRENT179_WORKLOADS_REQUIRED')
+    me = next(r for r in rows if r['name'] == 'mobile-experience-service')
+    require(me.get('images') == {'mobile-experience-service': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@sha256:457ef68fd7231c678ea41a0c8e53cd6db283f3d6375b74296533b2484ab8637d'} and runtime.get('baselineMeDigest') == 'sha256:457ef68fd7231c678ea41a0c8e53cd6db283f3d6375b74296533b2484ab8637d' and ready.get('mobilePush', {}).get('enabled') == 'false' and ready['mobilePush'].get('providerMode') == 'no-send' and ready.get('topology', {}).get('host') == 'analytics-service' and ready['topology'].get('port') == '7001' and ready.get('transcoderMemory') == ['1Gi'], 'FCM_CURRENT179_RUNTIME_SCOPE_REQUIRED')
+    expected = {x['name']: x['uid'] for x in METADATA_REPAIR_CONFIGMAPS} | {'runtime-config-request': 'b07d6b6b-cefc-4d19-a59f-33d3ee769548'}
+    maps, originals = ready.get('configMaps', []), baseline.get('objects', [])
+    require(type(maps) is list and len(maps) == 4 and {x.get('name') for x in maps} == set(expected) and all(x.get('uid') == expected[x['name']] and all(x.get(k) is True for k in ['helmMetadataRepaired', 'managedFieldsPresent', 'helmDataOwnershipUnchanged']) and is_hash(x.get('dataSha256')) and is_hash(x.get('binaryDataSha256')) for x in maps), 'FCM_CURRENT179_REAL_METADATA_REQUIRED')
+    require(len(originals) == 4 and {x.get('name') for x in originals} == set(expected) and all(x.get('uid') == expected[x['name']] and x.get('managedFieldsPresent') is True and x.get('helmDataOwnership') == [] and is_hash(x.get('originalSha256')) for x in originals), 'FCM_AUTHENTIC_R6_DATA_OWNERSHIP_REQUIRED')
+    statuses = {'gateway-health': 200, 'gateway-deep-health': 200, 'login-page': 200, 'bff-browser-block': 403, 'query-token-rejection': 400}
+    checks = slo.get('results', [])
+    require(slo.get('suite') == 'runtime-slo-security' and len(checks) == 5 and {r.get('name') for r in checks} == set(statuses) and all(r.get('ok') is True and r.get('status') == statuses[r['name']] for r in checks), 'FCM_CURRENT179_RETAINED_SMOKE_REQUIRED')
+    require(retained.get('schema') == 'hub179-current-read-retention-v1' and type(retained.get('runtimeMutations')) is int and retained['runtimeMutations'] == 0, 'FCM_CURRENT179_RETENTION_REQUIRED')
+    retained_names = {'current179-verification.safe.json', 'current178-readiness.actual.json', 'authentic-r6-ownership-baseline.safe.json', 'runtime-slo.actual.json'}
+    objects = retained.get('objects', [])
+    require(len(objects) == 4 and {x.get('name') for x in objects} == retained_names, 'FCM_CURRENT179_RETENTION_MEMBERS_REQUIRED')
+    for row in objects:
+        require(row.get('sha256') == artifacts[row['name']]['sha256'] and type(row.get('bytes')) is int and row['bytes'] == Path(artifacts[row['name']]['path']).stat().st_size and re.fullmatch('[1-9][0-9]*', str(row.get('generation', ''))), 'FCM_CURRENT179_RETAINED_OBJECT_JOIN_REQUIRED')
+    require(isinstance(ready.get('metadataPersistedSince'), str) and ready['metadataPersistedSince'] and isinstance(ready.get('completedAt'), str), 'FCM_CURRENT179_PERSISTENCE_EVIDENCE_REQUIRED')
+
+
+def candidate_keys_for_finite():
+    return ['candidateQualifiedValuesCanonicalSha256', 'candidateQualifiedRenderCanonicalSha256', 'originalFullCsaOracleRequired', 'complete271InventoryOracleRequired']
+
+
+def validate_fcm_phase(admission, qualification, proof, phase, now):
+    method = admission.get('qualificationMethod')
+    conditional = method == FCM_CONDITIONAL_METHOD
+    current179 = method == FCM_CURRENT179_METHOD
+    fresh_cleanup = method == FCM_CURRENT_CLEANUP_METHOD
+    finite = current179 or fresh_cleanup
+    require(not finite or (current179 and phase == 'first-use') or (fresh_cleanup and phase == 'cleanup'), 'FCM_CURRENT_METHOD_CROSS_PHASE_REFUSED')
+    common = 'kind effectType qualificationMethod project region canonicalEntryPoint cloudRequest executorSourceRevision expectedOperatorAccount rootReviewed runtimeEffectsAuthorized wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter qualification source sourceArchiveSha256 buildServiceAccount soleHelmEffectOwner noParallelBootstrapOrManualWriter noLegacyWriterRollback providerEffectsAuthorized phoneEffectsAuthorized sendAuthorized noAutomaticRetry fcm'
+    require(set(admission) <= set(common.split()), 'FCM_UNREVIEWED_OR_PAYLOAD_FIELD_REFUSED')
+    require(all(admission.get(k) is True for k in ['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noLegacyWriterRollback', 'noAutomaticRetry']) and all(admission.get(k) is False for k in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']), 'FCM_OWNER_OR_SEND_SCOPE_REFUSED')
+    require(proof.get('kind') == ('mobile-fcm-current-deployed-phase-admission-v1' if finite else 'mobile-fcm-conditional-phase-admission-v1') and proof.get('phase') == phase and proof.get('qualificationMethod') == method and proof.get('providerStatus') == 'SUCCESS' and proof.get('buildId') == qualification['buildId'], 'FCM_ACTUAL_PREDECESSOR_REQUIRED')
+    proof_fields = 'kind phase qualificationMethod providerStatus buildId phaseTargetQualified mandatoryPreEffectGateRequired sourceCompositionGateRequired runtimeEffectsAuthorized noSend original43HookMapBound originalFullCsaOracleRequired complete271InventoryOracleRequired singletonNoOverlapRequired allPathRetentionRequired runtimeMutations providerRequests sendRequests runtimeAdmissionSha256 candidateQualifiedValuesCanonicalSha256 candidateQualifiedRenderCanonicalSha256 phaseControlSetSha256 requiredPhaseOracles'
+    if conditional:
+        proof_fields = ' '.join(k for k in proof_fields.split() if k not in ['candidateQualifiedValuesCanonicalSha256', 'candidateQualifiedRenderCanonicalSha256']) + ' mandatorySameRunGate sameRunGateProfileSha256'
+    if finite:
+        proof_fields = ' '.join(k for k in proof_fields.split() if k not in candidate_keys_for_finite()) + ' finiteChangedObjectRenderRequired affectedRuntimeGuardsRequired'
+        if current179:
+            proof_fields += ' predecessorBasis historicalPostproofPassed currentReadSourceArchiveSha256'
+    require(set(proof) == set(proof_fields.split()) and set(qualification) == {'buildId', 'proofPath', 'proofSha256'}, 'FCM_CLOSED_PROOF_OR_PAYLOAD_FIELD_REFUSED')
+    require(proof.get('phaseTargetQualified') is False and proof.get('mandatoryPreEffectGateRequired') is True and proof.get('sourceCompositionGateRequired') is True and proof.get('runtimeEffectsAuthorized') is False and proof.get('noSend') is True, 'FCM_FUTURE_GATE_OR_DELIVERY_CLAIM_REFUSED')
+    require(all(proof.get(k) is True for k in (['original43HookMapBound', 'singletonNoOverlapRequired', 'allPathRetentionRequired'] + (['finiteChangedObjectRenderRequired', 'affectedRuntimeGuardsRequired'] if finite else ['originalFullCsaOracleRequired', 'complete271InventoryOracleRequired']))) and all(type(proof.get(k)) is int and proof[k] == 0 for k in ['runtimeMutations', 'providerRequests', 'sendRequests']), 'FCM_ORIGINAL_ORACLES_REQUIRED')
+    require(proof.get('requiredPhaseOracles') == FCM_PHASE_ORACLES[phase], 'FCM_ORIGINAL_PHASE_ORACLES_REQUIRED')
+    fcm = admission.get('fcm', {})
+    require(type(fcm) is dict and set(fcm) == ({'phase', 'runtimeAdmission', 'predecessorArtifacts', 'predecessorSource', 'meCompositionArtifacts', 'phaseControlManifest', 'liveSourceProof', 'preEffectGate'} | ({'sameRunGateProfile'} if conditional else set())), 'FCM_CLOSED_PHASE_BINDINGS_REQUIRED')
+    require(fcm['phase'] == phase, 'FCM_CROSS_KIND_REFUSED')
+    runtime = fcm_bound(fcm['runtimeAdmission'])
+    require(not any(re.search(r'payload|credential|password|privatekey', key, re.I) for key in runtime), 'FCM_SECRET_PAYLOAD_FIELD_REFUSED')
+    require(proof.get('runtimeAdmissionSha256') == fcm['runtimeAdmission']['sha256'], 'FCM_RUNTIME_ADMISSION_JOIN_REFUSED')
+    require(all(runtime.get(k) is True for k in ['rootReviewed', 'runtimeEffectsAuthorized', 'soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noLegacyWriterRollback']) and runtime.get('providerEffectsAuthorized') is False and runtime.get('phoneEffectsAuthorized') is False, 'FCM_RUNTIME_ROOT_AND_ACTUAL_CANDIDATE_REQUIRED')
+    expiry = runtime.get('expiresAt')
+    require(isinstance(expiry, str) and expiry.endswith('Z'), 'FCM_RUNTIME_UTC_REQUIRED')
+    left = datetime.datetime.fromisoformat(expiry.replace('Z', '+00:00')) - now
+    require(datetime.timedelta(0) < left <= datetime.timedelta(minutes=30), 'FCM_RUNTIME_ADMISSION_EXPIRED')
+    candidate_keys = ['candidateQualifiedValuesCanonicalSha256', 'candidateQualifiedRenderCanonicalSha256']
+    if finite:
+        require(all(k not in runtime for k in ['integratedBaselineTerminalSuccess', 'originalFullCsaOracleRequired', 'complete271InventoryOracleRequired']), 'FCM_RETIRED_BASELINE_PASS_CLAIM_REFUSED')
+        require(runtime.get('candidateQualificationReviewed') is False and runtime.get('candidateQualificationMethod') == method and runtime.get('phaseTargetQualified') is False and all(k not in runtime and k not in proof for k in candidate_keys) and all(runtime.get(k) is True for k in ['mandatoryPreEffectGateRequired', 'finiteChangedObjectRenderRequired', 'affectedRuntimeGuardsRequired']), 'FCM_FINITE_FUTURE_GATE_REQUIRED')
+    elif conditional:
+        require(proof.get('mandatorySameRunGate') is True and runtime.get('mandatorySameRunGate') is True and runtime.get('candidateQualificationReviewed') is False and runtime.get('candidateQualificationMethod') == 'same-run-finite-ordered-csa-v1' and runtime.get('phaseTargetQualified') is False and all(k not in runtime and k not in proof for k in candidate_keys), 'FCM_FUTURE_CANDIDATE_PASS_OR_HASH_REFUSED')
+    else:
+        require(runtime.get('candidateQualificationReviewed') is True, 'FCM_RUNTIME_ROOT_AND_ACTUAL_CANDIDATE_REQUIRED')
+        for key in candidate_keys:
+            require(is_hash(runtime.get(key)) and proof.get(key) == runtime[key], 'FCM_ACTUAL_CANDIDATE_HASH_REQUIRED')
+    require(type(runtime.get('restoreBaselineRevision')) is int and runtime['restoreBaselineRevision'] == 177, 'FCM_AUTHENTIC_NORMAL_RESTORE_REQUIRED')
+    source = fcm['predecessorSource'].get('storageSource', {})
+    require(source.get('bucket') == 'veyviz-staging_cloudbuild' and isinstance(source.get('object'), str) and source['object'].startswith('source/') and re.fullmatch('[1-9][0-9]*', source.get('generation', '')), 'FCM_IMMUTABLE_PREDECESSOR_SOURCE_REQUIRED')
+    composition = fcm['meCompositionArtifacts']
+    if finite:
+        validate_fcm_new_me(composition, runtime)
+    else:
+        require(type(composition) is dict and set(composition) == set(FCM_ME_SOURCE_PINS), 'FCM_ME_SOURCE_COMPOSITION_REQUIRED')
+        me = {}
+        for name, expected in FCM_ME_SOURCE_PINS.items():
+            require(composition[name].get('sha256') == expected, 'FCM_ME_QUALIFIED_INPUT_PIN_CHANGED')
+            me[name] = fcm_bound(composition[name])
+        provider, current, original, jest = [me[n] for n in ['current-provider.json', 'current-qualification.json', 'original-qualification.json', 'current-me-jest.json']]
+        require(provider.get('id') == '21ab273d-a443-4904-84b9-dc964808558c' and provider.get('status') == 'SUCCESS' and any(x.get('digest') == FCM_ME_DIGEST and '/mobile-experience-service:' in x.get('name', '') for x in provider.get('results', {}).get('images', [])), 'FCM_QUALIFIED_ME_IMAGE_REQUIRED')
+        require(current.get('qualification') == 'PASS' and current.get('sourceJoin', {}).get('exactPathAndSHA256Match') is True and current['sourceJoin'].get('fileCount') == 868 and len(current.get('allFourteenNumericGates', {})) == 14 and all(type(v) is int and v == 0 for v in current['allFourteenNumericGates'].values()), 'FCM_CURRENT_ME_SOURCE_QUALIFICATION_REQUIRED')
+        require(original.get('status') == 'SUCCESS' and all(original.get('fullMeJest', {}).get(k) == v for k, v in {'tests': 262, 'passed': 262, 'testSuites': 15}.items()) and all(jest.get(k) == v for k, v in {'numPassedTests': 136, 'numTotalTests': 136, 'numPassedTestSuites': 5, 'numFailedTests': 0, 'numPendingTests': 0, 'numTodoTests': 0}.items()), 'FCM_COMPOSED_ME_ORIGINAL_TESTS_REQUIRED')
+    artifacts = fcm['predecessorArtifacts']
+    first_names = {'integrated-provider.json', 'finite-live-retention.safe.json', 'finite-live-postproof.safe.json', 'integrated-combined-gate.safe.json', 'integrated-render.safe.json', 'original43-source-proof.json', 'full-csa-proof.json', 'ownership271-proof.json'}
+    cleanup_names = {'first-use-provider.json', 'first-use-outcome.json', 'first-use-runtime-proof.json', 'first-use-prerequisites.after.json', 'first-use-approved-admission.json', 'first-use-reviewed-render.json'}
+    require(type(artifacts) is dict and set(artifacts) == (FCM_CURRENT179_ARTIFACTS if current179 else first_names if phase == 'first-use' else cleanup_names), 'FCM_COMPLETE_PHASE_PREDECESSOR_SET_REQUIRED')
+    docs = {name: fcm_bound(value) for name, value in artifacts.items()}
+    predecessor = docs['current-read-provider.json' if current179 else 'integrated-provider.json' if phase == 'first-use' else 'first-use-provider.json']
+    require(predecessor.get('id') == qualification['buildId'] and predecessor.get('status') == 'SUCCESS' and predecessor.get('source') == fcm['predecessorSource'], 'FCM_SUCCESSFUL_EXACT_PREDECESSOR_REQUIRED')
+    if current179:
+        validate_fcm_current179(fcm, runtime, qualification, proof)
+        require(runtime.get('cipherVersion') == 'v1' and runtime.get('keyResource') == 'projects/687844045024/secrets/veyviz-staging-premium-cell-mobile-push-token-encryption-key/versions/1' and re.fullmatch(r'projects/687844045024/secrets/veyviz-staging-premium-cell-alerts-mongo-uri/versions/[1-9][0-9]*', runtime.get('sourceResource', '')), 'FCM_NUMERIC_SECRET_VERSION_REFS_ONLY')
+        require(all(runtime.get(k) is True for k in ['keyPrivatelyValidated32Bytes', 'keyVersionMetadataVerified', 'temporarySourceAccessGranted', 'keyAccessGranted', 'unchangedMeRuntimeImageJoinProven']), 'FCM_KEY_SOURCE_IMAGE_PREREQUISITES_REQUIRED')
+    elif phase == 'first-use':
+        require(type(runtime.get('baselineRevision')) is int and runtime['baselineRevision'] > 177 and runtime.get('integratedBaselineTerminalSuccess') is True and runtime.get('integratedBuildId') == predecessor['id'], 'FCM_CURRENT_INTEGRATED_REVISION_REQUIRED')
+        require(runtime.get('baselineMeDigest') == 'sha256:457ef68fd7231c678ea41a0c8e53cd6db283f3d6375b74296533b2484ab8637d', 'FCM_INTEGRATED_ME_BASELINE_CHANGED')
+        require(runtime.get('meDigest') == FCM_ME_DIGEST and runtime.get('cipherVersion') == 'v1' and runtime.get('keyResource') == 'projects/687844045024/secrets/veyviz-staging-premium-cell-mobile-push-token-encryption-key/versions/1' and re.fullmatch(r'projects/687844045024/secrets/veyviz-staging-premium-cell-alerts-mongo-uri/versions/[1-9][0-9]*', runtime.get('sourceResource', '')), 'FCM_NUMERIC_SECRET_VERSION_REFS_ONLY')
+        require(all(runtime.get(k) is True for k in ['keyPrivatelyValidated32Bytes', 'keyVersionMetadataVerified', 'temporarySourceAccessGranted', 'keyAccessGranted', 'unchangedMeRuntimeImageJoinProven']), 'FCM_KEY_SOURCE_IMAGE_PREREQUISITES_REQUIRED')
+        for name, field in {'integrated-provider.json': 'integratedProviderSha256', 'finite-live-retention.safe.json': 'integratedRetentionSha256', 'finite-live-postproof.safe.json': 'integratedPostproofSha256', 'integrated-combined-gate.safe.json': 'integratedCombinedGateSha256', 'integrated-render.safe.json': 'integratedRenderSha256', 'original43-source-proof.json': 'original43SourceProofSha256', 'full-csa-proof.json': 'fullCsaProofSha256', 'ownership271-proof.json': 'ownership271ProofSha256'}.items():
+            require(runtime.get(field) == artifacts[name]['sha256'], 'FCM_ORIGINAL_PREDECESSOR_HASH_JOIN_REFUSED')
+        retention, postproof, gate, render = [docs[n] for n in ['finite-live-retention.safe.json', 'finite-live-postproof.safe.json', 'integrated-combined-gate.safe.json', 'integrated-render.safe.json']]
+        require(retention.get('schema') == 'finite-correction-live-retention-v1' and retention.get('postproofPassed') is True and retention.get('exactRetainedBytesVerified') is True and retention.get('effectState') == 'POSTPROOF_PASSED_RETENTION_PENDING', 'FCM_INTEGRATED_RETENTION_REQUIRED')
+        for name in ['finite-live-postproof.safe.json', 'integrated-combined-gate.safe.json', 'integrated-render.safe.json']:
+            objects = [x for x in retention.get('objects', []) if x.get('name') == name]
+            require(len(objects) == 1 and objects[0].get('sha256') == artifacts[name]['sha256'] and re.fullmatch('[1-9][0-9]*', str(objects[0].get('generation', ''))) and type(objects[0].get('size')) is int and objects[0]['size'] > 0, 'FCM_RETAINED_PREDECESSOR_OBJECT_JOIN_REQUIRED')
+        require(postproof.get('schema') == 'finite-hub-integrated-postproof-v1' and postproof.get('passed') is True and postproof.get('actualHelmRevision') == runtime['baselineRevision'] and all(postproof.get(k) is True for k in ['noSend', 'MEtemplateUnchanged', 'MEprocessUnchanged']) and postproof.get('entryCount') == 271 and postproof.get('uniqueIdentityCount') == 270 and postproof.get('serviceEffects') == postproof.get('unclassifiedChanges') == 0 and postproof.get('hooksExecuted') is False, 'FCM_INTEGRATED_ORIGINAL_ORACLES_REQUIRED')
+        require(gate.get('preEffectGatePassed') is True and gate.get('combinedTargetQualified') is True and gate.get('serverMinor') == '1.35' and gate.get('targetManifestSha256') == runtime.get('manifestSha256') and postproof.get('combinedGateSha256') == artifacts['integrated-combined-gate.safe.json']['sha256'] and gate.get('integratedScopeSha256') == postproof.get('integratedScopeSha256') and render.get('gateInputSha256') == gate.get('inputSha256') and render.get('exactFiniteRenderScopePassed') is True and render.get('hookExecutionAuthorized') is False, 'FCM_ACTUAL_INTEGRATED_GATE_RENDER_JOIN_REQUIRED')
+    else:
+        require(type(runtime.get('firstUseRevision')) is int and runtime['firstUseRevision'] > 177 and runtime.get('firstUseBuildId') == predecessor['id'] and runtime.get('registrationCapabilityEnableApproved') is True, 'FCM_ACTUAL_FIRST_USE_PREDECESSOR_REQUIRED')
+        require(runtime.get('firstUseArtifactSHA256') == {n: v['sha256'] for n, v in artifacts.items()}, 'FCM_FIRST_USE_ORIGINAL_ARTIFACTS_CHANGED')
+        first, facts, outcome, approved = [docs[n] for n in ['first-use-runtime-proof.json', 'first-use-prerequisites.after.json', 'first-use-outcome.json', 'first-use-approved-admission.json']]
+        require(first.get('status') == 'canonical-empty-first-use-marker-proved' and first.get('helmRevision') == runtime['firstUseRevision'] and all(first.get(k) is True for k in ['noSend', 'sourceRetained', 'unrelatedRuntimeStrict', 'cleanupStillRequired']) and first.get('providerDeliveryProved') is False, 'FCM_DURABLE_FIRST_USE_PROOF_REQUIRED')
+        require(isinstance(first.get('meImage'), str) and first['meImage'].endswith('@' + (runtime['meDigest'] if fresh_cleanup else FCM_ME_DIGEST)), 'FCM_ACTUAL_FIRST_USE_IMAGE_UNQUALIFIED')
+        marker = facts.get('owners', {}).get('mobile-experience', {}).get('facts', {}).get('authorityMarker')
+        require(facts.get('complete') is True and facts.get('helmRevisionBefore') == facts.get('helmRevisionAfter') == runtime['firstUseRevision'] and marker == {'found': True, 'unique': True, 'state': 'target_authoritative', 'currentAuthority': 'mobile-experience', 'previousAuthority': 'alerts', 'sourceRetained': True, 'switchEnabled': True, 'tenantProofPresent': True}, 'FCM_ACTUAL_DURABLE_MARKER_REQUIRED')
+        require(outcome.get('exitCode') == 0 and outcome.get('mutationStarted') is True and approved.get('meDigest') == (runtime['meDigest'] if fresh_cleanup else FCM_ME_DIGEST) and approved.get('restoreBaselineRevision') == runtime['restoreBaselineRevision'], 'FCM_FIRST_USE_OUTCOME_SOURCE_RESTORE_REQUIRED')
+    if fresh_cleanup:
+        require(runtime['firstUseRevision'] > 179 and approved.get('meSourceRevision') == runtime.get('meSourceRevision') == FCM_NEW_ME_SOURCE and approved.get('qualifiedMeBuildId') == runtime.get('qualifiedMeBuildId') and approved.get('meCompositionArtifactSHA256') == runtime.get('meCompositionArtifactSHA256') and approved.get('predecessorMethod') == FCM_CURRENT179_METHOD and first.get('meSourceRevision') == FCM_NEW_ME_SOURCE, 'FCM_FIRST_USE_NEW_ME_SOURCE_JOIN_REQUIRED')
+    manifest = fcm_bound(fcm['phaseControlManifest'])
+    require(manifest.get('schema') == 'fcm-after-integrated-controls-v1' and proof.get('phaseControlSetSha256') == fcm['phaseControlManifest']['sha256'], 'FCM_PHASE_CONTROL_SET_REQUIRED')
+    files = manifest.get('files', [])
+    require(type(files) is list and len({x.get('path') for x in files}) == len(files) and all(is_hash(x.get('sha256')) and type(x.get('bytes')) is int and x['bytes'] > 0 for x in files), 'FCM_PHASE_CONTROL_MEMBER_PINS_REQUIRED')
+    control_pins = {x['path']: x['sha256'] for x in files}
+    names = ['dispatch.sh', 'effect-admission.cjs', phase + '-guard.cjs' if phase == 'first-use' else 'cleanup-guard.cjs', phase + '-release.sh', 'successor-binding.cjs', 'control-fixtures.test.cjs', 'gate-fcm.py', 'retain-fcm.py']
+    require(all(n in control_pins for n in names), 'FCM_MATCHING_GATE_CONTROLS_REQUIRED')
+    require(fcm['preEffectGate'] == {'phase': phase, 'stepId': FCM_STEPS[3], 'releaseScript': phase + '-release.sh', 'admissionScript': 'effect-admission.cjs', 'candidateArgument': '--candidate', 'fixtureCount': 17, 'requiredBeforeHelm': True, 'controlSha256': {n: control_pins[n] for n in names}}, 'FCM_MATCHING_MANDATORY_BEFORE_HELM_GATE_REQUIRED')
+    if conditional:
+        profile = fcm_bound(fcm['sameRunGateProfile'])
+        require(proof.get('sameRunGateProfileSha256') == runtime.get('sameRunGateControlSha256') == fcm['sameRunGateProfile']['sha256'], 'FCM_SAME_RUN_GATE_PROFILE_JOIN_REQUIRED')
+        gate_names = FCM_SAME_RUN_CONTROLS
+        require(all(n in control_pins for n in gate_names) and is_hash(control_pins.get('integrated-source-binding.json')) and control_pins.get('gate-control-binding.json') == fcm['sameRunGateProfile']['sha256'], 'FCM_SAME_RUN_GATE_SOURCE_PINS_REQUIRED')
+        require(profile == {'schema': 'finite-fcm-same-run-gate-controls-v1', 'phases': ['first-use', 'cleanup'], 'candidateQualificationMethod': 'same-run-finite-ordered-csa-v1', 'inputSchema': 'finite-fcm-successor-ordered-input-v1', 'orderedReceiptSchema': 'finite-fcm-successor-ordered-dry-run-v1', 'phaseReceiptSchema': 'finite-fcm-phase-qualification-v1', 'entryCount': 271, 'uniqueIdentityCount': 270, 'dryRun': 'All', 'fieldValidation': 'Strict', 'mandatoryBeforeHelm': True, 'effectBoundaryRecheckRequired': True, 'integratedSourceBindingSha256': control_pins['integrated-source-binding.json'], 'controlSha256': {n: control_pins[n] for n in gate_names}}, 'FCM_MANDATORY_FINITE_SAME_RUN_GATE_REQUIRED')
+    capsule = fcm_bound(fcm['liveSourceProof'])
+    if conditional:
+        require(capsule.get('sameRunGateProfileSha256') == fcm['sameRunGateProfile']['sha256'] and capsule.get('mandatorySameRunGate') is True, 'FCM_CAPSULE_SAME_RUN_GATE_JOIN_REQUIRED')
+    require(capsule.get('kind') == 'mobile-fcm-phase-live-capsule-source-proof-v1' and capsule.get('phase') == phase and capsule.get('liveSource') == admission['source'] and capsule.get('liveSourceArchiveSha256') == admission['sourceArchiveSha256'] and capsule.get('runtimeAdmissionSha256') == fcm['runtimeAdmission']['sha256'] and capsule.get('phaseControlSetSha256') == fcm['phaseControlManifest']['sha256'] and capsule.get('qualificationProofSha256') == qualification['proofSha256'] and all(capsule.get(k) is True for k in ['phaseControlsByteEqual', 'allOriginalProofBindingsJoined', 'mandatoryPhaseGateBeforeHelm']), 'FCM_IMMUTABLE_PHASE_CAPSULE_JOIN_REQUIRED')
+
+
+def validate_fcm_request(request, admission, phase):
+    require(request.get('substitutions', {}).get('_FCM_PHASE') == phase and [s.get('id') for s in request.get('steps', [])] == FCM_STEPS and not request.get('images') and not request.get('secrets') and not request.get('availableSecrets'), 'FCM_REQUEST_PHASE_OR_PAYLOAD_SCOPE_REFUSED')
+    for step in request['steps']:
+        require(not step.get('secretEnv'), 'FCM_CLOUD_SECRET_PAYLOAD_REFUSED')
+        phases = [x for x in step.get('env', []) if x.startswith('FCM_PHASE=')]
+        require(phases == (['FCM_PHASE=${_FCM_PHASE}'] if step['id'] in FCM_STEPS[3:] else []), 'FCM_REQUEST_CROSS_KIND_REFUSED')
+    effect, retain, gate = request['steps'][3:]
+    require(effect.get('entrypoint') == 'bash' and effect.get('allowFailure') is True and '/workspace/dispatch.sh' in ' '.join(effect.get('args', [])) and retain.get('entrypoint') == gate.get('entrypoint') == 'python3' and retain.get('args') == ['/workspace/retain-fcm.py'] and gate.get('args') == ['/workspace/gate-fcm.py'] and gate.get('allowFailure', False) is False, 'FCM_ALL_PATH_RETENTION_AND_GATE_REQUIRED')
+
+
+def validate_current_metadata_repair(admission, qualification, proof):
+    """Admit only the current178 three-map metadata repair; Cloud guards remain mandatory."""
+    common = {'kind', 'effectType', 'qualificationMethod', 'project', 'region', 'canonicalEntryPoint', 'rootReviewed', 'runtimeEffectsAuthorized', 'cloudRequest', 'executorSourceRevision', 'expectedOperatorAccount', 'issuedAt', 'startNotAfter', 'completeNotAfter', 'qualification', 'source', 'sourceArchiveSha256', 'buildServiceAccount', 'wrapperSha256', 'dispatcherSha256', 'controlSha256'}
+    fields = {'currentRevision', 'targetRevision', 'controllerImage', 'configMaps', 'metadataRepairPolicy', 'metadataRepairSourceProof'} | set(METADATA_REPAIR_FLAGS)
+    require(set(admission) == common | fields and admission['qualificationMethod'] == METADATA_REPAIR_METHOD, 'METADATA_REPAIR_CLOSED_SCOPE_REQUIRED')
+    for obj in [admission, proof]:
+        require(type(obj.get('currentRevision')) is int and obj['currentRevision'] == 178 and type(obj.get('targetRevision')) is int and obj['targetRevision'] == 179, 'METADATA_REPAIR_EXACT_REVISIONS_REQUIRED')
+    require(admission['controllerImage'] == GATE_IMAGES['controller'] and admission['configMaps'] == METADATA_REPAIR_CONFIGMAPS and all(admission.get(k) is True for k in METADATA_REPAIR_FLAGS), 'METADATA_REPAIR_FINITE_SCOPE_REQUIRED')
+    require(qualification['buildId'] == METADATA_REPAIR_PREDECESSOR and proof.get('kind') == 'current-hub-metadata-repair-admission-proof-v1' and proof.get('buildId') == METADATA_REPAIR_PREDECESSOR and proof.get('providerStatus') == 'FAILURE' and proof.get('historicalPostproofPassed') is False and proof.get('helmWaitCompleted') is True and proof.get('effectStage') == 'finite-postproof', 'METADATA_REPAIR_ACTUAL_PREDECESSOR_REQUIRED')
+    require(proof.get('mandatoryCurrentGuardRequired') is True and proof.get('mandatoryPostRepairProofRequired') is True and proof.get('futureGuardPassed') is False, 'METADATA_REPAIR_FUTURE_GUARDS_REQUIRED')
+    provider = fcm_bound(proof.get('predecessorProvider', {}))
+    outcome = fcm_bound(proof.get('predecessorOutcome', {}))
+    require(provider.get('id') == METADATA_REPAIR_PREDECESSOR and provider.get('status') == 'FAILURE', 'METADATA_REPAIR_PROVIDER_REQUIRED')
+    require(outcome == {'schema': 'finite-correction-runner-outcome-v1', 'stage': 'finite-postproof', 'exitCode': 2, 'helmDispatched': 1, 'postproofPassed': 0, 'state': 'EFFECT_OUTCOME_UNCERTAIN', 'automaticRetry': False} and all(type(outcome[k]) is int for k in ['exitCode', 'helmDispatched', 'postproofPassed']), 'METADATA_REPAIR_ORIGINAL_OUTCOME_REQUIRED')
+    policy_binding, source_binding = admission['metadataRepairPolicy'], admission['metadataRepairSourceProof']
+    policy, source = fcm_bound(policy_binding), fcm_bound(source_binding)
+    require(proof.get('metadataRepairPolicySha256') == policy_binding['sha256'] == source.get('metadataRepairPolicySha256') and proof.get('metadataRepairSourceProofSha256') == source_binding['sha256'], 'METADATA_REPAIR_SOURCE_POLICY_JOIN_REQUIRED')
+    require(policy.get('kind') == 'current-hub-three-configmap-metadata-policy-v1' and type(policy.get('currentRevision')) is int and policy['currentRevision'] == 178 and type(policy.get('targetRevision')) is int and policy['targetRevision'] == 179 and policy.get('controllerImage') == GATE_IMAGES['controller'] and policy.get('configMaps') == METADATA_REPAIR_CONFIGMAPS and all(policy.get(k) is True for k in METADATA_REPAIR_FLAGS) and is_hash(policy.get('manifestSha256')), 'METADATA_REPAIR_POLICY_SCOPE_REQUIRED')
+    require(set(policy) <= {'kind', 'currentRevision', 'targetRevision', 'controllerImage', 'configMaps', 'sourceBindings', 'manifestSha256'} | set(METADATA_REPAIR_FLAGS), 'METADATA_REPAIR_UNKNOWN_POLICY_SCOPE')
+    combined = fcm_bound(proof.get('predecessorCombinedGate', {}))
+    require(combined.get('schema') == 'finite-hub-combined-ordered-gate-v1' and combined.get('preEffectGatePassed') is True and combined.get('combinedTargetQualified') is True and combined.get('targetManifestSha256') == policy['manifestSha256'], 'METADATA_REPAIR_ACTUAL_TARGET_MANIFEST_REQUIRED')
+    require(source.get('kind') == 'current-hub-metadata-repair-source-proof-v1' and source.get('liveSource') == admission['source'] and source.get('liveSourceArchiveSha256') == admission['sourceArchiveSha256'], 'METADATA_REPAIR_LIVE_SOURCE_JOIN_REQUIRED')
+    files, bindings = source.get('controlFiles'), policy.get('sourceBindings')
+    require(type(files) is list and len(files) > 0 and type(bindings) is list and len(bindings) > 0, 'METADATA_REPAIR_CONTROL_FILES_REQUIRED')
+    seen = set()
+    for item in files:
+        require(type(item) is dict and set(item) == {'path', 'sha256', 'bytes'} and isinstance(item['path'], str) and item['path'] and not item['path'].startswith(('/', '\\')) and ':' not in item['path'] and '\\' not in item['path'] and '..' not in item['path'].split('/') and item['path'] not in seen and is_hash(item['sha256']) and type(item['bytes']) is int and item['bytes'] >= 0, 'METADATA_REPAIR_CONTROL_MEMBER_REFUSED')
+        seen.add(item['path'])
+    require(len({item.get('path') for item in bindings if type(item) is dict}) == len(bindings) and all(item in files for item in bindings), 'METADATA_REPAIR_POLICY_SOURCE_MEMBERS_REQUIRED')
+    require(sum(item['sha256'] == policy_binding['sha256'] for item in files) == 1 and all(item['sha256'] != policy_binding['sha256'] for item in bindings), 'METADATA_REPAIR_POLICY_MEMBER_JOIN_REQUIRED')
+
+
+def validate(inputs, admission, repo, now, run=command):
+    bridge = admission.get('kind') == 'mobile-csa-bridge-cloud-submission-177-five-v1' and admission.get('effectType') == 'unchanged-me-csa-bridge'
+    integrated = admission.get('kind') == 'mobile-finite-hub-correction-cloud-submission-177-five-v1' and admission.get('effectType') == 'finite-hub-corrective-functional'
+    correction = integrated or (admission.get('kind') == 'mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1' and admission.get('effectType') == 'runtime-controller-chart-metadata-correction')
+    phase = fcm_phase(admission)
+    metadata_repair = admission.get('kind') == METADATA_REPAIR_KIND and admission.get('effectType') == METADATA_REPAIR_EFFECT
+    require(bridge or correction or phase or metadata_repair, 'BRIDGE_EFFECT_KIND_REFUSED')
+    method = admission.get('qualificationMethod')
+    require((not phase and not metadata_repair and method is None) or (correction and method == FRESH_CORRECTION) or (integrated and method == DIAGNOSTIC_CORRECTION) or (phase and method in [FCM_PHASE_METHOD, FCM_CONDITIONAL_METHOD, FCM_CURRENT179_METHOD, FCM_CURRENT_CLEANUP_METHOD]) or (metadata_repair and method == METADATA_REPAIR_METHOD), 'CORRECTION_QUALIFICATION_METHOD_REFUSED')
+    require(not integrated or (method in [FRESH_CORRECTION, DIAGNOSTIC_CORRECTION] and admission.get('effectScope') in [INTEGRATED_SCOPE, GATE_SCOPE]), 'CORRECTION_INTEGRATED_METHOD_REQUIRED')
+    gate = admission.get('effectScope') == GATE_SCOPE
+    require(not gate or (integrated and method == DIAGNOSTIC_CORRECTION), 'CORRECTION_GATE_DIAGNOSTIC_METHOD_REQUIRED')
+    require(all(admission.get(k) == v for k, v in {'project': 'veyviz-staging', 'region': 'global', 'canonicalEntryPoint': WRAPPER}.items()), 'BRIDGE_FIXED_TARGET_SCOPE_REFUSED')
+    require(admission.get('rootReviewed') is True and admission.get('runtimeEffectsAuthorized') is True, 'BRIDGE_ROOT_ADMISSION_REFUSED')
+    require(admission.get('cloudRequest') == {k: inputs[k] for k in ['uri', 'generation', 'sha256']} and is_hash(inputs['sha256']), 'BRIDGE_REQUEST_PIN_REFUSED')
+    require(re.fullmatch(r'gs://veyviz-staging-release-evidence/[A-Za-z0-9._/-]+', inputs['uri']) and re.fullmatch(r'[0-9]+', inputs['generation']), 'BRIDGE_IMMUTABLE_REQUEST_REQUIRED')
+    require(is_hash(inputs['sourceRevision'], 40) and inputs['sourceRevision'] == admission.get('executorSourceRevision') and inputs['caller'] == admission.get('expectedOperatorAccount') and re.fullmatch(r'[A-Za-z0-9_.+@-]+', inputs['caller']), 'BRIDGE_CALLER_SOURCE_REFUSED')
+    require(run(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip() == inputs['sourceRevision'], 'BRIDGE_EXECUTOR_REVISION_CHANGED')
+    for field, relative in [('wrapperSha256', WRAPPER), ('dispatcherSha256', DISPATCHER), ('controlSha256', CONTROL)]:
+        require(is_hash(admission.get(field)) and digest((repo / relative).read_bytes()) == admission[field], 'BRIDGE_EXECUTOR_BYTES_CHANGED')
+    dates = []
+    for key in ['issuedAt', 'startNotAfter', 'completeNotAfter']:
+        value = admission.get(key)
+        require(isinstance(value, str) and value.endswith('Z'), 'BRIDGE_UTC_LEASE_REQUIRED')
+        dates.append(datetime.datetime.fromisoformat(value.replace('Z', '+00:00')))
+    issued, start, complete = dates
+    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=60) and complete - now >= datetime.timedelta(minutes=40), 'BRIDGE_FINITE_LEASE_REFUSED')
+    qualification = admission.get('qualification', {})
+    require(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', qualification.get('buildId', '')) and is_hash(qualification.get('proofSha256')), 'BRIDGE_QUALIFICATION_BINDING_REQUIRED')
+    proof_bytes = Path(qualification['proofPath']).read_bytes()
+    require(digest(proof_bytes) == qualification['proofSha256'], 'BRIDGE_QUALIFICATION_BYTES_CHANGED')
+    proof = json.loads(proof_bytes)
+    if metadata_repair:
+        validate_current_metadata_repair(admission, qualification, proof)
+    elif phase:
+        validate_fcm_phase(admission, qualification, proof, phase, now)
+    elif bridge:
+        require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'SUCCESS' and all(proof.get(k) is True for k in ['qualificationPassed', 'exactRequestedStepsJoinedAfterStandardSubstitution', 'originalControlPinsJoined', 'mandatoryOriginalProofGatePassed', 'retentionAllUploadsAndReceiptPassed']), 'BRIDGE_SUCCESSFUL_ORIGINAL_QUALIFICATION_REQUIRED')
+        require(proof.get('canonicalPolicyProofCount') == 5 and all(proof.get(k) is False for k in ['liveBridgeAssertionPassed', 'runtimeEffectsAuthorized']) and all(type(proof.get(k)) is int and proof[k] == 0 for k in ['runtimeMutations', 'providerRequests', 'sendRequests']), 'BRIDGE_QUALIFICATION_SCOPE_REFUSED')
+    else:
+        if method == DIAGNOSTIC_CORRECTION:
+            require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'FAILURE', 'CORRECTION_DIAGNOSTIC_PROVIDER_FAILURE_REQUIRED')
+            validate_integrated_diagnostic(qualification, proof, admission['effectScope'])
+        elif method == FRESH_CORRECTION:
+            require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'SUCCESS', 'CORRECTION_SUCCESSFUL_CAPTURE_PROVIDER_REQUIRED')
+            validate_fresh_correction(qualification, proof, now, integrated)
+        else:
+            require(proof.get('buildId') == qualification['buildId'] and proof.get('providerStatus') == 'SUCCESS' and all(proof.get(k) is True for k in ['correctionQualificationPassed', 'exactRequestedStepsJoinedAfterStandardSubstitution', 'originalControlPinsJoined', 'mandatoryCorrectionProofGatePassed', 'retentionAllUploadsAndReceiptPassed', 'sourceDefinedMetadataOnly', 'allCorrectedUidsMatched', 'controllerImageOnly', 'controllerImageQualificationPassed', 'completeLiveInventoryUnchanged']), 'CORRECTION_SUCCESSFUL_NAMED_QUALIFICATION_REQUIRED')
+        require(proof.get('canonicalPolicyProofCount') == 5 and proof.get('correctedConfigMapCount') == (4 if gate else 3) and proof.get('completeLiveInventoryCount') == 271 and proof.get('uniqueIdentityCount') == 270 and all(proof.get(k) is False for k in ['originalBridgeOraclePassed', 'runtimeEffectsAuthorized', 'liveCorrectionAssertionPassed']) and all(type(proof.get(k)) is int and proof[k] == 0 for k in ['runtimeMutations', 'providerRequests', 'sendRequests']), 'CORRECTION_QUALIFICATION_SCOPE_REFUSED')
+        expected = admission.get('correction', {})
+        require(re.fullmatch(r'asia-south1-docker\.pkg\.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:[a-f0-9]{64}', expected.get('controllerImage', '')) and is_hash(expected.get('controllerSourceCommit'), 40) and all(is_hash(expected.get(k)) for k in ['controllerImageQualificationReceiptSha256', 'correctionBindingSha256', 'correctedIdentityUidSetSha256', 'qualificationSourceArchiveSha256', 'qualifiedControlSetSha256']), 'CORRECTION_FIXED_SOURCE_IMAGE_REQUIRED')
+        require(all(proof.get(k) == expected[k] for k in ['controllerImage', 'controllerSourceCommit', 'controllerImageQualificationReceiptSha256', 'correctionBindingSha256', 'correctedIdentityUidSetSha256']) and proof.get('sourceArchiveSha256') == expected['qualificationSourceArchiveSha256'] and proof.get('qualifiedControlSetSha256') == expected['qualifiedControlSetSha256'], 'CORRECTION_QUALIFIED_CAPSULE_JOIN_REFUSED')
+        capsule_binding = admission.get('correctionLiveSourceProof', {})
+        require(is_hash(capsule_binding.get('sha256')) and isinstance(capsule_binding.get('path'), str), 'CORRECTION_LIVE_MEMBER_PROOF_REQUIRED')
+        capsule_bytes = Path(capsule_binding['path']).read_bytes()
+        require(digest(capsule_bytes) == capsule_binding['sha256'], 'CORRECTION_LIVE_MEMBER_PROOF_CHANGED')
+        capsule = json.loads(capsule_bytes)
+        capsule_kind = 'finite-hub-correction-fresh177-live-capsule-source-proof-v1' if integrated else ('finite-controller-correction-fresh177-live-capsule-source-proof-v1' if method == FRESH_CORRECTION else 'finite-controller-correction-live-capsule-source-proof-v1')
+        member_flag = 'freshReadSourceControlMembersByteEqual' if method in [FRESH_CORRECTION, DIAGNOSTIC_CORRECTION] else 'allQualifiedEngineSourceControlMembersByteEqual'
+        require(capsule.get('kind') == capsule_kind and all(capsule.get(k) is True for k in [member_flag, 'allOriginalProofBindingsJoined']) and capsule.get('qualificationSourceArchiveSha256') == expected['qualificationSourceArchiveSha256'] and capsule.get('qualifiedControlSetSha256') == expected['qualifiedControlSetSha256'] and capsule.get('qualificationProofSha256') == qualification['proofSha256'] and capsule.get('qualificationBuildId') == qualification['buildId'] and capsule.get('liveSourceArchiveSha256') == admission.get('sourceArchiveSha256') and capsule.get('liveSource') == admission.get('source'), 'CORRECTION_SEPARATE_LIVE_CAPSULE_SOURCE_JOIN_REFUSED')
+        if integrated:
+            # Admission binds the conditional Cloud gate; its combined replay has not run yet.
+            scope_binding = admission.get('integratedScope', {})
+            require(is_hash(scope_binding.get('sha256')) and isinstance(scope_binding.get('path'), str), 'CORRECTION_INTEGRATED_SCOPE_REQUIRED')
+            scope_raw = Path(scope_binding['path']).read_bytes()
+            require(digest(scope_raw) == scope_binding['sha256'] == proof.get('integratedScopeSha256') == capsule.get('integratedScopeSha256'), 'CORRECTION_INTEGRATED_SCOPE_JOIN_REFUSED')
+            scope = json.loads(scope_raw)
+            require(scope.get('effectScope') == admission['effectScope'] and scope.get('baselineRevision') == 177 and scope.get('rootReviewed') is True and scope.get('mandatoryCombinedOrderedGateRequired') is True and scope.get('combinedTargetQualified') is False and scope.get('sendAuthorized') is False, 'CORRECTION_INTEGRATED_CONDITIONAL_SCOPE_REQUIRED')
+            if gate:
+                validate_gate_scope(scope)
+                validate_gate_policy(admission, proof, scope, capsule, expected)
+            require(is_hash(scope.get('preEffectControlSetSha256')) and scope['preEffectControlSetSha256'] == capsule.get('integratedPreEffectControlSetSha256'), 'CORRECTION_INTEGRATED_GATE_CONTROL_JOIN_REFUSED')
+            if method == DIAGNOSTIC_CORRECTION:
+                require(scope.get('mandatoryPreEffectGateRequired') is True and all(capsule.get(k) == proof.get(k) for k in ['captureReceiptSha256', 'diagnosticInterpretationSha256', 'privateBundleSha256']), 'CORRECTION_DIAGNOSTIC_CAPSULE_JOIN_REFUSED')
+    source = admission.get('source', {}).get('storageSource', {})
+    require(source.get('bucket') == 'veyviz-staging_cloudbuild' and isinstance(source.get('object'), str) and source['object'].startswith('source/') and re.fullmatch(r'[0-9]+', source.get('generation', '')) and is_hash(admission.get('sourceArchiveSha256')), 'BRIDGE_SOURCE_ARCHIVE_REQUIRED')
+    require(isinstance(admission.get('buildServiceAccount'), str) and re.fullmatch(r'projects/[^/]+/serviceAccounts/[^/]+@veyviz-staging\.iam\.gserviceaccount\.com', admission['buildServiceAccount']), 'BRIDGE_BUILD_CALLER_REQUIRED')
+
+
+def post(request_bytes, token):
+    request = urllib.request.Request(ENDPOINT, data=request_bytes, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}, method='POST')
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return json.load(response)
+
+
+def submit(inputs, repo, run=command, send=post, now=clock):
+    admission_path = Path(inputs['admissionPath'])
+    admission_bytes = admission_path.read_bytes()
+    require(is_hash(inputs['admissionSha256']) and digest(admission_bytes) == inputs['admissionSha256'], 'BRIDGE_ADMISSION_BYTES_CHANGED')
+    admission = json.loads(admission_bytes)
+    validate(inputs, admission, repo, now(), run)
+    # Preview verifies local admission/source only: no GCS fetch, token or Cloud POST.
+    if not inputs['execute']:
+        return {'preview': True, 'requestFetched': False, 'submitted': False, 'runtimeEffectsExecutedLocally': 0}
+    require(run([GCLOUD, 'auth', 'list', '--filter=status:ACTIVE', '--format=value(account)']).decode().strip() == inputs['caller'], 'BRIDGE_ACTIVE_CALLER_CHANGED')
+    request_bytes = run([GCLOUD, 'storage', 'cat', inputs['uri'] + '#' + inputs['generation']])
+    require(digest(request_bytes) == inputs['sha256'], 'BRIDGE_REQUEST_BYTES_CHANGED')
+    request = json.loads(request_bytes)
+    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == '3600s', 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    phase = fcm_phase(admission)
+    if phase:
+        validate_fcm_request(request, admission, phase)
+    if admission['kind'] == METADATA_REPAIR_KIND:
+        require(not request.get('images') and not request.get('secrets') and not request.get('availableSecrets') and type(request.get('steps')) is list and len(request['steps']) > 0 and all(type(step) is dict and not step.get('secretEnv') for step in request['steps']), 'METADATA_REPAIR_BUILD_OR_SECRET_SCOPE_REFUSED')
+    # Exact reviewed request bytes are posted unchanged; there is no plan/step renderer.
+    correction = admission['kind'] in ['mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1', 'mobile-finite-hub-correction-cloud-submission-177-five-v1']
+    stem = 'canonical-runtime-controller-metadata-correction-submission' if correction else 'canonical-bridge-submission'
+    if phase:
+        stem = 'canonical-fcm-' + ('first-use' if phase == 'first-use' else 'bootstrap-cleanup') + '-submission'
+    metadata_repair = admission['kind'] == METADATA_REPAIR_KIND
+    if metadata_repair:
+        stem = 'canonical-current-hub-metadata-repair-submission'
+    intent = admission_path.parent / (stem + '.intent.actual.json')
+    receipt = admission_path.parent / (stem + '.operation.actual.json')
+    require(not intent.exists() and not receipt.exists(), 'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION')
+    token = os.environ.get('CLOUDSDK_AUTH_ACCESS_TOKEN') or run([GCLOUD, 'auth', 'print-access-token', '--account=' + inputs['caller'], '--project=veyviz-staging']).decode().strip()
+    require(bool(token), 'BRIDGE_CLOUD_CREDENTIAL_UNAVAILABLE')
+    validate(inputs, admission, repo, now(), run)
+    with intent.open('x', encoding='utf-8') as stream:
+        json.dump({'kind': stem + '-intent' if phase or metadata_repair else ('canonical-runtime-controller-metadata-correction-submission-intent' if correction else 'canonical-mobile-csa-bridge-submission-intent'), 'requestSha256': inputs['sha256'], 'admissionSha256': inputs['admissionSha256'], 'sourceRevision': inputs['sourceRevision'], 'submitted': False, 'noAutomaticRetry': True}, stream)
+    result = send(request_bytes, token)
+    with receipt.open('x', encoding='utf-8') as stream:
+        json.dump(result, stream, indent=2)
+    build = result.get('metadata', {}).get('build', {})
+    return {'operation': result.get('name'), 'buildId': build.get('id'), 'status': build.get('status'), 'submitted': True, 'runtimeEffectsExecutedLocally': 0}
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    for name in ['uri', 'generation', 'sha256', 'admissionPath', 'admissionSha256', 'sourceRevision', 'caller', 'parentPid', 'execute']:
+        parser.add_argument('--' + name, required=True)
+    args = vars(parser.parse_args())
+    try:
+        require(os.environ.get('VEYVIZ_MOBILE_CSA_CANONICAL_PARENT') == args['parentPid'] + ':' + WRAPPER, 'BRIDGE_CANONICAL_CALLER_REQUIRED')
+        require(args['execute'] in ['true', 'false'], 'BRIDGE_EXECUTE_FLAG_REFUSED')
+        args['execute'] = args['execute'] == 'true'
+        print(json.dumps(submit(args, Path(__file__).resolve().parents[2])))
+    except Exception:
+        # Never echo credential stdout, request bodies or provider exceptions.
+        print('MOBILE_CSA_BRIDGE_CONTROL_REFUSED', file=__import__('sys').stderr)
+        raise SystemExit(1)

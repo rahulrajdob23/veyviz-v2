@@ -108,6 +108,7 @@ test('KubernetesClientNodeAdapter maps ConfigMap read/create/replace through cli
   await adapter.createConfigMap('tenant-demo', {
     metadata: {
       name: GENERATED_RUNTIME_CONFIG_MAPS.acl.name,
+      labels: { 'app.kubernetes.io/managed-by': 'Helm', 'operator-label': '' },
       annotations: {
         'runtime.veyviz.com/config-hash': 'sha256:first',
       },
@@ -124,6 +125,7 @@ test('KubernetesClientNodeAdapter maps ConfigMap read/create/replace through cli
     metadata: {
       name: GENERATED_RUNTIME_CONFIG_MAPS.acl.name,
       resourceVersion: 'rv-2',
+      labels: { 'replacement-label': 'desired' },
       annotations: {
         'runtime.veyviz.com/config-hash': 'sha256:second',
       },
@@ -139,8 +141,13 @@ test('KubernetesClientNodeAdapter maps ConfigMap read/create/replace through cli
 
   assert.equal(missing, null);
   assert.equal(created.metadata.namespace, 'tenant-demo');
+  assert.deepEqual(created.metadata.labels, {
+    'app.kubernetes.io/managed-by': 'Helm',
+    'operator-label': '',
+  });
   assert.equal(created.data[GENERATED_RUNTIME_CONFIG_MAPS.acl.key], 'first\n');
   assert.equal(replaced.metadata.annotations['runtime.veyviz.com/config-hash'], 'sha256:second');
+  assert.deepEqual(replaced.metadata.labels, { 'replacement-label': 'desired' });
   assert.deepEqual(coreV1Api.calls, [
     ['read-configmap', 'tenant-demo', 'missing'],
     ['create-configmap', 'tenant-demo', GENERATED_RUNTIME_CONFIG_MAPS.acl.name],
