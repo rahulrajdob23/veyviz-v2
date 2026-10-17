@@ -49,7 +49,7 @@ FCM_FAILED_FIRST_USE_PINS = {'first-use-provider.json': '2af1a91e2636bb8d9713128
 FCM_CURRENT179_BASIS = 'current-deployed179-read-completion-v1'
 FCM_CURRENT179_READ = 'ed2a7ec6-e5b7-493b-9e9c-fab9e22f8e34'
 FCM_CURRENT179_SOURCE_SHA = 'd3d5e19d617fe6d53c056a04adece8339185eaffccc485b57c6f59a25c1d1c49'
-FCM_NEW_ME_SOURCE = '5c65565d8000595ffe0e07b38ef16664d78dbf1f'
+FCM_NEW_ME_SOURCE = 'f84f9f3db3c20b23565abe9837475a3b251ce0d3'
 FCM_SEARCH_COMPOSITION_SHA = 'ea47f32786be309c19b87f7ef2bbb76955c3829fc9eff233e9841d57dfa463a2'
 FCM_CURRENT179_ARTIFACTS = {'current-read-provider.json', 'current179-verification.safe.json', 'current178-readiness.actual.json', 'authentic-r6-ownership-baseline.safe.json', 'runtime-slo.actual.json', 'current-read-retention.actual.json', 'failed-r6-provider.json', 'failed-repair-provider.json'}
 FCM_KINDS = {'mobile-fcm-first-use-cloud-submission-v1': ('first-use', 'fcm-first-use-empty-only-bootstrap'), 'mobile-fcm-bootstrap-cleanup-cloud-submission-v1': ('cleanup', 'fcm-first-use-cleanup-and-runtime-restore')}
@@ -71,7 +71,8 @@ ME_IMAGE_SUITES = ['contracts.spec.ts', 'dayWindow.spec.ts', 'internal-tcp-clien
 FRESH_TRIAL_KIND = 'mobile-fcm-fresh-event-trial-cloud-submission-v1'
 FRESH_TRIAL_EFFECT = 'fcm-fresh-event-restricted-trial'
 FRESH_TRIAL_METHOD = 'finite-fcm-fresh-event-trial-v1'
-FRESH_TRIAL_IMAGE = 'sha256:0ec6f545be9e9e19b993a59e9ff18507d625d3c314078b9b2915a24c7fba84dd'
+ME_IMAGE_FROM = 'sha256:0ec6f545be9e9e19b993a59e9ff18507d625d3c314078b9b2915a24c7fba84dd'
+FRESH_TRIAL_IMAGE = 'sha256:83dc19a6aa2d99b3453b7d866cee5bf5bc2572537efa6df861c8338a2c098100'
 FRESH_TRIAL_INCOMPLETE_CLEANUP = '81f1a09e-72c4-4d2a-a0e4-27c5da11253f'
 FRESH_TRIAL_CLEANUP_FAILURE_PINS = {'cleanup-provider.json': 'f5caa4a19db84abca32236a6d3d1cc8d1f7e988487e6e27babe51fdcfdbbf5d3', 'cleanup-outcome.json': 'eed16fe99cbbc72ab140ed613855eded5e0fbe359b3b58169fb18a615e848258'}
 FRESH_TRIAL_POSTPROOF_SOURCE_SHA = '3d5ded4a93c2418de1b8eef6a636e0b4eb30115f094a1f916a40fd5ef51133ad'
@@ -412,8 +413,8 @@ def validate_fcm_new_me(composition, runtime):
     image = runtime.get('meDigest')
     require(isinstance(image, str) and re.fullmatch('sha256:[a-f0-9]{64}', image) and runtime.get('meSourceRevision') == FCM_NEW_ME_SOURCE, 'FCM_NEW_QUALIFIED_ME_SOURCE_REQUIRED')
     require(provider.get('status') == 'SUCCESS' and provider.get('id') == runtime.get('qualifiedMeBuildId') and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', str(provider.get('id'))) and provider.get('steps') and all(s.get('status') == 'SUCCESS' for s in provider['steps']) and any(x.get('digest') == image and x.get('name', '').startswith('asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service:') for x in provider.get('results', {}).get('images', [])), 'FCM_NEW_ME_ACTUAL_IMAGE_REQUIRED')
-    require(qualified.get('kind') in ['fcm-generic-full-provider-qualification-v1', 'fcm-673-full-provider-qualification-v1'] and qualified.get('status') == 'SUCCESS' and qualified.get('buildId') == provider['id'] and qualified.get('requestedSourceRevision') == qualified.get('fetchLogResolvedGitCommit') == FCM_NEW_ME_SOURCE and qualified.get('project') == 'veyviz-staging' and qualified.get('region') == 'asia-south1' and qualified.get('configSha256') == '0097ecae183d2f8767ef6f31cb4e5898d65f3a9b2ead2b250463f0476562a5ef' and qualified.get('image', {}).get('digest') == qualified.get('artifactRegistryDigest') == image, 'FCM_NEW_ME_ACTUAL_QUALIFICATION_REQUIRED')
-    require(qualified.get('sourcePinsPassed') == 609 and all(qualified.get(k) is True for k in ['sourcePinInventoryExact', 'providerCommandsExactlyMatchSubmittedControls', 'contractsBuildPassed', 'sharedBuildPassed', 'meBuildPassed', 'originalMeSuiteInventoryExact', 'allAssertionIdentitiesRetainedFromCloudLogs', 'helmPublishedChecksumPassed', 'helmFullTapRetained']) and qualified.get('runtimeEffect') is False and qualified.get('phoneOrProviderEffect') is False, 'FCM_NEW_ME_COMPLETE_SOURCE_GATES_REQUIRED')
+    require(qualified.get('kind') in ['fcm-generic-full-provider-qualification-v1', 'fcm-673-full-provider-qualification-v1'] and qualified.get('status') == 'SUCCESS' and qualified.get('buildId') == provider['id'] and qualified.get('requestedSourceRevision') == qualified.get('fetchLogResolvedGitCommit') == FCM_NEW_ME_SOURCE and qualified.get('project') == 'veyviz-staging' and qualified.get('region') == 'asia-south1' and qualified.get('configSha256') == '65b4fce9a60e680d64fd8609b107b66059e3847df207bc0d4001310c664c0b5f' and qualified.get('image', {}).get('digest') == qualified.get('artifactRegistryDigest') == image, 'FCM_NEW_ME_ACTUAL_QUALIFICATION_REQUIRED')
+    require(qualified.get('sourcePinsPassed') == 610 and all(qualified.get(k) is True for k in ['sourcePinInventoryExact', 'providerCommandsExactlyMatchSubmittedControls', 'contractsBuildPassed', 'sharedBuildPassed', 'meBuildPassed', 'originalMeSuiteInventoryExact', 'allAssertionIdentitiesRetainedFromCloudLogs', 'helmPublishedChecksumPassed', 'helmFullTapRetained']) and qualified.get('runtimeEffect') is False and qualified.get('phoneOrProviderEffect') is False, 'FCM_NEW_ME_COMPLETE_SOURCE_GATES_REQUIRED')
     package = qualified.get('fullMeJest', {})
     require(package.get('sourceRevision') == FCM_NEW_ME_SOURCE and package.get('success') is True and type(package.get('tests')) is int and package['tests'] > 0 and package.get('passed') == package['tests'] and package.get('testSuites') == package.get('passedSuites') == 16 and package.get('pending') == package.get('todo') == 0, 'FCM_NEW_ME_COMPLETE_TESTS_REQUIRED')
     helm, tap = qualified.get('fullHelm', {}), qualified.get('fullHelmTapSummary', {})
@@ -421,7 +422,7 @@ def validate_fcm_new_me(composition, runtime):
     require(composition['new-me-provider.json']['sha256'] in [v.get('sha256') for v in qualified.get('originals', {}).values() if type(v) is dict], 'FCM_NEW_ME_ORIGINAL_PROVIDER_JOIN_REQUIRED')
     require(composition['search-composition.actual.json']['sha256'] == FCM_SEARCH_COMPOSITION_SHA and copied.get('schema') == 'generic-fcm-qualified-search-composition-v1' and copied.get('newImageQualified') is False and copied.get('productTestsRun') is False, 'FCM_AUTHENTIC_SEARCH_SOURCE_ONLY_REQUIRED')
     files = manifest.get('files', [])
-    require(type(files) is list and len(files) == 609 and all(type(x) is dict and isinstance(x.get('path'), str) and is_hash(x.get('sha256')) for x in files) and len({x['path'] for x in files}) == len(files), 'FCM_NEW_ME_MANIFEST_REQUIRED')
+    require(type(files) is list and len(files) == 610 and all(type(x) is dict and isinstance(x.get('path'), str) and is_hash(x.get('sha256')) for x in files) and len({x['path'] for x in files}) == len(files), 'FCM_NEW_ME_MANIFEST_REQUIRED')
     pins = {x['path']: x['sha256'] for x in files}
     rows = copied.get('copiedFiles', [])
     require(type(rows) is list and len(rows) == 8 and len({x.get('path') for x in rows}) == 8 and all(x.get('sourceSha256') == x.get('afterSha256') == pins.get(x.get('path')) and is_hash(x.get('afterSha256')) for x in rows), 'FCM_QUALIFIED_SEARCH_INPUTS_CHANGED')
@@ -657,7 +658,7 @@ def validate_me_image_only(admission, qualification, provider):
     require(all(admission.get(k) is True for k in ['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry']) and all(admission.get(k) is False for k in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']), 'ME_IMAGE_OWNER_OR_SEND_SCOPE_REFUSED')
     update = admission.get('imageUpdate')
     require(type(update) is dict and set(update) == set('baselineRevision service fromDigest toDigest imageSourceRevision meJUnit meSuiteInventory runtimeGuard sourceManifest'.split()), 'ME_IMAGE_CLOSED_UPDATE_REQUIRED')
-    require(type(update.get('baselineRevision')) is int and update['baselineRevision'] == 181 and update.get('service') == 'mobile-experience-service' and update.get('fromDigest') == FRESH_TRIAL_IMAGE and update.get('imageSourceRevision') == ME_IMAGE_SOURCE and isinstance(update.get('toDigest'), str) and re.fullmatch(r'sha256:[a-f0-9]{64}', update['toDigest']) and update['toDigest'] != update['fromDigest'], 'ME_IMAGE_EXACT_OWNED_UPDATE_REQUIRED')
+    require(type(update.get('baselineRevision')) is int and update['baselineRevision'] == 181 and update.get('service') == 'mobile-experience-service' and update.get('fromDigest') == ME_IMAGE_FROM and update.get('imageSourceRevision') == ME_IMAGE_SOURCE and isinstance(update.get('toDigest'), str) and re.fullmatch(r'sha256:[a-f0-9]{64}', update['toDigest']) and update['toDigest'] != update['fromDigest'], 'ME_IMAGE_EXACT_OWNED_UPDATE_REQUIRED')
     repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
     require(provider.get('id') == qualification['buildId'] and provider.get('projectId') == 'veyviz-staging' and provider.get('status') == 'SUCCESS' and provider.get('source', {}).get('connectedRepository') == {'repository': repository, 'revision': ME_IMAGE_SOURCE} and provider.get('substitutions', {}).get('_SOURCE_REVISION') == ME_IMAGE_SOURCE, 'ME_IMAGE_ACTUAL_PROVIDER_SOURCE_REQUIRED')
     steps = provider.get('steps', [])
