@@ -81,3 +81,29 @@ test('ciphertext presence metadata never counts as biometric authentication', as
   assert.equal(reads, 0);
   await assert.rejects(storage.getItemAsync('session'));
 });
+
+test('native language configuration completes before a read and is never applied to encrypted writes', async () => {
+  const calls = [];
+  const storage = createProtectedStorage(module({
+    configureLanguage: async (language) => { calls.push(['language', language]); },
+    read: async () => { calls.push(['read']); return { status: 'absent' }; },
+    write: async () => { calls.push(['write']); return { status: 'ok', hardwareVerified: true }; },
+  }));
+  await storage.getItemAsync('session');
+  await storage.setItemAsync('session', 'context');
+  assert.deepEqual(calls, [['language', 'en'], ['read'], ['write']]);
+});
+
+test('cancellation during language configuration cannot open a late fingerprint prompt', async () => {
+  let finish;
+  let reads = 0;
+  const storage = createProtectedStorage(module({
+    configureLanguage: () => new Promise((resolve) => { finish = resolve; }),
+    read: async () => { reads++; return { status: 'ok', hardwareVerified: true }; },
+  }));
+  const pending = storage.getItemAsync('session');
+  await storage.cancel();
+  finish();
+  await assert.rejects(pending, (error) => error.code === 'cancelled');
+  assert.equal(reads, 0);
+});

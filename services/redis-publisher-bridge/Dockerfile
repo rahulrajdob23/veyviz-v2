@@ -7,6 +7,7 @@ ENV NODE_OPTIONS=--max-old-space-size=768
 RUN corepack enable pnpm
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY patches ./patches
 COPY services/redis-publisher-bridge/package.json services/redis-publisher-bridge/package.json
 COPY libs/shared/package.json libs/shared/package.json
 COPY tsconfig.base.json ./tsconfig.base.json

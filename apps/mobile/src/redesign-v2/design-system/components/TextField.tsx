@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { useTheme } from '../theme';
@@ -26,6 +27,7 @@ export function TextField({
   placeholder?: string;
 }) {
   const theme = useTheme();
+  const { t, i18n } = useTranslation();
   return (
     <View style={{ gap: 4 }}>
       <Text
@@ -36,6 +38,7 @@ export function TextField({
           // wash out on a bright screen outdoors, which is when a security
           // app actually gets opened.
           fontFamily: theme.fontFamily.semibold,
+          fontWeight: theme.fontWeight.semibold,
         }}
       >
         {label}
@@ -69,13 +72,15 @@ export function TextField({
             color: theme.color.text,
             fontSize: theme.fontSize.body,
             fontFamily: theme.fontFamily.regular,
+            writingDirection: autoComplete === 'email' || autoComplete === 'password' ? 'ltr' : i18n.language === 'ar' ? 'rtl' : 'ltr',
+            textAlign: autoComplete === 'email' || autoComplete === 'password' ? 'left' : i18n.language === 'ar' ? 'right' : 'left',
           }}
           value={value}
         />
         {onToggleSecure ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={secureTextEntry ? 'Show password' : 'Hide password'}
+            accessibilityLabel={t(secureTextEntry ? 'showPassword' : 'hidePassword')}
             hitSlop={12}
             onPress={onToggleSecure}
           >

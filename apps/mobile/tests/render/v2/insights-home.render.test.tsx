@@ -1,6 +1,7 @@
 // apps/mobile/tests/render/v2/insights-home.render.test.tsx
 import React from 'react';
-import { render, fireEvent, within } from '@testing-library/react-native';
+import { changeAppLanguage } from '../../../src/redesign-v2/i18n/translate';
+import { act, render, fireEvent, within } from '@testing-library/react-native';
 import { RefreshControl, ScrollView } from 'react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
@@ -226,6 +227,26 @@ function renderScreen(overrides: Record<string, unknown> = {}) {
 }
 
 describe('InsightsHomeScreen', () => {
+  it('switches the rendered owner-emitted dwell caption EN to AR to EN without changing its numeric value or plate destination', async () => {
+    const onViewPlates = jest.fn();
+    const data = { ...response, sections: { ...response.sections, lpr: section({ metrics: [{ key: 'averageDwellMinutes', value: 7.5 }] }) } };
+    const view = renderScreen({ state: ready(data), onViewPlates });
+    expect(view.getByText('average dwell minutes')).toBeTruthy();
+    expect(view.getByLabelText('average dwell minutes: 7.5')).toBeTruthy();
+    await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
+    expect(view.getByText('متوسط مدة البقاء بالدقائق')).toBeTruthy();
+    expect(view.queryByText('average dwell minutes')).toBeNull();
+    expect(view.getByLabelText('متوسط مدة البقاء بالدقائق: ٧٫٥')).toBeTruthy();
+    expect(data.sections.lpr.metrics[0].value).toBe(7.5);
+    // The existing plate action still opens the original route callback.
+    await act(async () => { await changeAppLanguage('en', 'en-US'); });
+    expect(view.getByLabelText('average dwell minutes: 7.5')).toBeTruthy();
+    fireEvent.press(view.getByText('Open plate activity'));
+    expect(onViewPlates).toHaveBeenCalledTimes(1);
+  });
+
+  beforeEach(async () => { await changeAppLanguage('en', 'en-US'); });
+  afterEach(async () => { await changeAppLanguage('en', 'en-US'); });
   it('draws the distinct analytics cards and the typed people-count section', () => {
     const view = renderScreen();
     expect(view.getByText('Sampled movement history')).toBeTruthy();
@@ -328,8 +349,9 @@ describe('InsightsHomeScreen', () => {
     expect(failed.queryByText('Food Court')).toBeNull();
   });
 
-  it('renders the repaired section in Arabic with RTL flow and localized digits', () => {
-    const view = renderScreen({ languageOverride: 'ar' });
+  it('renders the repaired section in Arabic with RTL flow and localized digits', async () => {
+    await changeAppLanguage('ar', 'ar-EG');
+    const view = renderScreen({ onReviewAlerts: jest.fn() });
     const heading = view.getByText('أعداد الأشخاص');
     expect(heading.props.style).toEqual(
       expect.objectContaining({ textAlign: 'right', writingDirection: 'rtl' }),
@@ -345,11 +367,17 @@ describe('InsightsHomeScreen', () => {
       ),
     ).toBeTruthy();
     expect(view.getByText('آخر ٧ أيام')).toBeTruthy();
+    expect(view.getByText('تحليلات التنبيهات')).toBeTruthy();
+    expect(view.getByText('توفر الكاميرات')).toBeTruthy();
+    expect(view.getByText('لوحات المركبات')).toBeTruthy();
+    expect(view.getByText('مراجعة التنبيهات')).toBeTruthy();
+    expect(view.queryByText('Alert analytics')).toBeNull();
+    expect(view.getAllByTestId('insights-trend-chart')[0].props.style.direction).toBe('ltr');
   });
 
-  it('keeps the missing whole-site estimate and setup guidance right-to-left in Arabic', () => {
+  it('keeps the missing whole-site estimate and setup guidance right-to-left in Arabic', async () => {
+    await changeAppLanguage('ar', 'ar-EG');
     const view = renderScreen({
-      languageOverride: 'ar',
       peopleCountsState: ready({
         ...operatorFacts,
         boundaries: [],

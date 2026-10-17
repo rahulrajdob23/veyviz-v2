@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, type StyleProp, type TextProps, type TextStyle } from 'react-native';
 
 import { colors, typography, type ThemeColor, type TypographyVariant } from '../theme';
+import { useAppLanguage } from '../../redesign-v2/i18n';
 
 export interface VeyvizTextProps extends Omit<TextProps, 'style'> {
   readonly children?: ReactNode;
@@ -21,12 +22,14 @@ export function VeyvizText({
   style,
   ...textProps
 }: VeyvizTextProps) {
+  const { isRTL } = useAppLanguage();
   return (
     <Text
       {...textProps}
       style={[
         styles.base,
         typography[variant],
+        isRTL ? { fontFamily: undefined, writingDirection: 'rtl', textAlign: 'right' } : undefined,
         { color: colors[color] },
         weight ? { fontWeight: weight } : undefined,
         uppercase ? styles.uppercase : undefined,

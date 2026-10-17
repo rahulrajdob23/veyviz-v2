@@ -35,6 +35,29 @@ describe('RecordingCard', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('shows site context and keeps a long camera name readable and accessible', () => {
+    const longCameraName = 'North Loading Bay Camera 07 — Vehicle Entry';
+    const view = render(
+      withTheme(
+        <RecordingCard
+          onPress={() => undefined}
+          recording={{
+            id: 'rec-site-context',
+            cameraName: longCameraName,
+            siteName: 'Aluva Distribution Centre',
+            startedAt: '2026-07-26T11:00:00.000Z',
+            durationSeconds: 65,
+            hasClip: true,
+          }}
+        />,
+      ),
+    );
+    const name = view.getByText(longCameraName);
+    expect(view.getByText('Aluva Distribution Centre')).toBeTruthy();
+    expect(name.props.numberOfLines).toBeUndefined();
+    expect(view.getByRole('button').props.accessibilityLabel).toContain('Aluva Distribution Centre');
+  });
+
   it('never prints a raw backend status key to the owner', () => {
     const view = render(
       withTheme(
@@ -126,7 +149,7 @@ describe('NotificationRow', () => {
     ).toBe(true);
     // No place resolves for a report delivery, so its own copy is the second
     // line - that sentence is the whole reason the row exists.
-    expect(view.getByText('No delivery outcome was provided for the report.')).toBeTruthy();
+    expect(view.getByText('No delivery outcome was provided for this report.')).toBeTruthy();
     // Neither the drawn mark nor the spoken word claims an outcome.
     expect(view.queryByTestId('notification-severity-mark')).toBeNull();
     expect(
@@ -308,8 +331,8 @@ describe('NotificationRow', () => {
     const unreadStyle = view.getByLabelText(/Critical\. Person detected after hours/).props.style;
     const unreadFlat = Array.isArray(unreadStyle) ? Object.assign({}, ...unreadStyle) : unreadStyle;
     expect(unreadFlat.borderWidth).toBe(1);
-    expect(unreadFlat.borderLeftWidth).toBeGreaterThan(1);
-    expect(unreadFlat.borderLeftColor).not.toBe(unreadFlat.borderColor);
+    expect(unreadFlat.borderStartWidth).toBeGreaterThan(1);
+    expect(unreadFlat.borderStartColor).not.toBe(unreadFlat.borderColor);
 
     const readView = render(
       <ThemeProvider scheme="light">

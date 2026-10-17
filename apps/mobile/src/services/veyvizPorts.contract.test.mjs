@@ -1565,3 +1565,38 @@ test('drops an unrecognised authMode rather than carrying it into the session', 
   assert.equal(signedIn.ok, true);
   assert.equal(signedIn.data.authMode, undefined);
 });
+
+test('live port requests negotiated frame receipt without changing canonical identity', async () => {
+  const timestamp = '2026-10-15T07:00:00.123Z';
+  const { api, calls } = createHarness({ handler: (url) => url.pathname === '/api/mobile/v1/live/cameras'
+    ? json({ data: [{ id: 'resource-1', cameraId: 'source-1', lastFrameAt: timestamp }] }) : undefined });
+  const result = await api.getLiveGroups(session, { siteId: 'site-1' });
+  assert.equal(result.ok, true);
+  assert.equal(result.data[0].id, 'resource-1');
+  assert.equal(result.data[0].cameraId, 'source-1');
+  assert.equal(result.data[0].lastFrameAt, timestamp);
+  assert.equal(calls[0].headers['x-veyviz-last-frame-version'], '1');
+  assert.equal(calls[0].headers['x-veyviz-camera-health-version'], '1');
+  assert.equal(new URL(calls[0].url).searchParams.get('siteId'), 'site-1');
+});
+
+
+test('raw list, aggregate and grouped search encode the same bounded alias field beside the original query', async () => {
+  const { api, calls } = createHarness();
+  const search = 'تم رصد تسلل';
+  const searchTypeAliases = ['intrusion_detected', 'intrusion'];
+  await api.getAlerts(session, 'site-1', 2, { search, searchTypeAliases });
+  await api.getAlertAggregate(session, 'site-1', { search, searchTypeAliases });
+  await api.listIncidents(session, { siteId: 'site-1', page: 2, from: 100, to: 200, search, searchTypeAliases });
+  assert.equal(calls.length, 3);
+  for (const call of calls) {
+    const url = new URL(call.url);
+    assert.equal(url.searchParams.get('searchTypeAliases'), 'intrusion_detected,intrusion');
+    assert.equal(url.searchParams.get(url.pathname === '/api/alerts' ? 'query' : 'search'), search);
+    assert.equal(url.searchParams.get('siteId'), 'site-1');
+  }
+  assert.equal(new URL(calls[2].url).searchParams.get('page'), '2');
+  const orphan = createHarness();
+  await orphan.api.getAlerts(session, undefined, 1, { search: ' ', searchTypeAliases });
+  assert.equal(new URL(orphan.calls[0].url).searchParams.has('searchTypeAliases'), false);
+});

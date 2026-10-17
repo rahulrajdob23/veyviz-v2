@@ -1,3 +1,5 @@
+import { alertText, type AlertTextKey } from '../../redesign-v2/i18n/catalogs/alerts';
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/native/media/NativeLiveVideoSurface.tsx
 //
 // THIS FILE NEEDS A REBUILT DEV CLIENT AND HAS NOT BEEN RUN ON A DEVICE.
@@ -35,9 +37,21 @@ import { MaterialIcon } from '../components/MaterialIcon';
 import { VeyvizText } from '../components/VeyvizText';
 import { borders, colors, dimensions, radii, spacing } from '../theme';
 import {
-  CONNECTION_MODE_EXPLANATIONS,
   type ConnectionMode,
 } from '../../../../../libs/shared/src/media/connection-mode';
+
+const CONNECTION_COPY: Record<ConnectionMode, { label: AlertTextKey; explanation: AlertTextKey }> = {
+  'P2P · Direct': { label: 'directMode', explanation: 'directExplanation' },
+  'P2P · TURN relay': { label: 'turnMode', explanation: 'turnExplanation' },
+  'Cloud relay': { label: 'cloudMode', explanation: 'cloudExplanation' },
+  'Cloud relay · TURN': { label: 'cloudTurnMode', explanation: 'cloudTurnExplanation' },
+  'Preview fallback': { label: 'previewFallback', explanation: 'previewExplanation' },
+  Connecting: { label: 'connecting', explanation: 'connectingExplanation' },
+  'Connection mode unknown': { label: 'connectionUnknown', explanation: 'unknownExplanation' },
+};
+const SESSION_COPY: Record<NativeLiveSessionState, AlertTextKey> = {
+  live: 'sessionLive', connecting: 'sessionConnecting', recovering: 'sessionRecovering', unavailable: 'sessionUnavailable',
+};
 
 function ConnectionModeBadge({
   mode,
@@ -46,15 +60,18 @@ function ConnectionModeBadge({
   mode: ConnectionMode;
   inset?: { top: number; left: number };
 }) {
+  const { t } = useTranslation('alerts');
+  const title = alertText(CONNECTION_COPY[mode].label, t);
+  const explanation = alertText(CONNECTION_COPY[mode].explanation, t);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${mode}. ${CONNECTION_MODE_EXPLANATIONS[mode]}`}
-      onPress={() => Alert.alert(mode, CONNECTION_MODE_EXPLANATIONS[mode])}
+      accessibilityLabel={`${title}. ${explanation}`}
+      onPress={() => Alert.alert(title, explanation)}
       style={{
         position: 'absolute',
         top: inset?.top ?? 8,
-        left: inset?.left ?? 8,
+        start: inset?.left ?? 8,
         maxWidth: '90%',
         zIndex: 30,
         backgroundColor: '#000000e6',
@@ -65,7 +82,7 @@ function ConnectionModeBadge({
       }}
     >
       <VeyvizText style={{ color: '#ffffff' }} variant="micro">
-        {mode}
+        {title}
       </VeyvizText>
     </Pressable>
   );
@@ -111,6 +128,7 @@ export function RawLiveVideoView({
   readonly showConnectionBadge?: boolean;
   readonly showStartupSlow?: boolean;
 }) {
+  const { t } = useTranslation('alerts');
   return (
     <View style={style ?? styles.video}>
       {NativeRtcView && streamUrl ? (
@@ -134,15 +152,13 @@ export function RawLiveVideoView({
           style={{
             position: 'absolute',
             top: (connectionBadgeInset?.top ?? 8) + 48,
-            left: connectionBadgeInset?.left ?? 8,
+            start: connectionBadgeInset?.left ?? 8,
             color: '#ffffff',
             backgroundColor: '#000000e6',
             padding: 4,
           }}
           variant="micro"
-        >
-          Taking longer than expected
-        </VeyvizText>
+        >{t('takingLonger')}</VeyvizText>
       ) : null}
     </View>
   );
@@ -170,6 +186,7 @@ export interface NativeLiveVideoSurfaceProps {
 }
 
 export function NativeLiveVideoSurface(props: NativeLiveVideoSurfaceProps) {
+  const { t } = useTranslation('alerts');
   const closeRef = useRef(props.onClose);
   const teardownRef = useRef(props.onTeardown);
   closeRef.current = props.onClose;
@@ -191,7 +208,7 @@ export function NativeLiveVideoSurface(props: NativeLiveVideoSurfaceProps) {
   );
 
   const sessionState = props.sessionState ?? 'live';
-  const statusLabel = props.statusLabel ?? sessionState;
+  const statusLabel = props.statusLabel ?? alertText(SESSION_COPY[sessionState], t);
   const stateTone =
     sessionState === 'unavailable'
       ? colors.critical
@@ -201,10 +218,10 @@ export function NativeLiveVideoSurface(props: NativeLiveVideoSurfaceProps) {
   const videoAvailable = Boolean(NativeRtcView) && Boolean(props.streamUrl);
 
   return (
-    <View accessibilityLabel={`${props.cameraLabel ?? 'Camera'} live view`} style={styles.surface}>
+    <View accessibilityLabel={t('liveA11y', { camera: props.cameraLabel ?? t('camera') })} style={styles.surface}>
       <View style={styles.header}>
         <Pressable
-          accessibilityLabel="Back from live view"
+          accessibilityLabel={t('backLive')}
           accessibilityRole="button"
           onPress={props.onClose}
           style={({ pressed }) => [styles.back, pressed && styles.pressed]}
@@ -213,7 +230,7 @@ export function NativeLiveVideoSurface(props: NativeLiveVideoSurfaceProps) {
         </Pressable>
         <View style={styles.identity}>
           <VeyvizText color="textPrimary" numberOfLines={2} variant="headlineMd" weight="700">
-            {props.cameraLabel ?? 'Camera live view'}
+            {props.cameraLabel ?? t('cameraLiveView')}
           </VeyvizText>
           {props.locationLabel ? (
             <VeyvizText color="textSecondary" numberOfLines={2} variant="bodyMd">
@@ -252,14 +269,12 @@ export function NativeLiveVideoSurface(props: NativeLiveVideoSurfaceProps) {
         ) : (
           <View accessibilityLiveRegion="polite" style={styles.unavailable}>
             <MaterialIcon name="videocam-off" size={44} tone="critical" />
-            <VeyvizText color="textPrimary" style={styles.centerText} variant="headlineMd">
-              Live video unavailable
-            </VeyvizText>
+            <VeyvizText color="textPrimary" style={styles.centerText} variant="headlineMd">{t('liveUnavailable')}</VeyvizText>
             <VeyvizText color="textSecondary" style={styles.centerText} variant="bodyMd">
               {props.sessionMessage ??
                 (NativeRtcView
-                  ? 'The authorized stream is not ready.'
-                  : 'Secure live video is not supported by this build.')}
+                  ? t('streamNotReady')
+                  : t('liveNotSupported'))}
             </VeyvizText>
           </View>
         )}
@@ -293,18 +308,16 @@ export function NativeLiveVideoSurface(props: NativeLiveVideoSurfaceProps) {
         ) : null}
       </View>
 
-      <View accessibilityLabel="Live playback position" style={styles.scrubRow}>
+      <View accessibilityLabel={t('livePosition')} style={styles.scrubRow}>
         <VeyvizText color="textSecondary" variant="micro">
           -0:00
         </VeyvizText>
         <View style={styles.scrubTrack}>
           <View style={styles.scrubLive} />
         </View>
-        <VeyvizText color="success" uppercase variant="micro" weight="700">
-          LIVE
-        </VeyvizText>
+        <VeyvizText color="success" uppercase variant="micro" weight="700">{t('live')}</VeyvizText>
       </View>
-      <View accessibilityLabel="Live view controls" style={styles.controls}>
+      <View accessibilityLabel={t('liveControls')} style={styles.controls}>
         <FullscreenControl
           emphasized
           disabled={!props.onQualityPress}
@@ -315,13 +328,13 @@ export function NativeLiveVideoSurface(props: NativeLiveVideoSurfaceProps) {
         <FullscreenControl
           disabled={!props.onSnapshot}
           icon="photo-camera"
-          label={props.onSnapshot ? 'Snapshot' : 'Snapshot unavailable'}
+          label={props.onSnapshot ? t('snapshot') : t('snapshotUnavailable')}
           onPress={props.onSnapshot}
         />
         <FullscreenControl
           disabled={!props.onOpenHistory}
           icon="history"
-          label={props.onOpenHistory ? 'History' : 'History unavailable'}
+          label={props.onOpenHistory ? t('history') : t('historyUnavailable')}
           onPress={props.onOpenHistory}
         />
         <FullscreenControl
@@ -329,17 +342,17 @@ export function NativeLiveVideoSurface(props: NativeLiveVideoSurfaceProps) {
           icon={props.audioMuted === false ? 'volume-up' : 'volume-off'}
           label={
             !props.onToggleAudio
-              ? 'Audio unavailable'
+              ? t('audioUnavailable')
               : props.audioMuted === false
-                ? 'Mute'
-                : 'Unmute'
+                ? t('mute')
+                : t('unmute')
           }
           onPress={props.onToggleAudio}
         />
         <FullscreenControl
           disabled={!props.onMore}
           icon="more-vert"
-          label={props.onMore ? 'More' : 'More unavailable'}
+          label={props.onMore ? t('more') : t('moreUnavailable')}
           onPress={props.onMore}
         />
       </View>
@@ -429,12 +442,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.stackMd,
     paddingVertical: spacing.stackSm,
     position: 'absolute',
-    right: spacing.stackMd,
+    end: spacing.stackMd,
     top: spacing.stackMd,
   },
   flexText: { flex: 1, minWidth: 0 },
   videoFrame: { backgroundColor: colors.black, flex: 1, overflow: 'hidden' },
-  video: { backgroundColor: colors.black, height: '100%', width: '100%' },
+  video: { direction: 'ltr', backgroundColor: colors.black, height: '100%', width: '100%' },
   unavailable: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
@@ -449,7 +462,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     flexDirection: 'row',
     gap: spacing.stackSm,
-    left: spacing.stackMd,
+    start: spacing.stackMd,
     maxWidth: '80%',
     paddingHorizontal: spacing.stackSm,
     paddingVertical: spacing.xs,
@@ -458,6 +471,7 @@ const styles = StyleSheet.create({
   },
   statusDot: { borderRadius: radii.circle, height: 8, width: 8 },
   scrubRow: {
+    direction: 'ltr',
     alignItems: 'center',
     backgroundColor: colors.surfaceContainerLowest,
     flexDirection: 'row',

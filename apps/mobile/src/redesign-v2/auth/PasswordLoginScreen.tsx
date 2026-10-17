@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/auth/PasswordLoginScreen.tsx
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text } from 'react-native';
@@ -5,24 +6,26 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text } from 'rea
 import { Avatar, PrimaryButton, SecondaryButton, TextField } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 
-const SIGN_IN_FAILURE = 'We could not sign you in. Please try again.';
 
 export function PasswordLoginScreen({
   tenantLabel,
   email,
   onSubmit,
+  onBack,
   onSwitchAccount,
   onForgotPassword,
 }: {
   tenantLabel: string;
   email: string;
-  onSubmit: (password: string, username?: string) => Promise<{ ok: boolean; message?: string }>;
+  onSubmit: (password: string, username?: string) => Promise<{ ok: boolean; message?: string; messageKey?: string }>;
+  onBack?: () => void;
   onSwitchAccount: () => void;
   // Optional: the reference design shows a "Forgot password?" link on this
   // screen. There is no reset flow to wire it to yet, so the link is only drawn
   // when a caller supplies one - it never silently claims a working reset.
   onForgotPassword?: () => void;
 }) {
+  const { t } = useTranslation('auth');
   const theme = useTheme();
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState(email);
@@ -39,10 +42,8 @@ export function PasswordLoginScreen({
     // The password is cleared from state whatever the outcome; it is never
     // retained, logged, placed in a URL, or sent anywhere but the login call above.
     setPassword('');
-    // The controller's message decides the wording (401 "wrong credentials" vs
-    // 403 "not allowed" read differently) - it is rendered verbatim, never
-    // collapsed onto one canned string that would hide which one happened.
-    if (!result.ok) setError(result.message ?? SIGN_IN_FAILURE);
+    // The controller maps status codes to semantic keys; unknown server prose stays private.
+    if (!result.ok) setError(result.messageKey ?? 'signInFailure');
   }
 
   return (
@@ -56,9 +57,9 @@ export function PasswordLoginScreen({
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t('back')}
           hitSlop={12}
-          onPress={onSwitchAccount}
+          onPress={onBack ?? onSwitchAccount}
           style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
         >
           <Text
@@ -68,7 +69,7 @@ export function PasswordLoginScreen({
               fontFamily: theme.fontFamily.regular,
             }}
           >
-            Back
+            {t('back')}
           </Text>
         </Pressable>
 
@@ -94,6 +95,7 @@ export function PasswordLoginScreen({
             fontSize: theme.fontSize.body,
             fontFamily: theme.fontFamily.regular,
             textAlign: 'center',
+            writingDirection: 'ltr',
           }}
         >
           {email}
@@ -109,14 +111,14 @@ export function PasswordLoginScreen({
             fontFamily: theme.fontFamily.bold,
           }}
         >
-          Enter your password
+          {t('passwordHeading')}
         </Text>
 
-        <TextField label="Email or username" value={username} onChangeText={setUsername} autoComplete="email" />
+        <TextField label={t('email')} value={username} onChangeText={setUsername} autoComplete="email" />
         <TextField
           autoComplete="password"
-          error={error}
-          label="Password"
+          error={error ? t(error, { defaultValue: t('signInFailure') }) : undefined}
+          label={t('password')}
           onChangeText={setPassword}
           onToggleSecure={() => setSecure((value) => !value)}
           secureTextEntry={secure}
@@ -134,7 +136,7 @@ export function PasswordLoginScreen({
         {onForgotPassword ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Forgot password?"
+            accessibilityLabel={t('forgotPassword')}
             hitSlop={12}
             onPress={onForgotPassword}
             style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
@@ -146,7 +148,7 @@ export function PasswordLoginScreen({
                 fontFamily: theme.fontFamily.regular,
               }}
             >
-              Forgot password?
+              {t('forgotPassword')}
             </Text>
           </Pressable>
         ) : null}
@@ -154,11 +156,11 @@ export function PasswordLoginScreen({
         <PrimaryButton
           busy={busy}
           disabled={password.length === 0}
-          disabledHint={password.length === 0 ? 'Enter your password to sign in.' : undefined}
-          label="Sign in"
+          disabledHint={password.length === 0 ? t('enterPassword') : undefined}
+          label={t('signIn')}
           onPress={submit}
         />
-        <SecondaryButton label="Switch account" onPress={onSwitchAccount} />
+        <SecondaryButton label={t('switchAccount')} onPress={onSwitchAccount} />
 
         <Text
           style={{
@@ -167,7 +169,7 @@ export function PasswordLoginScreen({
             fontFamily: theme.fontFamily.regular,
           }}
         >
-          Your password is sent securely and is never stored on this device.
+          {t('securePassword')}
         </Text>
       </ScrollView>
     </KeyboardAvoidingView>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 
@@ -13,6 +14,7 @@ export type NotificationPreferences = Partial<Record<NotificationPrefKey, boolea
 // one switch sends one key - never the whole set, which would overwrite a
 // choice made on another device between our read and our write.
 export function useNotificationPreferences() {
+  const { t } = useTranslation('settings');
   const services = useServices();
   // What the owner has just changed, on top of whatever loaded. Kept per key so
   // a failed save snaps back only the switch that failed, and never a second
@@ -61,14 +63,14 @@ export function useNotificationPreferences() {
           return rest;
         });
         Alert.alert(
-          'Not saved',
-          'Your choice could not be saved. Check your connection and try again.',
+          t('notSaved'),
+          t('saveFailed'),
         );
       } finally {
         setSaving(false);
       }
     },
-    [services, values],
+    [services, values, t],
   );
 
   return { ...state, values, saving, setPreference };

@@ -1,3 +1,5 @@
+import { useAppLanguage } from '../i18n';
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/alerts/EvidenceViewerScreen.tsx
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -26,12 +28,8 @@ import { useServices } from '../state/ServicesContext';
 
 declare const require: (specifier: string) => unknown;
 
-// The picture is the point of this screen, and every word here is drawn either on
-// top of it or in the fixed-height frame around it. Words follow the owner's own
-// text-size setting up to half again the normal size; past that the caption starts
-// covering the evidence it labels and the "no evidence" sentence runs out of frame
-// mid-word. The owner who enlarged their text is the one who most needs to see the
-// picture, so the text stops growing and the picture stays a picture.
+// Caption and tab text grow up to 1.5x while their separate bands leave room for
+// the evidence viewport. Placeholder and error copy remain freely scrollable.
 const EVIDENCE_MAX_FONT_SCALE = 1.5;
 
 // ponytail: required lazily rather than imported at the top of the file, for the
@@ -84,6 +82,8 @@ export function EvidenceViewerScreen({
   onClose: () => void;
   onReauthenticate?: () => void;
 }) {
+  const { t } = useTranslation('alerts');
+  const { locale } = useAppLanguage();
   const theme = useTheme();
   const services = useServices();
 
@@ -151,7 +151,7 @@ export function EvidenceViewerScreen({
           paddingBottom: theme.spacing.sm,
         }}
       >
-        <IconButton accessibilityLabel="Close evidence viewer" icon="close" onPress={onClose} />
+        <IconButton accessibilityLabel={t('closeEvidence')} icon="close" onPress={onClose} />
         <View style={{ flexShrink: 1 }}>
           <Text
             accessibilityRole="header"
@@ -162,7 +162,7 @@ export function EvidenceViewerScreen({
               fontFamily: theme.fontFamily.bold,
             }}
           >
-            Evidence
+          {t('evidenceTitle')}
           </Text>
           <Text
             style={{
@@ -172,7 +172,7 @@ export function EvidenceViewerScreen({
               fontVariant: ['tabular-nums'],
             }}
           >
-            {formatEvidenceTimestamp(evidence.occurredAt)}
+            {formatEvidenceTimestamp(evidence.occurredAt, locale)}
           </Text>
         </View>
       </View>
@@ -183,7 +183,7 @@ export function EvidenceViewerScreen({
           nothing below it can be pushed off the screen. */}
       <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: theme.spacing.md }}>
         {/* The frame is always a dark backdrop for evidence media, in both app themes,
-            so the scrim, the placeholder icon/text, and any error copy inside it need
+            so the placeholder icon/text and any error copy inside it need
             reliably light-on-dark contrast. Forcing the dark scheme here reuses the
             shared text/state components instead of adding a new colour token - the
             same approach live/components/CameraPreviewCard.tsx already takes for its
@@ -194,7 +194,6 @@ export function EvidenceViewerScreen({
             cameraName={evidence.cameraName}
             clip={clip}
             evidence={evidence}
-            location={evidence.location}
             onReauthenticate={onReauthenticate}
             onRetryClip={startClip}
             onRetryPreview={loadPreview}
@@ -202,6 +201,48 @@ export function EvidenceViewerScreen({
           />
         </ThemeProvider>
       </View>
+
+      {/* Metadata gets its own band so it cannot hide evidence pixels or playback controls. */}
+      {(activeMedia === 'still' ? preview.status === 'ready' : clip.status === 'ready') ? (
+        <View
+          testID="evidence-viewer.caption"
+          style={{
+            flexShrink: 0,
+            marginHorizontal: theme.spacing.md,
+            marginTop: theme.spacing.xs,
+            backgroundColor: theme.color.surface2,
+            paddingHorizontal: theme.spacing.sm,
+            paddingVertical: theme.spacing.xs,
+            gap: theme.spacing.xxs,
+          }}
+        >
+          <Text
+            maxFontSizeMultiplier={EVIDENCE_MAX_FONT_SCALE}
+            numberOfLines={1}
+            style={{
+              color: theme.color.text,
+              fontSize: theme.fontSize.body,
+              fontWeight: theme.fontWeight.bold,
+              fontFamily: theme.fontFamily.bold,
+            }}
+          >
+            {evidence.cameraName?.trim() || t('cameraUnavailable')}
+          </Text>
+          {evidence.location ? (
+            <Text
+              maxFontSizeMultiplier={EVIDENCE_MAX_FONT_SCALE}
+              numberOfLines={2}
+              style={{
+                color: theme.color.text,
+                fontSize: theme.fontSize.label,
+                fontFamily: theme.fontFamily.regular,
+              }}
+            >
+              {evidence.location}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
 
       {evidence.hasPreview && evidence.hasClip ? (
         <View
@@ -216,13 +257,13 @@ export function EvidenceViewerScreen({
           <MediaTab
             active={activeMedia === 'still'}
             icon="photo"
-            label="Still image"
+            label={t('stillImage')}
             onPress={selectStill}
           />
           <MediaTab
             active={activeMedia === 'video'}
             icon="play-circle-filled"
-            label="Play video"
+            label={t('playVideo')}
             onPress={selectVideo}
           />
         </View>
@@ -291,7 +332,6 @@ function MediaFrame({
   cameraName,
   clip,
   evidence,
-  location,
   onReauthenticate,
   onRetryClip,
   onRetryPreview,
@@ -301,7 +341,6 @@ function MediaFrame({
   cameraName?: string | null;
   clip: MediaResult<LocalAlertEvidenceClip>;
   evidence: EvidenceViewerAlert;
-  location?: string | null;
   onReauthenticate?: () => void;
   onRetryClip: () => void;
   onRetryPreview: () => void;
@@ -374,60 +413,7 @@ function MediaFrame({
         )}
       </View>
 
-      {/* Camera name and human location are always present over evidence media,
-          per DESIGN_SYSTEM.md's media treatment rule - never overlaid without this scrim.
 
-          Both lines are set in the full text colour, not the softer secondary one.
-          The scrim over a daylight camera - a loading bay, a forecourt, a gate -
-          only darkens white to mid-grey, and the secondary colour on that measured
-          3.1:1, unreadable in exactly the sunlight a security app gets used in.
-          The full colour measures 6.2:1 against that same worst case. The two lines
-          are still told apart the way the design tells them apart, by size and
-          weight: the name is larger and bold, the place smaller and regular.
-
-          Not HumanLocationLabel: `location` arrives here already joined into one
-          human string, so none of that component's site/floor/zone joining applies,
-          and this line needs the scale cap and the lighter colour that a label on a
-          plain background does not - the same call live/components/CameraPreviewCard
-          already makes for its own caption over media. */}
-      <View
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: theme.color.scrim,
-          paddingHorizontal: theme.spacing.sm,
-          paddingVertical: theme.spacing.xs,
-          gap: theme.spacing.xxs,
-        }}
-      >
-        <Text
-          maxFontSizeMultiplier={EVIDENCE_MAX_FONT_SCALE}
-          numberOfLines={1}
-          style={{
-            color: theme.color.text,
-            fontSize: theme.fontSize.body,
-            fontWeight: theme.fontWeight.bold,
-            fontFamily: theme.fontFamily.bold,
-          }}
-        >
-          {cameraName?.trim() || 'Camera unavailable'}
-        </Text>
-        {location ? (
-          <Text
-            maxFontSizeMultiplier={EVIDENCE_MAX_FONT_SCALE}
-            numberOfLines={2}
-            style={{
-              color: theme.color.text,
-              fontSize: theme.fontSize.label,
-              fontFamily: theme.fontFamily.regular,
-            }}
-          >
-            {location}
-          </Text>
-        ) : null}
-      </View>
     </View>
   );
 }
@@ -443,11 +429,12 @@ function StillBody({
   onRetry: () => void;
   preview: MediaResult<LocalAlertEvidencePreview>;
 }) {
+  const { t } = useTranslation('alerts');
   if (!evidence.hasPreview) {
     return (
       <MediaPlaceholder
         icon="image-not-supported"
-        label="No still image was captured for this alert."
+        label={t('noStillCaptured')}
       />
     );
   }
@@ -457,7 +444,7 @@ function StillBody({
         error={preview.error}
         onReauthenticate={onReauthenticate}
         onRetry={onRetry}
-        unavailableBody="No still image is available for this alert."
+        unavailableBody={t('noStillAvailable')}
       />
     );
   }
@@ -466,7 +453,7 @@ function StillBody({
   }
   // 'idle' and 'preparing' are both progress, before the still has arrived - a real,
   // named state, never a bare spinner that never resolves.
-  return <MediaPlaceholder icon="hourglass-empty" label="Evidence is being prepared" liveRegion />;
+  return <MediaPlaceholder icon="hourglass-empty" label={t('evidencePreparing')} liveRegion />;
 }
 
 function VideoBody({
@@ -482,10 +469,11 @@ function VideoBody({
   onReauthenticate?: () => void;
   onRetry: () => void;
 }) {
+  const { t } = useTranslation('alerts');
   const [playbackError, setPlaybackError] = useState<string | null>(null);
 
   if (!evidence.hasClip) {
-    return <MediaPlaceholder icon="videocam-off" label="No video was captured for this alert." />;
+    return <MediaPlaceholder icon="videocam-off" label={t('noVideoCaptured')} />;
   }
   if (clip.status === 'error' || playbackError) {
     return (
@@ -498,7 +486,7 @@ function VideoBody({
           setPlaybackError(null);
           onRetry();
         }}
-        unavailableBody="No video is available for this alert."
+        unavailableBody={t('noVideoAvailable')}
       />
     );
   }
@@ -506,13 +494,13 @@ function VideoBody({
     const Surface = loadNativeAlertEvidenceVideoSurface();
     return (
       <Surface
-        label={cameraName?.trim() || 'Camera unavailable'}
+        label={cameraName?.trim() || t('cameraUnavailable')}
         onPlaybackError={setPlaybackError}
         source={clip.data.source}
       />
     );
   }
-  return <MediaPlaceholder icon="hourglass-empty" label="Evidence is being prepared" liveRegion />;
+  return <MediaPlaceholder icon="hourglass-empty" label={t('evidencePreparing')} liveRegion />;
 }
 
 function MediaPlaceholder({
@@ -569,14 +557,15 @@ function MediaErrorPanel({
   onRetry: () => void;
   unavailableBody: string;
 }) {
+  const { t } = useTranslation('alerts');
   if (error?.status === 401) {
     return (
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <ErrorState
-          body="Your session ended. Sign in to continue."
+          body={t('sessionEnded')}
           onRetry={onReauthenticate}
-          retryLabel="Sign in"
-          title="Sign in again"
+          retryLabel={t('signIn')}
+          title={t('signInAgain')}
         />
       </View>
     );
@@ -584,23 +573,23 @@ function MediaErrorPanel({
   if (error?.status === 403) {
     return (
       <View style={{ flex: 1, justifyContent: 'center' }}>
-        <ErrorState body="Your account cannot view this evidence." title="Not available to you" />
+        <ErrorState body={t('evidenceForbidden')} title={t('notAvailableToYou')} />
       </View>
     );
   }
   if (error?.status === 404 || error?.retryable === false) {
     return (
       <View style={{ flex: 1, justifyContent: 'center' }}>
-        <ErrorState body={unavailableBody} title="No evidence available" />
+        <ErrorState body={unavailableBody} title={t('noEvidence')} />
       </View>
     );
   }
   return (
     <View style={{ flex: 1, justifyContent: 'center' }}>
       <ErrorState
-        body="Something went wrong. This is not an empty result."
+        body={t('loadFailedBody')}
         onRetry={onRetry}
-        title="Could not load"
+        title={t('loadFailed')}
       />
     </View>
   );
@@ -625,6 +614,7 @@ type ZoomGesture =
   | { kind: 'pan'; pageX: number; pageY: number; translateX: number; translateY: number };
 
 function PinchZoomStill({ uri }: { uri: string }) {
+  const { t } = useTranslation('alerts');
   const [scale, setScale] = useState(1);
   const [translate, setTranslate] = useState({ x: 0, y: 0 });
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
@@ -698,7 +688,7 @@ function PinchZoomStill({ uri }: { uri: string }) {
   return (
     <View {...responder.panHandlers} onLayout={onLayout} style={StyleSheet.absoluteFillObject}>
       <Image
-        accessibilityLabel="Still image"
+        accessibilityLabel={t('stillImage')}
         resizeMode="contain"
         source={{ uri }}
         style={[
@@ -713,12 +703,9 @@ function PinchZoomStill({ uri }: { uri: string }) {
 
 // "Unknown is never zero": a missing or unparsable timestamp renders an em dash,
 // never a fabricated time.
-function formatEvidenceTimestamp(occurredAt?: string | null): string {
+function formatEvidenceTimestamp(occurredAt?: string | null, locale?: string): string {
   if (!occurredAt) return '—';
   const date = new Date(occurredAt);
   if (Number.isNaN(date.getTime())) return '—';
-  const pad = (value: number) => String(value).padStart(2, '0');
-  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-  return `${day} · ${time}`;
+  return date.toLocaleString(locale);
 }

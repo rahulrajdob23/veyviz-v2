@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="veyviz_unlock_title">Unlock Veyviz</string>
+    <string name="veyviz_unlock_subtitle">Protect your saved session</string>
+    <string name="veyviz_use_password">Use password</string>
+</resources>

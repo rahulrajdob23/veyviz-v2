@@ -388,3 +388,25 @@ test('discards success and authentication or denial bodies that finish after the
     assert.equal(calls, 1);
   }
 });
+
+test('negotiates last frame independently and only on canonical camera-list GET', async () => {
+  const Client = loadMobileApiClient();
+  const calls = [];
+  const client = new Client({ baseUrl: 'https://hub.veyviz.com', accessToken: 'access-1', fetchImpl: async (_url, init) => {
+    calls.push(init.headers);
+    return new Response(JSON.stringify({ data: [] }), { status: 200 });
+  } });
+  await client.request('/api/mobile/v1/live/cameras?siteId=site', { lastFrameVersion: 1 });
+  await client.request('/api/mobile/v1/live/cameras', { cameraHealthVersion: 1 });
+  await client.request('/api/mobile/v1/live/cameras', { cameraHealthVersion: 1, lastFrameVersion: 1 });
+  await client.request('/api/mobile/v1/sites', { lastFrameVersion: 1 });
+  await client.request('/api/mobile/v1/live/cameras', { method: 'POST', lastFrameVersion: 1 });
+  assert.equal(calls[0]['x-veyviz-last-frame-version'], '1');
+  assert.equal(calls[0]['x-veyviz-camera-health-version'], undefined);
+  assert.equal(calls[0].authorization, 'Bearer access-1');
+  assert.equal(calls[1]['x-veyviz-last-frame-version'], undefined);
+  assert.equal(calls[2]['x-veyviz-last-frame-version'], '1');
+  assert.equal(calls[2]['x-veyviz-camera-health-version'], '1');
+  assert.equal(calls[3]['x-veyviz-last-frame-version'], undefined);
+  assert.equal(calls[4]['x-veyviz-last-frame-version'], undefined);
+});

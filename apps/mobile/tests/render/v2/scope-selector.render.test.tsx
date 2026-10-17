@@ -21,6 +21,7 @@ import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { spacing } from '../../../src/redesign-v2/design-system/tokens';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
+import { changeAppLanguage } from '../../../src/redesign-v2/i18n/instance';
 
 const sites = [
   { id: 'site-1', name: 'Warehouse' },
@@ -51,10 +52,19 @@ function wrap(insets: typeof gestureBar | null = null) {
 }
 
 function open(view: ReturnType<typeof wrap>) {
-  fireEvent.press(view.getByLabelText('Change scope. Currently All sites'));
+  fireEvent.press(view.getByLabelText('Change scope. Currently \u2068All sites\u2069'));
 }
 
 describe('v2 ScopeSelector', () => {
+  it('keeps Latin owner site names isolated and exact inside an Arabic accessibility sentence', async () => {
+    await changeAppLanguage('ar', 'ar-EG');
+    const view = wrap();
+    fireEvent.press(view.getByLabelText('تغيير النطاق. النطاق الحالي \u2068كل المواقع\u2069'));
+    fireEvent.press(view.getByLabelText('Warehouse'));
+    expect(view.getByLabelText('تغيير النطاق. النطاق الحالي \u2068Warehouse\u2069')).toBeTruthy();
+    expect(view.getByText('Warehouse')).toBeTruthy();
+  });
+
   it('keeps the sheet open when the owner lands beside a row instead of on it', () => {
     const view = wrap();
     open(view);
@@ -97,7 +107,7 @@ describe('v2 ScopeSelector', () => {
     expect(view.getByLabelText('Showroom').props.accessibilityState.selected).toBe(false);
 
     fireEvent.press(view.getByLabelText('Showroom'));
-    fireEvent.press(view.getByLabelText('Change scope. Currently Showroom'));
+    fireEvent.press(view.getByLabelText('Change scope. Currently \u2068Showroom\u2069'));
 
     expect(view.getAllByTestId('scope-current-check')).toHaveLength(1);
     expect(view.getByLabelText('Showroom').props.accessibilityState.selected).toBe(true);
@@ -146,7 +156,7 @@ describe('v2 ScopeSelector', () => {
     // phone - and the name still did not truncate, it just ran into it.
     expect(view.getByText('All sites').props.numberOfLines).toBe(1);
     const button = StyleSheet.flatten(
-      view.getByLabelText('Change scope. Currently All sites').props.style,
+      view.getByLabelText('Change scope. Currently \u2068All sites\u2069').props.style,
     );
     expect(button.flexShrink).toBe(1);
   });

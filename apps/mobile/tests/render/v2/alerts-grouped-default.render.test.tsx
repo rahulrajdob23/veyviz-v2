@@ -44,7 +44,8 @@ describe('Alerts follows the grouped web default', () => {
     services.sites = [{ id: 'site-1', name: 'Aluva' }, { id: 'site-2', name: 'a1' }];
     const window = { from: 1791849000000, to: 1791935400000, timeBasis: 'detection_event_time' as const, returnTab: 'Home' as const, siteId, status };
     const { view } = wrap(services, window);
-    await view.findByText('Gate motion');
+    await view.findByText('Original text: Gate motion');
+    expect(view.getByText('Restricted zone presence')).toBeTruthy();
     expect(view.getByText(label)).toBeTruthy();
     expect(view.getByRole('button', { name: 'Go back' })).toBeTruthy();
     expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ siteId, status, from: window.from, to: window.to, timeBasis: window.timeBasis }));
@@ -56,7 +57,8 @@ describe('Alerts follows the grouped web default', () => {
     services.sites = [{ id: 'site-1', name: 'Aluva' }, { id: 'site-2', name: 'a1' }];
     const window = { from: 1791849000000, to: 1791935400000, timeBasis: 'detection_event_time' as const, returnTab: 'Home' as const, siteId: 'site-1', status: 'active' as const };
     const { view } = wrap(services, window);
-    await view.findByText('Gate motion');
+    await view.findByText('Original text: Gate motion');
+    expect(view.getByText('Restricted zone presence')).toBeTruthy();
     expect(view.getByText('Site: Aluva')).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: 'Filter incidents' }));
     fireEvent.press(view.getByRole('button', { name: 'a1' }));
@@ -70,14 +72,29 @@ describe('Alerts follows the grouped web default', () => {
     expect(view.getByText('Site: Aluva')).toBeTruthy();
     expect(view.queryByText('Site: a1')).toBeNull();
     expect(view.getByRole('button', { name: 'Go back' })).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Filter incidents' }));
+    fireEvent.press(view.getByRole('button', { name: 'All sites' }));
+    fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
+    await waitFor(() => expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ siteId: undefined, status: 'active', from: window.from, to: window.to })));
+    expect(view.getByText('All sites')).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'View raw alert events' }));
+    await waitFor(() => expect(services.api.getAlerts).toHaveBeenLastCalledWith(services.session, undefined, 1, expect.objectContaining({ status: undefined, from: window.from, to: window.to }), expect.any(AbortSignal)));
+    fireEvent.press(view.getByRole('button', { name: /^Filter/ }));
+    fireEvent.press(view.getByRole('button', { name: 'Clear' }));
+    fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
+    await waitFor(() => expect(services.api.getAlerts).toHaveBeenLastCalledWith(services.session, 'site-1', 1, expect.objectContaining({ status: undefined, from: window.from, to: window.to }), expect.any(AbortSignal)));
+    fireEvent.press(view.getByRole('button', { name: 'View grouped incidents' }));
+    await waitFor(() => expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ siteId: 'site-1', status: 'active', from: window.from, to: window.to })));
+    expect(view.getByText('Site: Aluva')).toBeTruthy();
   });
 
   it('defaults to grouped all-time/all-status data and its matching server total, without raw-event stats', async () => {
     const services = buildServices();
     const { view, navigation } = wrap(services);
-    await waitFor(() => expect(view.getByText('Gate motion')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('Original text: Gate motion')).toBeTruthy());
+    expect(view.getByText('Restricted zone presence')).toBeTruthy();
     expect(view.getByText('Grouped incidents · All time · All statuses')).toBeTruthy();
-    expect(view.getByText('1 grouped incidents match this view')).toBeTruthy();
+    expect(view.getByText('1 grouped incident matches this view')).toBeTruthy();
     expect(services.api.listIncidents).toHaveBeenCalledWith(services.session, expect.objectContaining({ from: undefined, to: undefined, timeBasis: undefined, status: undefined, page: 1 }));
     expect(services.api.getAlerts).not.toHaveBeenCalled();
     expect(services.api.getAlertAggregate).not.toHaveBeenCalled();
@@ -85,7 +102,7 @@ describe('Alerts follows the grouped web default', () => {
     expect(view.getByText(range)).toBeTruthy();
     expect(view.getByLabelText('Open an event to view available evidence')).toBeTruthy();
     expect(view.queryByText(/no evidence available/i)).toBeNull();
-    fireEvent.press(view.getByText('Gate motion'));
+    fireEvent.press(view.getByRole('button', { name: /Restricted zone presence.*Original text: Gate motion/ }));
     await waitFor(() => expect(services.api.getIncident).toHaveBeenCalledWith(services.session, 'group-1', expect.any(AbortSignal)));
     expect(navigation.getCurrentRoute()?.params).toEqual({ incidentId: 'group-1' });
     expect(view.getAllByText(range).length).toBeGreaterThan(0);
@@ -100,7 +117,7 @@ describe('Alerts follows the grouped web default', () => {
     await view.findByText('Showing incidents from Gate camera only.');
     fireEvent.press(view.getByRole('button', { name: 'View raw alert events' }));
     await waitFor(() => expect(services.api.getAlerts).toHaveBeenCalledWith(services.session, undefined, 1, expect.objectContaining({ cameraId: 'camera-1' }), expect.any(AbortSignal)));
-    expect(view.getByText('Active alert events · All time')).toBeTruthy();
+    expect(view.getByText('All alert events · All time · All statuses')).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: 'View grouped incidents' }));
     await view.findByText('Showing incidents from Gate camera only.');
     expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ cameraId: 'camera-1', status: undefined, from: undefined, to: undefined }));
@@ -113,9 +130,11 @@ describe('Alerts follows the grouped web default', () => {
       : result([{ ...incident, id: 'group-2', incidentId: 'group-2', summary: 'Second incident' }], { total: 2, hasMore: false }));
     const window = { view: 'incidents' as const, from: 1791849000000, to: 1791935400000, timeBasis: 'detection_event_time' as const, status: 'active' as const, siteId: 'site-1' };
     const { view } = wrap(services, window);
-    await view.findByText('Gate motion');
+    await view.findByText('Original text: Gate motion');
+    expect(view.getByText('Restricted zone presence')).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: 'Show older incidents' }));
-    await view.findByText('Second incident');
+    await view.findByText('Original text: Second incident');
+    expect(view.getAllByText('Restricted zone presence')).toHaveLength(2);
     expect(services.api.listIncidents).toHaveBeenCalledWith(services.session, expect.objectContaining({ from: window.from, to: window.to, timeBasis: window.timeBasis, status: 'active', siteId: 'site-1', page: 2 }));
     for (const [, query] of services.api.listIncidents.mock.calls) {
       expect(query).toEqual(expect.objectContaining({ from: window.from, to: window.to, timeBasis: window.timeBasis, status: 'active', siteId: 'site-1' }));
@@ -128,7 +147,8 @@ describe('Alerts follows the grouped web default', () => {
     const services = buildServices();
     const window = { from: 1791849000000, to: 1791935400000, timeBasis: 'detection_event_time' as const, status: 'active' as const, siteId: 'site-1' };
     const { view, navigation } = wrap(services, window);
-    await view.findByText('Gate motion');
+    await view.findByText('Original text: Gate motion');
+    expect(view.getByText('Restricted zone presence')).toBeTruthy();
     await waitFor(() => expect(navigation.getCurrentRoute()?.params).toEqual(expect.objectContaining({ siteId: undefined })));
     fireEvent.press(view.getByTestId('alert-chip-high'));
     await waitFor(() => expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ severity: 'high' })));
@@ -141,7 +161,7 @@ describe('Alerts follows the grouped web default', () => {
     const services = buildServices();
     services.api.getIncident.mockImplementation(() => result({ ...incident, sourceEvents: [{ id: 'event-99' }, { id: 'event-100' }] }));
     const { view } = wrap(services);
-    fireEvent.press(await view.findByText('Gate motion'));
+    fireEvent.press(await view.findByRole('button', { name: /Restricted zone presence.*Original text: Gate motion/ }));
     expect(await view.findByRole('button', { name: 'Open detection' })).toBeTruthy();
     fireEvent.press(await view.findByRole('button', { name: 'Open detection 2' }));
     await waitFor(() => expect(services.api.getAlertDetail).toHaveBeenCalledWith(services.session, 'event-100'));
@@ -151,7 +171,7 @@ describe('Alerts follows the grouped web default', () => {
     const services = buildServices();
     services.api.getIncident.mockImplementation(() => result({ ...incident, detectionCount: 1, sourceEvents: [{ id: 'event-99' }] }));
     const { view } = wrap(services);
-    fireEvent.press(await view.findByText('Gate motion'));
+    fireEvent.press(await view.findByRole('button', { name: /Restricted zone presence.*Original text: Gate motion/ }));
     expect(await view.findByText('1 detection')).toBeTruthy();
     expect(view.queryByText('1 detections')).toBeNull();
     expect(view.getByText('Open an event to view available evidence')).toBeTruthy();
@@ -165,13 +185,36 @@ describe('Alerts follows the grouped web default', () => {
       ? result([incident, { ...incident, id: 'group-2', incidentId: 'group-2', summary: 'Second incident' }], { total: 2, hasMore: false })
       : query.severity === 'low' ? result([]) : result([incident], { total: 1, hasMore: false }));
     const { view } = wrap(services);
-    await view.findByText('1 grouped incidents match this view');
+    await view.findByText('1 grouped incident matches this view');
     fireEvent.press(view.getByTestId('alert-chip-high'));
     await view.findByText('2 grouped incidents match this view');
     fireEvent.press(view.getByTestId('alert-chip-low'));
-    await view.findByText('No matching incidents');
+    await view.findByText('No incidents match your filters');
+    expect(view.getByText('No incidents match your filters. Try changing or clearing them.')).toBeTruthy();
     expect(view.getByText('Incident total unavailable')).toBeTruthy();
     expect(view.queryByText('2 grouped incidents match this view')).toBeNull();
     expect(services.api.getAlertAggregate).not.toHaveBeenCalled();
   });
+});
+
+
+it.each([
+  ['تسلل', ['intrusion_detected', 'intrusion']],
+  ['Bay manager 712', undefined],
+] as const)('shared grouped/raw search preserves the original query and classification aliases for %s', async (search, expected) => {
+  const services = buildServices();
+  const { view } = wrap(services, { siteId: 'site-1', from: 100, to: 200, timeBasis: 'detection_event_time' });
+  await view.findByText('Original text: Gate motion');
+  fireEvent.changeText(view.getByLabelText('Search incidents'), search);
+  await waitFor(() => expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ siteId: 'site-1', search, page: 1, from: 100, to: 200, timeBasis: 'detection_event_time' })));
+  const grouped = services.api.listIncidents.mock.calls.slice(-1)[0][1];
+  expect(grouped.searchTypeAliases).toEqual(expected ? expect.arrayContaining([...expected]) : undefined);
+  fireEvent.press(view.getByRole('button', { name: 'View raw alert events' }));
+  await waitFor(() => expect(services.api.getAlerts).toHaveBeenLastCalledWith(services.session, 'site-1', 1, expect.objectContaining({ search, from: 100, to: 200 }), expect.any(AbortSignal)));
+  const raw = (services.api.getAlerts.mock.calls as unknown as Array<unknown[]>).slice(-1)[0][3] as { searchTypeAliases?: string[] };
+  expect(raw.searchTypeAliases).toEqual(grouped.searchTypeAliases);
+  await waitFor(() => expect(services.api.getAlertAggregate).toHaveBeenCalledWith(services.session, 'site-1', expect.objectContaining({ search, from: 100, to: 200, ...(expected ? { searchTypeAliases: expect.arrayContaining([...expected]) } : {}) })));
+  fireEvent.press(view.getByRole('button', { name: 'View grouped incidents' }));
+  expect(view.getByLabelText('Search incidents').props.value).toBe(search);
+  view.unmount();
 });

@@ -1,3 +1,6 @@
+import { useTranslation } from 'react-i18next';
+import { useAppLanguage } from '../../i18n';
+import { alertText, type AlertTextKey } from '../../i18n/catalogs/alerts';
 // apps/mobile/src/redesign-v2/alerts/components/AlertCard.tsx
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -5,7 +8,6 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { HumanLocationLabel, StatusPill, type StatusTone } from '../../design-system/components';
 import { useTheme } from '../../design-system/theme';
-import { INCIDENT_EVIDENCE_HINT } from '../incidentProjection';
 import {
   formatAlertAge,
   formatAlertStatusLine,
@@ -26,12 +28,12 @@ import {
 // separate them for some owners and not others. Critical keeps the filled error
 // disc; High takes the bare exclamation, which reads as "act on this" without
 // claiming the disc's finality. The triangle stays Medium's, as it already was.
-const SEVERITY_PRESENTATION: Record<string, { tone: StatusTone; icon: string; label: string }> = {
-  critical: { tone: 'danger', icon: 'error', label: 'Critical' },
-  high: { tone: 'dangerHigh', icon: 'priority-high', label: 'High' },
-  medium: { tone: 'warning', icon: 'warning', label: 'Medium' },
-  low: { tone: 'neutral', icon: 'info', label: 'Low' },
-  info: { tone: 'neutral', icon: 'info', label: 'Info' },
+const SEVERITY_PRESENTATION: Record<string, { tone: StatusTone; icon: string; labelKey: AlertTextKey }> = {
+  critical: { tone: 'danger', icon: 'error', labelKey: 'critical' },
+  high: { tone: 'dangerHigh', icon: 'priority-high', labelKey: 'high' },
+  medium: { tone: 'warning', icon: 'warning', labelKey: 'medium' },
+  low: { tone: 'neutral', icon: 'info', labelKey: 'low' },
+  info: { tone: 'neutral', icon: 'info', labelKey: 'info' },
 };
 
 // A severity string the row does carry, but one this map does not recognise, is
@@ -40,23 +42,23 @@ const SEVERITY_PRESENTATION: Record<string, { tone: StatusTone; icon: string; la
 // humanized on the way out, not merely capitalised: an unrecognised `very_high`
 // reached the screen as "Very_high" before, which is the same raw-key leak
 // alertProjection.ts already forbids everywhere else.
-function presentSeverity(severity: string | null): {
+function presentSeverity(severity: string | null, t: import('i18next').TFunction): {
   tone: StatusTone;
   icon: string;
   label: string;
 } {
   if (!severity) return { tone: 'neutral', icon: 'help-outline', label: '\u2014' };
   const known = SEVERITY_PRESENTATION[severity];
-  if (known) return known;
-  return { tone: 'neutral', icon: 'help-outline', label: humanizeKey(severity) };
+  if (known) return { tone: known.tone, icon: known.icon, label: alertText(known.labelKey, t) };
+  return { tone: 'neutral', icon: 'help-outline', label: humanizeKey(severity, t) };
 }
 
 // D3's own words (design-copy spec, "D3 Evidence viewer") for the two evidence
 // forms, plus DESIGN_SYSTEM.md's language rule for the state before either exists.
-const EVIDENCE_PRESENTATION: Record<AlertEvidenceState, { icon: string; label: string }> = {
-  clip: { icon: 'play-circle-filled', label: 'Play video' },
-  still: { icon: 'image', label: 'Still image' },
-  unavailable: { icon: 'image-not-supported', label: 'No evidence available' },
+const EVIDENCE_PRESENTATION: Record<AlertEvidenceState, { icon: string; labelKey: AlertTextKey }> = {
+  clip: { icon: 'play-circle-filled', labelKey: 'playVideo' },
+  still: { icon: 'image', labelKey: 'stillImage' },
+  unavailable: { icon: 'image-not-supported', labelKey: 'noEvidence' },
 };
 
 export function AlertCard({
@@ -70,33 +72,36 @@ export function AlertCard({
   // assert it without one (same reason AttentionCard takes it).
   now?: Date;
   onPress: (alert: ProjectedAlert) => void;
-  incident?: { timeRange: string; evidenceUnknown: boolean };
+  incident?: { timeRange: string; evidenceUnknown: boolean; originalDetails?: readonly string[] };
 }) {
+  const { t } = useTranslation('alerts');
+  const { locale } = useAppLanguage();
   const theme = useTheme();
-  const severity = presentSeverity(alert.severity);
-  const evidence = incident?.evidenceUnknown ? { icon: 'launch', label: INCIDENT_EVIDENCE_HINT } : EVIDENCE_PRESENTATION[resolveAlertEvidenceState(alert)];
+  const severity = presentSeverity(alert.severity, t);
+  const evidence = incident?.evidenceUnknown ? { icon: 'launch', labelKey: 'incidentEvidenceHint' as const } : EVIDENCE_PRESENTATION[resolveAlertEvidenceState(alert)];
   // Two forms of the same instant, on purpose. The eye gets the compact age the
   // design draws (`34m`), which is what triage actually asks. A screen reader
   // gets the exact time, which is what a compact token cannot say out loud.
-  const age = formatAlertAge(alert.occurredAt, now);
-  const time = incident?.timeRange ?? formatOccurredAt(alert.occurredAt);
+  const age = formatAlertAge(alert.occurredAt, now, locale);
+  const time = incident?.timeRange ?? formatOccurredAt(alert.occurredAt, t, locale);
   const statusLine = incident?.evidenceUnknown
-    ? [alert.status ? humanizeKey(alert.status) : null, INCIDENT_EVIDENCE_HINT].filter(Boolean).join(' · ')
-    : formatAlertStatusLine(alert);
+    ? [alert.status ? humanizeKey(alert.status, t) : null, alertText('incidentEvidenceHint', t)].filter(Boolean).join(' · ')
+    : formatAlertStatusLine(alert, t);
   const cameraName = alert.cameraName;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={[
-        `${severity.label} ${incident ? 'incident' : 'alert'}`,
-        alert.title,
+        t(incident ? 'incidentA11y' : 'alertA11y', { severity: severity.label }),
+        alert.titleKey ? alertText(alert.titleKey, t) : alert.title,
         // Spoken order matches the visual order: the matched name sits above
         // the camera name on screen (line 151), so it is read out before it
         // too. The match score is never in this string - only the name.
         alert.isWatchlistMatch && alert.watchlistPersonName
-          ? `Matched: ${alert.watchlistPersonName}`
+          ? t('matched', { name: alert.watchlistPersonName })
           : null,
+        ...(incident?.originalDetails ?? []).map(text => t('originalText', { text })),
         cameraName,
         alert.location,
         time,
@@ -119,7 +124,7 @@ export function AlertCard({
     >
       <View
         accessible
-        accessibilityLabel={evidence.label}
+        accessibilityLabel={alertText(evidence.labelKey, t)}
         style={{
           alignItems: 'center',
           backgroundColor: theme.color.surface2,
@@ -167,8 +172,9 @@ export function AlertCard({
             fontWeight: theme.fontWeight.bold,
           }}
         >
-          {alert.title}
+          {alert.titleKey ? alertText(alert.titleKey, t) : alert.title}
         </Text>
+        {incident?.originalDetails?.map(text => <Text key={text} style={{ color: theme.color.text2, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.label }}>{t('originalText', { text })}</Text>)}
         {alert.isWatchlistMatch && alert.watchlistPersonName ? (
           <Text
             style={{
@@ -178,7 +184,7 @@ export function AlertCard({
               fontWeight: theme.fontWeight.medium,
             }}
           >
-            Matched: {alert.watchlistPersonName}
+            {t('matched', { name: alert.watchlistPersonName })}
           </Text>
         ) : null}
         {cameraName ? (

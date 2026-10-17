@@ -23,6 +23,16 @@ test('a stored theme that is not one of the two schemes is ignored, never coerce
   }
 });
 
+test('translated settings keep semantic choices and supply numeric plural counts', () => {
+  const calls = [];
+  const translate = (key, options) => { calls.push([key, options]); return key === 'lightMode' ? 'الوضع الفاتح' : key; };
+  assert.equal(m.themeToggleLabel('dark', translate), 'الوضع الفاتح');
+  m.unlockDelayLabel('fiveMinutes', translate);
+  assert.equal(calls[1][0], 'delayMinute');
+  assert.equal(calls[1][1].count, 5);
+  assert.equal(m.nextTheme('dark'), 'light');
+});
+
 test('every unlock delay option has a human label with no raw key leaking through', () => {
   for (const option of m.UNLOCK_DELAY_OPTIONS) {
     const label = m.unlockDelayLabel(option);
@@ -176,13 +186,13 @@ test('the Settings screen puts the chip back when the write did not land', async
   assert.match(source, /setUnlockDelay\(previous\);/);
   assert.match(
     source,
-    /Alert\.alert\(UNLOCK_DELAY_SAVE_FAILED_TITLE, UNLOCK_DELAY_SAVE_FAILED_BODY\)/,
+    /Alert\.alert\(t\('unlockSaveFailedTitle'\), t\('unlockSaveFailedBody'\)\)/,
   );
   // The old shape: fire and forget, failure discarded.
   assert.doesNotMatch(source, /setItemAsync\(UNLOCK_DELAY_KEY, option\)\.catch/);
   // An unreadable store is surfaced rather than painted as a choice.
   assert.match(source, /\{unlockDelayUnreadable \? \(/);
-  assert.match(source, /\{UNLOCK_DELAY_UNREADABLE_NOTE\}/);
+  assert.match(source, /\{t\('unlockUnreadable'\)\}/);
 });
 
 test('the app applies the same unlock delay the Settings chip shows', async () => {

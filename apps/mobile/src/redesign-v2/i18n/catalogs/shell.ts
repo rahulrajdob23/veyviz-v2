@@ -1,0 +1,61 @@
+export const en = {
+  scope: { allSites: 'All sites', savedSite: 'Your saved site', removed: 'The site you were viewing is no longer on your list, so this is showing all sites.', incomplete: 'We could not check your full list of sites, so this is still the site you were viewing.', unnamed: 'We could not check your full list of sites, so this is still the site you were viewing. Its name is not available right now.' },
+  tabs: { Home: 'Home', Live: 'Live', Alerts: 'Alerts', Plates: 'Plates', More: 'More' },
+  recovery: {
+    title: 'Something went wrong',
+    first: 'The app stopped part way through opening this screen. Try again, and if it keeps happening, close the app fully and open it again.',
+    repeated: 'The app stopped again in the same place. Trying again here will not get past it. Close the app fully and open it again.',
+    retry: 'Try again',
+  },
+  privacy: { label: 'Veyviz privacy shield. Protected while the application is inactive.', body: 'Protected while the application is inactive' },
+  account: {
+    close: 'Close account', signedInAs: 'Signed in as {{name}}', switchBusiness: 'Switch business',
+    confirmSignOut: 'Yes, sign out', staySignedIn: 'Stay signed in', signOut: 'Sign out',
+    changeUnavailable: 'Account change unavailable', retryChange: 'Please retry the account change.',
+    switchTitle: 'Switch account?', cancel: 'Cancel', switch: 'Switch',
+    noAccess: 'No mobile access', noAccessBody: 'This account has no mobile capabilities. Ask an administrator to review its permissions.',
+    checkAccess: 'Check access again', switchAccount: 'Switch account', loadFailed: 'Unable to load your account', connectionRetry: 'Check your connection and try again.',
+    switchBusinessTitle: 'Switch to {{name}}?', switchBusinessBody: 'Each business has its own login, so you will need your password for {{name}}.',
+    finishSignOut: 'Finish signing out', cleanupFailed: 'Queued actions could not be cleared on this phone. Retry before signing in or changing accounts.',
+  },
+  push: {
+    openSite: 'Open in {{name}}?', differentSite: 'This notification belongs to another site.', open: 'Open', cancel: 'Cancel',
+    notConfigured: 'Push is not configured in this build. Your in-app inbox remains available.',
+    unavailable: 'Push could not be initialized on this device. Your in-app inbox remains available.',
+    denied: 'This device has not allowed notification permission. Your in-app inbox remains available.',
+    undetermined: 'Notification permission has not been granted on this device.', checking: 'Checking notification capability on this device.',
+    active: 'Notification permission is granted and the listener is active. Device registration and provider delivery have not been verified.',
+    channel: 'Veyviz notifications',
+  },
+};
+
+export const ar = {
+  scope: { allSites: 'كل المواقع', savedSite: 'موقعك المحفوظ', removed: 'لم يعد الموقع الذي كنت تشاهده ضمن قائمتك، لذلك يتم عرض كل المواقع.', incomplete: 'تعذر التحقق من قائمة مواقعك كاملة، لذلك لا يزال موقعك السابق محدداً.', unnamed: 'تعذر التحقق من قائمة مواقعك كاملة، لذلك لا يزال موقعك السابق محدداً. اسمه غير متاح حالياً.' },
+  tabs: { Home: 'الرئيسية', Live: 'مباشر', Alerts: 'التنبيهات', Plates: 'اللوحات', More: 'المزيد' },
+  recovery: {
+    title: 'حدث خطأ',
+    first: 'توقف التطبيق أثناء فتح هذه الصفحة. حاول مرة أخرى، وإذا تكرر ذلك، فأغلق التطبيق بالكامل ثم افتحه من جديد.',
+    repeated: 'توقف التطبيق مرة أخرى في الموضع نفسه. لن تحل إعادة المحاولة هنا المشكلة. أغلق التطبيق بالكامل ثم افتحه من جديد.',
+    retry: 'حاول مرة أخرى',
+  },
+  privacy: { label: 'حماية خصوصية Veyviz. المحتوى محمي عندما يكون التطبيق في الخلفية.', body: 'المحتوى محمي عندما يكون التطبيق في الخلفية' },
+  account: {
+    close: 'إغلاق الحساب', signedInAs: 'تم تسجيل الدخول باسم {{name}}', switchBusiness: 'تبديل المؤسسة',
+    confirmSignOut: 'نعم، تسجيل الخروج', staySignedIn: 'البقاء مسجلاً للدخول', signOut: 'تسجيل الخروج',
+    changeUnavailable: 'تعذر تبديل الحساب', retryChange: 'حاول تبديل الحساب مرة أخرى.',
+    switchTitle: 'هل تريد تبديل الحساب؟', cancel: 'إلغاء', switch: 'تبديل',
+    noAccess: 'لا تتوفر صلاحية استخدام التطبيق', noAccessBody: 'لا يملك هذا الحساب صلاحيات استخدام تطبيق الهاتف. اطلب من مسؤول النظام مراجعة صلاحياته.',
+    checkAccess: 'التحقق من الصلاحيات مجدداً', switchAccount: 'تبديل الحساب', loadFailed: 'تعذر تحميل حسابك', connectionRetry: 'تحقق من اتصالك ثم حاول مرة أخرى.',
+    switchBusinessTitle: 'هل تريد الانتقال إلى {{name}}؟', switchBusinessBody: 'لكل مؤسسة بيانات دخول خاصة بها. ستحتاج إلى كلمة المرور الخاصة بـ {{name}}.',
+    finishSignOut: 'إكمال تسجيل الخروج', cleanupFailed: 'تعذر مسح الإجراءات المعلقة من هذا الهاتف. أعد المحاولة قبل تسجيل الدخول أو تبديل الحساب.',
+  },
+  push: {
+    openSite: 'هل تريد الفتح في {{name}}؟', differentSite: 'هذا الإشعار يخص موقعاً آخر.', open: 'فتح', cancel: 'إلغاء',
+    notConfigured: 'الإشعارات الفورية غير مهيأة في هذا الإصدار. يمكنك متابعة الإشعارات داخل التطبيق.',
+    unavailable: 'تعذر تشغيل الإشعارات الفورية على هذا الجهاز. يمكنك متابعة الإشعارات داخل التطبيق.',
+    denied: 'لم تسمح لهذا الجهاز بعرض الإشعارات. يمكنك متابعة الإشعارات داخل التطبيق.',
+    undetermined: 'لم يتم منح إذن الإشعارات على هذا الجهاز.', checking: 'جارٍ التحقق من الإشعارات على هذا الجهاز.',
+    active: 'تم منح إذن الإشعارات وتشغيل استقبالها. لم يتم بعد التحقق من تسجيل الجهاز ووصول الإشعارات من الخدمة.',
+    channel: 'إشعارات Veyviz',
+  },
+};

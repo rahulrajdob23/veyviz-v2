@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { useWindowDimensions } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -47,6 +48,7 @@ const Stack = createNativeStackNavigator<MoreStackParamList>();
 
 export default function MoreNavigator() {
   useServices();
+  const { t } = useTranslation('more');
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const hasRecordings = useCapability('recordings');
@@ -73,18 +75,18 @@ export default function MoreNavigator() {
         },
       }}
     >
-      <Stack.Screen component={MoreHubScreen} name="MoreHub" options={{ title: 'More' }} />
+      <Stack.Screen component={MoreHubScreen} name="MoreHub" options={{ title: t('more') }} />
       {hasRecordings ? (
         <Stack.Screen
           component={RecordingsScreen}
           name="Recordings"
           options={({ navigation, route }) => ({
-            title: 'Recordings',
+            title: t('recordings'),
             ...(route.params?.returnTab ? {
               headerBackVisible: false,
               gestureEnabled: false,
               headerLeft: () => (
-                <IconButton accessibilityLabel="Go back" icon="back"
+                <IconButton accessibilityLabel={t('back')} icon="back"
                   onPress={() => returnToRecordingOrigin(navigation, route.params!.returnTab!)} />
               ),
             } : {}),
@@ -95,21 +97,21 @@ export default function MoreNavigator() {
         <Stack.Screen
           component={RecordingPlayerScreen}
           name="RecordingPlayer"
-          options={{ title: 'Recording', headerShown: width <= height }}
+          options={{ title: t('recording'), headerShown: width <= height }}
         />
       ) : null}
       {hasNotifications ? (
         <Stack.Screen
           component={NotificationsScreen}
           name="Notifications"
-          options={{ title: 'Notifications' }}
+          options={{ title: t('notifications') }}
         />
       ) : null}
       {hasReports ? (
-        <Stack.Screen component={ReportsScreen} name="Reports" options={{ title: 'Reports' }} />
+        <Stack.Screen component={ReportsScreen} name="Reports" options={{ title: t('reports') }} />
       ) : null}
-      <Stack.Screen component={SettingsScreen} name="Settings" options={{ title: 'Settings' }} />
-      <Stack.Screen component={HelpScreen} name="Help" options={{ title: 'Help' }} />
+      <Stack.Screen component={SettingsScreen} name="Settings" options={{ title: t('settings') }} />
+      <Stack.Screen component={HelpScreen} name="Help" options={{ title: t('help') }} />
     </Stack.Navigator>
   );
 }

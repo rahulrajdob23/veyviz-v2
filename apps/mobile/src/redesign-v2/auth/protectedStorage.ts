@@ -1,3 +1,5 @@
+import { getAppLanguage, t } from '../i18n/instance';
+
 export const PROTECTED_OPTIONS = {
   requireAuthentication: true as const,
   keychainService: 'veyviz.mobile.v2.biometric',
@@ -34,6 +36,7 @@ export type ProtectedStorage = {
 
 type NativeResult = { status: string; reason?: string; value?: string; hardwareVerified?: boolean };
 export type HardwareSessionModule = {
+  configureLanguage?(language: 'en' | 'ar'): Promise<void>;
   read(id: string, key: string): Promise<NativeResult>;
   write(id: string, key: string, value: string): Promise<NativeResult>;
   delete(key: string): Promise<void>;
@@ -77,9 +80,10 @@ export function protectedOptions(
   secureStore: SecureStoreModule,
 ): typeof PROTECTED_OPTIONS & { keychainAccessible?: unknown } {
   const keychainAccessible = secureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY;
+  const options = { ...PROTECTED_OPTIONS, authenticationPrompt: t('nativePrompt', {}, 'auth') };
   return keychainAccessible === undefined
-    ? PROTECTED_OPTIONS
-    : { ...PROTECTED_OPTIONS, keychainAccessible };
+    ? options
+    : { ...options, keychainAccessible };
 }
 
 export function createProtectedStorage(injected?: unknown): ProtectedStorage {
@@ -109,6 +113,11 @@ export function createProtectedStorage(injected?: unknown): ProtectedStorage {
     const id = `session-${Date.now()}-${++serial}`;
     active = id;
     try {
+      if (value === undefined && module.configureLanguage) {
+        await module.configureLanguage(getAppLanguage());
+        // A cancelled setup must never reopen the biometric prompt after its await.
+        if (active !== id) throw { code: 'cancelled', message: 'Biometric authentication cancelled.' };
+      }
       const result = value === undefined ? await module.read(id, key) : await module.write(id, key, value);
       if (active !== id) throw { code: 'cancelled', message: 'Biometric authentication cancelled.' };
       if (result.status === 'absent' && value === undefined) return null;

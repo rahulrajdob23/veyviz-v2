@@ -187,6 +187,17 @@ test('a capped or omitted site inventory cannot establish how many sites need at
   }
 });
 
+test('an incomplete inventory keeps exact attention unknown when no affected site is known', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }, { id: 'site-2', name: 'Showroom' }],
+    cameras: [{ id: 'camera-1', siteId: 'site-1' }],
+    capped: { sites: true, cameras: false, alerts: false },
+  });
+  assert.equal(model.sites.every((site) => site.tone === 'unknown'), true);
+  assert.equal(model.sitesNeedingAttention, null);
+});
+
 test('a complete site inventory with every site visibly affected has an exact count despite bounded alerts', () => {
   const model = projectHome({
     ...empty,
@@ -749,4 +760,83 @@ test('today count retains failed versus incomplete truth and only confirmed zero
   assert.equal(incomplete.incidentCountRetryable, false);
   assert.equal(incomplete.incidentsToday, null);
   assert.equal(projectHome({ ...empty, incidentsToday: 0, openIncidentsToday: 0, incidentCountState: 'complete' }).summary, 'No incidents today');
+});
+
+const { loadActiveIncidentPages } = loadServiceModule('../redesign-v2/home/activeIncidents.ts');
+const activeRow = (index) => ({ id: `group-${index}`, incidentId: `group-${index}`, latestEventId: `event-${index}`,
+  incidentStatus: 'active', status: 'closed', summary: 'Incident still active', severity: 'high', siteId: 'site-1' });
+function groupedPage(page, total, rows = Array.from({ length: Math.min(50, Math.max(0, total - (page - 1) * 50)) }, (_, i) => activeRow((page - 1) * 50 + i))) {
+  return { ok: true, data: rows, meta: { page, limit: 50, total, completeness: page * 50 < total ? 'partial' : 'complete' } };
+}
+test('active incident pages certify more than fifty groups and complete zero without raw aggregates', async () => {
+  const calls = [];
+  const result = await loadActiveIncidentPages(async page => { calls.push(page); return groupedPage(page, 78); });
+  assert.deepEqual(plain(calls), [1, 2]);
+  assert.equal(result.total, 78); assert.equal(result.rows.length, 78); assert.equal(result.complete, true); assert.equal(result.failed, false);
+  const zero = await loadActiveIncidentPages(async page => groupedPage(page, 0));
+  assert.equal(zero.total, 0); assert.equal(zero.complete, true); assert.equal(zero.rows.length, 0);
+});
+test('active incident cap retains the owner total and useful rows without claiming exact site counts', async () => {
+  const calls = [];
+  const result = await loadActiveIncidentPages(async page => { calls.push(page); return groupedPage(page, 201); });
+  assert.deepEqual(plain(calls), [1, 2, 3, 4]);
+  assert.equal(result.rows.length, 200); assert.equal(result.total, 201); assert.equal(result.complete, false); assert.equal(result.failed, false);
+  const model = projectHome({ ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }], activeIncidents: result.rows,
+    activeIncidentTotal: result.total, activeIncidentsComplete: result.complete, capped: { ...empty.capped, alerts: true } });
+  assert.equal(model.sites[0].openAlerts, null); assert.equal(model.urgentCount, null); assert.equal(model.attention.length, 200);
+});
+test('active incident collection refuses missing invalid changed metadata, failed later pages and duplicate deficits', async () => {
+  for (const bad of [undefined, -1, NaN, 1.5, '78']) {
+    const result = await loadActiveIncidentPages(async page => ({ ...groupedPage(page, 78), meta: { ...groupedPage(page, 78).meta, total: bad } }));
+    assert.equal(result.total, null); assert.equal(result.complete, false); assert.equal(result.failed, true);
+  }
+  for (const change of ['total', 'failure', 'duplicate', 'page', 'limit', 'completeness']) {
+    const result = await loadActiveIncidentPages(async page => {
+      const value = groupedPage(page, 78);
+      if (page === 2) {
+        if (change === 'failure') return { ok: false, error: { status: 502, message: 'Unavailable', retryable: true } };
+        if (change === 'duplicate') value.data[0] = activeRow(0);
+        if (change === 'total') value.meta.total = 79;
+        if (change === 'page') value.meta.page = 1;
+        if (change === 'limit') value.meta.limit = 25;
+        if (change === 'completeness') value.meta.completeness = 'unknown';
+      }
+      return value;
+    });
+    assert.equal(result.total, null, change); assert.equal(result.complete, false, change); assert.equal(result.failed, true, change);
+  }
+});
+test('grouped lifecycle ignores a closed latest event and opens the incident identity alongside camera faults', () => {
+  const model = projectHome({ ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }],
+    activeIncidents: [activeRow(1)], activeIncidentTotal: 1, activeIncidentsComplete: true,
+    cameras: [{ id: 'camera-1', name: 'Main Gate', siteId: 'site-1', status: 'offline' }],
+    cameraInventoryComplete: true, cameraInventoryTotal: 1 });
+  assert.equal(model.activeIncidentTotal, 1); assert.equal(model.sites[0].openAlerts, 1); assert.equal(model.urgentCount, 1);
+  assert.equal(model.attention.length, 2);
+  assert.deepEqual(plain(model.attention[0].target), { screen: 'IncidentDetail', incidentId: 'group-1' });
+  assert.deepEqual(plain(model.attention[1].target), { screen: 'CameraDetail', cameraId: 'camera-1' });
+  assert.equal(model.sites[0].tone, 'danger');
+  const incomplete = projectHome({ ...empty, activeIncidents: [], activeIncidentTotal: null, activeIncidentsComplete: false, failed: ['active incidents'] });
+  assert.equal(incomplete.activeIncidentTotal, null); assert.equal(incomplete.urgentCount, null);
+  assert.ok(incomplete.unavailable.includes('active incidents'));
+});
+
+test('a later incident page authorization failure outranks an earlier transient page failure', async () => {
+  const result = await loadActiveIncidentPages(async page => page === 1 ? groupedPage(page, 101)
+    : { ok: false, error: { status: page === 2 ? 502 : 403, message: 'Unavailable', retryable: false } });
+  assert.equal(result.error.status, 403); assert.equal(result.total, null); assert.equal(result.complete, false);
+});
+
+test('complete grouped counts retain exact site attribution while unknown camera health withholds an all-site health total', () => {
+  const model = projectHome({ ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }, { id: 'site-2', name: 'Depot' }, { id: 'site-3', name: 'Studio' }],
+    activeIncidents: [activeRow(0)], activeIncidentTotal: 1, activeIncidentsComplete: true,
+    cameras: [{ id: 'cam-a', siteId: 'site-1', status: 'online' }, { id: 'cam-b', siteId: 'site-2', status: 'offline' }, { id: 'cam-c', siteId: 'site-3' }],
+    cameraInventoryComplete: true, cameraInventoryTotal: 3 });
+  assert.deepEqual(plain(model.sites.map(site => [site.id, site.openAlerts, site.tone])), [
+    ['site-1', 1, 'danger'], ['site-2', 0, 'warning'], ['site-3', 0, 'unknown'],
+  ]);
+  assert.equal(model.sitesNeedingAttention, null);
+  assert.equal(model.attention.filter(item => item.kind === 'camera-fault').length, 1);
+  assert.equal(model.camerasKnownOnline, 1); assert.equal(model.camerasStatusNotReported, 1);
 });

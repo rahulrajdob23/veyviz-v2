@@ -8,6 +8,7 @@ RUN corepack enable pnpm
 
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY patches ./patches
 COPY services/api-gateway/package.json services/api-gateway/package.json
 COPY libs/contracts/package.json libs/contracts/package.json
 COPY libs/internal-rpc/package.json libs/internal-rpc/package.json

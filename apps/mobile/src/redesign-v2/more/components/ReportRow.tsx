@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { Text, View } from 'react-native';
 
@@ -33,12 +34,13 @@ import type { NotificationListItem } from '../notificationProjection';
 // pill this row could draw would be invented. Deliberately no send, share,
 // email, export or resend control either, for the same reason.
 export function ReportRow({ report }: { report: NotificationListItem }) {
+  const { t } = useTranslation('notifications');
   const theme = useTheme();
 
   return (
     <View
       accessible
-      accessibilityLabel={report.title}
+      accessibilityLabel={(report.isReportDelivery ? t('reportUnknownTitle') : report.title)}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -73,7 +75,7 @@ export function ReportRow({ report }: { report: NotificationListItem }) {
             fontFamily: theme.fontFamily.semibold,
           }}
         >
-          {report.title}
+          {(report.isReportDelivery ? t('reportUnknownTitle') : report.title)}
         </Text>
         <Text
           numberOfLines={2}
@@ -83,7 +85,7 @@ export function ReportRow({ report }: { report: NotificationListItem }) {
             fontFamily: theme.fontFamily.regular,
           }}
         >
-          {report.where ?? report.message}
+          {report.where ?? (report.isReportDelivery ? t('reportUnknownBody') : report.message)}
         </Text>
       </View>
     </View>

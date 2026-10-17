@@ -1,3 +1,4 @@
+import { liveText } from './copy';
 export type PreviewReason =
   | 'streaming'
   | 'offscreen'
@@ -61,21 +62,21 @@ export function previewStatusLabel(
   // Not a pause we chose - this camera is missing the agent id the transport needs.
   // Say that, rather than implying the user can fix it by scrolling back.
   if (decision.reason === 'no-agent') {
-    return { label: 'Live view not available', tone: 'neutral', icon: 'videocam-off' };
+    return { label: liveText('previewUnavailable'), tone: 'neutral', icon: 'videocam-off' };
   }
   // Nothing is wrong with this camera and nothing was even attempted: the phone runs six
   // live streams at once and this one is the seventh. "Live view paused" would read as a
   // choice the owner made, and "Unable to connect" - what it used to say - was a plain
   // false alarm. Scrolling it up into the first six is what gets it a picture.
   if (decision.reason === 'over-budget') {
-    return { label: 'Waiting its turn', tone: 'neutral', icon: 'hourglass-empty' };
+    return { label: liveText('waiting'), tone: 'neutral', icon: 'hourglass-empty' };
   }
   // A preview we chose to stop is paused. Calling it offline would blame the camera
   // for a decision the application made.
   if (!decision.active) {
-    return { label: 'Live view paused', tone: 'neutral', icon: 'pause-circle-outline' };
+    return { label: liveText('paused'), tone: 'neutral', icon: 'pause-circle-outline' };
   }
-  if (feedStatus === 'live') return { label: 'Live', tone: 'healthy', icon: 'fiber-manual-record' };
+  if (feedStatus === 'live') return { label: liveText('live'), tone: 'healthy', icon: 'fiber-manual-record' };
   // Watched for as long as one viewing is allowed to run, then stopped on
   // purpose. Said in the owner's own terms - no mention of a relay, which is our
   // plumbing and not their concern - and kept apart from every failure wording
@@ -83,21 +84,21 @@ export function previewStatusLabel(
   // perfectly for five minutes sends an owner looking for a fault that is not
   // there. Watching again is one press away, so the tone is neutral.
   if (feedStatus === 'relay-time-up') {
-    return { label: 'Viewing time is up', tone: 'neutral', icon: 'timer-off' };
+    return { label: liveText('timeUp'), tone: 'neutral', icon: 'timer-off' };
   }
   // 'idle' and 'connecting' are the states the hook occupies before its first frame.
   // They are progress, not failure, and are matched explicitly so that no future
   // member of the union can silently fall through to the danger branch.
   if (feedStatus === 'idle' || feedStatus === 'connecting') {
-    return { label: 'Connecting', tone: 'neutral', icon: 'hourglass-empty' };
+    return { label: liveText('connecting'), tone: 'neutral', icon: 'hourglass-empty' };
   }
-  if (feedStatus === 'stale') return { label: 'Reconnecting', tone: 'warning', icon: 'sync' };
+  if (feedStatus === 'stale') return { label: liveText('reconnecting'), tone: 'warning', icon: 'sync' };
   // Everything left is 'unavailable', which means our own video connection failed.
   // That is the camera's fault only when the camera itself said it was offline.
   // Anything else is this phone's connection, and telling an owner a working camera
   // is down is a false alarm in a product whose whole job is raising true ones.
   if (cameraKnownOffline) {
-    return { label: 'Camera unavailable', tone: 'danger', icon: 'videocam-off' };
+    return { label: liveText('cameraUnavailable'), tone: 'danger', icon: 'videocam-off' };
   }
-  return { label: 'Unable to connect right now', tone: 'warning', icon: 'sync-problem' };
+  return { label: liveText('connectionFailed'), tone: 'warning', icon: 'sync-problem' };
 }

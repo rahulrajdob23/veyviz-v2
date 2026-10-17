@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
   AppState,
@@ -17,6 +18,7 @@ import { launchInsets } from './src/redesign-v2/design-system/safeArea';
 import { subscribeToScheme } from './src/redesign-v2/design-system/theme';
 import { palette } from './src/redesign-v2/design-system/tokens';
 import { isThemeScheme, THEME_KEY } from './src/redesign-v2/more/settingsModel';
+import { i18n } from './src/redesign-v2/i18n/instance';
 
 // Without this, a single throw anywhere in the tree unmounts everything and the
 // owner is left holding a blank white phone with no way forward and no report
@@ -29,6 +31,7 @@ import { isThemeScheme, THEME_KEY } from './src/redesign-v2/more/settingsModel';
 // at a large text setting the title and the body alone filled the phone and the
 // only way out - the button - was off the bottom of it with nothing to drag.
 function RecoveryScreen({ attempts, onRetry }: { attempts: number; onRetry: () => void }) {
+  const { t } = useTranslation('shell', { i18n });
   const scheme = useFrameScheme();
   const colour = palette[scheme];
   // "Try again" re-renders the same tree that just threw. When the fault is in
@@ -44,8 +47,8 @@ function RecoveryScreen({ attempts, onRetry }: { attempts: number; onRetry: () =
   // Both were reassurance and diagnosis the app had invented.
   const persistent = attempts >= 2;
   const body = persistent
-    ? 'The app stopped again in the same place. Trying again here will not get past it. Close the app fully and open it again.'
-    : 'The app stopped part way through opening this screen. Try again, and if it keeps happening, close the app fully and open it again.';
+    ? t('recovery.repeated')
+    : t('recovery.first');
   // The frame the rest of the app sits in is drawn below this screen, so its
   // padding does not apply here. Read at launch instead - see launchInsets.
   const insets = launchInsets();
@@ -55,9 +58,9 @@ function RecoveryScreen({ attempts, onRetry }: { attempts: number; onRetry: () =
   // only there, or TalkBack reads the same sentence twice.
   useEffect(() => {
     if (Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(`Something went wrong. ${body}`);
+      AccessibilityInfo.announceForAccessibility(`${t('recovery.title')}. ${body}`);
     }
-  }, [body]);
+  }, [body, t]);
   return (
     <ScrollView
       contentContainerStyle={[
@@ -74,7 +77,7 @@ function RecoveryScreen({ attempts, onRetry }: { attempts: number; onRetry: () =
         accessibilityRole="alert"
         style={[styles.recoveryTitle, { color: colour.text }]}
       >
-        Something went wrong
+        {t('recovery.title')}
       </Text>
       <Text style={[styles.recoveryBody, { color: colour.text2 }]}>{body}</Text>
       {persistent ? null : (
@@ -83,7 +86,7 @@ function RecoveryScreen({ attempts, onRetry }: { attempts: number; onRetry: () =
           onPress={onRetry}
           style={[styles.recoveryButton, { backgroundColor: colour.primary }]}
         >
-          <Text style={[styles.recoveryButtonLabel, { color: colour.surface }]}>Try again</Text>
+          <Text style={[styles.recoveryButtonLabel, { color: colour.surface }]}>{t('recovery.retry')}</Text>
         </Pressable>
       )}
     </ScrollView>
@@ -139,9 +142,14 @@ export class AppErrorBoundary extends React.Component<
 export default function App() {
   return (
     <AppErrorBoundary>
-      <VeyvizApp />
+      <LocalizedApp />
     </AppErrorBoundary>
   );
+}
+
+function LocalizedApp() {
+  const { LanguageProvider } = require('./src/redesign-v2/i18n') as typeof import('./src/redesign-v2/i18n');
+  return <LanguageProvider><VeyvizApp /></LanguageProvider>;
 }
 
 // This SafeAreaView sits above ThemeProvider - RedesignV2App only mounts it
@@ -197,6 +205,7 @@ export function FrameStatusBar() {
 }
 
 function VeyvizApp() {
+  const { t } = useTranslation('shell');
   const [active, setActive] = useState(AppState.currentState === 'active');
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) =>
@@ -245,7 +254,7 @@ function VeyvizApp() {
       {!active ? (
         <View
           accessible
-          accessibilityLabel="Veyviz privacy shield. Protected while the application is inactive."
+          accessibilityLabel={t('privacy.label')}
           accessibilityLiveRegion="polite"
           accessibilityRole="summary"
           accessibilityViewIsModal
@@ -256,7 +265,7 @@ function VeyvizApp() {
             VEYVIZ
           </Text>
           <Text importantForAccessibility="no" style={styles.privacyText}>
-            Protected while the application is inactive
+            {t('privacy.body')}
           </Text>
         </View>
       ) : null}

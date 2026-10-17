@@ -9,7 +9,8 @@ const ownerRow = { id: 'event-99', incidentId: 'group-1', cameraId: 'camera-1', 
 test('owner incident fields produce a group title and first/last range without raw-event aliases', () => {
   const projected = projectIncident(ownerRow, names);
   assert.equal(projected.alert.id, 'group-1');
-  assert.equal(projected.alert.title, ownerRow.summary);
+  assert.equal(projected.alert.title, 'Restricted zone presence');
+  assert.deepEqual(Array.from(projected.originalDetails), [ownerRow.summary]);
   assert.equal(projected.alert.occurredAt, new Date(ownerRow.lastSeenAt).toISOString());
   assert.equal(projected.timeRange, `First seen: ${new Date(ownerRow.firstSeenAt).toLocaleString()} · Last seen: ${new Date(ownerRow.lastSeenAt).toLocaleString()}`);
   assert.equal(projected.evidenceUnknown, true);
@@ -33,4 +34,14 @@ test('missing or invalid fields retain honest fallbacks without using constituen
   assert.equal(projected.timeRange, 'First seen: Time unknown · Last seen: Time unknown');
   assert.equal(projectIncident({ id: 'group-1', type: ownerRow.type }, names).alert.title, 'Restricted zone presence');
   assert.equal(projectIncident({ id: 'group-1' }, names).alert.title, 'Something needs review');
+});
+
+test('known classification preserves distinct raw source strings and unknown rule titles keep their existing semantics', () => {
+  const row = { ...ownerRow, summary: '  Custom owner summary  ', ruleName: 'North gate rule' };
+  const projected = projectIncident(row, names);
+  assert.deepEqual(Array.from(projected.originalDetails), [row.summary, row.ruleName]);
+  assert.equal(row.detectionCount, 93);
+  const unknown = projectIncident({ ...row, type: 'custom_owner_rule' }, names);
+  assert.equal(unknown.alert.title, row.summary.trim());
+  assert.deepEqual(Array.from(unknown.originalDetails), []);
 });

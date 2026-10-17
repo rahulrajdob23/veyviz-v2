@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -9,20 +10,16 @@ import { useTheme, useThemeControl } from '../design-system/theme';
 import { useServices } from '../state/ServicesContext';
 import { pushReadinessCopy, usePushReadiness } from '../push/nativePushListeners';
 import { SettingRow } from './components';
+import { LanguagePicker } from './LanguagePicker';
 import {
-  APP_BUILD_LABEL,
   biometricToggleRequiresConfirmation,
   nextTheme,
-  NOTIFICATION_DELIVERY_NOTE,
   NOTIFICATION_PREF_ROWS,
   DEFAULT_UNLOCK_DELAY,
   readUnlockDelay,
   THEME_KEY,
   themeToggleLabel,
   UNLOCK_DELAY_OPTIONS,
-  UNLOCK_DELAY_SAVE_FAILED_BODY,
-  UNLOCK_DELAY_SAVE_FAILED_TITLE,
-  UNLOCK_DELAY_UNREADABLE_NOTE,
   unlockDelayLabel,
   writeUnlockDelay,
   type UnlockDelayOption,
@@ -76,6 +73,7 @@ function SettingCard({ children }: { children: React.ReactNode }) {
 }
 
 export function SettingsScreen() {
+  const { t } = useTranslation('settings');
   const theme = useTheme();
   const { scheme, setScheme } = useThemeControl();
   const services = useServices();
@@ -102,10 +100,10 @@ export function SettingsScreen() {
 
   const handleToggle = async (next: boolean) => {
     if (biometricToggleRequiresConfirmation(next)) {
-      Alert.alert('Turn off fingerprint unlock?', 'You will need your password to sign in again.', [
-        { text: 'Cancel', style: 'cancel' },
+      Alert.alert(t('disableTitle'), t('disableBody'), [
+        { text: t('cancel'), style: 'cancel' },
         {
-          text: 'Turn off',
+          text: t('turnOff'),
           style: 'destructive',
           onPress: () => {
             void (async () => {
@@ -130,10 +128,10 @@ export function SettingsScreen() {
     try {
       await services.biometric.enable(services.session);
       setBiometricEnabled(true);
-    } catch (error) {
+    } catch {
       Alert.alert(
-        'Could not enable fingerprint unlock',
-        error instanceof Error ? error.message : 'This device may not support it.',
+        t('enableFailed'),
+        t('enableFailedBody'),
       );
     } finally {
       setBusy(false);
@@ -162,7 +160,7 @@ export function SettingsScreen() {
         return;
       }
       setUnlockDelay(previous);
-      Alert.alert(UNLOCK_DELAY_SAVE_FAILED_TITLE, UNLOCK_DELAY_SAVE_FAILED_BODY);
+      Alert.alert(t('unlockSaveFailedTitle'), t('unlockSaveFailedBody'));
     });
   };
 
@@ -172,11 +170,11 @@ export function SettingsScreen() {
       style={{ backgroundColor: theme.color.bg }}
     >
       <View>
-        <SectionHeader title="Appearance" />
+        <SectionHeader title={t('appearance')} />
         <SettingCard>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Theme, ${themeToggleLabel(scheme)}`}
+            accessibilityLabel={t('themeAction', { mode: themeToggleLabel(scheme, t) })}
             onPress={toggleTheme}
             style={{
               minHeight: theme.touch.minimum + 8,
@@ -196,7 +194,7 @@ export function SettingsScreen() {
                 fontFamily: theme.fontFamily.regular,
               }}
             >
-              Theme
+              {t('theme')}
             </Text>
             {/* A grey subtitle under "Theme" used to read as a claim about the
                 current mode ("you are in dark mode"), which is backwards - this
@@ -213,21 +211,23 @@ export function SettingsScreen() {
                 fontFamily: theme.fontFamily.semibold,
               }}
             >
-              {themeToggleLabel(scheme)}
+              {themeToggleLabel(scheme, t)}
             </Text>
             <Icon color={theme.color.text3} name="forward" size={20} />
           </Pressable>
         </SettingCard>
       </View>
 
+      <LanguagePicker />
+
       <View>
-        <SectionHeader title="Security" />
+        <SectionHeader title={t('security')} />
         <SettingCard>
           <SettingRow
-            detail="Password stays your backup"
+            detail={t('backup')}
             disabled={busy}
             icon="fingerprint"
-            label="Fingerprint unlock"
+            label={t('fingerprint')}
             onValueChange={(next) => void handleToggle(next)}
             value={biometricEnabled}
           />
@@ -243,7 +243,7 @@ export function SettingsScreen() {
                 fontFamily: theme.fontFamily.medium,
               }}
             >
-              Require unlock after
+              {t('unlockAfter')}
             </Text>
             {/* Four equal-width chips forced onto one line truncated the
                 longest label ("Immediately") on a narrow phone, and shrinking
@@ -256,7 +256,7 @@ export function SettingsScreen() {
                 return (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={unlockDelayLabel(option)}
+                    accessibilityLabel={unlockDelayLabel(option, t)}
                     accessibilityState={{ selected }}
                     key={option}
                     onPress={() => selectUnlockDelay(option)}
@@ -293,7 +293,7 @@ export function SettingsScreen() {
                         fontFamily: theme.fontFamily.semibold,
                       }}
                     >
-                      {unlockDelayLabel(option)}
+                      {unlockDelayLabel(option, t)}
                     </Text>
                   </Pressable>
                 );
@@ -307,7 +307,7 @@ export function SettingsScreen() {
                   fontFamily: theme.fontFamily.regular,
                 }}
               >
-                {UNLOCK_DELAY_UNREADABLE_NOTE}
+                {t('unlockUnreadable')}
               </Text>
             ) : null}
           </View>
@@ -315,7 +315,7 @@ export function SettingsScreen() {
       </View>
 
       <View>
-        <SectionHeader title="Notifications" />
+        <SectionHeader title={t('notifications')} />
         {/* Every switch here is a real stored preference, but nothing is being
             delivered to this handset yet, so the note is not decoration - without
             it a switch left on reads as a promise that alerts will arrive. It
@@ -330,7 +330,7 @@ export function SettingsScreen() {
             paddingBottom: theme.spacing.xs,
           }}
         >
-          {NOTIFICATION_DELIVERY_NOTE} {pushReadinessCopy(pushReadiness)}
+          {t('deliveryNote')} {pushReadinessCopy(pushReadiness)}
         </Text>
         {/* A bare "could not be loaded" sentence with no button used to be the
             whole failure state - including when the real cause was an expired
@@ -338,8 +338,8 @@ export function SettingsScreen() {
             force-quitting the app. ResourceBoundary gives every cause its own
             correct copy and a working action for free. */}
         <ResourceBoundary
-          emptyBody="Your notification choices have not been set up yet."
-          emptyTitle="No notification choices yet"
+          emptyBody={t('emptyChoices')}
+          emptyTitle={t('emptyChoicesTitle')}
           onRetry={prefs.reload}
           state={prefs}
         >
@@ -354,11 +354,11 @@ export function SettingsScreen() {
               <SettingCard>
                 {rows.map((row) => (
                   <SettingRow
-                    detail={row.detail}
+                    detail={t('preferences.' + row.key + '.detail')}
                     disabled={prefs.saving}
                     icon={row.icon}
                     key={row.key}
-                    label={row.label}
+                    label={t('preferences.' + row.key + '.label')}
                     onValueChange={(next) => void prefs.setPreference(row.key, next)}
                     value={prefs.values[row.key] as boolean}
                   />
@@ -380,7 +380,7 @@ export function SettingsScreen() {
           textAlign: 'center',
         }}
       >
-        {APP_BUILD_LABEL}
+        {t('more:buildLabel')}
       </Text>
     </ScrollView>
   );

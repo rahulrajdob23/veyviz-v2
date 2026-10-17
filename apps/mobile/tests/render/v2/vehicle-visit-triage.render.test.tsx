@@ -1,4 +1,5 @@
 import React from 'react';
+import { changeAppLanguage } from '../../../src/redesign-v2/i18n/translate';
 import { AccessibilityInfo } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
@@ -6,6 +7,9 @@ import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { VehicleVisitDetailScreen } from '../../../src/redesign-v2/insights/VehicleVisitDetailScreen';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
+
+beforeEach(async () => { await changeAppLanguage('en', 'en-US'); });
+afterEach(async () => { await changeAppLanguage('en', 'en-US'); });
 
 jest.mock('@react-native-community/netinfo', () => ({
   addEventListener: jest.fn(() => jest.fn()),
@@ -199,4 +203,20 @@ describe('LP10 native vehicle visit triage', () => {
       note: undefined,
     });
   });
+});
+
+it('Arabic triage confirms the original decision code and preserves an operator note', async () => {
+  await changeAppLanguage('ar', 'ar-EG');
+  const { services, triage } = buildServices({ status: 'recorded', visitId: 'visit-1', replayed: false, occurredAt: 'now' });
+  const view = wrap(services);
+  const record = await view.findByLabelText('تسجيل قرار الزيارة');
+  await waitFor(() => expect(record.props.accessibilityState.disabled).toBe(false));
+  fireEvent.press(record);
+  expect(view.getByText('تأكيد قرار الزيارة')).toBeTruthy();
+  fireEvent.press(view.getByLabelText('مُنع الدخول'));
+  fireEvent.changeText(view.getByLabelText('ملاحظة اختيارية'), 'Gate A · تأكيد المشغل');
+  fireEvent.press(view.getByLabelText('تأكيد القرار'));
+  await waitFor(() => expect(view.getByText('تم تسجيل القرار.')).toBeTruthy());
+  expect(triage).toHaveBeenCalledTimes(1);
+  expect(triage).toHaveBeenCalledWith(services.session, 'visit-1', { decision: 'denied_entry', note: 'Gate A · تأكيد المشغل' });
 });

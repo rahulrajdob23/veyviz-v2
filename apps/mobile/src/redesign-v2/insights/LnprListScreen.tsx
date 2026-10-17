@@ -1,3 +1,4 @@
+import { insightsT, type InsightsTranslator, visitDirection } from './insightsTranslation';
 // apps/mobile/src/redesign-v2/insights/LnprListScreen.tsx
 //
 // F5 LNPR list. Copy is verbatim from
@@ -9,6 +10,8 @@
 // tab are local UI state - they only ever narrow the page already on screen,
 // they never imply a second fetch, so a capped page's own truncation banner
 // (via ResourceBoundary) still reads honestly.
+import { useTranslation } from 'react-i18next';
+import { useAppLanguage } from '../i18n';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -36,10 +39,10 @@ import {
 export type LnprFilterTab = 'all' | 'watchlist' | 'unknown' | 'known';
 
 const FILTER_TABS: { key: LnprFilterTab; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'watchlist', label: 'Watchlist' },
-  { key: 'unknown', label: 'Unknown' },
-  { key: 'known', label: 'Known' },
+  { key: 'all', label: 'plates.filter.all' },
+  { key: 'watchlist', label: 'plates.filter.watchlist' },
+  { key: 'unknown', label: 'plates.filter.unknown' },
+  { key: 'known', label: 'plates.filter.known' },
 ];
 
 // A per-disposition icon. LNPR_DISPOSITION_PRESENTATION (lnprProjection.ts,
@@ -57,17 +60,17 @@ const DISPOSITION_ICON: Record<LnprDisposition, string> = {
 // classified as unknown. It gets its own neutral, explanatory presentation
 // so the two are never conflated. Exported so VehicleVisitDetailScreen (F6)
 // renders the exact same pill for the exact same visit.
-export function presentDisposition(disposition: LnprDisposition | null): {
+export function presentDisposition(disposition: LnprDisposition | null, tx: InsightsTranslator = insightsT): {
   tone: StatusTone;
   icon: string;
   label: string;
 } {
-  if (!disposition) return { tone: 'neutral', icon: 'help-outline', label: 'Visit status not reported' };
+  if (!disposition) return { tone: 'neutral', icon: 'help-outline', label: tx('plates.dispositionMissing') };
   const presentation = LNPR_DISPOSITION_PRESENTATION[disposition];
   return {
     tone: presentation.tone,
     icon: DISPOSITION_ICON[disposition],
-    label: presentation.label,
+    label: tx(`plates.filter.${disposition}`),
   };
 }
 
@@ -142,6 +145,7 @@ export function LnprListScreen({
   summaryScope?: string | null;
   summaryWindow?: string;
 }) {
+  const { t: tx } = useTranslation('insights');
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
   const [tab, setTab] = useState<LnprFilterTab>('all');
@@ -168,7 +172,7 @@ export function LnprListScreen({
        PlatesNavigator) for whichever caller wants it for something other than
        a visible duplicate - e.g. a future accessibility summary - but nothing
        here renders it. */
-    <AppShell title="Number plates">
+    <AppShell title={tx('plates.title')}>
       {/* Pinned above the scroller, not left inside ResourceBoundary further
           down (hideStaleNotice below): a plate list is read one row at a
           time, and the warning that the whole page might be old must not
@@ -216,13 +220,15 @@ export function LnprListScreen({
           >
             <Icon color={theme.color.text3} name="search" size={18} />
             <TextInput
-              accessibilityLabel="Search a plate number"
+              accessibilityLabel={tx('plates.search')}
               autoCapitalize="characters"
               autoCorrect={false}
               onChangeText={onSearchChange}
-              placeholder="Search a plate number"
+              placeholder={tx('plates.search')}
               placeholderTextColor={theme.color.text3}
               style={{
+                writingDirection: 'ltr',
+                textAlign: 'left',
                 color: theme.color.text,
                 flex: 1,
                 fontFamily: theme.fontFamily.regular,
@@ -239,7 +245,7 @@ export function LnprListScreen({
             const active = option.key === tab;
             return (
               <Pressable
-                accessibilityLabel={option.label}
+                accessibilityLabel={tx(option.label)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
                 key={option.key}
@@ -263,7 +269,7 @@ export function LnprListScreen({
                     fontWeight: theme.fontWeight.semibold,
                   }}
                 >
-                  {option.label}
+                  {tx(option.label)}
                 </Text>
               </Pressable>
             );
@@ -273,12 +279,12 @@ export function LnprListScreen({
         <ResourceBoundary
           emptyBody={
             search.trim()
-              ? hasMore ? 'No matching plates in the loaded pages. More pages are available.' : 'No plates match that search.'
+              ? hasMore ? tx('plates.moreMatches') : tx('plates.noMatches')
               : tab !== 'all'
-                ? 'No matching plates in the loaded pages.'
-                : 'Once a vehicle is read at a gate camera, it appears here.'
+                ? tx('plates.noMatchingLoaded')
+                : tx('plates.emptyBody')
           }
-          emptyTitle={search.trim() || tab !== 'all' ? 'No matching plates' : 'No plate activity yet'}
+          emptyTitle={search.trim() || tab !== 'all' ? tx('plates.noMatchingTitle') : tx('plates.emptyTitle')}
           onReauthenticate={onReauthenticate}
           onRetry={onRetry}
           state={state}
@@ -304,14 +310,14 @@ export function LnprListScreen({
                       plate this screen prints is masked - quoting the full
                       one the owner typed would put the only unmasked
                       registration on the screen inside the failure message. */}
-                  {'No matching plates in the loaded pages.'}
+                  {tx('plates.noMatchingLoaded')}
                 </Text>
               ) : null}
             </View>
           )}
         </ResourceBoundary>
-        {tab !== 'all' ? <Text style={{ color: theme.color.text2 }}>Category filters apply to loaded visits only.</Text> : null}
-        <LoadMoreFooter hasMore={hasMore} moreFailed={state.moreFailed === true} loading={state.refreshing === true} label="Show older visits" failureMessage="Older visits could not be loaded. Try again." onPress={onLoadMore} />
+        {tab !== 'all' ? <Text style={{ color: theme.color.text2 }}>{tx('plates.filterLoaded')}</Text> : null}
+        <LoadMoreFooter hasMore={hasMore} moreFailed={state.moreFailed === true} loading={state.refreshing === true} label={tx('plates.showOlder')} failureMessage={tx('plates.olderFailed')} onPress={onLoadMore} />
       </ScrollView>
     </AppShell>
   );
@@ -332,6 +338,7 @@ function PlateSummaryCard({
   scope?: string | null;
   window?: string;
 }) {
+  const { t: tx } = useTranslation('insights');
   const theme = useTheme();
   if (!summary.headline && !summary.caption) return null;
   return (
@@ -351,7 +358,7 @@ function PlateSummaryCard({
       <View style={{ flexShrink: 1, gap: theme.spacing.xxs }}>
         {summary.headline ? (
           <Text
-            accessibilityLabel={`${summary.headline} plate reads`}
+            accessibilityLabel={tx('plates.readsA11y', { value: summary.headline })}
             style={{
               color: theme.color.text,
               fontFamily: theme.fontFamily.heavy,
@@ -412,10 +419,12 @@ function LnprRow({
   visit: ProjectedVehicleVisit;
   onPress: (visit: ProjectedVehicleVisit) => void;
 }) {
+  const { t: tx } = useTranslation('insights');
+  const { language, locale } = useAppLanguage();
   const theme = useTheme();
-  const disposition = presentDisposition(visit.disposition);
-  const time = formatLnprOccurredAt(visit.occurredAt);
-  const direction = visit.direction && visit.direction.toLowerCase() !== 'unknown' ? visit.direction : 'Direction unknown';
+  const disposition = presentDisposition(visit.disposition, tx);
+  const time = formatLnprOccurredAt(visit.occurredAt, locale, tx);
+  const direction = visitDirection(visit.direction, tx);
   const where = visit.where || '—';
   const plate = visit.plateText ? maskPlateForList(visit.plateText) : '—';
   // The visual plate is a bullet-filled string - correct to look at, but a
@@ -425,8 +434,8 @@ function LnprRow({
   // plate could not be read, and leads with disposition - "on the watchlist"
   // is the one fact this row exists to surface, and it was missing entirely.
   const spokenPlate = visit.plateText
-    ? `Plate ending ${visit.plateText.trim().slice(-2)}`
-    : 'Plate not read';
+    ? tx('plates.ending', { tail: language === 'ar' ? '\u2066' + visit.plateText.trim().slice(-2) + '\u2069' : visit.plateText.trim().slice(-2) })
+    : tx('plates.notRead');
   const spokenLabel = [
     disposition.label,
     spokenPlate,
@@ -462,6 +471,8 @@ function LnprRow({
             fontSize: theme.fontSize.section,
             fontWeight: theme.fontWeight.bold,
             letterSpacing: 1,
+            writingDirection: 'ltr',
+            textAlign: 'left',
           }}
         >
           {plate}

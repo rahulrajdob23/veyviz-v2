@@ -1,5 +1,6 @@
 // apps/mobile/src/redesign-v2/navigation/AppTabs.tsx
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { CommonActions, getFocusedRouteNameFromRoute } from '@react-navigation/native';
@@ -31,6 +32,7 @@ const TAB_SCREENS: Record<keyof TabParamList, React.ComponentType> = {
 };
 
 export function AppTabs() {
+  const { t } = useTranslation('shell');
   const theme = useTheme();
   // An owner who turned their phone's text size up did it because they cannot
   // read the small one. The bar has to grow with that text or the five labels
@@ -57,6 +59,8 @@ export function AppTabs() {
             getFocusedRouteNameFromRoute(route) === 'RecordingPlayer';
           return ({
           headerShown: false,
+          tabBarLabel: t(`tabs.${route.name}`),
+          tabBarAccessibilityLabel: t(`tabs.${route.name}`),
           tabBarActiveTintColor: theme.color.primary,
           tabBarInactiveTintColor: theme.color.text3,
           tabBarStyle: {

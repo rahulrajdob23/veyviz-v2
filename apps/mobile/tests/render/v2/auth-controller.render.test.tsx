@@ -1,8 +1,10 @@
 import { act, fireEvent, fireEventAsync, render, renderAsync, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Alert, Linking, Text } from 'react-native';
-import { BaseNavigationContainer } from '@react-navigation/native';
+import { Alert, BackHandler, Linking, Text } from 'react-native';
+import { BaseNavigationContainer, createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
 import * as authControllerModule from '../../../src/redesign-v2/auth/useAuthController';
+import type { AuthStackParamList } from '../../../src/redesign-v2/navigation/routes';
+import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { AuthNavigator } from '../../../src/redesign-v2/auth/AuthNavigator';
 import { FingerprintUnlockScreen } from '../../../src/redesign-v2/auth/screens/FingerprintUnlockScreen';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -662,7 +664,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     await act(async () => {
       expect(await controller?.signIn('transient-password')).toEqual({
         ok: false,
-        message: 'Select a workspace before signing in.',
+        messageKey: 'selectWorkspace', message: 'Select a workspace before signing in.',
       });
     });
     expect(environment.api.signIn).not.toHaveBeenCalled();
@@ -690,7 +692,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     await act(async () => {
       wrongPassword = await controller?.signIn('bad-password');
     });
-    expect(wrongPassword).toEqual({ ok: false, message: 'That password did not match.' });
+    expect(wrongPassword).toEqual({ ok: false, messageKey: 'wrongPassword', message: 'That password did not match.' });
 
     environment.api.signIn.mockResolvedValueOnce({
       ok: false,
@@ -703,7 +705,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     });
     expect(notAllowed).toEqual({
       ok: false,
-      message: 'Your account is not allowed to sign in here.',
+      messageKey: 'notAllowed', message: 'Your account is not allowed to sign in here.',
     });
 
     environment.api.signIn.mockResolvedValueOnce({
@@ -722,7 +724,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     });
     expect(malformed).toEqual({
       ok: false,
-      message:
+      messageKey: 'invalidRequest', message:
         'The app sent a sign-in request the server could not read. Please update the app and try again.',
     });
 
@@ -1187,12 +1189,9 @@ describe('v2 auth controller bootstrap and unlock', () => {
     ).toBe('tenant-b');
   });
 
-  it('never offers a business named after the key it is filed under', async () => {
+  it('keeps the server workspace label when its name is also its realm identifier', async () => {
     // Nothing remembered on this phone, so the first screen is the email box.
     const environment = await createEnvironment({ selectedAccount: false });
-    // What the live server actually sends: a business whose only "name" is its own
-    // identifier. That string was the first thing this app ever offered the owner, and the
-    // password screen then repeated it as the largest text on the page.
     environment.api.discoverTenants.mockResolvedValue({
       ok: true as const,
       data: { tenants: [{ tenantId: 'kgf-studio', displayLabel: 'kgf-studio' }] },
@@ -1203,44 +1202,46 @@ describe('v2 auth controller bootstrap and unlock', () => {
     fireEvent.changeText(await view.findByLabelText('Email or username'), 'owner@example.com');
     fireEvent.press(view.getByRole('button', { name: 'Continue' }));
 
-    expect(await view.findByText('Your business')).toBeTruthy();
-    expect(view.queryByText('kgf-studio')).toBeNull();
+    expect(await view.findByRole('button', { name: 'kgf-studio' })).toBeTruthy();
+    expect(view.queryByText('Your business')).toBeNull();
 
-    fireEvent.press(view.getByRole('button', { name: 'Your business' }));
+    fireEvent.press(view.getByRole('button', { name: 'kgf-studio' }));
 
-    // The heading above the password box says the same honest thing the picker did.
+    // The password heading identifies the same workspace the owner selected.
     expect(await view.findByLabelText('Password')).toBeTruthy();
-    expect(view.getAllByText('Your business').length).toBeGreaterThan(0);
-    expect(view.queryByText('kgf-studio')).toBeNull();
+    expect(view.getAllByText('kgf-studio').length).toBeGreaterThan(0);
+    expect(view.queryByText('Your business')).toBeNull();
   });
 
-  it('tells two unnamed businesses apart instead of stacking two identical rows', async () => {
+  it.each(['realmtesting', 'test-an'])('shows both workspace names and sends the shared-email password only to selected %s', async (tenantId) => {
     const environment = await createEnvironment({ selectedAccount: false });
-    // Two businesses, neither of which the server has been given a name for. Both used to be
-    // rewritten to the same honest stand-in and listed one under the other, so the owner had
-    // two rows reading exactly the same thing, no way to choose between them, and no way to
-    // tell which one they had already tried after guessing wrong.
     environment.api.discoverTenants.mockResolvedValue({
       ok: true as const,
       data: {
         tenants: [
-          { tenantId: 'kgf-studio', displayLabel: 'kgf-studio' },
-          { tenantId: 'pukalakkatt', displayLabel: 'pukalakkatt' },
+          { tenantId: 'realmtesting', displayLabel: 'realmtesting' },
+          { tenantId: 'test-an', displayLabel: 'test-an' },
         ],
       },
       meta: {},
     });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    fireEvent.changeText(await view.findByLabelText('Email or username'), 'owner@example.com');
+    environment.api.signIn.mockResolvedValue(REFUSED);
+    fireEvent.changeText(await view.findByLabelText('Email or username'), 'shared@example.com');
     fireEvent.press(view.getByRole('button', { name: 'Continue' }));
 
-    expect(await view.findByRole('button', { name: 'Your business 1' })).toBeTruthy();
-    expect(view.getByRole('button', { name: 'Your business 2' })).toBeTruthy();
-    // A number says nothing about either business, which is the honest position. What must
-    // never appear is the key they are filed under.
-    expect(view.queryByText('kgf-studio')).toBeNull();
-    expect(view.queryByText('pukalakkatt')).toBeNull();
+    expect(await view.findByRole('button', { name: 'realmtesting' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'test-an' })).toBeTruthy();
+    expect(view.queryByText('Your business 1')).toBeNull();
+    expect(view.queryByText('Your business 2')).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: tenantId }));
+    fireEvent.changeText(await view.findByLabelText('Password'), 'realm-specific-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+    expect(environment.api.signIn).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId, email: 'shared@example.com', password: 'realm-specific-password',
+    }));
   });
 
   it('asks only for the password when the session cannot be renewed, and keeps the fingerprint', async () => {
@@ -1444,4 +1445,243 @@ describe('v2 auth controller bootstrap and unlock', () => {
     expect(environment.secureStore.values.has(BIOMETRIC_ENABLED_KEY)).toBe(false);
     expect(environment.secureStore.values.has(ACCOUNT_CONTEXT_KEY)).toBe(false);
   });
+});
+
+
+describe('edited login username workspace handoff', () => {
+  it.each(['Password', 'Unlock'] as const)('%s re-discovers an edited username and requires an explicit workspace before sending any password', async (path) => {
+    const environment = await createEnvironment(path === 'Unlock' ? { storedSession: true, biometricEnabled: true, backgroundedAt: NOW - GRACE_PERIOD_MS - 1 } : { selectedAccount: false });
+    environment.api.discoverTenants.mockImplementation(({ email }: { email: string }) => Promise.resolve({ ok: true as const, data: { tenants: email === 'new-user' ? [{ tenantId: 'tenant-b', displayLabel: 'Workspace B' }, { tenantId: 'tenant-c', displayLabel: 'Workspace C' }] : [{ tenantId: 'tenant-a', displayLabel: 'KGF Studio' }] }, meta: {} }));
+    environment.api.signIn.mockResolvedValue(REFUSED);
+    if (path === 'Unlock') environment.secureStore.failNextProtectedRead.message = 'Could not Authenticate the user: User canceled the authentication';
+    const view = await renderAsync(<RedesignV2App auth={environment.dependencies} scheme="dark" />);
+    if (path === 'Password') {
+      fireEvent.changeText(await view.findByLabelText('Email or username'), 'owner@example.com');
+      fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+      fireEvent.press(await view.findByRole('button', { name: 'KGF Studio' }));
+    }
+    await view.findByLabelText('Password');
+    fireEvent.changeText(view.getByLabelText('Email or username'), 'new-user');
+    fireEvent.changeText(view.getByLabelText('Password'), 'discarded-old-realm-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+    expect(await view.findByRole('button', { name: 'Workspace B' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Workspace C' })).toBeTruthy();
+    expect(view.getByLabelText('Email or username').props.value).toBe('new-user');
+    expect(environment.api.discoverTenants).toHaveBeenCalledWith({ email: 'new-user' });
+    expect(environment.api.signIn).not.toHaveBeenCalled();
+    expect(view.queryByLabelText('Password')).toBeNull();
+    expect(JSON.stringify(Array.from(environment.secureStore.values.entries()))).not.toContain('discarded-old-realm-password');
+    fireEvent.press(view.getByRole('button', { name: 'Workspace C' }));
+    expect((await view.findByLabelText('Password')).props.value).toBe('');
+    fireEvent.changeText(view.getByLabelText('Password'), 'selected-realm-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+    expect(environment.api.signIn).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-c', email: 'new-user', password: 'selected-realm-password' }));
+    await view.unmountAsync();
+  });
+
+  it('a late biometric read cannot restore authority after the edited-username handoff', async () => {
+    const environment = await createEnvironment({ biometricEnabled: true });
+    let finish!: (value: Awaited<ReturnType<typeof environment.biometric.read>>) => void;
+    jest.spyOn(environment.biometric, 'read').mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={next => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
+    let unlock!: Promise<void>;
+    await act(async () => { unlock = controller.unlock(); });
+    await act(async () => { controller.usePassword(); });
+    await act(async () => { expect(await controller.signIn('unused-password', 'new-user')).toEqual({ ok: false, discoveryEmail: 'new-user' }); });
+    await act(async () => { finish({ status: 'ok', session: SESSION }); await unlock; });
+    expect(environment.api.signIn).not.toHaveBeenCalled();
+    expect(environment.api.refreshSession).not.toHaveBeenCalled();
+    expect(controller.session).toBeNull();
+    expect(controller.destination?.route).not.toBe('Tabs');
+    expect(controller.account?.email).toBe('owner@example.com');
+    view.unmount();
+  });
+
+  it('a superseded edited-username biometric disable cannot navigate or replace a newer selected account', async () => {
+    const environment = await createEnvironment({ biometricEnabled: true });
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={next => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
+    let finish!: () => void;
+    const disable = jest.spyOn(environment.biometric, 'disable').mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }));
+    let edited!: ReturnType<AuthController['signIn']>;
+    await act(async () => { edited = controller.signIn('unused-password', 'new-user'); });
+    expect(disable).toHaveBeenCalledTimes(1);
+    await act(async () => { await controller.selectAccount({ tenantId: 'tenant-c', tenantLabel: 'Workspace C', email: 'latest-user' }); });
+    await act(async () => { finish(); await edited; });
+    expect(await edited).toEqual({ ok: false, messageKey: 'signInFailure', message: 'We could not sign you in. Please try again.' });
+    expect(controller.account).toMatchObject({ tenantId: 'tenant-c', email: 'latest-user' });
+    expect(environment.api.signIn).not.toHaveBeenCalled();
+    expect(controller.session).toBeNull();
+    expect(controller.destination?.route).not.toBe('Tabs');
+    view.unmount();
+  });
+
+  it('a late password response for the old account cannot restore authority after an edited-username handoff', async () => {
+    const environment = await createEnvironment({ biometricEnabled: true });
+    let finish!: (value: Awaited<ReturnType<typeof environment.api.signIn>>) => void;
+    environment.api.signIn.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={next => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
+    let oldPassword!: ReturnType<AuthController['signIn']>;
+    await act(async () => { oldPassword = controller.signIn('old-account-password'); });
+    await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+    await act(async () => { controller.usePassword(); });
+    await act(async () => { expect(await controller.signIn('unused-new-password', 'new-user')).toEqual({ ok: false, discoveryEmail: 'new-user' }); });
+    await act(async () => { finish({ ok: true, data: SESSION, meta: {} }); await oldPassword; });
+    expect((await oldPassword).ok).toBe(false);
+    expect(environment.api.signIn).toHaveBeenCalledTimes(1);
+    expect(controller.session).toBeNull();
+    expect(controller.destination?.route).not.toBe('Tabs');
+    expect(controller.account?.email).toBe('owner@example.com');
+    view.unmount();
+  });
+});
+
+
+it.each([false, true])('password Back preserves the discovery email and both businesses, then requires a new explicit choice (edited-username entry: %s)', async (editedEntry) => {
+  const environment = await createEnvironment(editedEntry ? { storedSession: true, biometricEnabled: true, backgroundedAt: NOW - GRACE_PERIOD_MS - 1 } : { selectedAccount: false });
+  environment.api.discoverTenants.mockResolvedValue({ ok: true as const, data: { tenants: [{ tenantId: 'realmtesting', displayLabel: 'realmtesting' }, { tenantId: 'test-an', displayLabel: 'test-an' }] }, meta: {} });
+  environment.api.signIn.mockResolvedValue(REFUSED);
+  if (editedEntry) environment.secureStore.failNextProtectedRead.message = 'Could not Authenticate the user: User canceled the authentication';
+  const view = await renderAsync(<RedesignV2App auth={environment.dependencies} scheme="dark" />);
+  if (editedEntry) {
+    fireEvent.changeText(await view.findByLabelText('Email or username'), 'shared@example.com');
+    fireEvent.changeText(view.getByLabelText('Password'), 'discarded-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+  } else {
+    fireEvent.changeText(await view.findByLabelText('Email or username'), 'shared@example.com');
+    fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+  }
+  fireEvent.press(await view.findByRole('button', { name: 'realmtesting' }));
+  await view.findByLabelText('Password');
+  fireEvent.changeText(view.getByLabelText('Password'), 'unsent-password');
+  const discoveryCalls = environment.api.discoverTenants.mock.calls.length;
+  fireEvent.press(view.getByRole('button', { name: 'Back' }));
+  expect(await view.findByRole('button', { name: 'realmtesting' })).toBeTruthy();
+  expect(view.getByRole('button', { name: 'test-an' })).toBeTruthy();
+  expect(view.getByLabelText('Email or username').props.value).toBe('shared@example.com');
+  expect(view.queryByLabelText('Password')).toBeNull();
+  expect(environment.api.discoverTenants).toHaveBeenCalledTimes(discoveryCalls);
+  expect(environment.api.signIn).not.toHaveBeenCalled();
+  expect(JSON.parse(environment.secureStore.values.get(ACCOUNT_CONTEXT_KEY) ?? '{}')).toMatchObject({ tenantId: 'realmtesting', email: 'shared@example.com' });
+  fireEvent.press(view.getByRole('button', { name: 'test-an' }));
+  expect((await view.findByLabelText('Password')).props.value).toBe('');
+  fireEvent.changeText(view.getByLabelText('Password'), 'chosen-workspace-password');
+  fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+  expect(environment.api.signIn).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'test-an', email: 'shared@example.com', password: 'chosen-workspace-password' }));
+  await view.unmountAsync();
+});
+
+it('password Back cancels a late sign-in result without clearing the selected account or business choices', async () => {
+  const environment = await createEnvironment({ selectedAccount: false });
+  environment.api.discoverTenants.mockResolvedValue({ ok: true as const, data: { tenants: [{ tenantId: 'realmtesting', displayLabel: 'realmtesting' }, { tenantId: 'test-an', displayLabel: 'test-an' }] }, meta: {} });
+  let finish!: (result: Awaited<ReturnType<typeof environment.api.signIn>>) => void;
+  environment.api.signIn.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const view = await renderAsync(<RedesignV2App auth={environment.dependencies} scheme="dark" />);
+  fireEvent.changeText(await view.findByLabelText('Email or username'), 'shared@example.com');
+  fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+  fireEvent.press(await view.findByRole('button', { name: 'realmtesting' }));
+  fireEvent.changeText(await view.findByLabelText('Password'), 'pending-password');
+  fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+  fireEvent.press(view.getByRole('button', { name: 'Back' }));
+  await view.findByRole('button', { name: 'realmtesting' });
+  await act(async () => { finish({ ok: true, data: { ...SESSION, tenantId: 'realmtesting' }, meta: {} }); });
+  expect(view.getByRole('button', { name: 'realmtesting' })).toBeTruthy();
+  expect(view.getByRole('button', { name: 'test-an' })).toBeTruthy();
+  expect(view.getByLabelText('Email or username').props.value).toBe('shared@example.com');
+  expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+  expect(view.queryByLabelText('Password')).toBeNull();
+  expect(JSON.parse(environment.secureStore.values.get(ACCOUNT_CONTEXT_KEY) ?? '{}')).toMatchObject({ tenantId: 'realmtesting', email: 'shared@example.com' });
+  expect(environment.api.signIn).toHaveBeenCalledTimes(1);
+  await view.unmountAsync();
+});
+
+
+it('focused Android Back cancels a late password response and preserves the original business choices', async () => {
+  const handlers = new Set<() => boolean | null | undefined>();
+  const subscription = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => { handlers.add(handler); return { remove: () => { handlers.delete(handler); } }; });
+  let view: Awaited<ReturnType<typeof renderAsync>> | undefined;
+  try {
+    const environment = await createEnvironment({ selectedAccount: false });
+    environment.api.discoverTenants.mockResolvedValue({ ok: true as const, data: { tenants: [{ tenantId: 'realmtesting', displayLabel: 'realmtesting' }, { tenantId: 'test-an', displayLabel: 'test-an' }] }, meta: {} });
+    let finish!: (result: Awaited<ReturnType<typeof environment.api.signIn>>) => void;
+    environment.api.signIn.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    view = await renderAsync(<RedesignV2App auth={environment.dependencies} scheme="dark" />);
+    fireEvent.changeText(await view.findByLabelText('Email or username'), 'shared@example.com');
+    fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+    fireEvent.press(await view.findByRole('button', { name: 'realmtesting' }));
+    fireEvent.changeText(await view.findByLabelText('Password'), 'pending-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+    await act(async () => { expect(Array.from(handlers).reverse().some(handler => handler() === true)).toBe(true); });
+    await view.findByRole('button', { name: 'realmtesting' });
+    await act(async () => { finish({ ok: true, data: { ...SESSION, tenantId: 'realmtesting' }, meta: {} }); });
+    expect(view.getByRole('button', { name: 'realmtesting' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'test-an' })).toBeTruthy();
+    expect(view.getByLabelText('Email or username').props.value).toBe('shared@example.com');
+    expect(view.queryByRole('button', { name: 'Not now' })).toBeNull();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+  } finally { await view?.unmountAsync(); subscription.mockRestore(); }
+});
+
+it('Back during pending password fallback completion cannot navigate to Enrollment after leaving Password', async () => {
+  const environment = await createEnvironment({ selectedAccount: false });
+  environment.api.discoverTenants.mockResolvedValue({ ok: true as const, data: { tenants: [{ tenantId: 'realmtesting', displayLabel: 'realmtesting' }, { tenantId: 'test-an', displayLabel: 'test-an' }] }, meta: {} });
+  environment.api.signIn.mockResolvedValueOnce({ ok: true, data: { ...SESSION, tenantId: 'realmtesting' }, meta: {} });
+  const view = await renderAsync(<RedesignV2App auth={environment.dependencies} scheme="dark" />);
+  fireEvent.changeText(await view.findByLabelText('Email or username'), 'shared@example.com');
+  fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+  fireEvent.press(await view.findByRole('button', { name: 'realmtesting' }));
+  await view.findByLabelText('Password');
+  let finish!: (enabled: boolean) => void;
+  const enabled = jest.spyOn(environment.biometric, 'isEnabled').mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  fireEvent.changeText(view.getByLabelText('Password'), 'accepted-password');
+  fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => expect(enabled).toHaveBeenCalledTimes(1));
+  fireEvent.press(view.getByRole('button', { name: 'Back' }));
+  await view.findByRole('button', { name: 'realmtesting' });
+  await act(async () => { finish(false); });
+  expect(view.getByRole('button', { name: 'realmtesting' })).toBeTruthy();
+  expect(view.getByRole('button', { name: 'test-an' })).toBeTruthy();
+  expect(view.getByLabelText('Email or username').props.value).toBe('shared@example.com');
+  expect(view.queryByRole('button', { name: 'Not now' })).toBeNull();
+  expect(view.queryByLabelText('Password')).toBeNull();
+  await view.unmountAsync();
+});
+
+it('a native navigation pop preserves the existing discovery state and invalidates the pending Password route', async () => {
+  const environment = await createEnvironment({ selectedAccount: false });
+  environment.api.discoverTenants.mockResolvedValue({ ok: true as const, data: { tenants: [{ tenantId: 'realmtesting', displayLabel: 'realmtesting' }, { tenantId: 'test-an', displayLabel: 'test-an' }] }, meta: {} });
+  let finish!: (result: Awaited<ReturnType<typeof environment.api.signIn>>) => void;
+  environment.api.signIn.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const navigation = createNavigationContainerRef<AuthStackParamList>();
+  let controller!: AuthController;
+  function MountedAuth() {
+    controller = useAuthController(environment.dependencies);
+    return <ThemeProvider scheme="dark"><NavigationContainer ref={navigation}><AuthNavigator controller={controller} /></NavigationContainer></ThemeProvider>;
+  }
+  const view = await renderAsync(<MountedAuth />);
+  await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+  fireEvent.changeText(view.getByLabelText('Email or username'), 'shared@example.com');
+  fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+  fireEvent.press(await view.findByRole('button', { name: 'realmtesting' }));
+  fireEvent.changeText(await view.findByLabelText('Password'), 'pending-password');
+  fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+  await act(async () => { navigation.goBack(); });
+  await view.findByRole('button', { name: 'realmtesting' });
+  await act(async () => { finish({ ok: true, data: { ...SESSION, tenantId: 'realmtesting' }, meta: {} }); });
+  expect(navigation.getCurrentRoute()?.name).toBe('Discovery');
+  expect(view.getByRole('button', { name: 'test-an' })).toBeTruthy();
+  expect(view.getByLabelText('Email or username').props.value).toBe('shared@example.com');
+  expect(controller.session).toBeNull();
+  expect(controller.account).toMatchObject({ tenantId: 'realmtesting', email: 'shared@example.com' });
+  await view.unmountAsync();
 });

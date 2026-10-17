@@ -21,8 +21,8 @@ export const APP_BUILD_LABEL = 'Veyviz Mobile v2 · preview';
 // The design's Appearance row names the theme you would switch TO, not the one
 // you are in: `s.theme==='dark' ? 'Light' : 'Dark'` (Veyviz Mobile v2.dc.html
 // line 1375), rendered as "{{ themeLabel }} mode".
-export function themeToggleLabel(scheme: 'light' | 'dark'): string {
-  return scheme === 'dark' ? 'Light mode' : 'Dark mode';
+export function themeToggleLabel(scheme: 'light' | 'dark', translate?: (key: string) => string): string {
+  return scheme === 'dark' ? translate?.('lightMode') ?? 'Light mode' : translate?.('darkMode') ?? 'Dark mode';
 }
 
 export function nextTheme(scheme: 'light' | 'dark'): 'light' | 'dark' {
@@ -55,7 +55,10 @@ export function isUnlockDelayOption(value: unknown): value is UnlockDelayOption 
 // so they are the design's own short forms - "After 15 minutes" does not fit a
 // quarter-width chip on a 360dp phone. The row's own heading, "Require unlock
 // after", supplies the sentence these are the end of.
-export function unlockDelayLabel(option: UnlockDelayOption): string {
+export function unlockDelayLabel(option: UnlockDelayOption, translate?: (key: string, options?: { count: number }) => string): string {
+  if (translate) return option === 'immediately'
+    ? translate('delayImmediately')
+    : translate('delayMinute', { count: option === 'oneMinute' ? 1 : option === 'fiveMinutes' ? 5 : 15 });
   if (option === 'immediately') return 'Immediately';
   if (option === 'oneMinute') return '1 min';
   if (option === 'fiveMinutes') return '5 min';

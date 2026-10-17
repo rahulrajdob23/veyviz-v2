@@ -107,3 +107,9 @@ test('buildTheme hands out a private colour copy per call', () => {
   first.color.bg = '#FF0000';
   assert.notEqual(second.color.bg, '#FF0000');
 });
+
+test('Arabic delegates shaping to platform system fonts while English retains packaged Inter', () => {
+  assert.equal(theme.resolveFontFamily('en').regular, 'Inter_400Regular');
+  for (const family of Object.values(theme.resolveFontFamily('ar'))) assert.equal(family, undefined);
+  assert.deepEqual(Object.keys(theme.resolveFontFamily('en')).sort(), Object.keys(theme.resolveFontFamily('ar')).sort());
+});

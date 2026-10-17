@@ -1,3 +1,6 @@
+import { useTranslation } from 'react-i18next';
+import { getAppLocale } from '../i18n/translate';
+import { liveData, liveText } from './copy';
 import { streamingHealthLabel } from './records';
 // apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx
 import React, { useCallback, useMemo, useRef, useState } from 'react';
@@ -17,7 +20,7 @@ import { InsightsButton } from '../insights/InsightsOverlay';
 import { useTheme, type Theme } from '../design-system/theme';
 import { useServices } from '../state/ServicesContext';
 import { useScope } from '../state/ScopeContext';
-import { formatCountLabel, type ResourceState } from '../state/resourceState';
+import type { ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
 import { CameraPreviewCard } from './components/CameraPreviewCard';
 import { FavouriteCameraButton } from './components/FavouriteCameraButton';
@@ -103,8 +106,12 @@ function countOnline(cameras: readonly LiveCamera[]): number | null {
 // The prototype writes `zl.length+' zones'` and `cams.length+' cams'` with no plural
 // handling, and live-tree.png ships the result ("Level 1 … 1 zones"). That is a
 // prototype defect, not a design decision.
-function plural(count: number, singular: string, prefix: string): string {
-  return `${count} ${count === 1 ? singular : prefix}`;
+function countLabel(count: number): string {
+  return new Intl.NumberFormat(getAppLocale()).format(count);
+}
+
+function cameraCount(count: number): string {
+  return liveText('cameraCount', { count, countLabel: countLabel(count) });
 }
 
 // The one line on this screen an owner acts on, so it has four phrasings rather than one
@@ -117,14 +124,14 @@ function plural(count: number, singular: string, prefix: string): string {
 // It is warning rather than danger: a camera that is present but struggling is not a
 // camera the owner has lost, and colouring it the same would be crying wolf.
 function siteVerdict(site: LiveSite): { text: string; tone: 'danger' | 'warning' | 'muted' } {
-  const cameras = plural(site.cameraCount, 'camera', 'cameras');
+  const cameras = cameraCount(site.cameraCount);
   if (site.offlineCount > 0) {
-    return { text: `${cameras} · ${site.offlineCount} offline`, tone: 'danger' };
+    return { text: liveText('siteOffline', { cameras, countLabel: countLabel(site.offlineCount) }), tone: 'danger' };
   }
   if (site.degradedCount > 0) {
-    return { text: `${cameras} · ${site.degradedCount} not working properly`, tone: 'warning' };
+    return { text: liveText('siteDegraded', { cameras, countLabel: countLabel(site.degradedCount) }), tone: 'warning' };
   }
-  if (site.healthKnown) return { text: `${cameras} · all online`, tone: 'muted' };
+  if (site.healthKnown) return { text: liveText('siteOnline', { cameras }), tone: 'muted' };
   return { text: cameras, tone: 'muted' };
 }
 
@@ -157,8 +164,8 @@ function childBoxStyle(theme: Theme, indent: number, topGap: number, last: boole
     borderBottomLeftRadius: last ? theme.radius.lg : 0,
     borderBottomRightRadius: last ? theme.radius.lg : 0,
     paddingBottom: last ? theme.spacing.sm : 0,
-    paddingLeft: indent,
-    paddingRight: theme.spacing.sm,
+    paddingStart: indent,
+    paddingEnd: theme.spacing.sm,
     paddingTop: topGap,
   };
 }
@@ -275,6 +282,7 @@ const LiveTile = React.memo(function LiveTile({
   appActive: boolean;
   onOpenCamera: (camera: LiveCamera) => void;
 }) {
+  useTranslation('live');
   const offline = camera.health === 'offline';
   const decision = decidePreview({
     visible,
@@ -362,7 +370,7 @@ const TreeRowButton = React.memo(function TreeRowButton({
     <Pressable
       accessibilityRole={onToggle ? 'button' : 'header'}
       accessibilityState={onToggle ? { expanded: open } : undefined}
-      accessibilityLabel={`${title}. ${detail}.`}
+      accessibilityLabel={`${liveData(title)}. ${detail}.`}
       onPress={onToggle ? handlePress : undefined}
       style={{
         alignItems: 'center',
@@ -431,7 +439,7 @@ const TreeRowButton = React.memo(function TreeRowButton({
             letterSpacing: zone ? 0.4 : 0,
           }}
         >
-          {zone ? title.toUpperCase() : title}
+          {liveData(zone ? title.toLocaleUpperCase(getAppLocale()) : title)}
         </Text>
         {site ? (
           <Text
@@ -489,6 +497,7 @@ export function LiveGridScreen({
   onClearCameraHealth?: () => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation('live');
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
   const { workspaces, activeWorkspaceId } = useServices();
   const { scope } = useScope();
@@ -516,7 +525,9 @@ export function LiveGridScreen({
     workspaces.find((workspace) => workspace.tenantId === activeWorkspaceId)?.displayLabel ?? null;
   const business = label && label !== activeWorkspaceId ? label : null;
 
-  const cameras = state.data ?? [];
+  const cameras = useMemo(() => (state.data ?? []).map((camera) => ({
+    ...camera, name: camera.unnamed ? t('unnamedCamera') : camera.name,
+  })), [state.data, t]);
   // null while loading/failed: the header must not claim "0 of 0 online" for a grid it
   // never actually read.
   const total = state.data === null ? null : cameras.length;
@@ -680,7 +691,7 @@ export function LiveGridScreen({
           // from, and a leading gap just pushes the tree away from the search box.
           <View style={{ marginTop: index === 0 ? 0 : SITE_GAP }} testID="live-row-site">
             <TreeRowButton
-              detail={narrowing ? `Site total: ${verdict.text}` : verdict.text}
+              detail={narrowing ? t('siteTotal', { verdict: verdict.text }) : verdict.text}
               detailTone={verdict.tone}
               level="site"
               onToggle={rowToggle}
@@ -699,7 +710,7 @@ export function LiveGridScreen({
             testID="live-row-floor"
           >
             <TreeRowButton
-              detail={plural(item.floor.zoneCount, 'zone', 'zones')}
+              detail={t('zoneCount', { count: item.floor.zoneCount, countLabel: countLabel(item.floor.zoneCount) })}
               level="floor"
               onToggle={rowToggle}
               open={rowOpen(item.key)}
@@ -719,7 +730,7 @@ export function LiveGridScreen({
             <TreeRowButton
               // "2 cams" is the design's own abbreviation at 11px; only the singular is
               // corrected, because "1 cams" is a defect rather than a register.
-              detail={plural(item.zone.cameraCount, 'camera', 'cams')}
+              detail={cameraCount(item.zone.cameraCount)}
               level="zone"
               onToggle={rowToggle}
               open={rowOpen(item.key)}
@@ -781,11 +792,12 @@ export function LiveGridScreen({
       screenFocused,
       streaming,
       theme,
+      t,
     ],
   );
 
   return (
-    <AppShell title="Live">
+    <AppShell title={t('title')}>
       {/* The search field and the filter stay put while the tree scrolls: they are how
           an owner narrows a long list, and a control that scrolls away is a control they
           have to hunt for. Held to the tighter vertical rhythm, though - at the roomier
@@ -806,16 +818,16 @@ export function LiveGridScreen({
             fontSize: theme.fontSize.label,
           }}
         >
-          {[business, `${formatCountLabel(online)} of ${formatCountLabel(total)} online`]
+          {[business ? liveData(business) : null, t('onlineTotal', { online: online === null ? '—' : countLabel(online), total: total === null ? '—' : countLabel(total) })]
             .filter(Boolean)
             .join(' · ')}
         </Text>
 
-        {cameraHealth ? <SecondaryButton label="Show all cameras" onPress={onClearCameraHealth ?? (() => {})} /> : null}
+        {cameraHealth ? <SecondaryButton label={t('allCameras')} onPress={onClearCameraHealth ?? (() => {})} /> : null}
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.xs }}>
           <View style={{ flex: 1 }}>
             <TextField
-              label="Search cameras or sites"
+              label={t('searchCameras')}
               onChangeText={onSearchChange}
               value={search}
             />
@@ -829,7 +841,7 @@ export function LiveGridScreen({
           <View>
             <IconButton
               accessibilityLabel={
-                filterActive ? 'Filter cameras. Filter is active' : 'Filter cameras'
+                filterActive ? t('filterActive') : t('filterCameras')
               }
               icon="filter"
               onPress={() => setFilterOpen(true)}
@@ -846,7 +858,7 @@ export function LiveGridScreen({
                   borderWidth: 2,
                   height: 12,
                   position: 'absolute',
-                  right: 6,
+                  end: 6,
                   top: 7,
                   width: 12,
                 }}
@@ -858,11 +870,11 @@ export function LiveGridScreen({
       </View>
 
       <View style={{ paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.sm, gap: theme.spacing.xs }}>
-        <Pressable accessibilityRole="checkbox" accessibilityLabel="Favourite cameras only" accessibilityState={{ checked: favouritesOnly, disabled: pins.ids === null }} disabled={pins.ids === null} onPress={() => setFavouritesOnly((value) => !value)} style={{ minHeight: 44, justifyContent: 'center' }}>
-          <Text style={{ color: favouritesOnly ? theme.color.primary : theme.color.text2, fontSize: theme.fontSize.label, fontFamily: theme.fontFamily.medium }}>{favouritesOnly ? '★ Favourites only' : '☆ Show favourites'}</Text>
+        <Pressable accessibilityRole="checkbox" accessibilityLabel={t('favouritesOnly')} accessibilityHint={t('favouritesOnDevice')} accessibilityState={{ checked: favouritesOnly, disabled: pins.ids === null }} disabled={pins.ids === null} onPress={() => setFavouritesOnly((value) => !value)} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text style={{ color: favouritesOnly ? theme.color.primary : theme.color.text2, fontSize: theme.fontSize.label, fontFamily: theme.fontFamily.medium }}>{favouritesOnly ? t('favouritesOnlySelected') : t('showFavourites')}</Text>
         </Pressable>
-        <Text style={{ color: theme.color.text3 }}>{favouritesOnly ? 'Favourites in this scope, saved on this device.' : 'Favourites are saved on this device.'}</Text>
-        {pins.error ? <><Text accessibilityLiveRegion="polite" style={{ color: theme.color.danger }}>{pins.error}</Text><SecondaryButton label="Retry favourites" onPress={pins.retry} /></> : null}
+        {favouritesOnly ? <Text style={{ color: theme.color.text3 }}>{t('favouritesScope')}</Text> : null}
+        {pins.error ? <><Text accessibilityLiveRegion="polite" style={{ color: theme.color.danger }}>{pins.error}</Text><SecondaryButton label={t('retryFavourites')} onPress={pins.retry} /></> : null}
       </View>
 
       <LiveFilterSheet
@@ -880,10 +892,10 @@ export function LiveGridScreen({
           this screen as one of the callers that has to pass it. */}
       <ResourceBoundary
         state={state}
-        emptyTitle="No cameras available"
+        emptyTitle={t('camerasEmpty')}
         emptyBody={scope.kind === 'site'
-          ? 'No cameras are available to your account at this site.'
-          : 'No cameras are available to your account in this business.'}
+          ? t('siteEmpty')
+          : t('businessEmpty')}
         onRetry={onRetry}
         onReauthenticate={onReauthenticate}
         style={{ flex: 1 }}
@@ -923,9 +935,9 @@ export function LiveGridScreen({
                     fontSize: theme.fontSize.body,
                   }}
                 >
-                  {favouritesOnly && pins.ids === null ? (pins.error ? 'Favourites could not be confirmed.' : 'Loading favourites…') : favouritesOnly && !search.trim() && !filterActive && !cameraHealth ? 'No favourite cameras in this scope. Add favourites from any camera.' : search.trim()
-                    ? `No cameras or sites match "${search.trim()}".`
-                    : 'No cameras match this filter.'}
+                  {favouritesOnly && pins.ids === null ? (pins.error ? t('favouritesUnconfirmed') : t('favouritesLoading')) : favouritesOnly && !search.trim() && !filterActive && !cameraHealth ? t('favouritesEmpty') : search.trim()
+                    ? t('searchEmpty', { query: liveData(search.trim()) })
+                    : t('filterEmpty')}
                 </Text>
               ) : null
             }

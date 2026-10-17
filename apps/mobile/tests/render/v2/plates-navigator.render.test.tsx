@@ -145,7 +145,7 @@ describe('PlatesNavigator', () => {
     // sites - so the narrowing has to be disclosed beside the counts instead.
     expect(view.getByText('All sites')).toBeTruthy();
     expect(
-      view.getByText('Showing Gate House — plate counts cover one site at a time'),
+      view.getByText('Showing Gate House · plate counts cover one site at a time'),
     ).toBeTruthy();
     // Named, never identified: no site id reaches the screen.
     expect(view.queryByText(/site-gate/)).toBeNull();

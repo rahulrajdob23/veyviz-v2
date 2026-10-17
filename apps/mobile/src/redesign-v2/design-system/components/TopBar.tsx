@@ -1,5 +1,6 @@
 // apps/mobile/src/redesign-v2/design-system/components/TopBar.tsx
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { useServices } from '../../state/ServicesContext';
@@ -9,24 +10,29 @@ import { ScopeSelector } from './ScopeSelector';
 
 export function TopBar({
   title,
+  titlePresentation = 'default',
   onBack,
   trailing,
 }: {
   title: string;
+  titlePresentation?: 'default' | 'identity';
   onBack?: () => void;
   trailing?: React.ReactNode;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { onOpenAccount } = useServices();
 
   const titleRow = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xxs }}>
       {onBack ? (
-        <IconButton accessibilityLabel="Go back" icon="arrow-back" onPress={onBack} />
+        <IconButton accessibilityLabel={t('goBack')} icon="arrow-back" onPress={onBack} />
       ) : null}
       <Text
         accessibilityRole="header"
-        numberOfLines={2}
+        accessibilityLabel={title}
+        numberOfLines={titlePresentation === 'identity' ? 1 : 2}
+        ellipsizeMode={titlePresentation === 'identity' ? 'middle' : 'tail'}
         style={{
           color: theme.color.text,
           flexShrink: 1,
@@ -88,7 +94,7 @@ export function TopBar({
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           {trailing}
           <IconButton
-            accessibilityLabel="Account and workspace"
+            accessibilityLabel={t('accountWorkspace')}
             icon="account-circle"
             onPress={onOpenAccount}
           />

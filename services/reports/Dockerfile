@@ -15,6 +15,7 @@ ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 RUN corepack enable pnpm
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY patches ./patches
 COPY services/reports/package.json services/reports/package.json
 COPY libs/contracts/package.json libs/contracts/package.json
 COPY libs/data-authority/package.json libs/data-authority/package.json

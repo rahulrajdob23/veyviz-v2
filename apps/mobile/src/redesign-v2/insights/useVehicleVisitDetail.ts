@@ -8,6 +8,7 @@
 // visitId) - a tap from a notification can never assume the list screen ever
 // ran in this session.
 import { useCallback, useRef, useState } from 'react';
+import { insightsT } from './insightsTranslation';
 import { mergeVisitPages, visitPageHasMore } from './visitPaging';
 
 import { PAGE_LIMIT, useResource, type LoaderResult } from '../state/useResource';
@@ -70,7 +71,7 @@ export function useVehicleVisitDetail(visitId: string) {
         ok: false,
         error: {
           code: 'invalid_visit',
-          message: 'This vehicle visit could not be opened.',
+          message: insightsT('visit.couldNotOpen'),
           retryable: false,
         },
       };
@@ -82,7 +83,7 @@ export function useVehicleVisitDetail(visitId: string) {
     // a fact it does not have. The rows are still kept as [] so the rest of the
     // page renders, and the failure is carried alongside them instead.
     const historyRows = historyResult.ok ? historyResult.data : [];
-    if (signal.aborted) return { ok: false, error: { code: 'cancelled', message: 'Request cancelled', retryable: true } };
+    if (signal.aborted) return { ok: false, error: { code: 'cancelled', message: insightsT('visit.requestCancelled'), retryable: true } };
     if (pages.current.identity !== identity || (page === 1 && historyResult.ok)) pages.current = { identity, rows: new Map() };
     if (historyResult.ok) pages.current.rows.set(page, projectLnprVisits(historyRows, names));
     const history = mergeVisitPages(pages.current.rows);

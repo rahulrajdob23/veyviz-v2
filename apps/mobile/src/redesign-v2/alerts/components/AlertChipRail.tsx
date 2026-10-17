@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/alerts/components/AlertChipRail.tsx
 //
 // One horizontally scrolling rail of filter chips (prototype markup 385-401).
@@ -146,10 +147,11 @@ export function AlertChipRail<Key extends string>({
 // point of the control being here rather than inline - it is the only thing on
 // screen that says a dismissed sheet is still hiding sites.
 export function AlertFilterButton({ active, onPress }: { active: boolean; onPress: () => void }) {
+  const { t } = useTranslation('alerts');
   const theme = useTheme();
   return (
     <Pressable
-      accessibilityLabel={active ? 'Filter · narrowed' : 'Filter'}
+      accessibilityLabel={active ? t('filterNarrowed') : t('filter')}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       onPress={onPress}
@@ -175,9 +177,7 @@ export function AlertFilterButton({ active, onPress }: { active: boolean; onPres
           fontSize: theme.fontSize.label,
           fontWeight: theme.fontWeight.semibold,
         }}
-      >
-        Filter
-      </Text>
+      >{t('filter')}</Text>
       {active ? (
         <View
           style={{

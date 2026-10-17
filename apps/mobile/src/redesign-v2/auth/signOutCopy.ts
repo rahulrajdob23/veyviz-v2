@@ -6,7 +6,10 @@
 // question reached from a failed fingerprint unlock. All four end the same
 // session the same way - before this they were four separately authored
 // strings saying the same thing, free to drift apart one word at a time.
-export function signOutConsequence(fingerprintEnrolled: boolean): string {
+import type { TFunction } from 'i18next';
+
+export function signOutConsequence(fingerprintEnrolled: boolean, t?: TFunction<'auth'>): string {
+  if (t) return t(fingerprintEnrolled ? 'signOutFingerprint' : 'signOutPlain');
   return fingerprintEnrolled
     ? "Signing out removes this account from the phone. You will need your password to come back in, and fingerprint unlock will be turned off - you'll need to set it up again next time."
     : 'Signing out removes this account from the phone. You will need your password to come back in.';

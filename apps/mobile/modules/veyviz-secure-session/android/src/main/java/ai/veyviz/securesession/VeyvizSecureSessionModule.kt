@@ -1,6 +1,7 @@
 package ai.veyviz.securesession
 
 import android.os.Build
+import android.content.res.Configuration
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyPermanentlyInvalidatedException
@@ -25,6 +26,7 @@ import java.security.spec.RSAKeyGenParameterSpec
 import java.security.spec.X509EncodedKeySpec
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+import java.util.Locale
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.SecretKeyFactory
@@ -42,6 +44,7 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
   private val random = SecureRandom()
   private var generation = 0L
   private var closed = false
+  @Volatile private var promptLanguage = "en"
   private data class Operation(val id: String, val key: String, val promise: Promise, val generation: Long, var prompt: BiometricPrompt? = null)
   private data class Envelope(val version: Int, val iv: ByteArray, val ciphertext: ByteArray, val wrappedKey: ByteArray? = null)
   private var active: Operation? = null
@@ -95,6 +98,10 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
     .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
 
   @ReactMethod fun canUseBiometrics(promise: Promise) { promise.resolve(supported()) }
+  @ReactMethod fun configureLanguage(language: String, promise: Promise) {
+    promptLanguage = if (language == "ar") "ar" else "en"
+    promise.resolve(null)
+  }
   @ReactMethod fun hasSession(key: String, promise: Promise) {
     if (!validKey(key)) promise.reject("INVALID_STORAGE_KEY", "Invalid protected session key.")
     else promise.resolve(synchronized(stateLock) { prefs.contains(key) })
@@ -334,9 +341,11 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
       synchronized(stateLock) {
         if (!current(operation)) return
         operation.prompt = prompt
-        prompt.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle("Unlock Veyviz")
-          .setSubtitle("Protect your saved session").setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-          .setNegativeButtonText("Use password").build(), BiometricPrompt.CryptoObject(cipher))
+        val configuration = Configuration(context.resources.configuration).apply { setLocale(Locale(promptLanguage)) }
+        val localized = context.createConfigurationContext(configuration)
+        prompt.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(localized.getString(R.string.veyviz_unlock_title))
+          .setSubtitle(localized.getString(R.string.veyviz_unlock_subtitle)).setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+          .setNegativeButtonText(localized.getString(R.string.veyviz_use_password)).build(), BiometricPrompt.CryptoObject(cipher))
       }
     } catch (_: Exception) { finish(operation, result("storage-failure")) }
   }

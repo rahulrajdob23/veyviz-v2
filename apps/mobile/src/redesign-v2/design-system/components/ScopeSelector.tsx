@@ -1,5 +1,7 @@
 // apps/mobile/src/redesign-v2/design-system/components/ScopeSelector.tsx
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { isolateData } from '../../i18n/translate';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useModalAnimationType } from '../../state/ReduceMotionContext';
@@ -23,12 +25,13 @@ const HANDLE_HEIGHT = 4;
 
 export function ScopeSelector() {
   const theme = useTheme();
+  const { t } = useTranslation();
   // Sites come from the services seam, so every screen scopes correctly without
   // threading a prop - and no screen can quietly pass an empty list.
   const { sites } = useServices();
   const { scope, setScope, scopeNotice } = useScope();
   const [open, setOpen] = useState(false);
-  const label = scopeLabel(scope);
+  const label = scope.kind === 'all-sites' ? t('allSites') : scopeLabel(scope);
   // An owner who has asked their phone to reduce motion gets no slide.
   const animationType = useModalAnimationType();
 
@@ -99,8 +102,8 @@ export function ScopeSelector() {
         // well as in the sheet, because a screen reader never sees the mark.
         accessibilityLabel={
           scopeNotice
-            ? `Change scope. Currently ${label}. ${scopeNotice}`
-            : `Change scope. Currently ${label}`
+            ? t('changeScopeNotice', { label: isolateData(label), notice: scopeNotice })
+            : t('changeScope', { label: isolateData(label) })
         }
         onPress={() => setOpen(true)}
         style={{
@@ -152,7 +155,7 @@ export function ScopeSelector() {
               Same fix, same reason, as the account switcher sheet. */}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close scope selection"
+            accessibilityLabel={t('closeScope')}
             onPress={() => setOpen(false)}
             style={{
               position: 'absolute',
@@ -210,7 +213,7 @@ export function ScopeSelector() {
                 fontFamily: theme.fontFamily.bold,
               }}
             >
-              Show
+              {t('show')}
             </Text>
             {/* The owner opens this sheet to check what they are looking at, so
                 it is where the app owes them an explanation when the scope on
@@ -230,7 +233,7 @@ export function ScopeSelector() {
             {/* flexShrink lets the list give way to the heading when the sheet
                 is at its cap, so the heading stays put and the rows scroll. */}
             <ScrollView contentContainerStyle={{ gap: theme.spacing.xs }} style={{ flexShrink: 1 }}>
-              {scopeRow('all-sites', 'All sites', scope.kind === 'all-sites', () =>
+              {scopeRow('all-sites', t('allSites'), scope.kind === 'all-sites', () =>
                 choose(ALL_SITES),
               )}
               {/* The site in force is not always on this list. When the list

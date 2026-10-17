@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEvent } from 'expo';
 import { useVideoPlayer, VideoView, type VideoViewProps } from 'expo-video';
 import React, { useEffect } from 'react';
@@ -29,6 +30,7 @@ export function NativeRecordingVideoSurface(props: {
   onClose(): void;
   onPlaybackError(message: string): void;
 }) {
+  const { t } = useTranslation('alerts');
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const insets = useScreenInsets();
@@ -47,33 +49,33 @@ export function NativeRecordingVideoSurface(props: {
 
   useEffect(() => {
     if (playback.status !== 'error') return;
-    props.onPlaybackError('The protected recording could not be played on this device.');
-  }, [playback.status]);
+    props.onPlaybackError(t('protectedRecordingFailed'));
+  }, [playback.status, props.onPlaybackError, t]);
 
   const styles = buildStyles(theme);
 
   return (
     <View
       accessibilityLabel={
-        props.cameraName ? `${props.cameraName} recording player` : 'Recording player'
+        props.cameraName ? t('recordingA11y', { camera: props.cameraName }) : t('recordingPlayer')
       }
       style={styles.surface}
     >
       <View style={[styles.header, props.embedded === true && (landscapePlayer || !contextVisible) && styles.hidden]} testID="recording-surface-header">
         <View style={styles.headingCopy}>
           <Text numberOfLines={1} style={styles.title}>
-            {props.cameraName ?? 'Recording'}
+            {props.cameraName ?? t('recording')}
           </Text>
           {props.momentLabel ? (
             <Text numberOfLines={2} style={styles.moment}>
               {props.momentLabel}
             </Text>
           ) : null}
-          {props.contextUnavailable ? <Text style={styles.moment}>Recording details unavailable.</Text> : null}
+          {props.contextUnavailable ? <Text style={styles.moment}>{t('recordingDetailsUnavailable')}</Text> : null}
         </View>
         {props.hideCloseButton ? null : (
           <Pressable accessibilityRole="button" onPress={props.onClose} style={styles.close}>
-            <Text style={styles.closeText}>Close</Text>
+            <Text style={styles.closeText}>{t('close')}</Text>
           </Pressable>
         )}
       </View>
@@ -91,27 +93,25 @@ export function NativeRecordingVideoSurface(props: {
           surfaceType="textureView"
         />
         {playback.status === 'loading' ? (
-          <View accessibilityLabel="Loading protected recording" style={styles.loading}>
+          <View accessibilityLabel={t('loadingRecording')} style={styles.loading}>
             <ActivityIndicator color={theme.color.primary} size="large" />
-            <Text style={styles.loadingText}>Opening protected recording…</Text>
+            <Text style={styles.loadingText}>{t('openingRecording')}</Text>
           </View>
         ) : null}
       </View>
       {/* No mention of the transport this plays over - the owner never needs
           to know it, and naming it would break the "no internal service
           names on screen" rule. Just the one true, useful fact: it stops. */}
-      <Text style={[styles.note, landscapePlayer && styles.hidden]} testID="recording-surface-note">
-        This recording stops playing when you leave this screen.
-      </Text>
+      <Text style={[styles.note, landscapePlayer && styles.hidden]} testID="recording-surface-note">{t('recordingStops')}</Text>
       {landscapePlayer ? (
         <Pressable
-          accessibilityLabel="Close recording"
+          accessibilityLabel={t('closeRecording')}
           accessibilityRole="button"
           onPress={props.onClose}
-          style={[styles.floatingClose, { top: theme.spacing.sm, right: theme.spacing.sm }]}
+          style={[styles.floatingClose, { top: theme.spacing.sm, end: theme.spacing.sm }]}
           testID="recording-landscape-close"
         >
-          <Text style={styles.closeText}>Close</Text>
+          <Text style={styles.closeText}>{t('close')}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -137,7 +137,7 @@ function buildStyles(theme: ReturnType<typeof useTheme>) {
       borderBottomColor: theme.color.border,
       borderBottomWidth: StyleSheet.hairlineWidth,
     },
-    headingCopy: { flex: 1, paddingRight: theme.spacing.sm },
+    headingCopy: { flex: 1, paddingEnd: theme.spacing.sm },
     title: {
       color: theme.color.text,
       fontSize: theme.fontSize.section,
@@ -181,7 +181,7 @@ function buildStyles(theme: ReturnType<typeof useTheme>) {
       justifyContent: 'center',
     },
     playerFrame: { flex: 1, backgroundColor: theme.color.bg, justifyContent: 'center' },
-    video: { width: '100%', height: '100%', backgroundColor: theme.color.bg },
+    video: { direction: 'ltr', width: '100%', height: '100%', backgroundColor: theme.color.bg },
     loading: {
       ...StyleSheet.absoluteFillObject,
       alignItems: 'center',

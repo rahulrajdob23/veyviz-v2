@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEvent } from 'expo';
 import { useVideoPlayer, VideoView, type VideoViewProps } from 'expo-video';
 import React, { useEffect } from 'react';
@@ -14,6 +15,7 @@ export function NativeAlertEvidenceVideoSurface(props: {
   label: string;
   onPlaybackError(message: string): void;
 }) {
+  const { t } = useTranslation('alerts');
   const player = useVideoPlayer(props.source, (instance) => {
     instance.loop = false;
     instance.showNowPlayingNotification = false;
@@ -27,12 +29,12 @@ export function NativeAlertEvidenceVideoSurface(props: {
 
   useEffect(() => {
     if (playback.status !== 'error') return;
-    props.onPlaybackError('The protected evidence clip could not be played on this device.');
-  }, [playback.status, props.onPlaybackError]);
+    props.onPlaybackError(t('protectedClipFailed'));
+  }, [playback.status, props.onPlaybackError, t]);
 
   return (
     <View
-      accessibilityLabel={`${props.label} protected video evidence`}
+      accessibilityLabel={t('protectedEvidenceA11y', { label: props.label })}
       style={styles.frame}
       testID="evidence-viewer.video"
     >
@@ -46,14 +48,12 @@ export function NativeAlertEvidenceVideoSurface(props: {
       />
       {playback.status === 'loading' ? (
         <View
-          accessibilityLabel="Loading protected evidence clip"
+          accessibilityLabel={t('loadingProtectedClip')}
           accessibilityLiveRegion="polite"
           style={styles.loading}
         >
           <ActivityIndicator color={colors.primary} size="large" />
-          <VeyvizText color="textPrimary" weight="600">
-            Opening protected clip...
-          </VeyvizText>
+          <VeyvizText color="textPrimary" weight="600">{t('openingProtectedClip')}</VeyvizText>
         </View>
       ) : null}
     </View>
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     width: '100%',
   },
-  video: { backgroundColor: colors.black, height: '100%', width: '100%' },
+  video: { direction: 'ltr', backgroundColor: colors.black, height: '100%', width: '100%' },
   loading: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',

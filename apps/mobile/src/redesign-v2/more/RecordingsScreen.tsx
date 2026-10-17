@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useEffect } from 'react';
 import { BackHandler, FlatList, Text, View } from 'react-native';
 import type {
@@ -42,6 +43,7 @@ export function RecordingsScreen({
   navigation: NativeStackNavigationProp<MoreStackParamList, 'Recordings'>;
   route: NativeStackScreenProps<MoreStackParamList, 'Recordings'>['route'];
 }) {
+  const { t } = useTranslation('recordings');
   const theme = useTheme();
   const services = useServices();
   const { scope, setScope } = useScope();
@@ -93,9 +95,9 @@ export function RecordingsScreen({
           {siteName ? (
             <>
               <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
-                {`Showing recordings at ${siteName} only.`}
+                {t('siteOnly', { site: siteName })}
               </Text>
-              <SecondaryButton label="Show all sites" onPress={() => {
+              <SecondaryButton label={t('showSites')} onPress={() => {
                 clearParentIntent();
                 setScope(ALL_SITES);
               }} />
@@ -111,11 +113,11 @@ export function RecordingsScreen({
                 }}
               >
                 {cameraLabel
-                  ? `Showing recordings from ${cameraLabel} only.`
-                  : 'Showing recordings from one camera only.'}
+                  ? t('cameraOnly', { camera: cameraLabel })
+                  : t('singleCamera')}
               </Text>
               <SecondaryButton
-                label={siteName ? `Show all cameras at ${siteName}` : 'Show all recordings'}
+                label={siteName ? t('showCameras', { site: siteName }) : t('showAll')}
                 onPress={clearCamera}
               />
             </>
@@ -125,14 +127,14 @@ export function RecordingsScreen({
       <ResourceBoundary
         emptyBody={
           cameraId && siteName
-            ? `No recordings from this camera at ${siteName} match the selected filters.`
+            ? t('emptyCameraSite', { site: siteName })
             : siteName
-              ? `No recordings at ${siteName} match the selected site.`
+              ? t('emptySite', { site: siteName })
               : cameraId
-                ? 'This camera has no recordings yet.'
-                : 'Recordings will appear here once cameras have captured footage.'
+                ? t('emptyCamera')
+                : t('emptyBody')
         }
-        emptyTitle="No recordings yet"
+        emptyTitle={t('emptyTitle')}
         // `retry` re-asks for the page that failed; `reload` collapses back to page one and
         // is what the pull-down gesture above is for. Now that "Show older" can reach a
         // page two that fails, retrying with `reload` would throw away every older page the
@@ -160,9 +162,9 @@ export function RecordingsScreen({
                 // asked for it, and worded for what actually happened: nothing
                 // on screen went out of date, an older page is simply missing.
                 // Pressing "Show older" again re-asks for that same page.
-                failureMessage="Could not load older recordings. The ones already here are still shown."
+                failureMessage={t('olderFailed')}
                 hasMore={state.hasMore}
-                label="Show older"
+                label={t('older')}
                 loading={state.refreshing}
                 moreFailed={state.moreFailed}
                 onPress={state.loadMore}

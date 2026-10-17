@@ -19,6 +19,7 @@ export function projectRecordingPlayerContext(
   names?: NameMaps,
   now = new Date(),
   formatting: DateFormatting = {},
+  translate?: (key: string, options: { time: string }) => string,
 ): RecordingPlayerContext | null {
   const row = readRecord(detail, 'recording');
   if (!row || readString(row, 'id', 'recordingId') !== recordingId) return null;
@@ -28,8 +29,14 @@ export function projectRecordingPlayerContext(
   const rawEnd = timestamp(row, 'endedAt');
   const end = rawEnd && (!start || Date.parse(rawEnd) >= Date.parse(start)) ? rawEnd : null;
   const moments: string[] = [];
-  if (start) moments.push(`Started ${formatStartedAt(start, now, formatting)}`);
-  if (end) moments.push(`Ended ${formatStartedAt(end, now, formatting)}`);
+  if (start) {
+    const time = formatStartedAt(start, now, formatting);
+    moments.push(translate?.('started', { time }) ?? `Started ${time}`);
+  }
+  if (end) {
+    const time = formatStartedAt(end, now, formatting);
+    moments.push(translate?.('ended', { time }) ?? `Ended ${time}`);
+  }
   if (!cameraName && moments.length === 0) return null;
   return { ...(cameraName ? { cameraName } : {}), ...(moments.length ? { momentLabel: moments.join(' \u00b7 ') } : {}) };
 }

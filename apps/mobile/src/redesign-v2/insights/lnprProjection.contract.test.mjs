@@ -11,7 +11,7 @@ const m = loadServiceModule('../redesign-v2/insights/lnprProjection.ts');
 test('formatLnprOccurredAt still prints the full local date-and-time for the detail header', () => {
   const iso = '2026-07-28T15:04:12.000Z';
   const printed = m.formatLnprOccurredAt(iso);
-  assert.equal(printed, new Date(iso).toLocaleString());
+  assert.equal(printed, new Date(iso).toLocaleString('en-US', { calendar: 'gregory' }));
   assert.equal(m.formatLnprOccurredAt(null), 'Time unknown');
   assert.equal(m.formatLnprOccurredAt('not-a-date'), 'Time unknown');
 });

@@ -1,3 +1,5 @@
+import { useAppLanguage } from '../i18n';
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/alerts/AlertsNavigator.tsx
 //
 // Owns the Alerts queue's filter state (alertFilters.ts) and feeds the pure
@@ -31,7 +33,7 @@ import {
   type AlertFilterState,
   type AlertSeverityKey,
 } from './alertFilters';
-import type { ProjectedAlert } from './alertProjection';
+import { resolveAlertSearchTypeAliases, type ProjectedAlert } from './alertProjection';
 import { resolveIncidentWindow, type IncidentWindow } from './incidentWindowIntent';
 import { AppShell, ErrorState } from '../design-system/components';
 
@@ -41,7 +43,7 @@ export type AlertsStackParamList = {
   // Opened from a camera, the queue holds that camera's alerts. Opened from the tab
   // bar it holds everything, as before.
   AlertsList: (Omit<Partial<IncidentListParams>, 'view'> & { view?: 'incidents' | 'events' }) | undefined;
-  IncidentDetail: { incidentId: string };
+  IncidentDetail: { incidentId: string; returnTab?: 'Home' };
   AlertDetail: AlertDetailRouteParams;
   // The viewer is a pure-props screen, so the already-built, already-human
   // record travels as the route parameter rather than being resolved again.
@@ -64,6 +66,8 @@ function RawAlertsListRoute({
   onViewIncidents?: () => void;
   shared?: SharedIncidentFilters;
 }) {
+  const { t } = useTranslation('alerts');
+  const { locale } = useAppLanguage();
   const services = useServices();
   const [localFilters, setLocalFilters] = useState<AlertFilterState>(NO_ALERT_FILTERS);
   const filters = shared?.filters ?? localFilters;
@@ -72,7 +76,8 @@ function RawAlertsListRoute({
   const params = route.params;
   const windowed = typeof params?.from === 'number' || typeof params?.to === 'number';
   const windowQuery = windowed ? { from: params!.from, to: params!.to } : {};
-  const rawQuery = { ...windowQuery, ...(shared ? { status: undefined, search: shared.querySearch || undefined } : {}) };
+  const searchTypeAliases = resolveAlertSearchTypeAliases(shared?.querySearch ?? '');
+  const rawQuery = { ...windowQuery, ...(shared ? { status: undefined, search: shared.querySearch || undefined, ...(searchTypeAliases ? { searchTypeAliases } : {}) } : {}) };
   // Held on the route rather than in state: arriving from a second camera has to
   // replace the first one's queue, and route params are what the Live tab can
   // actually reach across the tab bar.
@@ -131,10 +136,11 @@ function RawAlertsListRoute({
     categoryScoped,
   );
 
-  const categoryChips = buildCategoryChips(placeFacets, filters.category);
+  const categoryChips = buildCategoryChips(placeFacets, filters.category, t);
   const severityChips = buildSeverityChips(
     categoryScoped ? severityFacets : placeFacets,
     filters.severity,
+    t,
   );
   const criticalCount =
     buildSeverityChips(placeFacets, filters.severity).find((chip) => chip.key === 'critical')
@@ -154,10 +160,10 @@ function RawAlertsListRoute({
   return (
     <>
       <AlertsListScreen
-        overviewSubtitle={`${criticalCount === null ? 'Unavailable' : criticalCount} critical alert events`}
+        overviewSubtitle={criticalCount === null ? t('criticalEventsUnknown') : t('criticalEvents', { count: criticalCount })}
         searchValue={shared?.search}
         onSearchChange={shared?.setSearch}
-        scopeSubtitle={windowed ? `All alert events in this time range · ${params?.from === undefined ? 'No start specified' : new Date(params.from).toLocaleString()} – ${params?.to === undefined ? 'No end specified' : new Date(params.to).toLocaleString()} · All statuses` : 'All alert events · All time · All statuses'}
+        scopeSubtitle={windowed ? t('eventsRange', { from: params?.from === undefined ? t('noStart') : new Date(params.from).toLocaleString(locale), to: params?.to === undefined ? t('noEnd') : new Date(params.to).toLocaleString(locale) }) : t('eventsAllTime')}
         onViewIncidents={onViewIncidents}
         cameraScope={
           cameraId
@@ -184,6 +190,7 @@ function RawAlertsListRoute({
       />
       <AlertFilterSheet
         filters={filters}
+        onApplyWithIntent={shared?.applyPlaceFilters ? (next, intent) => { shared.applyPlaceFilters!(next, intent); setFilterOpen(false); } : undefined}
         onApply={(next) => {
           setFilters((current) => ({ ...current, ...next }));
           setFilterOpen(false);
@@ -201,6 +208,7 @@ function AlertsListRoute({ navigation, route }: {
   navigation: { navigate: (screen: 'AlertDetail' | 'IncidentDetail', params: { alertId: string } | { incidentId: string }) => void; setParams: (params: NonNullable<AlertsStackParamList['AlertsList']>) => void; goBack: () => void; getParent?: () => { navigate: (name: string) => void } | undefined };
   route: { params?: AlertsStackParamList['AlertsList'] };
 }) {
+  const { t } = useTranslation('alerts');
   const params = route.params;
   const services = useServices();
   const { scope, setScope } = useScope();
@@ -219,6 +227,10 @@ function AlertsListRoute({ navigation, route }: {
   const shared: SharedIncidentFilters = {
     filters, search: selected.search, querySearch: searchQuery.key === selectionKey ? searchQuery.value : '', siteId,
     setSearch: search => setSelection(current => ({ ...current, search })),
+    applyPlaceFilters: (next, intent) => {
+      if (intent === 'default') setSelection(current => ({ ...current, filters: { ...current.filters, siteId: null, zoneId: next.zoneId }, siteOverride: undefined }));
+      else shared.setFilters(current => ({ ...current, ...next }));
+    },
     setFilters: update => setSelection(current => {
       const previous = { ...current.filters, siteId: siteId ?? null };
       const next = typeof update === 'function' ? update(previous) : update;
@@ -277,7 +289,7 @@ function AlertsListRoute({ navigation, route }: {
     });
     return () => subscription.remove();
   }, [navigation, params?.returnTab]));
-  if (!window) return <AppShell title="Alerts" onBack={params?.returnTab ? onBack : undefined}><ErrorState title="Today’s time range is unavailable" body="The site calendar could not be checked." /></AppShell>;
+  if (!window) return <AppShell title={t('alertsTitle')} onBack={params?.returnTab ? onBack : undefined}><ErrorState title={t('todayUnavailable')} body={t('calendarFailed')} /></AppShell>;
   if (params?.view === 'events') return <RawAlertsListRoute key={rawIntent.revision} navigation={navigation} route={{ params: effectiveParams }} shared={shared} onViewIncidents={() => navigation.setParams({ view: 'incidents' })} />;
   return <IncidentListScreen key={intentKey} params={{ ...effectiveParams, view: 'incidents' }} shared={shared} onBack={params?.returnTab ? onBack : undefined}
     onOpenRaw={() => navigation.setParams({ view: 'events' })}
@@ -318,6 +330,25 @@ function AlertDetailRoute({
   );
 }
 
+function IncidentDetailRoute({ navigation, route }: {
+  navigation: { goBack: () => void; getParent: () => { navigate: (name: string) => void } | undefined;
+    navigate: (screen: 'AlertDetail', params: AlertDetailRouteParams) => void };
+  route: { params: AlertsStackParamList['IncidentDetail'] };
+}) {
+  const onBack = useCallback(() => {
+    const parent = navigation.getParent();
+    if (route.params.returnTab === 'Home' && parent) parent.navigate('Home');
+    else navigation.goBack();
+  }, [navigation, route.params.returnTab]);
+  useFocusEffect(useCallback(() => {
+    if (route.params.returnTab !== 'Home') return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => { onBack(); return true; });
+    return () => subscription.remove();
+  }, [onBack, route.params.returnTab]));
+  return <IncidentDetailScreen incidentId={route.params.incidentId} onBack={onBack}
+    onOpenEvent={alertId => navigation.navigate('AlertDetail', { alertId, cameraOrigin: undefined, returnTab: undefined })} />;
+}
+
 function EvidenceViewerRoute({
   navigation,
   route,
@@ -344,7 +375,7 @@ export default function AlertsNavigator() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="AlertsList" component={AlertsListRoute} />
       <Stack.Screen name="AlertDetail" component={AlertDetailRoute} />
-      <Stack.Screen name="IncidentDetail">{({ navigation, route }) => <IncidentDetailScreen incidentId={route.params.incidentId} onBack={navigation.goBack} onOpenEvent={alertId => navigation.navigate('AlertDetail', { alertId, cameraOrigin: undefined, returnTab: undefined })} />}</Stack.Screen>
+      <Stack.Screen name="IncidentDetail" component={IncidentDetailRoute} />
       {/* Design screen D3. It was fully built and mounted by nothing, so the
           evidence for an alert was unreachable from anywhere in the app. */}
       <Stack.Screen name="EvidenceViewer" component={EvidenceViewerRoute} />

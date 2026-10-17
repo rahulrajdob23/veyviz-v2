@@ -48,7 +48,7 @@ test('EAS profiles bind the local Android release version, export compliance, an
   const app = JSON.parse(fs.readFileSync(path.join(mobileRoot, 'app.json'), 'utf8')).expo;
 
   assert.equal(eas.cli.appVersionSource, 'local');
-  assert.equal(app.android.versionCode, 20);
+  assert.equal(app.android.versionCode, 28);
   assert.equal(eas.build['release-apk'].env.EXPO_PUBLIC_MOBILE_APP_VERSION, app.version);
   assert.equal(eas.cli.requireCommit, true);
   assert.equal(eas.build.production.autoIncrement, true);
@@ -58,7 +58,7 @@ test('EAS profiles bind the local Android release version, export compliance, an
 
   for (const [name, profile] of Object.entries(eas.build)) {
     assert.equal(profile.env.VEYVIZ_IOS_USES_NON_EXEMPT_ENCRYPTION, 'false');
-    if (name === 'release-apk' || name === 'native-proof') {
+    if (['release-apk', 'play-internal-test', 'native-proof'].includes(name)) {
       assert.equal(profile.ios, undefined, `the ${name} profile is Android only`);
     } else {
       assert.equal(profile.ios.image, 'sdk-54');

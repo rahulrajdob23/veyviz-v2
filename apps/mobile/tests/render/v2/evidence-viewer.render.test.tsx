@@ -1,5 +1,5 @@
 // apps/mobile/tests/render/v2/evidence-viewer.render.test.tsx
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 
@@ -71,17 +71,49 @@ function wrap(node: React.ReactElement, services: unknown) {
 }
 
 describe('EvidenceViewerScreen', () => {
+  it('keeps metadata outside contained still and video viewports while retaining protected media and close behavior', async () => {
+    const { services, previewDeferred, clipDeferred } = harness();
+    const onClose = jest.fn();
+    const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={onClose} />, services);
+    await act(async () => {
+      previewDeferred.resolve({ ok: true, data: { alertId: 'alert-1', kind: 'preview', uri: 'file:///still.jpg', expiresAt: '' }, meta: {} });
+      await Promise.resolve();
+    });
+    const assertSeparateCaption = () => {
+      const frame = view.getByTestId('evidence-viewer.frame');
+      const caption = view.getByTestId('evidence-viewer.caption');
+      expect(within(frame).queryByText('Main Entrance')).toBeNull();
+      expect(within(frame).queryByText('Apex Warehouse \u00B7 Loading bay')).toBeNull();
+      expect(within(caption).getByText('Main Entrance')).toBeTruthy();
+      expect(within(caption).getByText('Apex Warehouse \u00B7 Loading bay')).toBeTruthy();
+      expect(StyleSheet.flatten(caption.props.style).position).not.toBe('absolute');
+      expect(StyleSheet.flatten(caption.props.style).flexShrink).toBe(0);
+      expect(StyleSheet.flatten(frame.props.style).aspectRatio).toBeCloseTo(16 / 9);
+      expect(StyleSheet.flatten(frame.props.style).maxHeight).toBe('100%');
+    };
+    assertSeparateCaption();
+    expect(view.getByTestId('evidence-viewer.still').props.resizeMode).toBe('contain');
+    expect(view.getByTestId('evidence-viewer.still').props.source).toEqual({ uri: 'file:///still.jpg' });
+    fireEvent.press(view.getByRole('button', { name: 'Play video' }));
+    await act(async () => {
+      clipDeferred.resolve({ ok: true, data: { alertId: 'alert-1', kind: 'clip', uri: 'file:///clip.mp4', source: { uri: 'file:///clip.mp4' }, expiresAt: '' }, meta: {} });
+      await Promise.resolve();
+    });
+    await view.findByTestId('evidence-viewer.video');
+    assertSeparateCaption();
+    expect(services.evidenceRuntime.loadPreview).toHaveBeenCalledTimes(1);
+    expect(services.evidenceRuntime.prepareClipPlayback).toHaveBeenCalledTimes(1);
+    fireEvent.press(view.getByLabelText('Close evidence viewer'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    view.unmount();
+    expect(services.evidenceRuntime.handleNavigationAway).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the title and the real timestamp', () => {
     const { services } = harness();
     const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />, services);
     expect(view.getByText('Evidence')).toBeTruthy();
-    // Computed the same way the screen does (local-time getters), rather than a
-    // hardcoded literal, so the test does not depend on the runner's timezone.
-    const occurred = new Date('2026-07-26T21:04:37.000Z');
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const expected =
-      `${occurred.getFullYear()}-${pad(occurred.getMonth() + 1)}-${pad(occurred.getDate())}` +
-      ` · ${pad(occurred.getHours())}:${pad(occurred.getMinutes())}:${pad(occurred.getSeconds())}`;
+    const expected = new Date('2026-07-26T21:04:37.000Z').toLocaleString('en-US');
     expect(view.getByText(expected)).toBeTruthy();
   });
 
@@ -229,11 +261,8 @@ describe('EvidenceViewerScreen', () => {
     expect(view.getByRole('button', { name: 'Play video' })).toBeTruthy();
   });
 
-  // A daylight camera - a loading bay, a forecourt, a gate - is nearly white
-  // behind the caption, and the scrim only darkens white to mid-grey. The softer
-  // secondary text colour measured 3.1:1 there and greyed out in exactly the
-  // sunlight this app gets used in; the full text colour measures 6.2:1.
-  it('writes both caption lines in the full text colour so they survive a bright still', async () => {
+  // The metadata band keeps both lines readable independently of the image.
+  it('writes both separate caption lines in the full text colour', async () => {
     const { services, previewDeferred } = harness();
     const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />, services);
     await act(async () => {

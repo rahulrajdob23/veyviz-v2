@@ -318,7 +318,7 @@ test('optional Expo push provider requests permission and returns an ephemeral t
     {
       channel: {
         id: 'veyviz-alerts',
-        options: { name: 'Veyviz alerts', importance: 3 },
+        options: { name: 'Veyviz notifications', importance: 3 },
       },
     },
     'get-permission',

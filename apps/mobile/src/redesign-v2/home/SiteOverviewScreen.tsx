@@ -1,3 +1,6 @@
+import { useAppLanguage } from '../i18n';
+import { localizedNumber } from '../state/localizedFormatting';
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/home/SiteOverviewScreen.tsx
 import React from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
@@ -19,7 +22,7 @@ import { useCapability } from '../state/CapabilityContext';
 import type { ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
 import type { AttentionItem } from './attentionRanking';
-import { cameraOnlineMetric, type HomeModel, type SiteCamera, type SiteSummary } from './homeProjection';
+import { cameraOnlineMetric, type HomeModel, type SiteCamera, type SiteSummary, type SiteCameraFacts } from './homeProjection';
 
 // The camera's own three-state health, in the owner's words. Unknown is its own
 // answer: the cameras endpoint really does send "unknown" for a healthy camera, so
@@ -29,10 +32,10 @@ const HEALTH_PRESENTATION: Record<
   'online' | 'offline' | 'degraded' | 'unknown',
   { tone: StatusTone; icon: string; label: string }
 > = {
-  online: { tone: 'healthy', icon: 'online', label: 'Online' },
-  offline: { tone: 'danger', icon: 'offline', label: 'Camera offline' },
-  degraded: { tone: 'warning', icon: 'attention', label: 'Camera not working properly' },
-  unknown: { tone: 'neutral', icon: 'help', label: 'Status not reported' },
+  online: { tone: 'healthy', icon: 'online', label: 'online' },
+  offline: { tone: 'danger', icon: 'offline', label: 'cameraOffline' },
+  degraded: { tone: 'warning', icon: 'attention', label: 'cameraDegraded' },
+  unknown: { tone: 'neutral', icon: 'help', label: 'statusUnreported' },
 };
 
 // One camera row. The design draws this section as a grid of tiles over the live
@@ -46,6 +49,7 @@ function CameraRow({
   camera: SiteCamera;
   onPress: (cameraId: string) => void;
 }) {
+  const { t } = useTranslation('home');
   const theme = useTheme();
   const presentation = HEALTH_PRESENTATION[camera.health ?? 'unknown'];
   const statusColor = presentation.tone === 'healthy' ? theme.color.healthy : presentation.tone === 'danger' ? theme.color.danger : presentation.tone === 'warning' ? theme.color.warning : theme.color.text2;
@@ -53,7 +57,7 @@ function CameraRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${camera.name}. ${presentation.label}`}
+      accessibilityLabel={t('cameraA11y', { name: camera.name, status: t(presentation.label) })}
       onPress={() => onPress(camera.id)}
       style={({ pressed }) => ({
         alignItems: 'stretch',
@@ -81,7 +85,7 @@ function CameraRow({
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.xxs }}>
         <Icon name={presentation.icon} color={statusColor} size={14} />
         <Text style={{ color: statusColor, flexShrink: 1, fontSize: theme.fontSize.label, fontWeight: theme.fontWeight.medium, fontFamily: theme.fontFamily.medium }}>
-          {presentation.label}
+          {t(presentation.label)}
         </Text>
       </View>
     </Pressable>
@@ -101,6 +105,8 @@ export function SiteOverviewScreen({
   onOpenRecordings,
   onRetry,
   onRetryIncidents,
+  cameraInventory,
+  onRetryCameraInventory,
 }: {
   // The site tapped to get here. Only used before the first load answers, and as
   // the fallback if this site has since dropped out of the model entirely - once
@@ -119,7 +125,11 @@ export function SiteOverviewScreen({
   onOpenRecordings: (site: SiteSummary) => void;
   onRetry: () => void;
   onRetryIncidents?: () => void;
+  cameraInventory?: ResourceState<SiteCameraFacts | null> & { refreshing?: boolean };
+  onRetryCameraInventory?: () => void;
 }) {
+  const { t } = useTranslation('home');
+  const { locale } = useAppLanguage();
   const theme = useTheme();
   const liveEnabled = useCapability('live');
   const recordingsEnabled = useCapability('recordings');
@@ -132,19 +142,36 @@ export function SiteOverviewScreen({
   // stale everywhere else. A site removed from the model since (rare, but the
   // same caution SiteCard and Business apply) keeps showing the last snapshot
   // rather than losing its name.
-  const current = state.data?.sites.find((candidate) => candidate.id === site.id) ?? site;
+  const portfolioSite = state.data?.sites.find((candidate) => candidate.id === site.id) ?? site;
+  const current = cameraInventory?.data ? { ...portfolioSite, ...cameraInventory.data } : portfolioSite;
   const incidentCounts = incidentsState && ['ready', 'partial', 'stale'].includes(incidentsState.status)
     ? incidentsState.data : null;
   const canOpenIncidents = Boolean(onOpenIncidents) && !['denied', 'reauthenticate', 'terms'].includes(incidentsState?.status ?? 'ready');
-  const incidentStateLabel = incidentsState?.status === 'loading' ? 'Loading' : 'Unavailable';
+  const incidentStateLabel = incidentsState?.status === 'loading' ? t('loading') : t('unavailable');
   const metrics = [
-    { ...cameraOnlineMetric(current), onPress: liveEnabled && onOpenOnlineCameras ? () => onOpenOnlineCameras(current) : undefined },
+    { ...cameraOnlineMetric(current, t, locale), onPress: liveEnabled && onOpenOnlineCameras ? () => onOpenOnlineCameras(current) : undefined },
     ...(incidentsState ? [
-      { stateLabel: incidentStateLabel, label: 'Incidents today', value: incidentCounts?.total ?? null, onPress: canOpenIncidents ? () => onOpenIncidents?.(false) : undefined },
-      { stateLabel: incidentStateLabel, label: 'Open incidents today', value: incidentCounts?.openTotal ?? null, onPress: canOpenIncidents ? () => onOpenIncidents?.(true) : undefined },
-    ] : [{ label: 'Open alerts', value: current.openAlerts, onPress: undefined }]),
+      { stateLabel: incidentStateLabel, label: t('incidentsToday'), value: incidentCounts?.total ?? null, onPress: canOpenIncidents ? () => onOpenIncidents?.(false) : undefined },
+      { stateLabel: incidentStateLabel, label: t('openIncidentsToday'), value: incidentCounts?.openTotal ?? null, onPress: canOpenIncidents ? () => onOpenIncidents?.(true) : undefined },
+    ] : [{ label: t('openAlerts'), value: current.openAlerts, onPress: undefined }]),
   ];
 
+  const cameraList = (
+    <View style={{ gap: theme.spacing.xs }}>
+      <SectionHeader title={t('cameras')} />
+      {current.cameras.length === 0 ? (
+        <EmptyState
+          icon="live"
+          title={current.camerasTotal === 0 ? t('noScopedCameras') : t('cameraDetailsUnavailable')}
+          body={current.camerasTotal === 0 ? t('cameraScopeBody') : t('cameraDetailsUnconfirmed')}
+        />
+      ) : (
+        current.cameras.map((camera) => (
+          <CameraRow camera={camera} key={camera.id} onPress={onOpenCamera} />
+        ))
+      )}
+    </View>
+  );
   return (
     <AppShell title={current.name} onBack={onBack}>
       <ScrollView
@@ -156,58 +183,49 @@ export function SiteOverviewScreen({
         </Text>
         <View testID="site-metrics" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs }}>
           {metrics.map((metric) => (
-            <Pressable key={metric.label} accessible={Boolean(metric.onPress)} accessibilityRole={metric.onPress ? 'button' : undefined} accessibilityLabel={`${metric.label}: ${metric.value === null ? ('stateLabel' in metric ? metric.stateLabel : 'Unavailable') : metric.value}${'caption' in metric && metric.caption ? ` ${metric.caption}` : ''}`} onPress={metric.onPress} style={({ pressed }) => ({ width: metricWidth, opacity: pressed && metric.onPress ? 0.7 : 1 })}>
-              <MetricCard stateLabel="Unavailable" {...metric} />
+            <Pressable key={metric.label} accessible={Boolean(metric.onPress)} accessibilityRole={metric.onPress ? 'button' : undefined} accessibilityLabel={`${metric.label}: ${metric.value === null ? ('stateLabel' in metric ? metric.stateLabel : t('unavailable')) : localizedNumber(metric.value, locale)}${'caption' in metric && metric.caption ? ` ${metric.caption}` : ''}`} onPress={metric.onPress} style={({ pressed }) => ({ width: metricWidth, opacity: pressed && metric.onPress ? 0.7 : 1 })}>
+              <MetricCard stateLabel={t('unavailable')} {...metric} label={metric.label} caption={'caption' in metric ? metric.caption : undefined} />
             </Pressable>
           ))}
         </View>
         {incidentsState?.status === 'error' ? (
-          <ErrorState title="We couldn’t load today’s incident count" body="This site’s incident count is unavailable." onRetry={incidentsState.error?.retryable ? onRetryIncidents ?? onRetry : undefined} />
+          <ErrorState title={t('incidentLoadFailure')} body={t('siteIncidentUnavailable')} onRetry={incidentsState.error?.retryable ? onRetryIncidents ?? onRetry : undefined} />
         ) : incidentCounts?.countState === 'incomplete' ? (
-          <EmptyState icon="help" title="Today’s incident count is incomplete" body="You can check the incidents available for this site." />
+          <EmptyState icon="help" title={t('incidentIncomplete')} body={t('checkSiteIncidents')} />
         ) : incidentCounts?.total === 0 ? (
-          <EmptyState icon="check-circle" title="No incidents today" body="" />
+          <EmptyState icon="check-circle" title={t('noIncidentsToday')} body="" />
         ) : incidentsState ? (
-          <ResourceBoundary state={incidentsState} emptyTitle="No incidents today" emptyBody="" onRetry={onRetryIncidents ?? onRetry}>
+          <ResourceBoundary state={incidentsState} emptyTitle={t('noIncidentsToday')} emptyBody="" onRetry={onRetryIncidents ?? onRetry}>
             {() => null}
           </ResourceBoundary>
         ) : null}
 
         {onOpenIncidents && incidentsState && !['denied', 'reauthenticate', 'terms'].includes(incidentsState.status) && (incidentCounts?.countState === 'incomplete' || incidentsState.status === 'error') ? (
-          <SecondaryButton label="View incidents" onPress={() => onOpenIncidents(false)} />
+          <SecondaryButton label={t('viewIncidents')} onPress={() => onOpenIncidents(false)} />
         ) : null}
 
         {/* Actions appear only when the capability really exists for this site. */}
         {liveEnabled ? (
-          <SecondaryButton label="Open live view" onPress={() => onOpenLive(current)} />
+          <SecondaryButton label={t('openLive')} onPress={() => onOpenLive(current)} />
         ) : null}
         {recordingsEnabled ? (
-          <SecondaryButton label="View recordings" onPress={() => onOpenRecordings(current)} />
+          <SecondaryButton label={t('viewRecordings')} onPress={() => onOpenRecordings(current)} />
         ) : null}
 
         {/* The design's main content for this screen, and it was simply absent: the
-            page named a site and then never said which cameras are at it. The rows
-            come from the same camera payload the counts above are read from, so
-            nothing extra is fetched. */}
-        <View style={{ gap: theme.spacing.xs }}>
-          <SectionHeader title="Cameras" />
-          {current.cameras.length === 0 ? (
-            <EmptyState
-              icon="live"
-              title={current.camerasTotal === 0 ? 'No cameras in your scope at this site.' : 'Camera details are unavailable'}
-              body={current.camerasTotal === 0 ? 'Live view and recordings will show cameras when they are available to your account.' : 'Camera details could not be confirmed for this site.'}
-            />
-          ) : (
-            current.cameras.map((camera) => (
-              <CameraRow camera={camera} key={camera.id} onPress={onOpenCamera} />
-            ))
-          )}
-        </View>
+            page named a site and then never said which cameras are at it. Counts
+            and camera actions use the same selected-site inventory. */}
+        {cameraInventory ? (
+          <ResourceBoundary state={cameraInventory} emptyTitle={t('cameraDetailsUnavailable')} emptyBody={t('cameraDetailsUnconfirmed')}
+            onRetry={onRetryCameraInventory}>
+            {() => cameraList}
+          </ResourceBoundary>
+        ) : cameraList}
 
         <ResourceBoundary
           state={state}
-          emptyTitle="No recent incidents"
-          emptyBody="Nothing has happened at this site recently."
+          emptyTitle={t('noRecentIncidents')}
+          emptyBody={t('noRecentActivity')}
           onRetry={onRetry}
         >
           {(model) => {
@@ -226,18 +244,18 @@ export function SiteOverviewScreen({
             const alertsUnknown = current.openAlerts === null;
             return (
               <View style={{ gap: theme.spacing.xs }}>
-                <SectionHeader title={incidentsState ? 'Recent alerts and camera issues' : 'Recent incidents'} />
+                <SectionHeader title={incidentsState ? t(state.data?.activeIncidentTotal !== undefined ? 'recentIncidentsCamera' : 'recentAlertsCamera') : t('recentIncidents')} />
                 {incidents.length === 0 && alertsUnknown ? (
                   <EmptyState
                     icon="help"
-                    title="Recent alerts and camera issues are incomplete"
-                    body="This preview does not include every alert for this site."
+                    title={t(state.data?.activeIncidentTotal !== undefined ? 'recentIncidentsIncomplete' : 'recentIncomplete')}
+                    body={t(state.data?.activeIncidentTotal !== undefined ? 'incidentPreviewIncomplete' : 'previewIncomplete')}
                   />
                 ) : incidents.length === 0 ? (
                   <EmptyState
                     icon="check-circle"
-                    title="Nothing has happened here recently."
-                    body="Incidents at this site will appear here."
+                    title={t('nothingRecent')}
+                    body={t('incidentsAppear')}
                   />
                 ) : (
                   incidents.map((item) => (

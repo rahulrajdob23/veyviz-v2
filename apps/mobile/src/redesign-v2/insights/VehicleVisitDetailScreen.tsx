@@ -1,3 +1,4 @@
+import { visitDirection, visitEvidenceMessage } from './insightsTranslation';
 // apps/mobile/src/redesign-v2/insights/VehicleVisitDetailScreen.tsx
 //
 // F6 Vehicle visit detail. Copy is verbatim from
@@ -8,6 +9,8 @@
 // or match-confidence value the server ever sends - so it is left out rather
 // than fabricated. Missing contract: a match-confidence/latency field, if the
 // product wants this line back.
+import { useTranslation } from 'react-i18next';
+import { useAppLanguage } from '../i18n';
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, findNodeHandle, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
@@ -88,15 +91,16 @@ export function VehicleVisitDetailScreen({
   onReauthenticate?: () => void;
   photoActive?: boolean;
 }) {
+  const { t: tx } = useTranslation('insights');
   const theme = useTheme();
   const state = useVehicleVisitDetail(visitId);
 
   return (
-    <AppShell onBack={onBack} title="Vehicle visit">
+    <AppShell onBack={onBack} title={tx('visit.title')}>
       <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
         <ResourceBoundary
-          emptyBody="There is nothing to show for this vehicle visit yet."
-          emptyTitle="No visit details"
+          emptyBody={tx('visit.emptyBody')}
+          emptyTitle={tx('visit.emptyTitle')}
           onReauthenticate={onReauthenticate}
           onRetry={state.reload}
           state={state}
@@ -136,10 +140,12 @@ function VehicleVisitDetailBody({
   onRecorded: () => void;
 }) {
   const services = useServices();
+  const { t: tx } = useTranslation('insights');
+  const { locale } = useAppLanguage();
   const theme = useTheme();
-  const disposition = presentDisposition(model.disposition);
-  const time = formatLnprOccurredAt(model.occurredAt);
-  const direction = model.direction && model.direction.toLowerCase() !== 'unknown' ? model.direction : 'Direction unknown';
+  const disposition = presentDisposition(model.disposition, tx);
+  const time = formatLnprOccurredAt(model.occurredAt, locale, tx);
+  const direction = visitDirection(model.direction, tx);
   const where = model.where || '—';
   const plate = model.plateText ?? '—';
   // hasRelatedAlert and alertRef always agree (projectVehicleVisitDetail sets
@@ -152,7 +158,7 @@ function VehicleVisitDetailBody({
     <View style={{ gap: theme.spacing.md }}>
       {photo.uri ? (
         <Image
-          accessibilityLabel="Photo of this vehicle visit"
+          accessibilityLabel={tx('visit.photo')}
           resizeMode="cover"
           source={{ uri: photo.uri }}
           style={{
@@ -170,7 +176,7 @@ function VehicleVisitDetailBody({
             fontSize: theme.fontSize.body,
           }}
         >
-          The photo for this visit could not be loaded.
+          {tx('visit.photoFailed')}
         </Text>
       ) : null}
 
@@ -183,6 +189,8 @@ function VehicleVisitDetailBody({
             fontSize: theme.fontSize.display,
             fontWeight: theme.fontWeight.heavy,
             letterSpacing: 1,
+            writingDirection: 'ltr',
+            textAlign: 'left',
             lineHeight: theme.lineHeight.display,
           }}
         >
@@ -231,7 +239,7 @@ function VehicleVisitDetailBody({
           never a fabricated "no evidence" while it is still unknown. */}
       {model.evidence ? (
         model.evidence.available ? (
-          <SecondaryButton label="View evidence" onPress={onOpenEvidence} />
+          <SecondaryButton label={tx('visit.viewEvidence')} onPress={onOpenEvidence} />
         ) : (
           <Text
             style={{
@@ -240,15 +248,15 @@ function VehicleVisitDetailBody({
               fontSize: theme.fontSize.body,
             }}
           >
-            {model.evidence.message}
+            {model.evidence.state ? visitEvidenceMessage(model.evidence.state, tx) : model.evidence.message}
           </Text>
         )
       ) : null}
 
       <View style={{ gap: theme.spacing.xs }}>
-        <SectionHeader title="Visit history" />
-        {model.historyUnavailable && model.history.length > 0 ? <Text style={{ color: theme.color.warning }}>Older visit history could not be loaded.</Text> : null}
-        {model.historyCapped || model.historyUnavailable ? <SecondaryButton disabled={historyLoading} disabledHint="Still loading" label={model.historyUnavailable ? 'Retry visit history' : 'Show older visits'} onPress={onLoadMoreHistory} /> : null}
+        <SectionHeader title={tx('visit.history')} />
+        {model.historyUnavailable && model.history.length > 0 ? <Text style={{ color: theme.color.warning }}>{tx('visit.historyOlderFailed')}</Text> : null}
+        {model.historyCapped || model.historyUnavailable ? <SecondaryButton disabled={historyLoading} disabledHint={tx('visit.loading')} label={model.historyUnavailable ? tx('visit.retryHistory') : tx('plates.showOlder')} onPress={onLoadMoreHistory} /> : null}
         {model.history.length === 0 ? (
           <Text
             style={{
@@ -258,8 +266,8 @@ function VehicleVisitDetailBody({
             }}
           >
             {model.historyUnavailable
-              ? 'Visit history could not be loaded. Pull down to try again.'
-              : 'No other visits are recorded for this vehicle yet.'}
+              ? tx('visit.historyFailed')
+              : tx('visit.noHistory')}
           </Text>
         ) : (
           model.history.map((entry) => (
@@ -281,7 +289,7 @@ function VehicleVisitDetailBody({
                   fontSize: theme.fontSize.body,
                 }}
               >
-                {`${entry.direction && entry.direction.toLowerCase() !== 'unknown' ? entry.direction : 'Direction unknown'} · ${entry.where || '—'}`}
+                {`${visitDirection(entry.direction, tx)} · ${entry.where || '—'}`}
               </Text>
               <Text
                 style={{
@@ -290,7 +298,7 @@ function VehicleVisitDetailBody({
                   fontSize: theme.fontSize.body,
                 }}
               >
-                {formatLnprOccurredAt(entry.occurredAt)}
+                {formatLnprOccurredAt(entry.occurredAt, locale, tx)}
               </Text>
             </View>
           ))
@@ -303,13 +311,13 @@ function VehicleVisitDetailBody({
               fontSize: theme.fontSize.caption,
             }}
           >
-            {'Showing recent visits · more not loaded'}
+            {tx('visit.recentOnly')}
           </Text>
         ) : null}
       </View>
 
       {alertRef ? (
-        <SecondaryButton label="Related alert" onPress={() => onOpenRelatedAlert(alertRef)} />
+        <SecondaryButton label={tx('visit.relatedAlert')} onPress={() => onOpenRelatedAlert(alertRef)} />
       ) : null}
 
       <VisitDecision
@@ -327,16 +335,18 @@ function VehicleVisitDetailBody({
 }
 
 const VISIT_DECISIONS: Array<[MobileLnprTriageInput['decision'], string]> = [
-  ['denied_entry', 'Denied entry'],
-  ['authorized_once', 'Authorized once'],
-  ['authorized_by_manager', 'Authorized by manager'],
-  ['false_read', 'False read'],
-  ['escalated', 'Escalated'],
-  ['resolved', 'Resolved'],
+  ['denied_entry', 'decision.denied_entry'],
+  ['authorized_once', 'decision.authorized_once'],
+  ['authorized_by_manager', 'decision.authorized_by_manager'],
+  ['false_read', 'decision.false_read'],
+  ['escalated', 'decision.escalated'],
+  ['resolved', 'decision.resolved'],
 ];
 
 function VisitDecision({ visitId, onRecorded }: { visitId: string; onRecorded: () => void }) {
   const services = useServices();
+  const { t: tx } = useTranslation('insights');
+  const { language } = useAppLanguage();
   const theme = useTheme();
   const insets = useContext(SafeAreaInsetsContext) ?? { top: 0, bottom: 0, left: 0, right: 0 };
   const animationType = useModalAnimationType();
@@ -373,12 +383,12 @@ function VisitDecision({ visitId, onRecorded }: { visitId: string; onRecorded: (
           setPending(result.intent);
           setReady(true);
         } else {
-          setError('Saved decision could not be checked. Reopen this visit to retry.');
+          setError('decision.savedCheckFailed');
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setError('Saved decision could not be checked. Reopen this visit to retry.');
+          setError('decision.savedCheckFailed');
         }
       });
     return () => {
@@ -418,18 +428,18 @@ function VisitDecision({ visitId, onRecorded }: { visitId: string; onRecorded: (
           });
       if (result.status === 'recorded') {
         setPending(null);
-        setNotice('Decision recorded.');
+        setNotice('decision.recorded');
         onRecorded();
       } else if (result.status === 'forbidden') {
-        setError('Permission denied. No decision was confirmed.');
+        setError('decision.forbidden');
       } else if (result.status === 'retryable-error') {
-        setError('The decision could not be confirmed. Retry safely when connected.');
+        setError('decision.retryable');
       } else if (result.status === 'unauthorized') {
-        setError('Your session ended. Sign in again before recording a decision.');
+        setError('decision.sessionEnded');
       } else if (result.status === 'rejected') {
-        setError('Decision rejected. No new decision was confirmed.');
+        setError('decision.rejected');
       } else {
-        setError('The decision could not be recorded on this device. Try again.');
+        setError('decision.deviceFailed');
       }
       if (result.status !== 'recorded') {
         const saved = await services.triageRuntime
@@ -439,7 +449,7 @@ function VisitDecision({ visitId, onRecorded }: { visitId: string; onRecorded: (
         else setReady(false);
       }
     } catch {
-      setError('The decision could not be confirmed. Retry safely when connected.');
+      setError('decision.retryable');
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -451,17 +461,17 @@ function VisitDecision({ visitId, onRecorded }: { visitId: string; onRecorded: (
 
   if (!allowed) return null;
   const pendingLabel = pending
-    ? VISIT_DECISIONS.find(([decision]) => decision === pending.decision)?.[1]
+    ? tx(`decision.${pending.decision}`)
     : null;
   const triggerLabel = pendingLabel
-    ? `Retry saved decision: ${pendingLabel}`
-    : 'Record visit decision';
+    ? tx('decision.retrySaved', { decision: pendingLabel })
+    : tx('decision.record');
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <SectionHeader title="Visit decision" />
+      <SectionHeader title={tx('decision.title')} />
       <Pressable
         ref={trigger}
-        accessibilityHint="Opens a confirmation before recording"
+        accessibilityHint={tx('decision.hint')}
         accessibilityLabel={triggerLabel}
         accessibilityRole="button"
         accessibilityState={{ busy, disabled: busy || !ready }}
@@ -474,17 +484,17 @@ function VisitDecision({ visitId, onRecorded }: { visitId: string; onRecorded: (
         style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
       >
         <Text style={{ color: theme.color.text, fontFamily: theme.fontFamily.semibold }}>
-          {busy ? 'Recording decision…' : triggerLabel}
+          {busy ? tx('decision.recording') : triggerLabel}
         </Text>
       </Pressable>
       {pending ? (
         <Text accessibilityLiveRegion="polite" style={{ color: theme.color.text2 }}>
-          A saved decision is pending confirmation.
+          {tx('decision.pending')}
         </Text>
       ) : null}
       {notice ? (
         <Text accessibilityLiveRegion="polite" style={{ color: theme.color.text2 }}>
-          {notice}
+          {tx(notice)}
         </Text>
       ) : null}
       {error ? (
@@ -493,7 +503,7 @@ function VisitDecision({ visitId, onRecorded }: { visitId: string; onRecorded: (
           accessibilityRole="alert"
           style={{ color: theme.color.warning }}
         >
-          {error}
+          {tx(error)}
         </Text>
       ) : null}
       <Modal
@@ -515,38 +525,40 @@ function VisitDecision({ visitId, onRecorded }: { visitId: string; onRecorded: (
         >
           <ScrollView contentContainerStyle={{ gap: theme.spacing.sm }}>
             <Text ref={heading} accessibilityRole="header" style={{ color: theme.color.text }}>
-              Confirm visit decision
+              {tx('decision.confirmTitle')}
             </Text>
             <Text style={{ color: theme.color.text2 }}>
-              This records a decision for this vehicle visit. It does not change a policy.
+              {tx('decision.confirmBody')}
             </Text>
             {VISIT_DECISIONS.map(([decision, label]) => (
               <Pressable
                 key={decision}
-                accessibilityLabel={label}
+                accessibilityLabel={tx(label)}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selection === decision }}
                 onPress={() => setSelection(decision)}
                 style={{ justifyContent: 'center', minHeight: theme.touch.minimum }}
               >
                 <Text style={{ color: theme.color.text }}>
-                  {selection === decision ? 'Selected: ' : ''}
-                  {label}
+                  {selection === decision ? tx('decision.selected') : ''}
+                  {tx(label)}
                 </Text>
               </Pressable>
             ))}
             <TextInput
-              accessibilityLabel="Optional note"
+              accessibilityLabel={tx('decision.note')}
               maxLength={500}
               multiline
               onChangeText={setNote}
-              placeholder="Optional note"
+              placeholder={tx('decision.note')}
               placeholderTextColor={theme.color.text3}
               style={{
                 borderColor: theme.color.border,
                 borderRadius: theme.radius.md,
                 borderWidth: 1,
                 color: theme.color.text,
+                writingDirection: language === 'ar' ? 'rtl' : 'ltr',
+                textAlign: language === 'ar' ? 'right' : 'left',
                 minHeight: theme.touch.minimum * 2,
                 padding: theme.spacing.sm,
               }}
@@ -554,11 +566,11 @@ function VisitDecision({ visitId, onRecorded }: { visitId: string; onRecorded: (
             />
             <SecondaryButton
               disabled={!selection || busy}
-              disabledHint="Choose a decision first"
-              label="Confirm decision"
+              disabledHint={tx('decision.chooseFirst')}
+              label={tx('decision.confirm')}
               onPress={() => void submit(false)}
             />
-            <SecondaryButton label="Cancel" onPress={close} />
+            <SecondaryButton label={tx('cancel')} onPress={close} />
           </ScrollView>
         </View>
       </Modal>

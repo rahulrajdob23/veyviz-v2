@@ -2,7 +2,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 export type AuthStackParamList = {
-  Discovery: undefined;
+  Discovery: { email?: string } | undefined;
   Password: { tenantId: string; tenantLabel: string; email: string };
   Enrollment: undefined;
   Unlock: undefined;

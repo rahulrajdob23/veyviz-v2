@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { formatCountLabel } from '../../state/resourceState';
@@ -19,7 +20,8 @@ export type MetricCardProps = {
 
 export function MetricCard({ label, value, stateLabel, caption, icon, tone }: MetricCardProps) {
   const theme = useTheme();
-  const missingLabel = stateLabel?.trim() || 'Unavailable';
+  const { t } = useTranslation();
+  const missingLabel = stateLabel?.trim() || t('unavailable');
   // Explicit map, not a template-literal lookup, so an unlisted tone is a
   // type error instead of a silently missing colour (same shape as StatusPill).
   const accent = tone
@@ -51,7 +53,7 @@ export function MetricCard({ label, value, stateLabel, caption, icon, tone }: Me
       // it ("of 27", "today"). Without the caption a reader hears an
       // unscoped count; without naming the gap a missing figure sounds like
       // a real zero.
-      accessibilityLabel={[label, value === null ? missingLabel : String(value), caption]
+      accessibilityLabel={[label, value === null ? missingLabel : formatCountLabel(value), caption]
         .filter(Boolean)
         .join('. ')}
       style={[

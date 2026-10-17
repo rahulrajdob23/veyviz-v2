@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -22,6 +23,7 @@ export function NotificationsScreen({
     NativeStackNavigationProp<RootStackParamList>
   >;
 }) {
+  const { t } = useTranslation('notifications');
   const theme = useTheme();
   const state = useNotifications();
   const refreshControl = useRefreshControl(state.refreshing, state.reload);
@@ -40,7 +42,7 @@ export function NotificationsScreen({
       {canReadAll ? <View style={{ alignItems: 'flex-end', paddingHorizontal: theme.spacing.md }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Read all"
+          accessibilityLabel={t('readAll')}
           hitSlop={theme.spacing.sm}
           onPress={() => void state.markAllRead()}
           style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
@@ -53,13 +55,13 @@ export function NotificationsScreen({
               fontFamily: theme.fontFamily.semibold,
             }}
           >
-            Read all
+            {t('readAll')}
           </Text>
         </Pressable>
       </View> : null}
       <ResourceBoundary
-        emptyBody="You are caught up. New notifications will show up here."
-        emptyTitle="No notifications"
+        emptyBody={t('emptyBody')}
+        emptyTitle={t('emptyTitle')}
         // "Try again" re-asks for the page that failed. Pointing it at the
         // pull-to-refresh instead sent the owner back to page one and lost every
         // older page they had pressed "Show older" to reach.
@@ -83,9 +85,9 @@ export function NotificationsScreen({
                 // Worded for what actually happened: nothing on screen went out of
                 // date, an older page is simply missing, and pressing "Show older"
                 // again re-asks for that same page.
-                failureMessage="Could not load older notifications. The ones already here are still shown."
+                failureMessage={t('olderFailed')}
                 hasMore={state.hasMore}
-                label="Show older"
+                label={t('older')}
                 loading={state.refreshing}
                 moreFailed={state.moreFailed}
                 onPress={state.loadMore}
