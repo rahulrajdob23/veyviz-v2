@@ -2,11 +2,13 @@
 import argparse
 import datetime
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import tarfile
 import urllib.request
 
 WRAPPER = 'tools/deploy/invoke-veyviz-staging-deploy.ps1'
@@ -59,6 +61,165 @@ FCM_PHASE_ORACLES = {
 FCM_ME_DIGEST = 'sha256:29a0ad8fadee390277de7b9bb0cbe5083433b7d12761e3e4c9066e819df515ef'
 FCM_ME_SOURCE_PINS = {'original-168.json': '534b57593641345fac8137d7fcee3ef9a847e2b8c9c2107dc634c22e2741ab99', 'original-qualification.json': '572e07f9adff1f2cc64df3fc4af951f2b54985fc8f53a97a364ddedc73d40d16', 'current-manifest.json': 'ac95524e58741f1d22f8fdf5d79a169a0764d167a92415964fd1b0f53bca7503', 'current-provider.json': '901a1d205baf34f8075ebeaee0142bc3ab2150a7b66988f4df48c474d9f09d4d', 'current-qualification.json': 'f5433175f310b35b59c18e50a14010544fc07cfe81a3a537b651cd4368e95621', 'current-me-jest.json': '4b7a86635047f0a9acd0bf867554fcfe02578a6491b6886d13996f0a1cbe4e34'}
 FCM_STEPS = ['verify-actual-composed-source', 'copy-pinned-cloud-tooling-only', 'restore-exact-fcm-successor-controls', 'focused-fixtures-and-canonical-fcm-phase', 'retain-originals-before-final-gate', 'mandatory-fcm-phase-gate']
+
+
+FRESH_TRIAL_KIND = 'mobile-fcm-fresh-event-trial-cloud-submission-v1'
+FRESH_TRIAL_EFFECT = 'fcm-fresh-event-restricted-trial'
+FRESH_TRIAL_METHOD = 'finite-fcm-fresh-event-trial-v1'
+FRESH_TRIAL_IMAGE = 'sha256:0ec6f545be9e9e19b993a59e9ff18507d625d3c314078b9b2915a24c7fba84dd'
+FRESH_TRIAL_ARTIFACTS = set('cleanup-provider.json cleanup-outcome.json cleanup-runtime-proof.json registration-provider.json registration-request.json registration-metadata.json registration-executor.json registration-source.tar.gz registration-selector.json actor-evidence.json handset-evidence.json values.before.json manifest.before.yaml hooks.before.yaml release-metadata.before.json chart.before.tar fresh-event-policy.json'.split())
+FRESH_TRIAL_CHANGES = [
+    {'apiVersion': 'v1', 'kind': 'ConfigMap', 'namespace': 'veyviz-staging', 'name': 'mobile-experience-service-config', 'fields': ['data.MOBILE_PUSH_PROVIDER_MODE']},
+    {'apiVersion': 'apps/v1', 'kind': 'Deployment', 'namespace': 'veyviz-staging', 'name': 'mobile-experience-service', 'fields': ['spec.template.metadata.annotations.checksum.veyviz.com/mobile-push-key', 'spec.template.spec.containers[name=mobile-experience-service].env[name=MOBILE_PUSH_DISPATCH_SCOPE]', 'spec.template.spec.containers[name=mobile-experience-service].env[name=MOBILE_PUSH_FRESH_EVENT_POLICY_FILE]']},
+    {'apiVersion': 'secrets-store.csi.x-k8s.io/v1', 'kind': 'SecretProviderClass', 'namespace': 'veyviz-staging', 'name': 'mobile-experience-secret-manager-placeholder', 'fields': ['spec.parameters.secrets[path=MOBILE_PUSH_TRIAL_POLICY]']},
+]
+
+
+def fresh_bytes(binding):
+    require(type(binding) is dict and set(binding) == {'path', 'sha256'} and isinstance(binding['path'], str) and is_hash(binding['sha256']), 'FRESH_TRIAL_ARTIFACT_PIN_REQUIRED')
+    path = Path(binding['path'])
+    require(path.is_file() and not path.is_symlink() and path.stat().st_size <= 64 << 20, 'FRESH_TRIAL_ARTIFACT_FILE_REFUSED')
+    raw = path.read_bytes()
+    require(digest(raw) == binding['sha256'], 'FRESH_TRIAL_ARTIFACT_BYTES_CHANGED')
+    return raw
+
+
+def fresh_json(raw):
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            require(key not in result, 'FRESH_TRIAL_DUPLICATE_JSON_KEY_REFUSED')
+            result[key] = value
+        return result
+    return json.loads(raw, object_pairs_hook=unique)
+
+
+def validate_fresh_trial(inputs, admission, repo, now, run):
+    common = set('kind effectType qualificationMethod project region canonicalEntryPoint cloudRequest executorSourceRevision expectedOperatorAccount rootReviewed runtimeEffectsAuthorized wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter qualification source sourceArchiveSha256 buildServiceAccount soleHelmEffectOwner noParallelBootstrapOrManualWriter noAutomaticRetry providerEffectsAuthorized phoneEffectsAuthorized sendAuthorized freshTrial'.split())
+    require(set(admission) == common and admission['effectType'] == FRESH_TRIAL_EFFECT and admission['qualificationMethod'] == FRESH_TRIAL_METHOD, 'FRESH_TRIAL_CLOSED_KIND_REQUIRED')
+    trial = admission['freshTrial']
+    require(type(trial) is dict and trial.get('phase') in ['enable', 'restore'], 'FRESH_TRIAL_PHASE_REQUIRED')
+    enable = trial['phase'] == 'enable'
+    groups = {'phase', 'runtimeAdmission', 'artifacts', 'meCompositionArtifacts', 'controlManifest', 'liveSourceProof', 'renderPolicy'} | (set() if enable else {'samsungProof', 'restoreProof'})
+    require(set(trial) == groups, 'FRESH_TRIAL_CLOSED_BINDINGS_REQUIRED')
+    require(all(admission.get(k) is True for k in ['rootReviewed', 'runtimeEffectsAuthorized', 'soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry']) and admission['providerEffectsAuthorized'] is enable and admission['sendAuthorized'] is enable and admission['phoneEffectsAuthorized'] is False, 'FRESH_TRIAL_EXPLICIT_AUTOMATIC_AUTHORITY_REQUIRED')
+    require(admission['project'] == 'veyviz-staging' and admission['region'] == 'global' and admission['canonicalEntryPoint'] == WRAPPER, 'FRESH_TRIAL_TARGET_REFUSED')
+    require(admission['cloudRequest'] == {k: inputs[k] for k in ['uri', 'generation', 'sha256']} and is_hash(inputs['sha256']) and re.fullmatch(r'gs://veyviz-staging-release-evidence/[A-Za-z0-9._/-]+', inputs['uri']) and re.fullmatch(r'[0-9]+', inputs['generation']), 'FRESH_TRIAL_REQUEST_PIN_REQUIRED')
+    require(is_hash(inputs['sourceRevision'], 40) and inputs['sourceRevision'] == admission['executorSourceRevision'] and inputs['caller'] == admission['expectedOperatorAccount'] and re.fullmatch(r'[A-Za-z0-9_.+@-]+', inputs['caller']), 'FRESH_TRIAL_CALLER_SOURCE_REFUSED')
+    require(run(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip() == inputs['sourceRevision'], 'FRESH_TRIAL_EXECUTOR_REVISION_CHANGED')
+    for field, relative in [('wrapperSha256', WRAPPER), ('dispatcherSha256', DISPATCHER), ('controlSha256', CONTROL)]:
+        require(is_hash(admission[field]) and digest((repo / relative).read_bytes()) == admission[field], 'FRESH_TRIAL_EXECUTOR_BYTES_CHANGED')
+    times = []
+    for key in ['issuedAt', 'startNotAfter', 'completeNotAfter']:
+        require(isinstance(admission[key], str) and admission[key].endswith('Z'), 'FRESH_TRIAL_UTC_LEASE_REQUIRED')
+        times.append(datetime.datetime.fromisoformat(admission[key].replace('Z', '+00:00')))
+    issued, start, complete = times
+    reserve = 900 if enable else 720
+    require(issued <= now < start < complete <= issued + datetime.timedelta(minutes=30) and (complete - now).total_seconds() >= reserve, 'FRESH_TRIAL_FINITE_LEASE_REFUSED')
+    source = admission['source'].get('storageSource', {})
+    require(set(admission['source']) == {'storageSource'} and set(source) == {'bucket', 'object', 'generation'} and source['bucket'] == 'veyviz-staging_cloudbuild' and source['object'].startswith('source/') and re.fullmatch('[0-9]+', source['generation']) and is_hash(admission['sourceArchiveSha256']), 'FRESH_TRIAL_IMMUTABLE_SOURCE_REQUIRED')
+    require(re.fullmatch(r'projects/veyviz-staging/serviceAccounts/[^/]+@veyviz-staging\.iam\.gserviceaccount\.com', admission['buildServiceAccount']), 'FRESH_TRIAL_BUILD_CALLER_REQUIRED')
+    runtime = fcm_bound(trial['runtimeAdmission'])
+    runtime_fields = set('kind phase rootReviewed runtimeEffectsAuthorized soleHelmEffectOwner noParallelBootstrapOrManualWriter noLegacyWriterRollback noAutomaticRetry noHooks clientSideApply noForce providerEffectsAuthorized sendAuthorized automaticProviderDispatchAuthorized directProviderRequestsAuthorized phoneEffectsAuthorized candidateQualificationReviewed phaseTargetQualified expiresAt helmTimeoutSeconds postproofReserveSeconds eventConfirmationReserveSeconds policySecretResource policy policySha256 eventWindow privateInputSHA256 cleanupBuildId cleanupRevision baseRevision chartSha256 manifestSha256 hooksSha256 valuesCanonicalSha256 meDigest meSourceRevision qualifiedMeBuildId meCompositionArtifactSHA256 renderPolicySha256'.split()) | (set() if enable else set('enableBuildId enableArtifactSHA256 actualSamsungProofSHA256 restoreBaselineRevision restoreChartSha256'.split()))
+    require(set(runtime) == runtime_fields and all(runtime.get(k) is True for k in ['noLegacyWriterRollback', 'noHooks', 'clientSideApply', 'noForce']) and runtime.get('providerEffectsAuthorized') is enable and runtime.get('sendAuthorized') is enable and runtime.get('candidateQualificationReviewed') is False and runtime.get('phaseTargetQualified') is False, 'FRESH_TRIAL_CLOSED_RUNTIME_REQUIRED')
+    require(runtime.get('kind') == 'fcm-fresh-event-trial-runtime-v1' and runtime.get('phase') == trial['phase'] and all(runtime.get(k) is True for k in ['rootReviewed', 'runtimeEffectsAuthorized', 'soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry']) and runtime.get('automaticProviderDispatchAuthorized') is enable and runtime.get('directProviderRequestsAuthorized') is False and runtime.get('phoneEffectsAuthorized') is False, 'FRESH_TRIAL_RUNTIME_AUTHORITY_REFUSED')
+    require(runtime['expiresAt'] == admission['completeNotAfter'] and runtime['helmTimeoutSeconds'] == 600 and runtime['postproofReserveSeconds'] == 120 and runtime['eventConfirmationReserveSeconds'] == (180 if enable else 0) and runtime['renderPolicySha256'] == trial['renderPolicy']['sha256'], 'FRESH_TRIAL_RUNTIME_LEASE_JOIN_REQUIRED')
+    window = runtime['eventWindow']
+    require(type(window) is dict and set(window) == {'notBefore', 'notAfter'} and all(isinstance(v, str) and v.endswith('Z') for v in window.values()), 'FRESH_TRIAL_EVENT_WINDOW_REQUIRED')
+    event_start, event_end = [datetime.datetime.fromisoformat(window[k].replace('Z', '+00:00')) for k in ['notBefore', 'notAfter']]
+    require(issued <= event_start < event_end <= complete and (not enable or now < event_end), 'FRESH_TRIAL_EVENT_WINDOW_REFUSED')
+    require(runtime.get('meDigest') == FRESH_TRIAL_IMAGE and runtime.get('meSourceRevision') == FCM_NEW_ME_SOURCE, 'FRESH_TRIAL_EXACT_QUALIFIED_IMAGE_REQUIRED')
+    validate_fcm_new_me(trial['meCompositionArtifacts'], runtime)
+    artifacts = trial['artifacts']
+    require(type(artifacts) is dict and set(artifacts) == FRESH_TRIAL_ARTIFACTS and runtime.get('privateInputSHA256') == {k: v.get('sha256') for k, v in artifacts.items()}, 'FRESH_TRIAL_PRIVATE_INPUT_JOINS_REQUIRED')
+    raw = {k: fresh_bytes(v) for k, v in artifacts.items()}
+    docs = {k: fresh_json(v) for k, v in raw.items() if k.endswith('.json')}
+    cleanup, outcome, proof = [docs[k] for k in ['cleanup-provider.json', 'cleanup-outcome.json', 'cleanup-runtime-proof.json']]
+    require(cleanup.get('status') == 'SUCCESS' and cleanup.get('projectId') == 'veyviz-staging' and cleanup.get('id') == runtime.get('cleanupBuildId') and cleanup.get('steps') and all(s.get('status') == 'SUCCESS' for s in cleanup['steps']) and outcome.get('exitCode') == 0 and outcome.get('mutationStarted') is True, 'FRESH_TRIAL_ACTUAL_CLEANUP_REQUIRED')
+    require(proof.get('status') == 'cleanup-and-no-send-registration-capability-proved' and proof.get('helmRevision') == runtime.get('cleanupRevision') and proof.get('providerMode') == 'no-send' and proof.get('pushEnabled') is True and all(proof.get(k) is True for k in ['markerRetained', 'sourceFileAndCsiRemoved', 'keyFileVersionAndAllImagesRetained']), 'FRESH_TRIAL_CLEANUP_RUNTIME_REQUIRED')
+    metadata = docs['release-metadata.before.json']
+    revision = metadata.get('revision')
+    require((type(revision) is int or isinstance(revision, str) and re.fullmatch('[1-9][0-9]*', revision)) and type(runtime.get('baseRevision')) is int and runtime['baseRevision'] > 0 and int(revision) == runtime['baseRevision'] and metadata.get('status') == 'deployed' and metadata.get('applyMethod', '') in ['', 'csa'], 'FRESH_TRIAL_CURRENT_BASELINE_REQUIRED')
+    for field, name in [('manifestSha256', 'manifest.before.yaml'), ('hooksSha256', 'hooks.before.yaml')]:
+        require(runtime.get(field) == artifacts[name]['sha256'], 'FRESH_TRIAL_BASELINE_HASH_REQUIRED')
+    # The stored chart canonical JSON is fetched and checked by the pre-effect guard; the tar has its own raw pin.
+    require(is_hash(runtime.get('chartSha256')), 'FRESH_TRIAL_STORED_CHART_HASH_REQUIRED')
+    canonical = lambda value: digest(json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode())
+    require(runtime.get('valuesCanonicalSha256') == canonical(docs['values.before.json']), 'FRESH_TRIAL_BASELINE_VALUES_REQUIRED')
+    mobile = docs['values.before.json'].get('mobileApi', {})
+    require(mobile.get('pushEnabled') is True and mobile.get('pushRegistrationAuthority') == 'mobile-experience' and mobile.get('pushRegistrationMigrationEnabled') is False and mobile.get('pushRegistrationMigrationEmptyOnly') is False, 'FRESH_TRIAL_BASELINE_REGISTRATION_REQUIRED')
+    require(mobile.get('pushProviderMode') == ('no-send' if enable else 'expo') and mobile.get('pushDispatchScope', '') == ('' if enable else 'restricted-trial'), 'FRESH_TRIAL_BASELINE_PROVIDER_SCOPE_REQUIRED')
+    require(len(raw['fresh-event-policy.json']) <= 4096, 'FRESH_TRIAL_POLICY_SIZE_REFUSED')
+    policy = docs['fresh-event-policy.json']
+    keys = set('tenantId registrationId eventId cameraId principalId sessionIdHash expiresAt'.split())
+    require(type(policy) is dict and set(policy) == keys and all(isinstance(v, str) and 0 < len(v) <= 256 and v == v.strip() and '*' not in v for v in policy.values()) and re.fullmatch(r'sha256:[a-f0-9]{64}', policy['sessionIdHash']) and re.fullmatch(r'sha256:[a-f0-9]{64}', policy['registrationId']), 'FRESH_TRIAL_EXACT_SEVEN_FIELD_POLICY_REQUIRED')
+    require(runtime.get('policy') == policy and runtime.get('policySha256') == artifacts['fresh-event-policy.json']['sha256'] and re.fullmatch(r'projects/veyviz-staging/secrets/[a-zA-Z0-9_-]+/versions/[1-9][0-9]*', str(runtime.get('policySecretResource'))), 'FRESH_TRIAL_PRIVATE_POLICY_VERSION_REQUIRED')
+    expires = datetime.datetime.fromisoformat(policy['expiresAt'].replace('Z', '+00:00'))
+    if enable:
+        require(expires.tzinfo is not None and now + datetime.timedelta(seconds=reserve) <= event_end <= expires <= complete and runtime['baseRevision'] == runtime['cleanupRevision'], 'FRESH_TRIAL_POLICY_RESERVE_REFUSED')
+    registration, collected, provider = [docs[k] for k in ['registration-metadata.json', 'registration-executor.json', 'registration-provider.json']]
+    require(registration.get('schema') == 'samsung-fcm-canonical-metadata-v1' and registration.get('metadataOnly') is True and registration.get('registrationMatchCountBounded') == 1 and registration.get('authorityMarkerValid') is True and registration.get('uniqueDeliveryIndexPresent') is True, 'FRESH_TRIAL_CANONICAL_REGISTRATION_REQUIRED')
+    require(registration.get('status') in ['CANDIDATES_ONLY', 'NO_ELIGIBLE_NOTIFICATION', 'SELECTED_METADATA_ONLY'] and registration.get('readyToSend') is False and all(type(registration.get(k)) is int and registration[k] == 0 for k in ['databaseWrites', 'runtimeMutations', 'providerRequests', 'sendRequests']), 'FRESH_TRIAL_READ_ONLY_REGISTRATION_REQUIRED')
+    row = registration.get('registration', {})
+    require(all(row.get(k) == policy[k] for k in ['tenantId', 'registrationId', 'principalId', 'sessionIdHash']) and row.get('platform') == 'android' and row.get('appVersion') == '0.1.0', 'FRESH_TRIAL_EXACT_ANDROID_ACTOR_REQUIRED')
+    require(collected.get('schema') == 'samsung-fcm-metadata-executor-v1' and collected.get('exitCode') == 0 and collected.get('project') == 'veyviz-staging' and collected.get('image') == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@' + FRESH_TRIAL_IMAGE and collected.get('imageID', '').endswith(FRESH_TRIAL_IMAGE) and collected.get('container') == 'mobile-experience-service' and collected.get('podBefore') == collected.get('podAfter') and collected.get('resultSHA256') == artifacts['registration-metadata.json']['sha256'], 'FRESH_TRIAL_REGISTRATION_EXECUTOR_REQUIRED')
+    require(provider.get('id') == collected.get('cloudBuildId') and provider.get('projectId') == 'veyviz-staging' and provider.get('status') == 'SUCCESS' and provider.get('steps') and all(s.get('status') == 'SUCCESS' for s in provider['steps']), 'FRESH_TRIAL_ACTUAL_REGISTRATION_PROVIDER_REQUIRED')
+    before = collected.get('podBefore', {})
+    require(isinstance(collected.get('podUID'), str) and collected['podUID'] and before.get('podUIDSHA256') == digest(collected['podUID'].encode()) and before.get('imageID') == collected['imageID'] and is_hash(before.get('containerSpecSHA256')) and all(type(collected.get(k)) is int and collected[k] == 0 for k in ['databaseWrites', 'runtimeMutations', 'providerRequests', 'sendRequests']), 'FRESH_TRIAL_EXACT_READ_ONLY_POD_REQUIRED')
+    storage = collected.get('storageSource', {})
+    require(set(storage) == {'bucket', 'object', 'generation'} and storage['bucket'] == 'veyviz-staging-release-evidence' and str(storage['generation']).isdigit() and provider.get('source', {}).get('storageSource') == storage and provider.get('sourceProvenance', {}).get('resolvedStorageSource') == storage and collected.get('sourceArchiveSHA256') == artifacts['registration-source.tar.gz']['sha256'] and collected.get('selectorSHA256') == artifacts['registration-selector.json']['sha256'], 'FRESH_TRIAL_REGISTRATION_SOURCE_JOIN_REQUIRED')
+    request = docs['registration-request.json']
+    require(set(request) == {'source', 'serviceAccount', 'timeout', 'options', 'steps'} and request['source'] == {'storageSource': storage} and request['options'] == {'logging': 'CLOUD_LOGGING_ONLY'} and request['timeout'] == '300s' and request['serviceAccount'] == 'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com' and len(request['steps']) == len(provider['steps']) == 1, 'FRESH_TRIAL_REGISTRATION_REQUEST_REQUIRED')
+    step = request['steps'][0]
+    require(set(step) == {'name', 'entrypoint', 'args', 'env'} and step['name'] == 'gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae' and step['entrypoint'] == 'python3' and step['args'] == ['metadata-read.sdk.py'] and len(step['env']) == 4 and {v.split('=', 1)[0] for v in step['env']} == {'BUILD_ID', 'METADATA_ADMISSION_URI', 'METADATA_ADMISSION_GENERATION', 'METADATA_ADMISSION_SHA256'}, 'FRESH_TRIAL_REGISTRATION_COMMAND_REFUSED')
+    require(all(provider['steps'][0].get(k) == ([x.replace('$BUILD_ID', collected['cloudBuildId']) for x in v] if k == 'env' else v) for k, v in step.items()), 'FRESH_TRIAL_REGISTRATION_ACTUAL_STEPS_REQUIRED')
+    with tarfile.open(fileobj=io.BytesIO(raw['registration-source.tar.gz']), mode='r:gz') as archive:
+        members = archive.getmembers()
+        names = {'read-samsung-metadata.cjs', 'metadata-read.sdk.py', 'sdk-exec-once.py'}
+        require(len(members) == 3 and {m.name for m in members} == names and all(m.isfile() and m.size <= 1024 * 1024 for m in members), 'FRESH_TRIAL_REGISTRATION_SOURCE_MEMBERS_REFUSED')
+        reader = archive.extractfile('read-samsung-metadata.cjs').read()
+    require(digest(reader) == collected.get('readerSHA256'), 'FRESH_TRIAL_REGISTRATION_READER_JOIN_REQUIRED')
+    selector = docs['registration-selector.json']
+    require(selector.get('schema') == 'samsung-fcm-metadata-selector-v1' and all(selector.get(k) == policy[k] for k in ['tenantId', 'principalId', 'sessionIdHash']) and selector.get('appVersion') == '0.1.0' and selector.get('actorEvidenceSha256') == artifacts['actor-evidence.json']['sha256'] and selector.get('handsetEvidenceSha256') == artifacts['handset-evidence.json']['sha256'] and registration.get('selectorSha256') == collected['selectorSHA256'], 'FRESH_TRIAL_REGISTRATION_SELECTOR_JOIN_REQUIRED')
+    for key, name in [('actorEvidenceSHA256', 'actor-evidence.json'), ('handsetEvidenceSHA256', 'handset-evidence.json')]:
+        require(collected.get(key) == artifacts[name]['sha256'] and registration.get(key[0].lower() + key[1:].replace('SHA256', 'Sha256')) == artifacts[name]['sha256'], 'FRESH_TRIAL_ACTOR_HANDSET_JOIN_REQUIRED')
+    if enable:
+        observed = datetime.datetime.fromisoformat(registration['completedAt'].replace('Z', '+00:00'))
+        require(0 <= (now - observed).total_seconds() <= 600 and datetime.datetime.fromisoformat(row['expiresAt'].replace('Z', '+00:00')) > now, 'FRESH_TRIAL_REGISTRATION_RECENCY_REFUSED')
+    render = fcm_bound(trial['renderPolicy'])
+    require(render.get('kind') == 'fcm-fresh-event-trial-render-policy-v1' and render.get('phase') == trial['phase'] and render.get('allowedChanges') == FRESH_TRIAL_CHANGES and all(render.get(k) is True for k in ['mandatoryPreEffectGateRequired', 'fixturesBeforeHelmRequired', 'preserveAllOtherDocuments', 'preserveAllHooks', 'preserveNonPolicySecretReferences', 'clientSideApply', 'noHooks', 'noForce', 'allPathRetentionRequired']) and render.get('candidateQualified') is False, 'FRESH_TRIAL_FINITE_RENDER_SCOPE_REQUIRED')
+    require(render.get('helmTimeoutSeconds') == 600 and render.get('postproofReserveSeconds') == 120 and render.get('eventConfirmationReserveSeconds') == (180 if enable else 0), 'FRESH_TRIAL_RUNTIME_RESERVE_REQUIRED')
+    controls, capsule = fcm_bound(trial['controlManifest']), fcm_bound(trial['liveSourceProof'])
+    files = controls.get('files', [])
+    require(type(files) is list and files and len({x.get('path') for x in files}) == len(files) and all(isinstance(x.get('path'), str) and not x['path'].startswith('/') and '..' not in x['path'].split('/') and is_hash(x.get('sha256')) for x in files), 'FRESH_TRIAL_CONTROL_MANIFEST_REQUIRED')
+    require(set('dispatch.sh trial-release.sh trial-guard.cjs trial-guard.test.cjs prepare-trial-values.py restore-current-chart.py stage-predecessor.sh retain-fcm.py retention_files.py gate-fcm.py'.split()) <= {x['path'] for x in files}, 'FRESH_TRIAL_MANDATORY_CONTROLS_REQUIRED')
+    require(capsule.get('kind') == 'fcm-fresh-event-trial-live-source-proof-v1' and capsule.get('phase') == trial['phase'] and capsule.get('liveSource') == admission['source'] and capsule.get('liveSourceArchiveSha256') == admission['sourceArchiveSha256'] and capsule.get('runtimeAdmissionSha256') == trial['runtimeAdmission']['sha256'] and capsule.get('controlManifestSha256') == trial['controlManifest']['sha256'] and capsule.get('renderPolicySha256') == trial['renderPolicy']['sha256'] and capsule.get('mandatoryPreEffectGate') is True and capsule.get('candidateQualified') is False and type(capsule.get('requestStepSha256')) is list and len(capsule['requestStepSha256']) == 6 and all(is_hash(x) for x in capsule['requestStepSha256']), 'FRESH_TRIAL_IMMUTABLE_CONTROL_JOIN_REQUIRED')
+    qualification = admission['qualification']; qualified = fcm_bound({'path': qualification['proofPath'], 'sha256': qualification['proofSha256']})
+    require(qualification.get('buildId') == cleanup['id'] and qualified.get('kind') == 'fcm-fresh-event-trial-admission-proof-v1' and qualified.get('buildId') == cleanup['id'] and qualified.get('providerStatus') == 'SUCCESS' and qualified.get('runtimeAdmissionSha256') == trial['runtimeAdmission']['sha256'] and qualified.get('sourceProofSha256') == trial['liveSourceProof']['sha256'] and qualified.get('candidateQualified') is False and qualified.get('runtimeEffectsAuthorized') is False, 'FRESH_TRIAL_ACTUAL_PREDECESSOR_PROOF_REQUIRED')
+    if not enable:
+        restore = trial['restoreProof']
+        require(type(restore) is dict and set(restore) == {'enable-provider.json', 'enable-outcome.json', 'enable-runtime-proof.json', 'pretrial-values.json'}, 'FRESH_TRIAL_RESTORE_PROOF_REQUIRED')
+        previous = {k: fresh_json(fresh_bytes(v)) for k, v in restore.items()}
+        provider, outcome, proof = [previous[k] for k in ['enable-provider.json', 'enable-outcome.json', 'enable-runtime-proof.json']]
+        require(provider.get('projectId') == 'veyviz-staging' and provider.get('status') == 'SUCCESS' and provider.get('id') == runtime.get('enableBuildId') and provider.get('steps') and all(s.get('status') == 'SUCCESS' for s in provider['steps']) and outcome.get('exitCode') == 0 and outcome.get('mutationStarted') is True, 'FRESH_TRIAL_ACTUAL_ENABLE_REQUIRED')
+        require(proof.get('kind') == 'fcm-fresh-event-trial-runtime-proof-v1' and proof.get('phase') == 'enable' and proof.get('status') == 'restricted-trial-enabled' and proof.get('helmRevision') == runtime['baseRevision'] and proof.get('policySha256') == runtime['policySha256'] and proof.get('meDigest') == FRESH_TRIAL_IMAGE and proof.get('meSourceRevision') == FCM_NEW_ME_SOURCE and runtime.get('enableArtifactSHA256') == {k: v['sha256'] for k, v in restore.items()}, 'FRESH_TRIAL_ENABLE_BASELINE_JOIN_REQUIRED')
+        require(runtime['restoreBaselineRevision'] == proof.get('baselineRevision') == runtime['cleanupRevision'] and is_hash(proof.get('baselineChartSha256')) and runtime['restoreChartSha256'] == proof['baselineChartSha256'] and proof.get('baselineValuesCanonicalSha256') == canonical(previous['pretrial-values.json']), 'FRESH_TRIAL_RESTORE_BASELINE_REFUSED')
+        original = previous['pretrial-values.json'].get('mobileApi', {})
+        require(original.get('pushProviderMode') == 'no-send' and original.get('pushDispatchScope', '') == '' and original.get('pushTrialPolicySecretEnabled', False) is False and original.get('pushTrialPolicySecretResource', '') == '', 'FRESH_TRIAL_PRETRIAL_NO_SEND_REQUIRED')
+        samsung = fcm_bound(trial['samsungProof'])
+        require(runtime.get('actualSamsungProofSHA256') == trial['samsungProof']['sha256'] and samsung.get('kind') == 'samsung-fcm-fresh-event-observation-v1' and samsung.get('rootReviewed') is True and samsung.get('eventId') == policy['eventId'] and samsung.get('registrationId') == policy['registrationId'] and samsung.get('outcome') in ['PASS', 'HOLD', 'FAILED', 'UNKNOWN'], 'FRESH_TRIAL_ACTUAL_SAMSUNG_OBSERVATION_REQUIRED')
+
+
+def validate_fresh_trial_request(request, admission):
+    trial = admission['freshTrial']; phase = 'trial-' + trial['phase']
+    validate_fcm_request(request, admission, phase)
+    require(set(request) <= {'source', 'serviceAccount', 'timeout', 'options', 'substitutions', 'steps'} and request.get('timeout') == '1800s', 'FRESH_TRIAL_CLOUD_REQUEST_FIELDS_REFUSED')
+    sdk = 'gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae'
+    shell = 'mcr.microsoft.com/powershell@sha256:042240d57ec9e47e511033b92625a8d95875ee5860af3015992c248b58a8be81'
+    require([s.get('name') for s in request['steps']] == [sdk, sdk, sdk, shell, sdk, sdk] and [s.get('entrypoint') for s in request['steps']] == ['python3', 'bash', 'python3', 'bash', 'python3', 'python3'], 'FRESH_TRIAL_PINNED_BUILDERS_REQUIRED')
+    capsule = fcm_bound(trial['liveSourceProof'])
+    actual = [digest(json.dumps(s, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()) for s in request['steps']]
+    require(actual == capsule['requestStepSha256'], 'FRESH_TRIAL_REVIEWED_STEP_INPUTS_CHANGED')
 
 
 def require(condition, reason):
@@ -471,6 +632,9 @@ def validate_current_metadata_repair(admission, qualification, proof):
 
 
 def validate(inputs, admission, repo, now, run=command):
+    if admission.get('kind') == FRESH_TRIAL_KIND:
+        validate_fresh_trial(inputs, admission, repo, now, run)
+        return
     bridge = admission.get('kind') == 'mobile-csa-bridge-cloud-submission-177-five-v1' and admission.get('effectType') == 'unchanged-me-csa-bridge'
     integrated = admission.get('kind') == 'mobile-finite-hub-correction-cloud-submission-177-five-v1' and admission.get('effectType') == 'finite-hub-corrective-functional'
     correction = integrated or (admission.get('kind') == 'mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1' and admission.get('effectType') == 'runtime-controller-chart-metadata-correction')
@@ -568,10 +732,13 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     request_bytes = run([GCLOUD, 'storage', 'cat', inputs['uri'] + '#' + inputs['generation']])
     require(digest(request_bytes) == inputs['sha256'], 'BRIDGE_REQUEST_BYTES_CHANGED')
     request = json.loads(request_bytes)
-    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == '3600s', 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    fresh_trial = admission['kind'] == FRESH_TRIAL_KIND
+    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('1800s' if fresh_trial else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
     phase = fcm_phase(admission)
     if phase:
         validate_fcm_request(request, admission, phase)
+    if fresh_trial:
+        validate_fresh_trial_request(request, admission)
     if admission['kind'] == METADATA_REPAIR_KIND:
         require(not request.get('images') and not request.get('secrets') and not request.get('availableSecrets') and type(request.get('steps')) is list and len(request['steps']) > 0 and all(type(step) is dict and not step.get('secretEnv') for step in request['steps']), 'METADATA_REPAIR_BUILD_OR_SECRET_SCOPE_REFUSED')
     # Exact reviewed request bytes are posted unchanged; there is no plan/step renderer.
@@ -582,6 +749,8 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     metadata_repair = admission['kind'] == METADATA_REPAIR_KIND
     if metadata_repair:
         stem = 'canonical-current-hub-metadata-repair-submission'
+    if fresh_trial:
+        stem = 'canonical-fcm-fresh-event-' + admission['freshTrial']['phase'] + '-submission'
     intent = admission_path.parent / (stem + '.intent.actual.json')
     receipt = admission_path.parent / (stem + '.operation.actual.json')
     require(not intent.exists() and not receipt.exists(), 'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION')
@@ -589,7 +758,7 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     require(bool(token), 'BRIDGE_CLOUD_CREDENTIAL_UNAVAILABLE')
     validate(inputs, admission, repo, now(), run)
     with intent.open('x', encoding='utf-8') as stream:
-        json.dump({'kind': stem + '-intent' if phase or metadata_repair else ('canonical-runtime-controller-metadata-correction-submission-intent' if correction else 'canonical-mobile-csa-bridge-submission-intent'), 'requestSha256': inputs['sha256'], 'admissionSha256': inputs['admissionSha256'], 'sourceRevision': inputs['sourceRevision'], 'submitted': False, 'noAutomaticRetry': True}, stream)
+        json.dump({'kind': stem + '-intent' if phase or metadata_repair or fresh_trial else ('canonical-runtime-controller-metadata-correction-submission-intent' if correction else 'canonical-mobile-csa-bridge-submission-intent'), 'requestSha256': inputs['sha256'], 'admissionSha256': inputs['admissionSha256'], 'sourceRevision': inputs['sourceRevision'], 'submitted': False, 'noAutomaticRetry': True}, stream)
     result = send(request_bytes, token)
     with receipt.open('x', encoding='utf-8') as stream:
         json.dump(result, stream, indent=2)

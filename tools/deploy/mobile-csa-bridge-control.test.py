@@ -2,9 +2,11 @@
 import copy
 import datetime
 import importlib.util
+import io
 import json
 from pathlib import Path
 import tempfile
+import tarfile
 import unittest
 from unittest.mock import patch
 
@@ -1228,6 +1230,185 @@ class BridgeControlTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
             self.submit()
         self.assertEqual(self.posts, [])
+
+
+    def fresh_fixture(self, phase='enable'):
+        if not hasattr(self, 'fresh_base_admission'):
+            self.fresh_base_admission = copy.deepcopy(self.admission)
+        self.admission = copy.deepcopy(self.fresh_base_admission)
+        stamp = lambda seconds: (self.now + datetime.timedelta(seconds=seconds)).isoformat().replace('+00:00', 'Z')
+        self.fresh_docs = {}
+        self.fresh_raw = {}
+        policy = dict(tenantId='tenant-fixture', registrationId='sha256:' + 'b' * 64, eventId='event-fixture', cameraId='camera-fixture', principalId='principal-fixture', sessionIdHash='sha256:' + 'c' * 64, expiresAt=stamp(1800))
+        provider = {'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'steps': [{'status': 'SUCCESS'}]}
+        self.fresh_docs.update({
+            'cleanup-provider.json': dict(provider, id='cleanup-fixture'),
+            'cleanup-outcome.json': {'exitCode': 0, 'mutationStarted': True},
+            'cleanup-runtime-proof.json': {'status': 'cleanup-and-no-send-registration-capability-proved', 'helmRevision': 181, 'providerMode': 'no-send', 'pushEnabled': True, 'markerRetained': True, 'sourceFileAndCsiRemoved': True, 'keyFileVersionAndAllImagesRetained': True},
+            'actor-evidence.json': {'fixture': 'operator-reviewed actor original'},
+            'handset-evidence.json': {'fixture': 'operator-reviewed controlled handset original'},
+            'fresh-event-policy.json': policy,
+            'values.before.json': {'mobileApi': {'pushEnabled': True, 'pushRegistrationAuthority': 'mobile-experience', 'pushRegistrationMigrationEnabled': False, 'pushRegistrationMigrationEmptyOnly': False, 'pushProviderMode': 'no-send' if phase == 'enable' else 'expo', 'pushDispatchScope': '' if phase == 'enable' else 'restricted-trial'}},
+            'release-metadata.before.json': {'revision': 181 if phase == 'enable' else 182, 'status': 'deployed', 'applyMethod': 'csa'},
+        })
+        self.fresh_raw.update({'manifest.before.yaml': b'fixture manifest\n', 'hooks.before.yaml': b'fixture hooks\n', 'chart.before.tar': b'fixture archive independently raw-pinned'})
+        stream = io.BytesIO()
+        with tarfile.open(fileobj=stream, mode='w:gz') as archive:
+            for name in ['read-samsung-metadata.cjs', 'metadata-read.sdk.py', 'sdk-exec-once.py']:
+                info = tarfile.TarInfo(name); info.size = len(name.encode())
+                archive.addfile(info, io.BytesIO(name.encode()))
+        self.fresh_raw['registration-source.tar.gz'] = stream.getvalue()
+        storage = {'bucket': 'veyviz-staging-release-evidence', 'object': 'private/metadata.tar.gz', 'generation': '42'}
+        self.fresh_docs['registration-provider.json'] = dict(provider, id='metadata-fixture', source={'storageSource': copy.deepcopy(storage)}, sourceProvenance={'resolvedStorageSource': copy.deepcopy(storage)})
+        self.fresh_docs['registration-metadata.json'] = {'schema': 'samsung-fcm-canonical-metadata-v1', 'status': 'CANDIDATES_ONLY', 'readyToSend': False, 'databaseWrites': 0, 'runtimeMutations': 0, 'providerRequests': 0, 'sendRequests': 0, 'metadataOnly': True, 'registrationMatchCountBounded': 1, 'authorityMarkerValid': True, 'uniqueDeliveryIndexPresent': True, 'completedAt': stamp(0), 'registration': {**{k: policy[k] for k in ['tenantId', 'registrationId', 'principalId', 'sessionIdHash']}, 'platform': 'android', 'appVersion': '0.1.0', 'expiresAt': stamp(1800)}}
+        self.fresh_docs['registration-selector.json'] = {**{k: policy[k] for k in ['tenantId', 'principalId', 'sessionIdHash']}, 'schema': 'samsung-fcm-metadata-selector-v1', 'appVersion': '0.1.0'}
+        self.fresh_docs['registration-executor.json'] = {'schema': 'samsung-fcm-metadata-executor-v1', 'exitCode': 0, 'project': 'veyviz-staging', 'cloudBuildId': 'metadata-fixture', 'image': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@' + control.FRESH_TRIAL_IMAGE, 'imageID': 'docker-pullable://fixture@' + control.FRESH_TRIAL_IMAGE, 'container': 'mobile-experience-service', 'podBefore': {'uid': 'pod-fixture'}, 'podAfter': {'uid': 'pod-fixture'}, 'storageSource': storage, 'readerSHA256': control.digest(b'read-samsung-metadata.cjs')}
+        executor = self.fresh_docs['registration-executor.json']
+        executor.update(podUID='pod-fixture', databaseWrites=0, runtimeMutations=0, providerRequests=0, sendRequests=0)
+        executor['podBefore'] = {'podUIDSHA256': control.digest(b'pod-fixture'), 'imageID': executor['imageID'], 'containerSpecSHA256': 'e' * 64, 'restartCount': 0}
+        executor['podAfter'] = copy.deepcopy(executor['podBefore'])
+        metadata_step = {'name': 'gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae', 'entrypoint': 'python3', 'args': ['metadata-read.sdk.py'], 'env': ['BUILD_ID=$BUILD_ID', 'METADATA_ADMISSION_URI=gs://veyviz-staging-release-evidence/private/admission.json', 'METADATA_ADMISSION_GENERATION=1', 'METADATA_ADMISSION_SHA256=' + 'a' * 64]}
+        self.fresh_docs['registration-request.json'] = {'source': {'storageSource': storage}, 'serviceAccount': 'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com', 'timeout': '300s', 'options': {'logging': 'CLOUD_LOGGING_ONLY'}, 'steps': [metadata_step]}
+        actual_step = copy.deepcopy(metadata_step); actual_step['env'][0] = 'BUILD_ID=metadata-fixture'; actual_step['status'] = 'SUCCESS'
+        self.fresh_docs['registration-provider.json']['steps'] = [actual_step]
+        runtime = {'kind': 'fcm-fresh-event-trial-runtime-v1', 'phase': phase, 'rootReviewed': True, 'runtimeEffectsAuthorized': True, 'soleHelmEffectOwner': True, 'noParallelBootstrapOrManualWriter': True, 'noAutomaticRetry': True, 'automaticProviderDispatchAuthorized': phase == 'enable', 'directProviderRequestsAuthorized': False, 'phoneEffectsAuthorized': False, 'meDigest': control.FRESH_TRIAL_IMAGE, 'meSourceRevision': control.FCM_NEW_ME_SOURCE, 'cleanupBuildId': 'cleanup-fixture', 'cleanupRevision': 181, 'baseRevision': 181 if phase == 'enable' else 182, 'policy': policy, 'policySecretResource': 'projects/veyviz-staging/secrets/fixture-policy/versions/1', 'chartSha256': 'd' * 64}
+        render = {'kind': 'fcm-fresh-event-trial-render-policy-v1', 'phase': phase, 'allowedChanges': copy.deepcopy(control.FRESH_TRIAL_CHANGES), 'candidateQualified': False, 'helmTimeoutSeconds': 600, 'postproofReserveSeconds': 120, 'eventConfirmationReserveSeconds': 180 if phase == 'enable' else 0}
+        render.update(dict.fromkeys(['mandatoryPreEffectGateRequired', 'fixturesBeforeHelmRequired', 'preserveAllOtherDocuments', 'preserveAllHooks', 'preserveNonPolicySecretReferences', 'clientSideApply', 'noHooks', 'noForce', 'allPathRetentionRequired'], True))
+        trial = {'phase': phase, 'runtimeAdmission': {}, 'artifacts': {}, 'meCompositionArtifacts': {}, 'controlManifest': {}, 'liveSourceProof': {}, 'renderPolicy': {}}
+        runtime.update(noLegacyWriterRollback=True, noHooks=True, clientSideApply=True, noForce=True, providerEffectsAuthorized=phase == 'enable', sendAuthorized=phase == 'enable', candidateQualificationReviewed=False, phaseTargetQualified=False, expiresAt=stamp(1800), helmTimeoutSeconds=600, postproofReserveSeconds=120, eventConfirmationReserveSeconds=180 if phase == 'enable' else 0, eventWindow={'notBefore': stamp(0), 'notAfter': stamp(1800)}, qualifiedMeBuildId='qualified-me-fixture', meCompositionArtifactSHA256={})
+        self.admission.update(kind=control.FRESH_TRIAL_KIND, effectType=control.FRESH_TRIAL_EFFECT, qualificationMethod=control.FRESH_TRIAL_METHOD, soleHelmEffectOwner=True, noParallelBootstrapOrManualWriter=True, noAutomaticRetry=True, providerEffectsAuthorized=phase == 'enable', sendAuthorized=phase == 'enable', phoneEffectsAuthorized=False, freshTrial=trial, issuedAt=stamp(0), startNotAfter=stamp(1200), completeNotAfter=stamp(1800))
+        self.fresh_runtime, self.fresh_render = runtime, render
+        sdk = 'gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae'
+        shell = 'mcr.microsoft.com/powershell@sha256:042240d57ec9e47e511033b92625a8d95875ee5860af3015992c248b58a8be81'
+        steps = [{'id': name, 'name': shell if i == 3 else sdk, 'entrypoint': 'bash' if i in [1, 3] else 'python3', 'args': ['fixture-never-executed'], 'env': ['FCM_PHASE=${_FCM_PHASE}'] if i >= 3 else []} for i, name in enumerate(control.FCM_STEPS)]
+        steps[3].update(args=['/workspace/dispatch.sh'], allowFailure=True)
+        steps[4]['args'] = ['/workspace/retain-fcm.py']; steps[5]['args'] = ['/workspace/gate-fcm.py']
+        self.fresh_request = {'source': self.admission['source'], 'serviceAccount': self.admission['buildServiceAccount'], 'timeout': '1800s', 'substitutions': {'_FCM_PHASE': 'trial-' + phase}, 'steps': steps}
+        self.fresh_seal()
+
+    def fresh_seal(self, restore_change=None):
+        def bind(name, value):
+            raw = value if isinstance(value, bytes) else json.dumps(value).encode()
+            path = self.repo / name; path.write_bytes(raw)
+            return {'path': str(path), 'sha256': control.digest(raw)}
+        trial = self.admission['freshTrial']; artifacts = trial['artifacts']
+        for name in ['actor-evidence.json', 'handset-evidence.json']:
+            artifacts[name] = bind(name, self.fresh_docs[name])
+        for key, name in [('actorEvidenceSha256', 'actor-evidence.json'), ('handsetEvidenceSha256', 'handset-evidence.json')]:
+            self.fresh_docs['registration-metadata.json'][key] = artifacts[name]['sha256']
+            self.fresh_docs['registration-selector.json'][key] = artifacts[name]['sha256']
+            self.fresh_docs['registration-executor.json'][key.replace('Sha256', 'SHA256')] = artifacts[name]['sha256']
+        for name, value in {**self.fresh_raw, **self.fresh_docs}.items():
+            if name != 'registration-executor.json': artifacts[name] = bind(name, value)
+        self.fresh_docs['registration-metadata.json']['selectorSha256'] = artifacts['registration-selector.json']['sha256']
+        artifacts['registration-metadata.json'] = bind('registration-metadata.json', self.fresh_docs['registration-metadata.json'])
+        executor = self.fresh_docs['registration-executor.json']
+        executor.update(resultSHA256=artifacts['registration-metadata.json']['sha256'], sourceArchiveSHA256=artifacts['registration-source.tar.gz']['sha256'], selectorSHA256=artifacts['registration-selector.json']['sha256'])
+        artifacts['registration-executor.json'] = bind('registration-executor.json', executor)
+        runtime = self.fresh_runtime
+        runtime.update(privateInputSHA256={k: v['sha256'] for k, v in artifacts.items()}, policySha256=artifacts['fresh-event-policy.json']['sha256'], manifestSha256=artifacts['manifest.before.yaml']['sha256'], hooksSha256=artifacts['hooks.before.yaml']['sha256'], valuesCanonicalSha256=control.digest(json.dumps(self.fresh_docs['values.before.json'], sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()))
+        if trial['phase'] == 'restore':
+            previous = {'enable-provider.json': {'projectId': 'veyviz-staging', 'id': 'enable-fixture', 'status': 'SUCCESS', 'steps': [{'status': 'SUCCESS'}]}, 'enable-outcome.json': {'exitCode': 0, 'mutationStarted': True}, 'enable-runtime-proof.json': {'kind': 'fcm-fresh-event-trial-runtime-proof-v1', 'phase': 'enable', 'status': 'restricted-trial-enabled', 'helmRevision': runtime['baseRevision'], 'policySha256': runtime['policySha256'], 'meDigest': control.FRESH_TRIAL_IMAGE, 'meSourceRevision': control.FCM_NEW_ME_SOURCE}}
+            original = copy.deepcopy(self.fresh_docs['values.before.json'])
+            original['mobileApi'].update(pushProviderMode='no-send', pushDispatchScope='', pushTrialPolicySecretEnabled=False, pushTrialPolicySecretResource='')
+            previous['pretrial-values.json'] = original
+            previous['enable-runtime-proof.json'].update(baselineRevision=runtime['cleanupRevision'], baselineChartSha256='f' * 64, baselineValuesCanonicalSha256=control.digest(json.dumps(original, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()))
+            if restore_change: restore_change(previous)
+            trial['restoreProof'] = {k: bind(k, v) for k, v in previous.items()}
+            runtime.update(enableBuildId='enable-fixture', enableArtifactSHA256={k: v['sha256'] for k, v in trial['restoreProof'].items()}, restoreBaselineRevision=runtime['cleanupRevision'], restoreChartSha256='f' * 64)
+            trial['samsungProof'] = bind('samsung.json', {'kind': 'samsung-fcm-fresh-event-observation-v1', 'rootReviewed': True, 'eventId': runtime['policy']['eventId'], 'registrationId': runtime['policy']['registrationId'], 'outcome': 'HOLD'})
+            runtime['actualSamsungProofSHA256'] = trial['samsungProof']['sha256']
+        trial['renderPolicy'] = bind('render.json', self.fresh_render)
+        runtime['renderPolicySha256'] = trial['renderPolicy']['sha256']
+        trial['runtimeAdmission'] = bind('runtime.json', runtime)
+        trial['controlManifest'] = bind('controls.json', {'files': [{'path': name, 'sha256': '1' * 64} for name in 'dispatch.sh trial-release.sh trial-guard.cjs trial-guard.test.cjs prepare-trial-values.py restore-current-chart.py stage-predecessor.sh retain-fcm.py retention_files.py gate-fcm.py'.split()]})
+        self.request = json.dumps(self.fresh_request).encode(); self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        trial['liveSourceProof'] = bind('source-proof.json', {'kind': 'fcm-fresh-event-trial-live-source-proof-v1', 'phase': trial['phase'], 'liveSource': self.admission['source'], 'liveSourceArchiveSha256': self.admission['sourceArchiveSha256'], 'runtimeAdmissionSha256': trial['runtimeAdmission']['sha256'], 'controlManifestSha256': trial['controlManifest']['sha256'], 'renderPolicySha256': trial['renderPolicy']['sha256'], 'mandatoryPreEffectGate': True, 'candidateQualified': False, 'requestStepSha256': [control.digest(json.dumps(s, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()) for s in self.fresh_request['steps']]})
+        predecessor = bind('fresh-predecessor.json', {'kind': 'fcm-fresh-event-trial-admission-proof-v1', 'buildId': 'cleanup-fixture', 'providerStatus': 'SUCCESS', 'runtimeAdmissionSha256': trial['runtimeAdmission']['sha256'], 'sourceProofSha256': trial['liveSourceProof']['sha256'], 'candidateQualified': False, 'runtimeEffectsAuthorized': False})
+        self.admission['qualification'] = {'buildId': 'cleanup-fixture', 'proofPath': predecessor['path'], 'proofSha256': predecessor['sha256']}
+        self.seal()
+
+    def test_fresh_trial_enable_posts_once_without_local_runtime(self):
+        self.fresh_fixture()
+        # Existing new-ME receipt validator has independent full receipt fixtures; this suite exercises the new admission path.
+        with patch.object(control, 'validate_fcm_new_me') as me:
+            self.assertTrue(self.submit()['submitted'])
+            self.assertTrue(me.called)
+            with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'): self.submit()
+        self.assertEqual(self.posts, [self.request])
+
+    def test_fresh_trial_restore_accepts_actual_hold_observation_without_send_authority(self):
+        self.fresh_fixture('restore')
+        with patch.object(control, 'validate_fcm_new_me'):
+            self.assertTrue(self.submit()['submitted'])
+        self.assertFalse(self.admission['sendAuthorized'])
+        for change in [lambda p: p['enable-runtime-proof.json'].update(baselineRevision=999), lambda p: p['enable-runtime-proof.json'].update(baselineValuesCanonicalSha256='0' * 64), lambda p: p['pretrial-values.json']['mobileApi'].update(pushProviderMode='expo')]:
+            self.fresh_fixture('restore'); self.fresh_seal(restore_change=change)
+            with patch.object(control, 'validate_fcm_new_me'), self.assertRaises(ValueError):
+                control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        self.assertEqual(len(self.posts), 1)
+
+    def test_fresh_trial_preview_never_fetches_or_sends(self):
+        self.fresh_fixture(); self.inputs['execute'] = False
+        with patch.object(control, 'validate_fcm_new_me'):
+            self.assertTrue(self.submit()['preview'])
+            self.fresh_docs['release-metadata.before.json']['revision'] = '181'; self.fresh_seal()
+            self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.assertTrue(all(row[0] == 'git' for row in self.calls))
+
+    def test_fresh_trial_policy_tuple_provider_and_scope_refusals(self):
+        mutations = [
+            lambda: self.fresh_runtime.update(automaticProviderDispatchAuthorized=False),
+            lambda: self.fresh_runtime.update(directProviderRequestsAuthorized=True),
+            lambda: self.fresh_runtime.update(meDigest=control.FCM_ME_DIGEST),
+            lambda: self.fresh_docs['fresh-event-policy.json'].update(notificationId='forbidden'),
+            lambda: self.fresh_docs['fresh-event-policy.json'].update(eventId='*'),
+            lambda: self.fresh_docs['fresh-event-policy.json'].update(expiresAt='2026-10-15T00:00:00Z'),
+            lambda: self.fresh_docs['registration-metadata.json']['registration'].update(principalId='other'),
+            lambda: self.fresh_docs['registration-metadata.json'].update(registrationMatchCountBounded=2),
+            lambda: self.fresh_docs['registration-provider.json'].update(status='FAILURE'),
+            lambda: self.fresh_docs['registration-provider.json']['sourceProvenance']['resolvedStorageSource'].update(generation='999'),
+            lambda: self.fresh_docs['registration-executor.json'].update(podAfter={'uid': 'other'}),
+            lambda: self.fresh_docs['registration-executor.json'].update(readerSHA256='0' * 64),
+            lambda: self.fresh_docs['registration-selector.json'].update(principalId='other'),
+            lambda: self.fresh_docs['cleanup-provider.json'].update(id='unrelated'),
+            lambda: self.fresh_docs['release-metadata.before.json'].update(applyMethod='ssa'),
+            lambda: self.fresh_docs['release-metadata.before.json'].update(revision=True),
+            lambda: self.fresh_docs['release-metadata.before.json'].update(revision='0181'),
+            lambda: self.fresh_render['allowedChanges'][0]['fields'].append('data.UNRELATED'),
+            lambda: self.fresh_render.update(candidateQualified=True),
+            lambda: self.fresh_render.update(helmTimeoutSeconds=1800),
+        ]
+        for mutation in mutations:
+            with self.subTest(mutation=mutations.index(mutation)):
+                self.fresh_fixture(); mutation(); self.fresh_seal()
+                with patch.object(control, 'validate_fcm_new_me'), self.assertRaises(ValueError):
+                    control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        self.assertEqual(self.posts, [])
+
+    def test_fresh_trial_source_lease_closed_fields_and_request_refusals(self):
+        for mutate in [lambda a: a.update(extraAuthority=True), lambda a: a.update(providerEffectsAuthorized=False), lambda a: a.update(completeNotAfter='2026-10-16T00:31:00Z'), lambda a: a['freshTrial'].update(manualChild={}), lambda a: a['source']['storageSource'].update(bucket='wrong')]:
+            self.fresh_fixture(); mutate(self.admission)
+            with patch.object(control, 'validate_fcm_new_me'), self.assertRaises(ValueError):
+                control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        for change in [lambda r: r['substitutions'].update(_FCM_PHASE='cleanup'), lambda r: r['steps'][3].update(name='unpinned'), lambda r: r['steps'][3].update(secretEnv=['SECRET']), lambda r: r['steps'][0].update(env=['EXTRA=1']), lambda r: r['steps'][3].update(args=['arbitrary'])]:
+            self.fresh_fixture(); changed = copy.deepcopy(self.fresh_request); change(changed)
+            with self.assertRaises(ValueError): control.validate_fresh_trial_request(changed, self.admission)
+
+    def test_fresh_trial_selection_age_and_dispatch_reserve_boundaries(self):
+        self.fresh_fixture()
+        with patch.object(control, 'validate_fcm_new_me'):
+            control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(seconds=600), self.run_command)
+            with self.assertRaisesRegex(ValueError, 'RECENCY'):
+                control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(seconds=601), self.run_command)
+            with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+                control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(seconds=901), self.run_command)
+
+    def test_fresh_trial_duplicate_policy_keys_refused(self):
+        with self.assertRaisesRegex(ValueError, 'DUPLICATE_JSON_KEY'):
+            control.fresh_json(b'{"tenantId":"one","tenantId":"two"}')
 
 
 if __name__ == '__main__':
