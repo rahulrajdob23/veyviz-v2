@@ -276,11 +276,11 @@ function unique(values: unknown, max: number) {
 
 function boundedExpiry(value: string | undefined, now: Date) {
   const parsed = value ? Date.parse(value) : Number.NaN;
-  const fallback = now.getTime() + 60 * 60 * 1000;
-  const maximum = now.getTime() + 30 * 24 * 60 * 60 * 1000;
-  const timestamp = Number.isFinite(parsed) ? Math.min(parsed, maximum) : fallback;
-  if (timestamp <= now.getTime()) throw new BadRequestException('session is expired');
-  return new Date(timestamp);
+  if (!Number.isFinite(parsed) || parsed <= now.getTime()) {
+    throw new BadRequestException('session is expired');
+  }
+  // A valid login enrolls the handset; delivery rechecks current IAM and revocation separately.
+  return new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 }
 
 function positiveEnv(name: string, fallback: number, maximum: number) {
