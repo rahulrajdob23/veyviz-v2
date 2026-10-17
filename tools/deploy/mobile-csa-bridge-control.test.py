@@ -1331,6 +1331,8 @@ class BridgeControlTests(unittest.TestCase):
 
     def test_fresh_trial_enable_posts_once_without_local_runtime(self):
         self.fresh_fixture()
+        del self.fresh_docs['registration-selector.json']['sessionIdHash']
+        self.fresh_seal()
         # Existing new-ME receipt validator has independent full receipt fixtures; this suite exercises the new admission path.
         with patch.object(control, 'validate_fcm_new_me') as me:
             self.assertTrue(self.submit()['submitted'])
@@ -1373,6 +1375,9 @@ class BridgeControlTests(unittest.TestCase):
             lambda: self.fresh_docs['registration-executor.json'].update(podAfter={'uid': 'other'}),
             lambda: self.fresh_docs['registration-executor.json'].update(readerSHA256='0' * 64),
             lambda: self.fresh_docs['registration-selector.json'].update(principalId='other'),
+            lambda: self.fresh_docs['registration-selector.json'].update(sessionIdHash=None),
+            lambda: self.fresh_docs['registration-selector.json'].update(sessionIdHash=''),
+            lambda: self.fresh_docs['registration-selector.json'].update(sessionIdHash='sha256:' + 'f' * 64),
             lambda: self.fresh_docs['cleanup-provider.json'].update(id='unrelated'),
             lambda: self.fresh_docs['release-metadata.before.json'].update(applyMethod='ssa'),
             lambda: self.fresh_docs['release-metadata.before.json'].update(revision=True),

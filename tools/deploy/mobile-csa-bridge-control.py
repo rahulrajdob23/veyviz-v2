@@ -180,7 +180,7 @@ def validate_fresh_trial(inputs, admission, repo, now, run):
         reader = archive.extractfile('read-samsung-metadata.cjs').read()
     require(digest(reader) == collected.get('readerSHA256'), 'FRESH_TRIAL_REGISTRATION_READER_JOIN_REQUIRED')
     selector = docs['registration-selector.json']
-    require(selector.get('schema') == 'samsung-fcm-metadata-selector-v1' and all(selector.get(k) == policy[k] for k in ['tenantId', 'principalId', 'sessionIdHash']) and selector.get('appVersion') == '0.1.0' and selector.get('actorEvidenceSha256') == artifacts['actor-evidence.json']['sha256'] and selector.get('handsetEvidenceSha256') == artifacts['handset-evidence.json']['sha256'] and registration.get('selectorSha256') == collected['selectorSHA256'], 'FRESH_TRIAL_REGISTRATION_SELECTOR_JOIN_REQUIRED')
+    require(selector.get('schema') == 'samsung-fcm-metadata-selector-v1' and all(selector.get(k) == policy[k] for k in ['tenantId', 'principalId']) and ('sessionIdHash' not in selector or selector['sessionIdHash'] == policy['sessionIdHash']) and selector.get('appVersion') == '0.1.0' and selector.get('actorEvidenceSha256') == artifacts['actor-evidence.json']['sha256'] and selector.get('handsetEvidenceSha256') == artifacts['handset-evidence.json']['sha256'] and registration.get('selectorSha256') == collected['selectorSHA256'], 'FRESH_TRIAL_REGISTRATION_SELECTOR_JOIN_REQUIRED')
     for key, name in [('actorEvidenceSHA256', 'actor-evidence.json'), ('handsetEvidenceSHA256', 'handset-evidence.json')]:
         require(collected.get(key) == artifacts[name]['sha256'] and registration.get(key[0].lower() + key[1:].replace('SHA256', 'Sha256')) == artifacts[name]['sha256'], 'FRESH_TRIAL_ACTOR_HANDSET_JOIN_REQUIRED')
     if enable:
