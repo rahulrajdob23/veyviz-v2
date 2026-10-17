@@ -599,6 +599,7 @@ test('mobile API and Keycloak public client stay disabled by default', () => {
     pushTrialPolicySecretResource: '',
     pushRegistrationMigrationEnabled: false,
     pushRegistrationMigrationEmptyOnly: false,
+    pushBootstrapStrategyBridgeEnabled: false,
     pushRegistrationMigrationSourceSecretResource: '',
     pushRegistrationAuthority: 'alerts',
   });
@@ -9440,4 +9441,48 @@ test('empty-only first use rejects missing source, wrong authority, migration of
     assert.throws(() => renderHelmChart({ staging: true, set: [...valid, extra] }),
       /existing ME Deployment HPA enabled with minReplicas=maxReplicas=1/);
   }
+});
+
+test('migration-disabled CSA bridge changes only ME rollout fields and HPA bounds', () => withDeterministicPushChart((render) => {
+  const defaults = render({ staging: true });
+  assert.deepEqual(documentMultiset(render({ staging: true, set: ['mobileApi.pushBootstrapStrategyBridgeEnabled=false'] })), documentMultiset(defaults));
+  const bridged = render({ staging: true, set: ['mobileApi.pushBootstrapStrategyBridgeEnabled=true',
+    'autoscaling.hpa.workloads.mobile-experience-service.minReplicas=1',
+    'autoscaling.hpa.workloads.mobile-experience-service.maxReplicas=1'] });
+  const me = (docs) => docs.find((d) => d.kind === 'Deployment' && d.metadata.name === 'mobile-experience-service');
+  const hpa = (docs) => docs.find((d) => d.kind === 'HorizontalPodAutoscaler' && d.metadata.name === 'mobile-experience-service-hpa');
+  const expected = structuredClone(me(defaults));
+  expected.spec.replicas = 1;
+  expected.spec.strategy = { type: 'Recreate', rollingUpdate: null }; // CSA deletion tombstone; live key must be absent.
+  assert.deepEqual(me(bridged), expected);
+  assert.deepEqual(me(bridged).spec.template, me(defaults).spec.template);
+  const expectedHpa = structuredClone(hpa(defaults));
+  expectedHpa.spec.minReplicas = expectedHpa.spec.maxReplicas = 1;
+  assert.deepEqual(hpa(bridged), expectedHpa);
+  const unaffected = (docs) => docs.filter((d) => ![me(docs), hpa(docs)].includes(d));
+  assert.deepEqual(documentMultiset(unaffected(bridged)), documentMultiset(unaffected(defaults)));
+}));
+
+test('CSA bridge refuses migration, sending, new wiring and ambiguous scaler authority', () => {
+  const valid = ['mobileApi.pushBootstrapStrategyBridgeEnabled=true',
+    'autoscaling.hpa.workloads.mobile-experience-service.minReplicas=1',
+    'autoscaling.hpa.workloads.mobile-experience-service.maxReplicas=1'];
+  for (const extra of ['mobileApi.pushBootstrapStrategyBridgeEnabled=0',
+    'mobileApi.pushRegistrationMigrationEnabled=true', 'mobileApi.pushRegistrationMigrationEmptyOnly=true',
+    'mobileApi.pushRegistrationAuthority=mobile-experience', 'mobileApi.pushEnabled=true', 'mobileApi.pushProviderMode=expo',
+    'mobileApi.pushRegistrationMigrationSourceSecretResource=projects/veyviz-staging/secrets/render-only-uri/versions/3',
+    'autoscaling.hpa.enabled=false', 'autoscaling.hpa.workloads.mobile-experience-service.enabled=false',
+    'autoscaling.hpa.workloads.mobile-experience-service.minReplicas=2',
+    'autoscaling.hpa.workloads.mobile-experience-service.maxReplicas=2',
+    'autoscaling.hpa.workloads.mobile-experience-service.minReplicas=0',
+    'autoscaling.hpa.workloads.mobile-experience-service.targetName=other',
+    'autoscaling.hpa.workloads.mobile-experience-service.targetKind=StatefulSet',
+    'autoscaling.hpa.workloads.mobile-experience-service.targetApiVersion=apps/v2']) {
+    assert.throws(() => renderHelmChart({ staging: true, set: [...valid, extra] }),
+      /strategy bridge|pushBootstrapStrategyBridgeEnabled|Empty-only push initialization|Remove temporary push migration source/);
+  }
+  for (const wiring of [
+    ['mobileApi.pushKeySecretEnabled=true', 'mobileApi.pushKeySecretResource=projects/veyviz-staging/secrets/render-only-key/versions/7', 'mobileApi.pushKeyVersion=v1'],
+    ['mobileApi.pushTrialPolicySecretEnabled=true', 'mobileApi.pushTrialPolicySecretResource=projects/veyviz-staging/secrets/render-only-policy/versions/8'],
+  ]) assert.throws(() => renderHelmChart({ staging: true, set: [...valid, ...wiring] }), /Push strategy bridge/);
 });

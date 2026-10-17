@@ -1,3 +1,7 @@
+> **16 October runtime/blocker update:** Read the [AI-service blocker review](ai-service-blocker-review-2026-10-16.md) for actual Helm177 state, the Gate registry/source-ID defect, replay cloud/direct mismatch and unresolved Drawing reports. The revision175 statement below describes the earlier mock closure, not the latest runtime. All authorized camera feeds remain available for parallel authorized AI use; the Gate Count test does not disable Floor Entrance video or its other AI features.
+>
+> **15 October decision update:** The user selected the **job inbox** for N100 Forensics. Read the [authoritative addendum](forensics-job-inbox-decision.md). Earlier unanswered-mode/HTTPS recommendations below are superseded; the cloud-mode mock evidence keeps its original scope.
+
 # Product response and exact external AI replication
 
 Response to all five sections of `product-team-release-requirements-2026-10-14.md`, 15 October 2026. All three flows—Count, Watchlist and Forensics—are in the user-authorized programme. **The bounded three-flow Hub mock is closed with actual receipts; real external AI implementation and accuracy remain unqualified.** A mock proves the Hub boundary under its recorded actor and fixture; it cannot establish detector accuracy, N100 durable admission or a real camera-worker integration.

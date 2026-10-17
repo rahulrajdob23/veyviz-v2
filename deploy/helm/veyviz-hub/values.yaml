@@ -228,6 +228,7 @@ mobileApi:
   pushTrialPolicySecretResource: ''
   pushRegistrationMigrationEnabled: false
   pushRegistrationMigrationEmptyOnly: false
+  pushBootstrapStrategyBridgeEnabled: false
   # Temporary pinned Alerts URI secret resource; remove after canonical cutover.
   pushRegistrationMigrationSourceSecretResource: ''
   # Alerts remains authoritative until copy/readback proof and an explicit
