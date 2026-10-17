@@ -1232,7 +1232,7 @@ class BridgeControlTests(unittest.TestCase):
         self.assertEqual(self.posts, [])
 
 
-    def fresh_fixture(self, phase='enable'):
+    def fresh_fixture(self, phase='enable', completed_cleanup=False):
         if not hasattr(self, 'fresh_base_admission'):
             self.fresh_base_admission = copy.deepcopy(self.admission)
         self.admission = copy.deepcopy(self.fresh_base_admission)
@@ -1284,6 +1284,19 @@ class BridgeControlTests(unittest.TestCase):
         steps[3].update(args=['/workspace/dispatch.sh'], allowFailure=True)
         steps[4]['args'] = ['/workspace/retain-fcm.py']; steps[5]['args'] = ['/workspace/gate-fcm.py']
         self.fresh_request = {'source': self.admission['source'], 'serviceAccount': self.admission['buildServiceAccount'], 'timeout': '1800s', 'substitutions': {'_FCM_PHASE': 'trial-' + phase}, 'steps': steps}
+        if completed_cleanup:
+            original = control.FRESH_TRIAL_INCOMPLETE_CLEANUP
+            runtime['cleanupBuildId'] = original
+            self.fresh_docs['cleanup-provider.json'].update(id=original, status='FAILURE')
+            self.fresh_docs['cleanup-outcome.json']['exitCode'] = 2
+            post_source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/postproof-fixture.tar.gz', 'generation': '1'}}
+            post = {'id': '12345678-1234-1234-1234-123456789abc', 'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': post_source, 'steps': [{'id': n, 'status': 'SUCCESS', 'args': ['8' * 64]} for n in control.FRESH_TRIAL_POSTPROOF_STEPS]}
+            self.fresh_docs['cleanup-runtime-proof.json'].update(independentPostproof=True, originalCleanupBuildId=original, originalCleanupAccepted=False, postproofProvider=post, postproofSource=copy.deepcopy(post_source), postproofSourceArchiveSha256='8' * 64, historicalJobsContinuityProved=False, runtimeMutations=0, providerRequests=0, sendRequests=0, **dict.fromkeys(['fullCurrentRenderBound', 'currentEightWorkloadsBound', 'protectedImagesAndHpaBound', 'oldTargetPodUidsAbsent', 'actualRestoreBaselineStrategyAndHpaRestored', 'gatewayChangesNonceOnly', 'currentJobsInspected', 'noActiveBootstrapJobs'], True))
+            pins = {n: control.digest(json.dumps(self.fresh_docs[n]).encode()) for n in control.FRESH_TRIAL_CLEANUP_FAILURE_PINS}
+            for name, value in [('FRESH_TRIAL_CLEANUP_FAILURE_PINS', pins), ('FRESH_TRIAL_POSTPROOF_SOURCE_SHA', '8' * 64)]:
+                pin_patch = patch.object(control, name, value)
+                pin_patch.start()
+                self.addCleanup(pin_patch.stop)
         self.fresh_seal()
 
     def fresh_seal(self, restore_change=None):
@@ -1325,8 +1338,8 @@ class BridgeControlTests(unittest.TestCase):
         self.request = json.dumps(self.fresh_request).encode(); self.inputs['sha256'] = control.digest(self.request)
         self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
         trial['liveSourceProof'] = bind('source-proof.json', {'kind': 'fcm-fresh-event-trial-live-source-proof-v1', 'phase': trial['phase'], 'liveSource': self.admission['source'], 'liveSourceArchiveSha256': self.admission['sourceArchiveSha256'], 'runtimeAdmissionSha256': trial['runtimeAdmission']['sha256'], 'controlManifestSha256': trial['controlManifest']['sha256'], 'renderPolicySha256': trial['renderPolicy']['sha256'], 'mandatoryPreEffectGate': True, 'candidateQualified': False, 'requestStepSha256': [control.digest(json.dumps(s, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()) for s in self.fresh_request['steps']]})
-        predecessor = bind('fresh-predecessor.json', {'kind': 'fcm-fresh-event-trial-admission-proof-v1', 'buildId': 'cleanup-fixture', 'providerStatus': 'SUCCESS', 'runtimeAdmissionSha256': trial['runtimeAdmission']['sha256'], 'sourceProofSha256': trial['liveSourceProof']['sha256'], 'candidateQualified': False, 'runtimeEffectsAuthorized': False})
-        self.admission['qualification'] = {'buildId': 'cleanup-fixture', 'proofPath': predecessor['path'], 'proofSha256': predecessor['sha256']}
+        predecessor = bind('fresh-predecessor.json', {'kind': 'fcm-fresh-event-trial-admission-proof-v1', 'buildId': runtime['cleanupBuildId'], 'providerStatus': self.fresh_docs['cleanup-provider.json']['status'], 'runtimeAdmissionSha256': trial['runtimeAdmission']['sha256'], 'sourceProofSha256': trial['liveSourceProof']['sha256'], 'candidateQualified': False, 'runtimeEffectsAuthorized': False})
+        self.admission['qualification'] = {'buildId': runtime['cleanupBuildId'], 'proofPath': predecessor['path'], 'proofSha256': predecessor['sha256']}
         self.seal()
 
     def test_fresh_trial_enable_posts_once_without_local_runtime(self):
@@ -1354,6 +1367,8 @@ class BridgeControlTests(unittest.TestCase):
     def test_fresh_trial_preview_never_fetches_or_sends(self):
         self.fresh_fixture(); self.inputs['execute'] = False
         with patch.object(control, 'validate_fcm_new_me'):
+            self.assertTrue(self.submit()['preview'])
+            self.fresh_fixture(completed_cleanup=True)
             self.assertTrue(self.submit()['preview'])
             self.fresh_docs['release-metadata.before.json']['revision'] = '181'; self.fresh_seal()
             self.assertTrue(self.submit()['preview'])
@@ -1394,6 +1409,30 @@ class BridgeControlTests(unittest.TestCase):
         self.assertEqual(self.posts, [])
 
     def test_fresh_trial_source_lease_closed_fields_and_request_refusals(self):
+        for failure in ['provider', 'outcome', 'historical-pass', 'historical-jobs', 'postcondition', 'source', 'read-provider', 'missing-step', 'step-exit-code']:
+            self.fresh_fixture(completed_cleanup=True)
+            proof = self.fresh_docs['cleanup-runtime-proof.json']
+            if failure == 'provider':
+                self.fresh_docs['cleanup-provider.json']['status'] = 'SUCCESS'
+            elif failure == 'outcome':
+                self.fresh_docs['cleanup-outcome.json']['exitCode'] = 0
+            elif failure == 'historical-pass':
+                proof['originalCleanupAccepted'] = True
+            elif failure == 'historical-jobs':
+                proof['historicalJobsContinuityProved'] = True
+            elif failure == 'postcondition':
+                proof['oldTargetPodUidsAbsent'] = False
+            elif failure == 'source':
+                proof['postproofSourceArchiveSha256'] = '9' * 64
+            elif failure == 'read-provider':
+                proof['postproofProvider']['status'] = 'FAILURE'
+            elif failure == 'missing-step':
+                proof['postproofProvider']['steps'].pop()
+            else:
+                proof['postproofProvider']['steps'][2]['exitCode'] = None
+            self.fresh_seal()
+            with patch.object(control, 'validate_fcm_new_me'), self.assertRaises(ValueError):
+                control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
         for mutate in [lambda a: a.update(extraAuthority=True), lambda a: a.update(providerEffectsAuthorized=False), lambda a: a.update(completeNotAfter='2026-10-16T00:31:00Z'), lambda a: a['freshTrial'].update(manualChild={}), lambda a: a['source']['storageSource'].update(bucket='wrong')]:
             self.fresh_fixture(); mutate(self.admission)
             with patch.object(control, 'validate_fcm_new_me'), self.assertRaises(ValueError):
