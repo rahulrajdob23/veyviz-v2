@@ -1,3 +1,9 @@
+# Current source reconciliation — 17 October 2026
+
+- Authoritative combined source is E:/vw/veyviz-mobile-app-v2, codex/staging-acceptance-20261011. Merge35933acb3722b65f4085a599975e345738454b85 incorporates all4 source branch histories and main's previously dirty12files; pushed and remote SHA verified. See docs/operations/source-reconciliation-2026-10-17.md for exact heads, content resolutions and cleanup.
+- Keep C:/Users/rahul/.codex/worktrees/mobile-final-apk/veyviz-mobile-app-v2 for native/phone outputs. The AI Gate, automatic-FCM and tenant-policy worktrees are retired only after clean/ignored/ancestry/remote checks. Rebind future Hub executor to E actualHEAD and actual-byte hashes; staging wrapper CRLF differs from retired LF copy. Never reuse old path/hash controls blindly.
+- SOURCE CONSOLIDATION IS NOT DEPLOYMENT. Last verified Helm179; qualified later FCM/Arabic ME image0ec6f545 is NOT deployed; APK/AAB28 not installed, FCM registration/arrival/tap unproved. No new rollout or acceptance pass from this reconciliation. Ignored evidence/native outputs/secure material remain local and are not claimed Git-backed-up.
+- Existing mobile/release owner01a1335c froze effects/source during reconciliation and confirmed no operation requires the3 retired paths. Resume only from retained canonical locations and respect latest human direction; the historical pending Gate permission below was resolved by the completed handoff.
 # Current AI-team blocker audit — 16 October 2026
 
 ## Current state — supersedes historical statuses below
