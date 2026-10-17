@@ -594,6 +594,7 @@ test('mobile API and Keycloak public client stay disabled by default', () => {
     lnprEnabled: false,
     pushEnabled: false,
     pushProviderMode: 'no-send',
+    pushDispatchScope: '',
     alertFactConsumerEnabled: false,
     pushKeySecretEnabled: false,
     pushKeySecretResource: '',
@@ -9381,6 +9382,39 @@ test('mobile push trial policy rendering refuses missing or unpinned private con
     assert.throws(() => renderHelmChart({ staging: true, set: ['mobileApi.pushTrialPolicySecretEnabled=true', ...extra] }),
       /mobileApi.pushTrialPolicySecretResource/);
   }
+});
+
+test('mobile push dispatch scope preserves absent defaults and reuses the private policy mount', () => withDeterministicPushChart((render) => {
+  const defaults = render({ staging: true });
+  assert.deepEqual(documentMultiset(render({ staging: true, set: ['mobileApi.pushDispatchScope='] })), documentMultiset(defaults));
+  const policy = ['mobileApi.pushTrialPolicySecretEnabled=true',
+    'mobileApi.pushTrialPolicySecretResource=projects/veyviz-staging/secrets/render-only-mobile-push-trial/versions/8'];
+  const legacy = render({ staging: true, set: policy });
+  const restricted = render({ staging: true, set: [...policy, 'mobileApi.pushDispatchScope=restricted-trial'] });
+  const ordinary = render({ staging: true, set: ['mobileApi.pushDispatchScope=ordinary'] });
+  const owner = (docs) => docs.find((d) => d.kind === 'Deployment' && d.metadata.name === 'mobile-experience-service');
+  const env = (docs) => owner(docs).spec.template.spec.containers[0].env;
+  assert.equal(env(defaults).some((e) => e.name === 'MOBILE_PUSH_DISPATCH_SCOPE'), false);
+  assert.equal(env(legacy).find((e) => e.name === 'MOBILE_PUSH_TRIAL_POLICY_FILE').value, '/run/secrets/veyviz/MOBILE_PUSH_TRIAL_POLICY');
+  assert.equal(env(restricted).find((e) => e.name === 'MOBILE_PUSH_DISPATCH_SCOPE').value, 'restricted-trial');
+  assert.equal(env(restricted).find((e) => e.name === 'MOBILE_PUSH_FRESH_EVENT_POLICY_FILE').value, '/run/secrets/veyviz/MOBILE_PUSH_TRIAL_POLICY');
+  assert.equal(env(restricted).some((e) => e.name === 'MOBILE_PUSH_TRIAL_POLICY_FILE'), false);
+  assert.equal(env(ordinary).find((e) => e.name === 'MOBILE_PUSH_DISPATCH_SCOPE').value, 'ordinary');
+  assert.equal(env(ordinary).some((e) => /MOBILE_PUSH_(?:TRIAL|FRESH_EVENT)_POLICY_FILE/.test(e.name)), false);
+  assert.notEqual(owner(legacy).spec.template.metadata.annotations['checksum.veyviz.com/mobile-push-key'], owner(restricted).spec.template.metadata.annotations['checksum.veyviz.com/mobile-push-key']);
+  const unrelated = (docs) => docs.filter((d) => !(d.kind === 'Deployment' && d.metadata.name === 'mobile-experience-service'));
+  assert.deepEqual(documentMultiset(unrelated(restricted)), documentMultiset(unrelated(legacy)));
+  assert.deepEqual(documentMultiset(unrelated(ordinary)), documentMultiset(unrelated(defaults)));
+}));
+
+test('mobile push dispatch scope refuses unknown modes and policy conflicts', () => {
+  for (const set of [
+    ['mobileApi.pushDispatchScope=unknown'], ['mobileApi.pushDispatchScope=false'],
+    ['mobileApi.pushDispatchScope=restricted-trial'],
+    ['mobileApi.pushDispatchScope=ordinary', 'mobileApi.pushTrialPolicySecretEnabled=true',
+      'mobileApi.pushTrialPolicySecretResource=projects/veyviz-staging/secrets/render-only-policy/versions/1'],
+    ['mobileApi.pushDispatchScope=ordinary', 'mobileApi.pushTrialPolicySecretResource=projects/veyviz-staging/secrets/render-only-policy/versions/1'],
+  ]) assert.throws(() => renderHelmChart({ staging: true, set }), /pushDispatchScope|mobile push dispatch/);
 });
 
 test('empty-only first use mounts temporary source URI only into ME and removes it after cutover', () => withDeterministicPushChart((render) => {

@@ -58,10 +58,20 @@ export async function enqueueExistingTrialNotification(owner: ExistingNotificati
   return { queued: result.queued, processed: processed.processed };
 }
 
+// The CLI has its own process environment; leave the sender parent and its mode unchanged.
+export function existingNotificationChildEnvironment(environment: NodeJS.ProcessEnv) {
+  const childEnvironment = { ...environment };
+  delete childEnvironment.MOBILE_PUSH_DISPATCH_SCOPE;
+  delete childEnvironment.MOBILE_PUSH_FRESH_EVENT_POLICY_FILE;
+  return childEnvironment;
+}
+
 export async function sendExistingNotification() {
+  if (require.main !== module) throw new Error('MOBILE_PUSH_SINGLE_CHILD_PROCESS_REQUIRED');
   if (process.argv.length !== 2) throw new Error('MOBILE_PUSH_SINGLE_NO_ARGUMENTS');
   const policy = readMobilePushTrialPolicy();
   if (!policy) throw new Error('MOBILE_PUSH_SINGLE_POLICY_REQUIRED');
+  process.env = existingNotificationChildEnvironment(process.env);
   const config = new ConfigService();
   const { uri, dbName } = resolveMobileExperienceMongoConnection(config);
   const connection = createConnection(uri, { dbName, autoIndex: false, autoCreate: false });

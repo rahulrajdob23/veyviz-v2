@@ -218,6 +218,8 @@ mobileApi:
   pushEnabled: false
   # Operator-owned provider/key material is intentionally absent by default.
   pushProviderMode: no-send
+  # Empty preserves the legacy exact-notification trial/no-send contract.
+  pushDispatchScope: ''
   alertFactConsumerEnabled: false
   pushKeySecretEnabled: false
   # Full Secret Manager resource pinned to a numeric version; never a key payload.

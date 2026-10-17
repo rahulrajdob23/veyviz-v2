@@ -21,6 +21,11 @@
 {{- end }}
 {{- $pushTrialPolicyEnabled := .Values.mobileApi.pushTrialPolicySecretEnabled | default false -}}
 {{- $pushTrialPolicyResource := .Values.mobileApi.pushTrialPolicySecretResource | default "" -}}
+{{- $pushDispatchScope := "" -}}
+{{- if hasKey .Values.mobileApi "pushDispatchScope" -}}{{- $pushDispatchScope = .Values.mobileApi.pushDispatchScope -}}{{- end -}}
+{{- if or (not (kindIs "string" $pushDispatchScope)) (not (has $pushDispatchScope (list "" "ordinary" "restricted-trial"))) -}}{{ fail "mobileApi.pushDispatchScope must be empty, ordinary or restricted-trial" }}{{- end -}}
+{{- if and (eq $pushDispatchScope "ordinary") (or $pushTrialPolicyEnabled (ne $pushTrialPolicyResource "")) -}}{{ fail "Ordinary mobile push dispatch cannot configure a trial policy" }}{{- end -}}
+{{- if and (eq $pushDispatchScope "restricted-trial") (not $pushTrialPolicyEnabled) -}}{{ fail "Restricted mobile push dispatch requires the pinned trial policy secret" }}{{- end -}}
 {{- if not (kindIs "bool" $pushTrialPolicyEnabled) -}}{{ fail "mobileApi.pushTrialPolicySecretEnabled must be boolean" }}{{- end -}}
 {{- if $pushTrialPolicyEnabled -}}
 {{- if or (not (kindIs "string" $pushTrialPolicyResource)) (not (regexMatch "^projects/[a-z0-9-]+/secrets/[a-zA-Z0-9_-]+/versions/[1-9][0-9]*$" $pushTrialPolicyResource)) -}}{{ fail "mobileApi.pushTrialPolicySecretResource must pin a numeric Secret Manager version" }}{{- end -}}
@@ -9335,8 +9340,10 @@ spec:
         veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-{{- if or $pushKeyEnabled $pushTrialPolicyEnabled $pushEmptyOnly (eq (.Values.mobileApi.pushRegistrationAuthority | default "alerts") "mobile-experience") }}
-        checksum.veyviz.com/mobile-push-key: '{{ toJson (dict "enabled" $pushKeyEnabled "resource" $pushKeyResource "version" $pushKeyVersion "trialPolicyEnabled" $pushTrialPolicyEnabled "trialPolicyResource" $pushTrialPolicyResource "emptyOnly" $pushEmptyOnly "migrationSource" $pushMigrationSource "migrationEnabled" .Values.mobileApi.pushRegistrationMigrationEnabled "authority" .Values.mobileApi.pushRegistrationAuthority) | sha256sum }}'
+{{- if or $pushKeyEnabled $pushTrialPolicyEnabled $pushEmptyOnly (ne $pushDispatchScope "") (eq (.Values.mobileApi.pushRegistrationAuthority | default "alerts") "mobile-experience") }}
+{{- $pushChecksum := dict "enabled" $pushKeyEnabled "resource" $pushKeyResource "version" $pushKeyVersion "trialPolicyEnabled" $pushTrialPolicyEnabled "trialPolicyResource" $pushTrialPolicyResource "emptyOnly" $pushEmptyOnly "migrationSource" $pushMigrationSource "migrationEnabled" .Values.mobileApi.pushRegistrationMigrationEnabled "authority" .Values.mobileApi.pushRegistrationAuthority -}}
+{{- if ne $pushDispatchScope "" -}}{{- $_ := set $pushChecksum "dispatchScope" $pushDispatchScope -}}{{- end }}
+        checksum.veyviz.com/mobile-push-key: '{{ toJson $pushChecksum | sha256sum }}'
 {{- end }}
         rollout.veyviz.com/nonce: '{{ .Values.mobileApi.rolloutNonce | default "" }}'
         checksum.veyviz.com/configmap-mobile-experience-service-config: sha256:88e797cf38a6e61807a36662355135fb8035668917cdb31dfd6289a53e771a0e
@@ -9369,8 +9376,12 @@ spec:
             - name: MOBILE_PUSH_TOKEN_ENCRYPTION_KEY_VERSION
               value: {{ $pushKeyVersion | quote }}
             {{- end }}
+            {{- if ne $pushDispatchScope "" }}
+            - name: MOBILE_PUSH_DISPATCH_SCOPE
+              value: {{ $pushDispatchScope | quote }}
+            {{- end }}
             {{- if $pushTrialPolicyEnabled }}
-            - name: MOBILE_PUSH_TRIAL_POLICY_FILE
+            - name: {{ ternary "MOBILE_PUSH_FRESH_EVENT_POLICY_FILE" "MOBILE_PUSH_TRIAL_POLICY_FILE" (eq $pushDispatchScope "restricted-trial") }}
               value: /run/secrets/veyviz/MOBILE_PUSH_TRIAL_POLICY
             {{- end }}
             {{- if $pushEmptyOnly }}

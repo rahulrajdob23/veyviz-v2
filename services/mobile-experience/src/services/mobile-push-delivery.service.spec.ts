@@ -2,16 +2,20 @@ import type { DeliveryProviderAdapter } from '@veyviz/shared';
 import { DeliveryProviderError } from '@veyviz/shared/dist/domain/delivery-outbox';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { DeliveryOutboxService, readMobilePushTrialPolicy, type DeliveryJobRecord, type DurableAdapter } from './delivery-outbox.service';
+import { DeliveryOutboxService, readMobilePushTrialPolicy, readMobilePushDispatchScope, matchesMobilePushDispatchJob, type DeliveryJobRecord, type DurableAdapter } from './delivery-outbox.service';
 import { MobilePushDeliveryService } from './mobile-push-delivery.service';
-import { enqueueExistingTrialNotification } from '../maintenance/send-existing-notification';
+import { enqueueExistingTrialNotification, existingNotificationChildEnvironment, sendExistingNotification } from '../maintenance/send-existing-notification';
 
 jest.mock('node:fs', () => ({ ...jest.requireActual('node:fs'), readFileSync: jest.fn() }));
 
 const originalPolicyFile = process.env.MOBILE_PUSH_TRIAL_POLICY_FILE;
 const originalEnabled = process.env.MOBILE_PUSH_ENABLED;
 const originalMode = process.env.MOBILE_PUSH_PROVIDER_MODE;
+const originalScope = process.env.MOBILE_PUSH_DISPATCH_SCOPE;
+const originalFreshPolicy = process.env.MOBILE_PUSH_FRESH_EVENT_POLICY_FILE;
 beforeEach(() => {
+  delete process.env.MOBILE_PUSH_DISPATCH_SCOPE;
+  delete process.env.MOBILE_PUSH_FRESH_EVENT_POLICY_FILE;
   (readFileSync as jest.Mock).mockClear();
   process.env.MOBILE_PUSH_TRIAL_POLICY_FILE = '/private/trial-policy-test';
   process.env.MOBILE_PUSH_ENABLED = 'true';
@@ -20,6 +24,10 @@ beforeEach(() => {
   jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected provider call in negative test'));
 });
 afterEach(() => {
+  if (originalScope === undefined) delete process.env.MOBILE_PUSH_DISPATCH_SCOPE;
+  else process.env.MOBILE_PUSH_DISPATCH_SCOPE = originalScope;
+  if (originalFreshPolicy === undefined) delete process.env.MOBILE_PUSH_FRESH_EVENT_POLICY_FILE;
+  else process.env.MOBILE_PUSH_FRESH_EVENT_POLICY_FILE = originalFreshPolicy;
   if (originalPolicyFile === undefined) delete process.env.MOBILE_PUSH_TRIAL_POLICY_FILE;
   else process.env.MOBILE_PUSH_TRIAL_POLICY_FILE = originalPolicyFile;
   if (originalEnabled === undefined) delete process.env.MOBILE_PUSH_ENABLED;
@@ -145,16 +153,15 @@ function serviceHarness(input: {
       return undefined;
     }),
   };
+  const preferences = { allowsCriticalAlert: jest.fn().mockResolvedValue(input.allowsCriticalAlert ?? true) };
   const service = new MobilePushDeliveryService(
     config as never,
     devices as never,
     iam as never,
     outbox as never,
-    {
-      allowsCriticalAlert: jest.fn().mockResolvedValue(input.allowsCriticalAlert ?? true),
-    } as never,
+    preferences as never,
   );
-  return { adapter, iam, outbox, service, devices };
+  return { adapter, iam, outbox, service, devices, preferences };
 }
 
 function event() {
@@ -499,6 +506,44 @@ function outboxModel(rows: DeliveryJobRecord[]) {
 }
 
 describe('one existing genuine notification owner operation', () => {
+  it('refuses same-process maintenance invocation before changing sender configuration', async () => {
+    process.env.MOBILE_PUSH_DISPATCH_SCOPE = 'ordinary';
+    const before = { ...process.env };
+    await expect(sendExistingNotification()).rejects.toThrow('MOBILE_PUSH_SINGLE_CHILD_PROCESS_REQUIRED');
+    expect({ ...process.env }).toEqual(before);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each(['ordinary', 'restricted-trial'])('isolates inherited %s in the legacy child while preserving the parent environment', async inheritedScope => {
+    process.env.MOBILE_PUSH_DISPATCH_SCOPE = inheritedScope;
+    process.env.MOBILE_PUSH_FRESH_EVENT_POLICY_FILE = '/private/inherited-fresh-policy';
+    const parentEnvironment = process.env;
+    const before = { ...parentEnvironment };
+    const childEnvironment = existingNotificationChildEnvironment(parentEnvironment);
+    expect(parentEnvironment).toEqual(before);
+    expect(childEnvironment.MOBILE_PUSH_DISPATCH_SCOPE).toBeUndefined();
+    expect(childEnvironment.MOBILE_PUSH_FRESH_EVENT_POLICY_FILE).toBeUndefined();
+    expect(childEnvironment.MOBILE_PUSH_TRIAL_POLICY_FILE).toBe(parentEnvironment.MOBILE_PUSH_TRIAL_POLICY_FILE);
+    process.env = childEnvironment;
+    try {
+      const h = existingNotificationHarness();
+      const otherJob = { ...queuedJob(), _id: 'unrelated', sourceId: 'other-event', payload: { ...payload(), eventId: 'other-event' } };
+      h.rows.push(otherJob);
+      const beforeOther = structuredClone(otherJob);
+      (fetch as jest.Mock).mockResolvedValue(new Response(JSON.stringify({ data: { status: 'ok', id: 'legacy-child-ticket' } }), { status: 200 }));
+      await expect(enqueueExistingTrialNotification(h.owner as never)).resolves.toEqual({ queued: 1, processed: 1 });
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(JSON.parse((fetch as jest.Mock).mock.calls[0][1].body).data).toEqual({ notificationId: 'notification-a' });
+      expect(h.rows.find(row => row.sourceId === 'event-a')?.attemptCount).toBe(1);
+      expect(otherJob).toEqual(beforeOther);
+      await expect(enqueueExistingTrialNotification(h.owner as never)).rejects.toThrow('MOBILE_PUSH_SINGLE_DELIVERY_ALREADY_EXISTS');
+      expect(fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      process.env = parentEnvironment;
+    }
+    expect({ ...parentEnvironment }).toEqual(before);
+  });
+
   it.each(['missing', 'expired'] as const)('refuses %s private policy before any canonical lookup or send', async kind => {
     const h = existingNotificationHarness();
     if (kind === 'missing') delete process.env.MOBILE_PUSH_TRIAL_POLICY_FILE;
@@ -643,6 +688,188 @@ describe('one existing genuine notification owner operation', () => {
     expect(h.rows[0].attemptCount).toBe(1);
     await expect(enqueueExistingTrialNotification(h.owner as never)).rejects.toThrow('MOBILE_PUSH_SINGLE_DELIVERY_ALREADY_EXISTS');
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('automatic mobile push dispatch scopes', () => {
+  function ordinary() {
+    delete process.env.MOBILE_PUSH_TRIAL_POLICY_FILE;
+    process.env.MOBILE_PUSH_DISPATCH_SCOPE = 'ordinary';
+  }
+
+  function fresh(changes: Record<string, unknown> = {}) {
+    delete process.env.MOBILE_PUSH_TRIAL_POLICY_FILE;
+    process.env.MOBILE_PUSH_DISPATCH_SCOPE = 'restricted-trial';
+    process.env.MOBILE_PUSH_FRESH_EVENT_POLICY_FILE = '/private/fresh-policy';
+    const { notificationId: _notificationId, ...policy } = trialPolicy();
+    (readFileSync as jest.Mock).mockReturnValue(JSON.stringify({ ...policy, ...changes }));
+  }
+
+  function automaticPayload(scope: 'ordinary' | 'restricted-trial') {
+    return { ...payload(), dispatchScope: scope, principalId: 'user-a', sessionIdHash: trialPolicy().sessionIdHash };
+  }
+
+  function providerAccepts() {
+    (fetch as jest.Mock).mockResolvedValue(new Response(JSON.stringify({ data: { status: 'ok', id: 'automatic-ticket' } }), { status: 200 }));
+  }
+
+  it('fans out ordinary alerts without a trial policy, binding each current registration session', async () => {
+    ordinary();
+    const h = serviceHarness({ authorization: { revoked: false, allowed: true }, revokeRegistration: jest.fn() });
+    h.devices.recipientsForAlert.mockResolvedValue([
+      { principalId: 'user-a', registrationId: 'registration-a' },
+      { principalId: 'user-b', registrationId: 'registration-b' },
+    ]);
+    h.devices.resolveDeliveryTarget.mockImplementation(async input => ({
+      pushToken: 'ExponentPushToken[abcdefghijklmnop]', platform: 'android',
+      principalId: input.registrationId === 'registration-a' ? 'user-a' : 'user-b', sessionIdHash: trialPolicy().sessionIdHash,
+    }));
+    await expect(h.service.enqueueNotification({ ...event(), notificationId: 'genuine-generated-id' })).resolves.toEqual({ queued: 2 });
+    expect(h.devices.recipientsForAlert).toHaveBeenCalledWith('tenant-a', 'camera-a', expect.any(Date), undefined);
+    expect(h.outbox.enqueueAndSend).toHaveBeenCalledTimes(2);
+    for (const [job] of h.outbox.enqueueAndSend.mock.calls) {
+      expect(job.payload).toEqual(expect.objectContaining({ dispatchScope: 'ordinary', notificationId: 'genuine-generated-id', sessionIdHash: trialPolicy().sessionIdHash }));
+      expect(matchesMobilePushDispatchJob({ ...job, recipientHash: `sha256:${createHash('sha256').update(job.recipient).digest('hex')}` })).toBe(true);
+    }
+  });
+
+  it('requires explicit ordinary scope and refuses any configured trial fallback', async () => {
+    delete process.env.MOBILE_PUSH_TRIAL_POLICY_FILE;
+    expect(readMobilePushDispatchScope()).toBeUndefined();
+    ordinary();
+    expect(readMobilePushDispatchScope()).toEqual({ kind: 'ordinary' });
+    process.env.MOBILE_PUSH_TRIAL_POLICY_FILE = '/missing-policy';
+    expect(readMobilePushDispatchScope()).toBeUndefined();
+    delete process.env.MOBILE_PUSH_TRIAL_POLICY_FILE;
+    process.env.MOBILE_PUSH_FRESH_EVENT_POLICY_FILE = '/missing-policy';
+    expect(readMobilePushDispatchScope()).toBeUndefined();
+  });
+
+  it('binds a fresh event to exactly one registration while using its persisted notification ID', async () => {
+    fresh();
+    const h = serviceHarness({ revokeRegistration: jest.fn() });
+    h.devices.recipientsForAlert.mockResolvedValue([
+      { principalId: 'user-a', registrationId: 'registration-a' },
+      { principalId: 'user-a', registrationId: 'other-device' },
+      { principalId: 'other-user', registrationId: 'registration-a' },
+    ]);
+    await expect(h.service.enqueueNotification({ ...event(), notificationId: 'fresh-inbox-generated-id' })).resolves.toEqual({ queued: 1 });
+    expect(h.outbox.enqueueAndSend.mock.calls[0][0].payload).toEqual(expect.objectContaining({ notificationId: 'fresh-inbox-generated-id', dispatchScope: 'restricted-trial' }));
+    expect(h.devices.recipientsForAlert).toHaveBeenCalledWith('tenant-a', 'camera-a', expect.any(Date), 'registration-a');
+  });
+
+  it.each(['tenantId', 'eventId', 'cameraId'])('refuses a fresh event with another %s', async key => {
+    fresh();
+    const h = serviceHarness({ revokeRegistration: jest.fn() });
+    await expect(h.service.enqueueNotification({ ...event(), [key]: 'other' })).resolves.toEqual({ queued: 0 });
+    expect(h.devices.recipientsForAlert).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { eventId: '' }, { eventId: '*' }, { expiresAt: '2000-01-01' }, { sessionIdHash: 'invalid' },
+    { notificationId: 'preconfigured-notification' }, { principalId: null },
+  ])('refuses malformed/expired or nonexact fresh policy %o', async changed => {
+    fresh(changed);
+    const h = serviceHarness({ revokeRegistration: jest.fn() });
+    await expect(h.service.enqueueNotification(event())).resolves.toEqual({ queued: 0 });
+    expect(h.outbox.enqueueAndSend).not.toHaveBeenCalled();
+  });
+
+  it.each(['', '{}', '{broken', '[]'])('fails closed for unreadable/incomplete fresh policy %s', raw => {
+    fresh();
+    (readFileSync as jest.Mock).mockReturnValue(raw);
+    expect(readMobilePushDispatchScope()).toBeUndefined();
+  });
+
+  it.each(['tenantId', 'eventId', 'cameraId', 'registrationId', 'principalId', 'sessionIdHash'])('rejects altered fresh durable %s', key => {
+    fresh();
+    const value = { ...automaticPayload('restricted-trial'), [key]: 'other' };
+    expect(matchesMobilePushDispatchJob(claimedJob(value))).toBe(false);
+  });
+
+  it('rechecks fresh policy expiry immediately before provider submission', async () => {
+    fresh();
+    const h = serviceHarness({ authorization: { revoked: false, allowed: true }, revokeRegistration: jest.fn() });
+    h.iam.authorizeAlertPush.mockImplementation(async () => {
+      fresh({ expiresAt: new Date(0).toISOString() });
+      return { revoked: false, allowed: true };
+    });
+    const value = automaticPayload('restricted-trial');
+    await expect(h.adapter.sendWithJob!(value, claimedJob(value))).rejects.toThrow('before provider');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each(['ordinary', 'restricted-trial'] as const)('submits %s only through one durable claim, and deduplicates replay', async kind => {
+    if (kind === 'ordinary') ordinary(); else fresh();
+    const value = automaticPayload(kind);
+    const row = { ...queuedJob(), payload: value };
+    const h = outboxHarness([row]);
+    h.service.registerAdapter(h.adapter);
+    await Promise.all([h.service.processDueJobs(), h.service.processDueJobs()]);
+    await h.service.processDueJobs();
+    expect(h.adapter.sendWithJob).toHaveBeenCalledTimes(1);
+    expect(row.attemptCount).toBe(1);
+    expect(row.status).toBe('sent');
+  });
+
+  it.each(['ordinary', 'restricted-trial'] as const)('rechecks IAM, preferences, final target and finite lease for %s', async kind => {
+    if (kind === 'ordinary') ordinary(); else fresh();
+    const h = serviceHarness({ authorization: { revoked: false, allowed: true }, revokeRegistration: jest.fn() });
+    const value = automaticPayload(kind);
+    h.preferences.allowsCriticalAlert.mockResolvedValue(false);
+    await expect(h.adapter.sendWithJob!(value, claimedJob(value))).rejects.toThrow('before provider');
+    expect(fetch).not.toHaveBeenCalled();
+    h.preferences.allowsCriticalAlert.mockResolvedValue(true);
+    h.devices.resolveDeliveryTarget.mockResolvedValueOnce({ pushToken: 'old', platform: 'android', principalId: 'user-a', sessionIdHash: trialPolicy().sessionIdHash });
+    await expect(h.adapter.sendWithJob!(value, claimedJob(value))).rejects.toThrow('before provider');
+    expect(fetch).not.toHaveBeenCalled();
+    await expect(h.adapter.sendWithJob!(value, { ...claimedJob(value), claimExpiresAt: new Date(0) })).rejects.toThrow('job identity');
+    providerAccepts();
+    await expect(h.adapter.sendWithJob!(value, claimedJob(value))).resolves.toEqual({ providerMessageId: 'automatic-ticket' });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['ordinary', 'restricted-trial'] as const)('blocks revoked sessions, IAM failure and replaced sessions for %s', async kind => {
+    if (kind === 'ordinary') ordinary(); else fresh();
+    const h = serviceHarness({ authorization: { revoked: true, allowed: false }, revokeRegistration: jest.fn() });
+    const value = automaticPayload(kind);
+    await expect(h.adapter.sendWithJob!(value, claimedJob(value))).rejects.toThrow('revoked');
+    h.iam.authorizeAlertPush.mockRejectedValue(new Error('IAM offline'));
+    await expect(h.adapter.sendWithJob!(value, claimedJob(value))).rejects.toThrow('temporarily unavailable');
+    h.devices.resolveDeliveryTarget.mockResolvedValue({ pushToken: 'token', platform: 'android', principalId: 'user-a', sessionIdHash: `sha256:${'b'.repeat(64)}` });
+    await expect(h.adapter.sendWithJob!(value, claimedJob(value))).rejects.toThrow('no longer authorized');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('does not widen queued fresh jobs when ordinary mode is later configured', async () => {
+    fresh();
+    const row = { ...queuedJob(), payload: automaticPayload('restricted-trial') };
+    ordinary();
+    delete process.env.MOBILE_PUSH_FRESH_EVENT_POLICY_FILE;
+    const h = outboxHarness([row]);
+    h.service.registerAdapter(h.adapter);
+    await expect(h.service.processDueJobs()).resolves.toEqual({ processed: 0 });
+    expect(h.adapter.sendWithJob).not.toHaveBeenCalled();
+  });
+
+  it.each(['ordinary', 'restricted-trial'] as const)('preserves ambiguous acceptance and expires leases without replay for %s', async kind => {
+    if (kind === 'ordinary') ordinary(); else fresh();
+    const row = { ...queuedJob(), payload: automaticPayload(kind) };
+    const h = outboxHarness([row]);
+    (h.adapter.sendWithJob as jest.Mock).mockRejectedValue(new DeliveryProviderError('transport interrupted', { retryable: true, acceptanceIndeterminate: true }));
+    h.service.registerAdapter(h.adapter);
+    await h.service.processDueJobs();
+    await h.service.retryForTenant({ tenantId: 'tenant-a' });
+    await h.service.processDueJobs();
+    expect(h.adapter.sendWithJob).toHaveBeenCalledTimes(1);
+    expect(row.providerAcceptanceState).toBe('indeterminate');
+    const leased = { ...claimedJob(automaticPayload(kind)), claimExpiresAt: new Date(0) };
+    const restarted = outboxHarness([leased]);
+    restarted.service.registerAdapter(restarted.adapter);
+    await restarted.service.processDueJobs();
+    expect(leased.status).toBe('retry_dead');
+    expect(leased.providerAcceptanceState).toBe('indeterminate');
+    expect(restarted.adapter.sendWithJob).not.toHaveBeenCalled();
   });
 });
 
