@@ -1,5 +1,6 @@
 """Run only in the authorized Cloud checks; external commands and POST are fakes."""
 import copy
+import base64
 import datetime
 import importlib.util
 import io
@@ -1365,7 +1366,7 @@ class BridgeControlTests(unittest.TestCase):
         self.assertEqual(self.posts, [])
 
 
-    def fresh_fixture(self, phase='enable', completed_cleanup=False):
+    def fresh_fixture(self, phase='enable', completed_cleanup=False, readonly_postproof=False):
         if not hasattr(self, 'fresh_base_admission'):
             self.fresh_base_admission = copy.deepcopy(self.admission)
         self.admission = copy.deepcopy(self.fresh_base_admission)
@@ -1430,6 +1431,24 @@ class BridgeControlTests(unittest.TestCase):
                 pin_patch = patch.object(control, name, value)
                 pin_patch.start()
                 self.addCleanup(pin_patch.stop)
+        if readonly_postproof:
+            runtime.update(cleanupRevision=182, baseRevision=182 if phase == 'enable' else 183)
+            self.fresh_docs['release-metadata.before.json']['revision'] = runtime['baseRevision']
+            post_source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/mobile-current182-read-' + '7' * 64 + '.tar.gz', 'generation': '1'}}
+            post_id = '12345678-1234-1234-1234-123456789abc'
+            runtime['cleanupBuildId'] = post_id
+            self.fresh_docs['cleanup-provider.json'].update(id=post_id, source=post_source, steps=[{'id': n, 'status': 'SUCCESS', 'args': ['7' * 64]} for n in control.FRESH_TRIAL_IMAGE_POSTPROOF_STEPS])
+            self.fresh_docs['cleanup-provider.json']['steps'][0]['args'] = ['/workspace/verify-current182-source.py', '8' * 64]
+            self.fresh_docs['cleanup-outcome.json'].update(exitCode=0, mutationStarted=False)
+            proof = self.fresh_docs['cleanup-runtime-proof.json']
+            proof.update(helmRevision=182, readOnlyPostproof=True, mutationStarted=False, postproofBuildId=post_id, postproofSource=copy.deepcopy(post_source), postproofSourceArchiveSha256='7' * 64, originalImageUpdateBuildId='7f6ea8b8-34c0-4117-91f2-4144d615266f', originalImageUpdateAccepted=False, historicalPostproofPassed=False, originalImageUpdateSourceArchiveSha256='97a77d4d56057cbec3726c693173f79462f819471a46ce06d66915a33651049c', meImage='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@' + control.FRESH_TRIAL_IMAGE, meSourceRevision=control.FCM_NEW_ME_SOURCE, runtimeMutations=0, providerRequests=0, sendRequests=0, **dict.fromkeys(['fullCurrentRenderBound', 'currentEightWorkloadsBound', 'protectedImagesAndHpaBound', 'chartContentExactIgnoringModtime', 'chartModtimeOnlyDifference'], True))
+            pins = {}
+            originals = {'originalImageUpdateProvider': {'id': proof['originalImageUpdateBuildId'], 'status': 'FAILURE', 'projectId': 'veyviz-staging'}, 'originalImageUpdateOutcome': {'exitCode': 2, 'mutationStarted': True, 'stage': 'ACTUAL_POSTPROOF'}}
+            for key, value in originals.items():
+                raw = json.dumps(value).encode(); pins[key] = control.digest(raw)
+                proof[key] = {'rawBase64': base64.b64encode(raw).decode(), 'sha256': pins[key]}
+            for name, value in [('FRESH_TRIAL_IMAGE_FAILURE_PINS', pins), ('FRESH_TRIAL_IMAGE_POSTPROOF_SOURCE_SHA', '7' * 64)]:
+                pin_patch = patch.object(control, name, value); pin_patch.start(); self.addCleanup(pin_patch.stop)
         self.fresh_seal()
 
     def fresh_seal(self, restore_change=None):
@@ -1505,6 +1524,8 @@ class BridgeControlTests(unittest.TestCase):
             self.assertTrue(self.submit()['preview'])
             self.fresh_docs['release-metadata.before.json']['revision'] = '181'; self.fresh_seal()
             self.assertTrue(self.submit()['preview'])
+            self.fresh_fixture(readonly_postproof=True)
+            self.assertTrue(self.submit()['preview'])
         self.assertEqual(self.posts, [])
         self.assertTrue(all(row[0] == 'git' for row in self.calls))
 
@@ -1542,6 +1563,25 @@ class BridgeControlTests(unittest.TestCase):
         self.assertEqual(self.posts, [])
 
     def test_fresh_trial_source_lease_closed_fields_and_request_refusals(self):
+        for failure in ['fictional-mutation', 'original-success', 'original-source', 'original-accepted', 'historical-pass', 'weak-chart-proof', 'read-source', 'read-source-object', 'read-failure', 'missing-step', 'step-null']:
+            self.fresh_fixture(readonly_postproof=True)
+            proof = self.fresh_docs['cleanup-runtime-proof.json']
+            if failure == 'fictional-mutation': self.fresh_docs['cleanup-outcome.json']['mutationStarted'] = True
+            elif failure == 'original-success': proof['originalImageUpdateProvider']['rawBase64'] = base64.b64encode(b'{"status":"SUCCESS"}').decode()
+            elif failure == 'original-source': proof['originalImageUpdateSourceArchiveSha256'] = '0' * 64
+            elif failure == 'original-accepted': proof['originalImageUpdateAccepted'] = True
+            elif failure == 'historical-pass': proof['historicalPostproofPassed'] = True
+            elif failure == 'weak-chart-proof': proof['chartContentExactIgnoringModtime'] = False
+            elif failure == 'read-source': proof['postproofSourceArchiveSha256'] = '0' * 64
+            elif failure == 'read-source-object':
+                self.fresh_docs['cleanup-provider.json']['source']['storageSource']['object'] = 'source/wrong.tar.gz'
+                proof['postproofSource'] = copy.deepcopy(self.fresh_docs['cleanup-provider.json']['source'])
+            elif failure == 'read-failure': self.fresh_docs['cleanup-provider.json']['status'] = 'FAILURE'
+            elif failure == 'missing-step': self.fresh_docs['cleanup-provider.json']['steps'].pop()
+            else: self.fresh_docs['cleanup-provider.json']['steps'][2]['exitCode'] = None
+            self.fresh_seal()
+            with patch.object(control, 'validate_fcm_new_me'), self.assertRaises(ValueError):
+                control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
         for failure in ['provider', 'outcome', 'historical-pass', 'historical-jobs', 'postcondition', 'source', 'read-provider', 'missing-step', 'step-exit-code']:
             self.fresh_fixture(completed_cleanup=True)
             proof = self.fresh_docs['cleanup-runtime-proof.json']

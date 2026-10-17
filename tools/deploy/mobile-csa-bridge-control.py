@@ -1,5 +1,6 @@
 """Canonical control-plane submission only; never execute the Cloud capsule here."""
 import argparse
+import base64
 import datetime
 import hashlib
 import io
@@ -77,6 +78,9 @@ FRESH_TRIAL_INCOMPLETE_CLEANUP = '81f1a09e-72c4-4d2a-a0e4-27c5da11253f'
 FRESH_TRIAL_CLEANUP_FAILURE_PINS = {'cleanup-provider.json': 'f5caa4a19db84abca32236a6d3d1cc8d1f7e988487e6e27babe51fdcfdbbf5d3', 'cleanup-outcome.json': 'eed16fe99cbbc72ab140ed613855eded5e0fbe359b3b58169fb18a615e848258'}
 FRESH_TRIAL_POSTPROOF_SOURCE_SHA = '3d5ded4a93c2418de1b8eef6a636e0b4eb30115f094a1f916a40fd5ef51133ad'
 FRESH_TRIAL_POSTPROOF_STEPS = ['verify-current181-read-source', 'copy-pinned-cloud-tooling-only', 'reconcile-current181-no-effects', 'retain-current181-read-proof']
+FRESH_TRIAL_IMAGE_POSTPROOF_SOURCE_SHA = 'cc4eaba87411bed86b1526f865b7373b41acd64ad169483085dadad7fe253abb'
+FRESH_TRIAL_IMAGE_POSTPROOF_STEPS = ['verify-current182-read-source', 'copy-pinned-cloud-tooling-only', 'reconcile-current182-no-effects', 'retain-current182-read-proof']
+FRESH_TRIAL_IMAGE_FAILURE_PINS = {'originalImageUpdateProvider': 'bd1e1af5227cda6beb1b7346cbc9096f0a50ffa9b87a3696987869b894cc59e5', 'originalImageUpdateOutcome': '524c7214aa53a6f8930a696d945a676b5f1b9aac251e9318c0a694fef4b62622'}
 FRESH_TRIAL_ARTIFACTS = set('cleanup-provider.json cleanup-outcome.json cleanup-runtime-proof.json registration-provider.json registration-request.json registration-metadata.json registration-executor.json registration-source.tar.gz registration-selector.json actor-evidence.json handset-evidence.json values.before.json manifest.before.yaml hooks.before.yaml release-metadata.before.json chart.before.tar fresh-event-policy.json'.split())
 FRESH_TRIAL_CHANGES = [
     {'apiVersion': 'v1', 'kind': 'ConfigMap', 'namespace': 'veyviz-staging', 'name': 'mobile-experience-service-config', 'fields': ['data.MOBILE_PUSH_PROVIDER_MODE']},
@@ -145,7 +149,25 @@ def validate_fresh_trial(inputs, admission, repo, now, run):
     raw = {k: fresh_bytes(v) for k, v in artifacts.items()}
     docs = {k: fresh_json(v) for k, v in raw.items() if k.endswith('.json')}
     cleanup, outcome, proof = [docs[k] for k in ['cleanup-provider.json', 'cleanup-outcome.json', 'cleanup-runtime-proof.json']]
-    if proof.get('independentPostproof') is True:
+    if proof.get('readOnlyPostproof') is True:
+        require(cleanup.get('id') == runtime.get('cleanupBuildId') == proof.get('postproofBuildId') and cleanup.get('status') == 'SUCCESS' and cleanup.get('projectId') == 'veyviz-staging' and type(outcome.get('exitCode')) is int and outcome['exitCode'] == 0 and outcome.get('mutationStarted') is False and proof.get('mutationStarted') is False, 'FRESH_TRIAL_ACTUAL_READ_ONLY_POSTPROOF_REQUIRED')
+        require(proof.get('originalImageUpdateSourceArchiveSha256') == '97a77d4d56057cbec3726c693173f79462f819471a46ce06d66915a33651049c', 'FRESH_TRIAL_ORIGINAL_IMAGE_UPDATE_BINDING_REQUIRED')
+        originals = {}
+        for key, pin in FRESH_TRIAL_IMAGE_FAILURE_PINS.items():
+            binding = proof.get(key, {})
+            require(type(binding) is dict and set(binding) == {'rawBase64', 'sha256'} and isinstance(binding.get('rawBase64'), str) and is_hash(pin) and binding.get('sha256') == pin, 'FRESH_TRIAL_ORIGINAL_IMAGE_UPDATE_PIN_REQUIRED')
+            original_raw = base64.b64decode(binding['rawBase64'], validate=True)
+            require(digest(original_raw) == pin, 'FRESH_TRIAL_ORIGINAL_IMAGE_UPDATE_BYTES_CHANGED')
+            originals[key] = fresh_json(original_raw)
+        failed, failed_outcome = originals['originalImageUpdateProvider'], originals['originalImageUpdateOutcome']
+        require(failed.get('id') == proof.get('originalImageUpdateBuildId') == '7f6ea8b8-34c0-4117-91f2-4144d615266f' and failed.get('status') == 'FAILURE' and failed.get('projectId') == 'veyviz-staging' and failed_outcome.get('stage') == 'ACTUAL_POSTPROOF' and type(failed_outcome.get('exitCode')) is int and failed_outcome['exitCode'] == 2 and failed_outcome.get('mutationStarted') is True and proof.get('originalImageUpdateAccepted') is False and proof.get('historicalPostproofPassed') is False, 'FRESH_TRIAL_ORIGINAL_IMAGE_UPDATE_FAILURE_REQUIRED')
+        require(type(proof.get('helmRevision')) is int and proof['helmRevision'] == 182 and proof.get('meImage') == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@' + FRESH_TRIAL_IMAGE and proof.get('meSourceRevision') == FCM_NEW_ME_SOURCE and all(proof.get(k) is True for k in ['fullCurrentRenderBound', 'currentEightWorkloadsBound', 'protectedImagesAndHpaBound', 'chartContentExactIgnoringModtime', 'chartModtimeOnlyDifference']) and all(type(proof.get(k)) is int and proof[k] == 0 for k in ['runtimeMutations', 'providerRequests', 'sendRequests']), 'FRESH_TRIAL_COMPLETE_CURRENT182_POSTPROOF_REQUIRED')
+        require(cleanup.get('source') == proof.get('postproofSource') and is_hash(FRESH_TRIAL_IMAGE_POSTPROOF_SOURCE_SHA) and proof.get('postproofSourceArchiveSha256') == FRESH_TRIAL_IMAGE_POSTPROOF_SOURCE_SHA, 'FRESH_TRIAL_CURRENT182_SOURCE_JOIN_REQUIRED')
+        source = cleanup.get('source', {}).get('storageSource', {})
+        require(source.get('bucket') == 'veyviz-staging_cloudbuild' and source.get('object') == 'source/mobile-current182-read-' + FRESH_TRIAL_IMAGE_POSTPROOF_SOURCE_SHA + '.tar.gz' and re.fullmatch('[1-9][0-9]*', str(source.get('generation', ''))), 'FRESH_TRIAL_CURRENT182_IMMUTABLE_SOURCE_REQUIRED')
+        steps = cleanup.get('steps', [])
+        require(type(steps) is list and [s.get('id') for s in steps] == FRESH_TRIAL_IMAGE_POSTPROOF_STEPS and all(s.get('status') == 'SUCCESS' and ('exitCode' not in s or type(s['exitCode']) is int and s['exitCode'] == 0) for s in steps), 'FRESH_TRIAL_CURRENT182_COMPLETE_READ_STEPS_REQUIRED')
+    elif proof.get('independentPostproof') is True:
         require(type(outcome.get('exitCode')) is int and outcome['exitCode'] > 0 and outcome.get('mutationStarted') is True, 'FRESH_TRIAL_ORIGINAL_CLEANUP_OUTCOME_REQUIRED')
         require(cleanup.get('id') == runtime.get('cleanupBuildId') == proof.get('originalCleanupBuildId') == FRESH_TRIAL_INCOMPLETE_CLEANUP and cleanup.get('status') == 'FAILURE' and cleanup.get('projectId') == 'veyviz-staging' and proof.get('originalCleanupAccepted') is False and all(is_hash(pin) and artifacts[name]['sha256'] == pin for name, pin in FRESH_TRIAL_CLEANUP_FAILURE_PINS.items()), 'FRESH_TRIAL_ORIGINAL_CLEANUP_FAILURE_REQUIRED')
         require(type(proof.get('helmRevision')) is int and proof['helmRevision'] == 181 and all(proof.get(k) is True for k in ['fullCurrentRenderBound', 'currentEightWorkloadsBound', 'protectedImagesAndHpaBound', 'oldTargetPodUidsAbsent', 'actualRestoreBaselineStrategyAndHpaRestored', 'gatewayChangesNonceOnly', 'currentJobsInspected', 'noActiveBootstrapJobs']) and proof.get('historicalJobsContinuityProved') is False and all(type(proof.get(k)) is int and proof[k] == 0 for k in ['runtimeMutations', 'providerRequests', 'sendRequests']), 'FRESH_TRIAL_COMPLETE_CURRENT_POSTPROOF_REQUIRED')
