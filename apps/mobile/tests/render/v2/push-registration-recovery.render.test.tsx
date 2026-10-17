@@ -5,7 +5,7 @@ import * as Notifications from 'expo-notifications';
 import type { MobileApiResult } from '../../../src/services/mobileApiClient';
 import type { AuthSession, MobileDeviceInfo } from '../../../src/services/veyvizPorts';
 import { useAuthController, type AuthController, type AuthControllerDependencies } from '../../../src/redesign-v2/auth/useAuthController';
-import { createEnvironment, SESSION } from './authControllerHarness';
+import { createEnvironment, RENEWED_SESSION, SESSION } from './authControllerHarness';
 
 jest.mock('expo-local-authentication', () => ({
   hasHardwareAsync: jest.fn(async () => true),
@@ -56,7 +56,8 @@ afterAll(() => {
   else process.env.EXPO_PUBLIC_EAS_PROJECT_ID = originalProject;
 });
 
-it('recovers a temporary gateway failure on foreground without re-login, then skips renewal and foreground repeats', async () => {
+it('recovers a temporary gateway failure, renews device expiry with the same session, and skips unchanged foreground repeats', async () => {
+  jest.mocked(Notifications.getPermissionsAsync).mockResolvedValueOnce({ status: 'undetermined' } as Notifications.NotificationPermissionsStatus);
   // Hold token acquisition so the first gateway response can be assigned before registration.
   let token!: (value: Notifications.ExpoPushToken) => void;
   jest.mocked(Notifications.getExpoPushTokenAsync).mockImplementationOnce(() => new Promise((resolve) => { token = resolve; }));
@@ -64,11 +65,18 @@ it('recovers a temporary gateway failure on foreground without re-login, then sk
   env.registerDevice.mockResolvedValueOnce(temporary);
   await act(async () => { token({ type: 'expo', data: 'ExponentPushToken[test-phone]' }); });
   expect(env.registerDevice).toHaveBeenCalledTimes(1);
+  expect(env.registerDevice.mock.calls[0][0]).toEqual(SESSION);
   expect(env.controller().session).not.toBeNull();
   await act(async () => { env.appState.emit('active'); env.appState.emit('active'); });
   expect(env.registerDevice).toHaveBeenCalledTimes(2);
   await act(async () => { env.appState.emit('active'); await env.controller().refreshSession(); env.appState.emit('active'); });
-  expect(env.registerDevice).toHaveBeenCalledTimes(2);
+  expect(env.registerDevice).toHaveBeenCalledTimes(3);
+  expect(env.registerDevice.mock.calls[2][0]).toEqual(RENEWED_SESSION);
+  expect(env.registerDevice.mock.calls[2][0].sessionId).toBe(SESSION.sessionId);
+  expect(Date.parse(env.registerDevice.mock.calls[2][0].expiresAt)).toBeGreaterThan(Date.parse(SESSION.expiresAt));
+  await act(async () => { await env.controller().refreshSession(); env.appState.emit('active'); env.appState.emit('active'); });
+  expect(env.registerDevice).toHaveBeenCalledTimes(3);
+  expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1);
   expect(env.api.signIn).not.toHaveBeenCalled();
   env.view.unmount();
 });
@@ -102,10 +110,13 @@ it('keeps one registration in flight and ignores success arriving after logout',
   env.view.unmount();
 });
 
-it('cancels delayed token work when the selected tenant changes before API send', async () => {
+it('cancels delayed token work and queued expiry renewal when the selected tenant changes before API send', async () => {
   let token!: (value: Notifications.ExpoPushToken) => void;
   jest.mocked(Notifications.getExpoPushTokenAsync).mockImplementationOnce(() => new Promise((resolve) => { token = resolve; }));
   const env = await mount();
+  await act(async () => { expect(await env.controller().refreshSession()).toBe(true); });
+  expect(env.controller().session).toEqual(RENEWED_SESSION);
+  expect(env.registerDevice).not.toHaveBeenCalled();
   await act(async () => {
     await env.controller().switchWorkspace({ tenantId: 'tenant-b', displayLabel: 'Other business' });
     token({ type: 'expo', data: 'ExponentPushToken[test-phone]' });
@@ -116,6 +127,8 @@ it('cancels delayed token work when the selected tenant changes before API send'
   await act(async () => { expect((await env.controller().signIn('password')).ok).toBe(true); });
   expect(env.registerDevice).toHaveBeenCalledTimes(1);
   expect(env.registerDevice.mock.calls[0][0].tenantId).toBe('tenant-b');
+  await act(async () => { env.appState.emit('active'); env.appState.emit('active'); });
+  expect(env.registerDevice).toHaveBeenCalledTimes(1);
   env.view.unmount();
 });
 

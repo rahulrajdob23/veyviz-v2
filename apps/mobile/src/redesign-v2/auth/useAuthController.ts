@@ -701,12 +701,12 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   // credentials, must still sign in and work normally.
   useEffect(() => {
     if (!session?.sessionId?.trim()) return;
-    const identity = JSON.stringify([session.tenantId, session.principalId, session.sessionId]);
+    const identity = JSON.stringify([session.tenantId, session.principalId, session.sessionId, session.expiresAt]);
     let cancelled = false;
     let inFlight = false;
     let stopped = false;
     const isCurrent = () => !cancelled && Boolean(sessionRef.current) &&
-      JSON.stringify([sessionRef.current?.tenantId, sessionRef.current?.principalId, sessionRef.current?.sessionId]) === identity &&
+      JSON.stringify([sessionRef.current?.tenantId, sessionRef.current?.principalId, sessionRef.current?.sessionId, sessionRef.current?.expiresAt]) === identity &&
       accountRef.current?.tenantId === sessionRef.current?.tenantId;
     const register = async () => {
       if (inFlight || stopped || registeredSessionId.current === identity || !isCurrent()) return;
@@ -733,7 +733,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       if (status === 'active') void register();
     });
     return () => { cancelled = true; unsubscribe(); };
-  }, [pushPorts, session?.tenantId, session?.principalId, session?.sessionId, subscribeToAppState]);
+  }, [pushPorts, session?.tenantId, session?.principalId, session?.sessionId, session?.expiresAt, subscribeToAppState]);
 
   const selectAccount = useCallback(
     async (input: {
