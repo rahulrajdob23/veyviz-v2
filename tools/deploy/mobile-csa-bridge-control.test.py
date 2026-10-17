@@ -179,6 +179,7 @@ class BridgeControlTests(unittest.TestCase):
         guard.write_bytes(b'# fixture guard never executed\n')
         update = {'baselineRevision': 181, 'service': 'mobile-experience-service', 'fromDigest': control.FRESH_TRIAL_IMAGE, 'toDigest': 'sha256:' + '1' * 64, 'imageSourceRevision': control.ME_IMAGE_SOURCE, 'meJUnit': self.current_metadata_repair_file('me-junit.json', self.me_junit), 'meSuiteInventory': self.current_metadata_repair_file('me-inventory.json', names), 'runtimeGuard': {'path': str(guard), 'sha256': control.digest(guard.read_bytes())}}
         request = json.loads(self.request)
+        request['timeout'] = '4800s'
         request['steps'] = [{'name': 'fixture-only-never-executed', 'entrypoint': 'python3', 'args': ['/workspace/me-image-only.py']}]
         self.request = json.dumps(request, separators=(',', ':')).encode()
         self.inputs['sha256'] = control.digest(self.request)
@@ -202,6 +203,24 @@ class BridgeControlTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
             self.submit()
         self.assertEqual(len(self.posts), 1)
+
+    def test_me_image_only_deadline_contains_upgrade_and_rollback(self):
+        self.as_me_image_only()
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=89)).isoformat().replace('+00:00', 'Z')
+        control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=91)).isoformat().replace('+00:00', 'Z')
+        with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=89)).isoformat().replace('+00:00', 'Z')
+        request = json.loads(self.request)
+        request['timeout'] = '3600s'
+        self.request = json.dumps(request).encode()
+        self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'FIXED_CLOUD_REQUEST'):
+            self.submit()
+        self.assertEqual(self.posts, [])
 
     def test_me_image_only_forged_source_failed_steps_or_other_image_refused(self):
         self.as_me_image_only()
