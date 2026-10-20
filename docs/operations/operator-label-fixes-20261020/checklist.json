@@ -10,11 +10,13 @@
       "title": "WhatsApp taxonomy labels",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -23,11 +25,13 @@
       "title": "Email and text labels",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -36,11 +40,13 @@
       "title": "Notification locations",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -49,11 +55,13 @@
       "title": "Ingestion authoritative names",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -62,11 +70,13 @@
       "title": "TEST REPLAY preservation",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -78,7 +88,8 @@
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Exact email alertId navigation corrected in d2f6bd11b; final Cloud and runtime proof pending; WhatsApp link-template gap remains open."
+        "Exact email alertId navigation corrected in d2f6bd11b; final Cloud and runtime proof pending; WhatsApp link-template gap remains open.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending."
       ],
       "gaps": [
         "Legacy WhatsAppv2 has no alert-link field; provider/template administration prohibited by latest human instruction"
@@ -91,7 +102,9 @@
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending."
+      ],
       "gaps": [
         "Arabic verification explicitly excluded by latest human instruction; no language-delivery pass claimed"
       ]
@@ -101,11 +114,13 @@
       "title": "Web alert system tags",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -114,11 +129,13 @@
       "title": "Dashboard taxonomy labels",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -131,7 +148,9 @@
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Mobile Experience server deployed at188; installed native artifact/source receipt remains pending with APK30 effect owner. Complete mobile finding is not deployed/accepted."
       ],
       "gaps": []
     },
@@ -144,7 +163,9 @@
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Mobile Experience server deployed at188; installed native artifact/source receipt remains pending with APK30 effect owner. Complete mobile finding is not deployed/accepted."
       ],
       "gaps": []
     },
@@ -157,7 +178,9 @@
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Mobile Experience server deployed at188; installed native artifact/source receipt remains pending with APK30 effect owner. Complete mobile finding is not deployed/accepted."
       ],
       "gaps": []
     },
@@ -166,11 +189,13 @@
       "title": "Forensics recordings and names",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -178,16 +203,20 @@
       "id": "L14",
       "title": "Camera cards",
       "sourceFixed": true,
-      "cloudTested": false,
-      "deployed": false,
+      "cloudTested": true,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
         "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
-        "Actual test-an UI baseline saved under artifacts/operator-label-fixes-20261020/browser/baseline185; current cards expose camera-code badges. New follow-up resolves exact scoped names and ambiguous codes, preserving registration inputs."
+        "Actual test-an UI baseline saved under artifacts/operator-label-fixes-20261020/browser/baseline185; current cards expose camera-code badges. New follow-up resolves exact scoped names and ambiguous codes, preserving registration inputs.",
+        "Cloudae0f215b SUCCESS79 English label regressions /15 suites; Cloud525f24d7 SUCCESS42 Live regressions /3 suites; source438e681fe. Initial7576image deployment does not include these final3Webfiles.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Inventory caller sweep438e681fe: Cloud525f24d7 SUCCESS42 Live checks; Cloudae0f215b SUCCESS79 English label tests. Weba25c1946 deployment Cloud4abd76c2 is in progress, intended189.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": [
-        "Related Site Topology callers found in actual185; follow-up438e681fe needs focused Cloud qualification and Web deployment."
+        "Complete related inventory caller sweep Cloud-qualified at438e681fe and Web imagea25c1946 ready; separate Web deployment/runtime evidence pending."
       ]
     },
     {
@@ -195,11 +224,13 @@
       "title": "People-counting camera selector",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -208,11 +239,13 @@
       "title": "Camera analytics header",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -220,16 +253,20 @@
       "id": "L17",
       "title": "Analytics camera and rule labels",
       "sourceFixed": true,
-      "cloudTested": false,
-      "deployed": false,
+      "cloudTested": true,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
         "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
-        "Actual test-an UI baseline saved under artifacts/operator-label-fixes-20261020/browser/baseline185; current cards expose camera-code badges. New follow-up resolves exact scoped names and ambiguous codes, preserving registration inputs."
+        "Actual test-an UI baseline saved under artifacts/operator-label-fixes-20261020/browser/baseline185; current cards expose camera-code badges. New follow-up resolves exact scoped names and ambiguous codes, preserving registration inputs.",
+        "Cloudae0f215b SUCCESS79 English label regressions /15 suites; Cloud525f24d7 SUCCESS42 Live regressions /3 suites; source438e681fe. Initial7576image deployment does not include these final3Webfiles.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Inventory caller sweep438e681fe: Cloud525f24d7 SUCCESS42 Live checks; Cloudae0f215b SUCCESS79 English label tests. Weba25c1946 deployment Cloud4abd76c2 is in progress, intended189.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": [
-        "Related Site Topology callers found in actual185; follow-up438e681fe needs focused Cloud qualification and Web deployment."
+        "Complete related inventory caller sweep Cloud-qualified at438e681fe and Web imagea25c1946 ready; separate Web deployment/runtime evidence pending."
       ]
     },
     {
@@ -237,11 +274,13 @@
       "title": "LPR resource labels",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -250,11 +289,13 @@
       "title": "Report screen labels",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -263,11 +304,13 @@
       "title": "Report email labels",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -276,11 +319,13 @@
       "title": "HTML and PDF labels",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -289,11 +334,13 @@
       "title": "Operations Ledger vocabulary",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -302,11 +349,13 @@
       "title": "Publisher reasons",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -315,11 +364,13 @@
       "title": "Drawing validation",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -328,11 +379,13 @@
       "title": "Safe user errors",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     },
@@ -341,11 +394,13 @@
       "title": "Detection pluralization",
       "sourceFixed": true,
       "cloudTested": true,
-      "deployed": false,
+      "deployed": true,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
       ],
       "gaps": []
     }
@@ -412,7 +467,7 @@
     ],
     "groups": 7,
     "checkSteps": 11,
-    "status": "corrected immutable isolated source; seven-group Cloud qualification running",
+    "status": "Complete: Cloud468a2b91 SUCCESS and main six-image release62397dcd SUCCESS at188",
     "runtimeClosedFindings": 0
   },
   "priorQualification": {
@@ -506,7 +561,7 @@
     }
   ],
   "releaseOrdering": {
-    "status": "Cloud qualified; not deployed",
+    "status": "Deployed and proved: Topology186, Alerts/Reports187, consumers188",
     "requiredPhases": [
       [
         "topology-service"
@@ -522,23 +577,32 @@
       ]
     ],
     "reason": "New Alerts snapshots depend on the new Topology Drawing presentation RPC; readiness precedes capture.",
-    "runtimeEffects": 0,
+    "runtimeEffects": 3,
     "executorRevision": "81f3469e39185c200a29484f2db57f8c75efc589",
     "checksBuildId": "b94a9745-f76f-450d-a94b-69dd02ba476b",
     "checksStatus": "SUCCESS",
     "phaseTimeoutMinutes": 30,
-    "topologyGate": "qualified serving EndpointSlice pods and bounded authenticated typed-empty Drawing RPC before Alerts dispatch"
+    "topologyGate": "qualified serving EndpointSlice pods and bounded authenticated typed-empty Drawing RPC before Alerts dispatch",
+    "actualRevisions": [
+      186,
+      187,
+      188
+    ]
   },
   "mobileEffectOwnership": {
-    "owner": "separate APK30 chat through authorized orchestrator",
-    "handback": false,
-    "labelsInstallationPerformed": false
+    "owner": "Root delegated exclusive phone/native31 effects to mobile_label_delivery worker after orchestrator handback",
+    "handback": true,
+    "labelsInstallationPerformed": false,
+    "previousArtifactVersion": 30,
+    "previousArtifactSHA256": "181afc6769b98a288684a634c9749cd96cf49ffcc063f155ac544f0994e7ba75",
+    "previousArtifactContainsLabelChanges": false,
+    "evidence": "artifacts/operator-label-fixes-20261020/mobile-source-comparison.json"
   },
   "imageBuild": {
     "buildId": "aa949b68-408b-4ea6-afa9-027209a08c87",
     "region": "asia-south1",
     "sourceRevision": "7577eaada9b55f432e1fbe2114b4e67029611d03",
-    "status": "QUEUED",
+    "status": "SUCCESS",
     "services": [
       "web",
       "api-gateway",
@@ -547,7 +611,63 @@
       "reports-service",
       "topology-service"
     ],
-    "runtimeEffects": 0
+    "runtimeEffects": 0,
+    "images": [
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/web/versions/sha256:3876e381196a0afc0131fa101b24f2f9e660513ed3041ecef09a0417550360d1",
+        "digest": "sha256:3876e381196a0afc0131fa101b24f2f9e660513ed3041ecef09a0417550360d1",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web:labels-7577eaada9b5",
+        "pushTiming": {
+          "endTime": "2026-10-20T14:06:02.497773828Z",
+          "startTime": "2026-10-20T14:05:47.905472765Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/api-gateway/versions/sha256:c6cf2e788258f21c437548817f842caa5dd2f51a215e613700861abdd67dbc84",
+        "digest": "sha256:c6cf2e788258f21c437548817f842caa5dd2f51a215e613700861abdd67dbc84",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:labels-7577eaada9b5",
+        "pushTiming": {
+          "endTime": "2026-10-20T14:06:17.020799144Z",
+          "startTime": "2026-10-20T14:06:02.498182425Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/alerts-service/versions/sha256:53de83d0db1e7f90e68fc37512f75961c470e8d64735aa55f1b086a51c514b7c",
+        "digest": "sha256:53de83d0db1e7f90e68fc37512f75961c470e8d64735aa55f1b086a51c514b7c",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service:labels-7577eaada9b5",
+        "pushTiming": {
+          "endTime": "2026-10-20T14:06:26.554938245Z",
+          "startTime": "2026-10-20T14:06:17.020885560Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/mobile-experience-service/versions/sha256:aacfd137b23caff18cc9a796b99cf641d34f1e2b7f2a16276ae7353ed2c5c6cc",
+        "digest": "sha256:aacfd137b23caff18cc9a796b99cf641d34f1e2b7f2a16276ae7353ed2c5c6cc",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service:labels-7577eaada9b5",
+        "pushTiming": {
+          "endTime": "2026-10-20T14:06:35.131427465Z",
+          "startTime": "2026-10-20T14:06:26.555027190Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/reports-service/versions/sha256:699e7c284127a75c0ce3f0f47471748d87d93c2e5d8a9dcc4aaa24422370fd4a",
+        "digest": "sha256:699e7c284127a75c0ce3f0f47471748d87d93c2e5d8a9dcc4aaa24422370fd4a",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service:labels-7577eaada9b5",
+        "pushTiming": {
+          "endTime": "2026-10-20T14:07:24.316438727Z",
+          "startTime": "2026-10-20T14:06:35.131494324Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/topology-service/versions/sha256:1b8e94843a019879459c18921eb1b36356edb8aceafb387778fb5d3964c307c0",
+        "digest": "sha256:1b8e94843a019879459c18921eb1b36356edb8aceafb387778fb5d3964c307c0",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service:labels-7577eaada9b5",
+        "pushTiming": {
+          "endTime": "2026-10-20T14:07:27.849231656Z",
+          "startTime": "2026-10-20T14:07:24.316519008Z"
+        }
+      }
+    ]
   },
   "runtimeAcceptanceCount": 0,
   "webInventoryFollowup": {
@@ -564,8 +684,62 @@
     ],
     "releaseChecksBuildId": "525f24d7-aa71-46f7-8539-00c8b155d92c",
     "regressionsBuildId": "ae0f215b-51df-48a5-9ea9-10ab077330a2",
-    "cloudStatus": "QUEUED",
-    "deployed": false,
-    "runtimeVerified": false
+    "cloudStatus": "SUCCESS",
+    "deployed": true,
+    "runtimeVerified": false,
+    "labelTestsPassed": 79,
+    "liveTestsPassed": 42,
+    "imageBuildId": "09fb58b5-ffb4-4d9a-876f-f3978cc51b00",
+    "imageStatus": "SUCCESS",
+    "digest": "sha256:a25c19463202e7f2cf0672a68ee3e424af038ad81a4004832db5c6b6413a21d8",
+    "runtimeBuildId": "4abd76c2-138d-4149-9015-fdd65e46170f",
+    "runtimeStatus": "SUCCESS",
+    "actualRevision": 189,
+    "runtimeProof": "artifacts/operator-label-fixes-20261020/web-inventory-followup/runtime/proof/runtime-proof.json"
+  },
+  "runtimeRelease": {
+    "buildId": "62397dcd-2b4c-465a-8814-e1ea82fc8ae2",
+    "region": "global",
+    "status": "SUCCESS",
+    "baselineRevision": 185,
+    "plannedRevisions": [
+      186,
+      187,
+      188
+    ],
+    "actualFinalRevision": 188,
+    "executorRevision": "81f3469e39185c200a29484f2db57f8c75efc589",
+    "evidence": "artifacts/operator-label-fixes-20261020/label-runtime/",
+    "runtimeVerified": true,
+    "productAcceptance": false,
+    "proof": "artifacts/operator-label-fixes-20261020/label-runtime/proof/runtime-proof.json"
+  },
+  "currentDeployment": {
+    "source": "7577eaada9b55f432e1fbe2114b4e67029611d03",
+    "cloudBuild": "62397dcd-2b4c-465a-8814-e1ea82fc8ae2",
+    "status": "SUCCESS",
+    "helmRevision": 189,
+    "proof": "artifacts/operator-label-fixes-20261020/label-runtime/proof/runtime-proof.json",
+    "providerMode": "no-send",
+    "productAcceptance": false,
+    "webSource": "438e681feadb1b7bd7d90085d1577394be212be6",
+    "webCloudBuild": "4abd76c2-138d-4149-9015-fdd65e46170f",
+    "webProof": "artifacts/operator-label-fixes-20261020/web-inventory-followup/runtime/proof/runtime-proof.json"
+  },
+  "pendingWebFollowup": {
+    "source": "438e681feadb1b7bd7d90085d1577394be212be6",
+    "cloudBuild": "4abd76c2-138d-4149-9015-fdd65e46170f",
+    "status": "SUCCESS",
+    "targetRevision": 189,
+    "digest": "sha256:a25c19463202e7f2cf0672a68ee3e424af038ad81a4004832db5c6b6413a21d8",
+    "actualRevision": 189
+  },
+  "currentRuntimeSmoke": {
+    "buildId": "68f7a49d-2041-41ca-a7c4-fcb359abc34c",
+    "region": "asia-south1",
+    "status": "QUEUED",
+    "sourceScriptRevision": "7577eaada9b55f432e1fbe2114b4e67029611d03",
+    "runtimeEffects": 0,
+    "productAcceptance": false
   }
 }
