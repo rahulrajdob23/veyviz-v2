@@ -8,19 +8,20 @@
   "target": "veyviz-staging",
   "sourcePlan": "artifacts\\acceptance-process-audit-20261013\\ALL133-CURRENT-EXECUTION.json",
   "familyCount": 18,
-  "wholePass": 6,
+  "wholePass": 7,
   "completeApprovedFamilies": [
     "R01",
     "R02",
     "R03",
     "R05",
     "R09",
-    "R15"
+    "R15",
+    "R16"
   ],
-  "closureUsagePercent": 47,
+  "closureUsagePercent": null,
   "sourceRevision": "09ec291c8c68ffe5c8ccf1eaa25f6dda3281fef6",
-  "closureState": "STOPPED_NEW_WORK_AT_AGREED_BUDGET; SAFE_PRESERVATION_ONLY",
-  "acceptanceNote": "All143 original leaves preserved. Partial statuses never establish a family or all underlying variants. Runtime Reports image remains172f83027c4ec09950ec83e452b010a4c84e729e011f94ad7c8d11d0044c3aeb; source fix not deployed.",
+  "closureState": "RESUMED_CHECKPOINT_SEVEN_COMPLETE_ELEVEN_OPEN",
+  "acceptanceNote": "Current staging release Helm183, Reports owner/printer e0b98e28d091f9cf2a96ea7b8b2010a9e4702bc83fcf73be6fcec91d3014e17a. Historical leaves remain provenance only; approvedRows and RESULTS.md are current authority. Partial checks/builds do not award families. Cloud substitutions and omitted variants retain their explicit scope.",
   "approvedOmissions": {
     "R12": "Long natural-duration/default retries omitted under approved shortened scope; retained fault/claim assertions still require evidence.",
     "R14": "Natural long expiry omitted; expired owned locator or approved short-expiry evidence still required.",
@@ -75,7 +76,7 @@
       "oracle": "Profiles distinct from matches; current inventory versus period activity labeled; no identifying images/PII in aggregate facts.",
       "approvedProcedure": "Actual Watchlist lifecycle and worker hit/empty/fail jobs, freeze and compare scoped inventory/activity/outcomes; Cloud malformed/trim/deadline contracts supplement unavailable live faults, explicit reduced fault coverage.",
       "status": "COMPLETE_APPROVED_SHORT_SCOPE",
-      "currentDisposition": "OPEN: current Forensics read-only census174de2f7 and actual7-day preview agree3searches/2complete/1failed,1hit/1empty. Internal cancelled job is not processor-failure proof. Watchlist lifecycle/match independent oracle and count-only media exclusion remain. Reuse existing jobs.",
+      "currentDisposition": "COMPLETE approved source/Cloud-fault scope: independent actual Forensics and Watchlist owner censuses match saved reports; inventory4/active3 is separate from17 lifecycle events and2 scoped confirmed matches. Hit/empty/failed outcomes remain distinct; cancellation is not processor failure. Saved EN/AR PDFs exclude identifying media. Cloud b03e1b4b passes77 existing fault/adapter tests against the deployed Watchlist store hash; mocked faults are not live Redis faults.",
       "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
       "historicalMethodsAreAdditionalGates": false
     },
@@ -184,9 +185,9 @@
       "owner": "presentation",
       "oracle": "Exact numbers unchanged; unsupported causal claims/forecasts rejected or omitted; deterministic usable fallback.",
       "approvedProcedure": "Compare actual AIon/off authoritative numeric/null graphs and localized fallback; reuse R15 bounded invalid/timeout contracts and immutable original report after later measurement.",
-      "status": "OPEN",
-      "currentDisposition": "OPEN: full AI-on/off numeric/null graph comparison. Genuine current Gate ENba396f/ARcdabbf snapshots have available operatorFacts; actual native row export e3e54cc9 SUCCESS, genuine summaryInput present/no violations; full maintained pipeline test next. Client-only immutable input remains insufficient.",
-      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "status": "COMPLETE_APPROVED_SHORT_SCOPE",
+      "currentDisposition": "COMPLETE approved controlled-Cloud pipeline scope: genuine staging frozen EN/AR rows and checked summaryInputs; Cloud43096c8c passes6 off/accepted/refused cases with exact authoritative graphs and non-summary HTML. Current deployed-image printer produces6 actual20-page PDFs; exact semantic body/numeric/null/order comparisons and Root visual review pass. Legitimate repeated-header pagination differences retained; no accepted external-provider or live-host AI configuration claim.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json; r16-final-evidence-manifest.json",
       "historicalMethodsAreAdditionalGates": false
     },
     {
@@ -3629,5 +3630,14 @@
       "completionOwner": "presentation",
       "executionState": "STOPPED_AT_AGREED_47_PERCENT"
     }
-  ]
+  ],
+  "currentRuntimeSourceRevision": "09ec291c8c68ffe5c8ccf1eaa25f6dda3281fef6",
+  "currentDeploymentControlRevision": "dccc3fe07c397bc5c8100b991ab92ec6c6e6fb98",
+  "lastObservedUsage": {
+    "newMeterPercent": 6,
+    "preservedEquivalentOldPercent": 57,
+    "newMeterHardCapPercent": 8,
+    "oldAuthorizedCapPercent": 59,
+    "note": "Meter reset without redeeming reset credit; not a raw-token measurement."
+  }
 }
