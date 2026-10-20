@@ -25,6 +25,51 @@ beforeEach(() => {
   useFiltersStore.getState().setSiteId('all');
 });
 
+it.each(['siteId=stale-site', 'siteId=all', ''])('opens an exact alert independently of saved list filters and clears denied rows (%s)', async (siteSearch) => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const originalFetch = global.fetch;
+  const authorizedId = `linked-alert-${siteSearch || 'legacy'}`;
+  let denied = false;
+  const fetchMock = jest.fn(async (input: RequestInfo | URL) => {
+    if (denied) return { ok: false, status: 403 } as Response;
+    const id = new URL(String(input), 'https://staging.veyviz.com').searchParams.get('alertId');
+    return { ok: true, json: async () => ({ data: id === authorizedId ? [{
+      id, cameraId: 'authorized-camera', siteId: 'authorized-site', ts: 1,
+      type: 'queue', severity: 'high', summary: 'Queue reached capacity',
+    }] : [], meta: { page: 1, limit: 1, total: id === authorizedId ? 1 : 0 } }) } as Response;
+  });
+  global.fetch = fetchMock;
+  useFiltersStore.getState().setSiteId('stale-site');
+  mockSearch = siteSearch;
+  let filters: AlertsFilter = {
+    alertId: authorizedId, siteId: 'stale-site', cameraId: 'unavailable-camera',
+    page: 40, limit: 50, from: 1791460800000, to: 1791547200000,
+    type: 'restricted', severity: 'low', category: 'suspicious', floorId: 'stale-floor',
+    zoneId: 'stale-zone', tag: 'stale-tag', query: 'another incident',
+    view: 'incidents', projection: 'summary', timeBasis: 'detection_event_time',
+  };
+  const root = createRoot(document.createElement('div'));
+  let result: ReturnType<typeof useAlerts> | undefined;
+  const Probe = () => { result = useAlerts(filters); return null; };
+  try {
+    await act(async () => { root.render(React.createElement(Probe)); });
+    const params = new URL(String(fetchMock.mock.calls[0][0]), 'https://staging.veyviz.com').searchParams;
+    expect(Object.fromEntries(params)).toEqual({ alertId: authorizedId, page: '1', limit: '1', view: 'events' });
+    expect(result!.alerts.map(row => row.id)).toEqual([authorizedId]);
+    expect(result!.page).toBe(1);
+    denied = true;
+    await act(async () => { await result!.refetch(); });
+    expect(result!.alerts).toEqual([]);
+    expect(result!.error).toBeTruthy();
+    denied = false;
+    filters = { ...filters, alertId: 'foreign-alert' };
+    await act(async () => { root.render(React.createElement(Probe)); });
+    expect(result!.alerts).toEqual([]);
+    expect(result!.total).toBe(0);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  } finally { await act(async () => { root.unmount(); }); global.fetch = originalFetch; }
+});
+
 it('sends exact registered camera scope and never issues an all-camera request for an unavailable selection', async () => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const originalFetch = global.fetch;

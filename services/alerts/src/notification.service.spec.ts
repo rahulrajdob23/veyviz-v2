@@ -141,7 +141,7 @@ describe('NotificationService provider secrets', () => {
     expect(html).toContain('TEST REPLAY');
     expect(html).toContain('Configured &lt;restricted&gt; label');
     expect(html).toContain('Lobby &amp; Hall');
-    expect(text).toContain('https://staging.veyviz.com/en/alerts?alertId=alert-1');
+    expect(text).toContain('https://staging.veyviz.com/en/alerts?alertId=alert-1&siteId=all');
     expect(text).toContain('Asia/Kolkata');
     expect(text + html + JSON.stringify(meta)).not.toMatch(/geometry-token|producer spoof|cam-1/);
   });
@@ -197,7 +197,7 @@ describe('NotificationService provider secrets', () => {
     expect(captured.payload.presentation).toMatchObject({ locale: 'en', testReplay: true, template: { name: 'veyviz_critical_alert_v2', version: 'v2', language: 'en' } });
     expect(captured.payload.presentation.template.parameters).toHaveLength(5);
     expect(captured.payload.presentation.template.parameters[0]).toBe('TEST REPLAY — Configured restricted label');
-    expect(captured.payload.presentation.alertUrl).toBe('https://staging.veyviz.com/en/alerts?alertId=alert-1');
+    expect(captured.payload.presentation.alertUrl).toBe('https://staging.veyviz.com/en/alerts?alertId=alert-1&siteId=all');
     expect(captured.payload.presentation.template.parameters).not.toContain(captured.payload.presentation.alertUrl);
     expect(captured.idempotencyKey).toBe('tenant-a:alerts:alert-1:whatsapp:919999999999');
   });
@@ -216,7 +216,7 @@ describe('NotificationService provider secrets', () => {
     expect(captured.recipientLabel).toBe('SOC');
     expect(captured.payload.presentation).toMatchObject({ locale: 'ar', testReplay: true, template: { name: 'approved_ar_v3', version: '3', language: 'ar' } });
     expect(captured.payload.presentation.template.parameters[0]).toMatch(/^TEST REPLAY/);
-    expect(captured.payload.presentation.template.parameters[5]).toBe('https://staging.veyviz.com/ar/alerts?alertId=alert-1');
+    expect(captured.payload.presentation.template.parameters[5]).toBe('https://staging.veyviz.com/ar/alerts?alertId=alert-1&siteId=all');
     expect(captured.idempotencyKey).toBe('tenant-a:alerts:alert-1:whatsapp:919999999999');
   });
 

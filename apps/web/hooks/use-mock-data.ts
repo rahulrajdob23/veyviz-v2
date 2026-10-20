@@ -556,14 +556,20 @@ export function useAlerts(filters?: AlertsFilter, options?: { enabled?: boolean 
     };
   };
 
-  const limit = filters?.limit ?? 200;
-  const filterPage = filters?.page ?? 1;
+  const exactAlertId = filters?.alertId?.trim();
+  const limit = exactAlertId ? 1 : filters?.limit ?? 200;
+  const filterPage = exactAlertId ? 1 : filters?.page ?? 1;
 
   const queryString = React.useMemo(() => {
     const params = new URLSearchParams();
     params.set('page', String(filterPage));
     params.set('limit', String(limit));
-    if (filters?.alertId?.trim()) params.set('alertId', filters.alertId.trim());
+    // Notification targets are authorized by the API, independently of saved list filters.
+    if (exactAlertId) {
+      params.set('alertId', exactAlertId);
+      params.set('view', 'events');
+      return params.toString();
+    }
     if (filters?.view) params.set('view', filters.view);
     if (filters?.view === 'incidents' && filters.projection === 'summary') {
       params.set('projection', filters.projection);
@@ -581,7 +587,7 @@ export function useAlerts(filters?: AlertsFilter, options?: { enabled?: boolean 
     if (filters?.from) params.set('from', String(filters.from));
     if (filters?.to) params.set('to', String(filters.to));
     return params.toString();
-  }, [filterPage, limit, filters, requestSiteId]);
+  }, [filterPage, limit, exactAlertId, filters, requestSiteId]);
 
   type AlertsResult = {
     source: 'api';
@@ -620,7 +626,8 @@ export function useAlerts(filters?: AlertsFilter, options?: { enabled?: boolean 
     }),
   });
 
-  const apiPayload = enabled ? data.payload : fallback.payload;
+  const apiPayload = enabled && (!exactAlertId || (!rest.stale && !rest.error))
+    ? data.payload : fallback.payload;
   const alerts: IncidentAwareAlertListItem[] = apiPayload.data.map((alert) => {
     const tsDate = typeof alert.ts === 'number' ? new Date(alert.ts) : new Date(alert.ts);
     const severity = (alert.severity?.toLowerCase() ?? 'low') as AlertListItem['severity'];

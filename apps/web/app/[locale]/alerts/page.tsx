@@ -85,6 +85,7 @@ import { normalizeId } from '@/lib/normalize-id';
 import { alertsCameraMembershipId, buildAlertsCameraMetadataMap, resolveAlertsCameraScope } from '@/lib/alerts-camera-scope';
 import { isForbiddenErrorMessage } from '@/lib/access-control';
 import {
+  clearLinkedAlertSearch,
   clearPreviousTenantAlertsUrl,
   readRememberedAlertsUrl,
   rememberAlertsUrl,
@@ -875,6 +876,7 @@ const ALERT_SORT_KEYS: AlertsTableSortKey[] = [
 export default function AlertsPage() {
   const { siteId: globalSiteId } = useGlobalSiteScope();
   const searchParams = useSearchParams();
+  const linkedAlertId = searchParams?.get('alertId')?.trim() ?? '';
   const initialCameraId = searchParams?.get('cameraId') ?? undefined;
   const currentSearch = searchParams?.toString() ?? '';
   const pathname = usePathname();
@@ -900,6 +902,7 @@ export default function AlertsPage() {
   const siteOptions = useMemo(() => sites.filter((site) => site.registered), [sites]);
 
   const [page, setPage] = useState(() => {
+    if (linkedAlertId) return 1;
     const p = parseInt(searchParams?.get('page') ?? '1', 10);
     return isNaN(p) || p < 1 ? 1 : p;
   });
@@ -919,10 +922,12 @@ export default function AlertsPage() {
   const currentTenantRef = useRef<string | null>(null);
   const skipUrlWriteRef = useRef(false);
   const resetUrlRef = useRef(false);
+  const exitLinkedAlertRef = useRef(false);
   const navigationModeRef = useRef<'push' | 'replace'>('replace');
   const [urlReady, setUrlReady] = useState(false);
 
   const handleFilterUpdate = useCallback((patch: Partial<AlertFilterState>) => {
+    exitLinkedAlertRef.current = true;
     navigationModeRef.current =
       Object.keys(patch).length === 1 && patch.query !== undefined ? 'replace' : 'push';
     setPage(1);
@@ -950,7 +955,7 @@ export default function AlertsPage() {
   const applyLocationSearch = useCallback(
     (search: string) => {
       const params = new URLSearchParams(search);
-      const parsedPage = Number.parseInt(params.get('page') ?? '1', 10);
+      const parsedPage = params.get('alertId')?.trim() ? 1 : Number.parseInt(params.get('page') ?? '1', 10);
       const parsedLimit = Number.parseInt(params.get('limit') ?? '50', 10);
       const parsedSort = params.get('sort') as AlertsTableSortKey | null;
       syncFiltersFromSearchParams(params.get('cameraId') ?? undefined, params);
@@ -1034,7 +1039,10 @@ export default function AlertsPage() {
       return;
     }
 
-    const params = new URLSearchParams(currentSearch);
+    const params = new URLSearchParams(
+      exitLinkedAlertRef.current ? clearLinkedAlertSearch(currentSearch) : currentSearch,
+    );
+    exitLinkedAlertRef.current = false;
     const setFilterParam = (key: string, value: string, defaultValue: string) => {
       if (value && value !== defaultValue) params.set(key, value);
       else params.delete(key);
@@ -1134,7 +1142,7 @@ export default function AlertsPage() {
   );
 
   const { alerts, loading, error, total, updatedAt, stale } = useAlerts(queryFilters, {
-    enabled: cameraScope.available,
+    enabled: linkedAlertId ? urlReady && Boolean(session?.tenant?.trim()) : cameraScope.available,
   });
   const { taxonomy, taxonomyByKey, isTaxonomyTrusted } = useAlertTaxonomy();
   const liveRows = useAlertsStream((state) => state.rows);
@@ -1242,6 +1250,7 @@ export default function AlertsPage() {
     [registryCameraMap],
   );
   const cameraFilterIsUnavailable =
+    !linkedAlertId &&
     filtersState.filters.cameraId !== 'all' &&
     !inventoryCamerasLoading &&
     !cameraScope.available;
@@ -1530,6 +1539,7 @@ export default function AlertsPage() {
 
   /** Number of new live alerts not yet in history (shown as a count badge, not in the table) */
   const liveOnlyCount = useMemo(() => {
+    if (linkedAlertId) return 0;
     if (!cameraScope.available) return 0;
     if (page > 1) return 0;
     const apiIds = new Set(historyAlerts.map((a) => a.id));
@@ -1540,9 +1550,10 @@ export default function AlertsPage() {
       (alert) =>
         !apiIds.has(alert.id) && (!alert.incidentId || !apiIncidentIds.has(alert.incidentId)),
     ).length;
-  }, [liveAlerts, historyAlerts, page, cameraScope.available, cameraMembershipFilters]);
+  }, [liveAlerts, historyAlerts, page, cameraScope.available, cameraMembershipFilters, linkedAlertId]);
 
   const combinedAlerts = useMemo<DisplayAlert[]>(() => {
+    if (linkedAlertId) return historyAlerts.filter((alert) => alert.id === linkedAlertId);
     if (!cameraScope.available) return [];
     // Page > 1 → history only (stable pagination)
     const apiAlerts = historyAlerts;
@@ -1631,7 +1642,7 @@ export default function AlertsPage() {
       .slice(0, Math.max(0, limit - visibleApiAlerts.length));
 
     return [...uniqueLive, ...visibleApiAlerts];
-  }, [liveAlerts, historyAlerts, page, limit, cameraScope.available, cameraMembershipFilters, queryFilters.timeBasis]);
+  }, [liveAlerts, historyAlerts, page, limit, cameraScope.available, cameraMembershipFilters, queryFilters.timeBasis, linkedAlertId]);
 
   // API handles filters; the table applies the selected visible-column sort locally.
   const filteredAlerts = useMemo(
@@ -1711,12 +1722,23 @@ export default function AlertsPage() {
     alertTriggerRef.current = trigger;
     setSelectedAlert(alert);
   };
-  const linkedAlertId = searchParams?.get('alertId')?.trim() ?? '';
   const openedLinkedAlertRef = useRef('');
+  const closeAlert = () => {
+    setSelectedAlert(null);
+    if (!linkedAlertId) return;
+    const nextSearch = clearLinkedAlertSearch(currentSearch);
+    pendingLocationSearchRef.current = nextSearch;
+    if (tenantId) rememberAlertsUrl(tenantId, nextSearch);
+    router.replace((nextSearch ? `${pathname}?${nextSearch}` : pathname) as Route, { scroll: false });
+  };
   useEffect(() => {
     const alertId = linkedAlertId.trim();
+    if (!alertId) {
+      openedLinkedAlertRef.current = '';
+      return;
+    }
     const selectionKey = JSON.stringify([tenantId, alertId]);
-    if (!alertId || openedLinkedAlertRef.current === selectionKey) return;
+    if (openedLinkedAlertRef.current === selectionKey) return;
     const linkedAlert = combinedAlerts.find((alert) => alert.id.trim() === alertId);
     if (!linkedAlert) return;
     openedLinkedAlertRef.current = selectionKey;
@@ -2253,12 +2275,12 @@ export default function AlertsPage() {
                   selectedAlert.incidentId
                     ? alert.incidentId === selectedAlert.incidentId
                     : alert.id === selectedAlert.id,
-                ) ?? selectedAlert)
+                ) ?? (linkedAlertId ? null : selectedAlert))
               : null
           }
           navigationSearch={searchParams?.toString() ?? ''}
           returnFocusTo={alertTriggerRef.current}
-          onClose={() => setSelectedAlert(null)}
+          onClose={closeAlert}
         />
       </div>
     </MenuRouteGate>

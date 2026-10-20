@@ -43,6 +43,12 @@ export function hasExplicitAlertsScope(params: URLSearchParams) {
   return SCOPE_PARAMS.some((key) => params.has(key));
 }
 
+export function clearLinkedAlertSearch(search: string) {
+  const params = new URLSearchParams(search);
+  params.delete('alertId');
+  return params.toString();
+}
+
 export function resolveAlertsSearch(currentSearch: string, rememberedSearch?: string | null) {
   const current = new URLSearchParams(currentSearch);
   if (hasExplicitAlertsScope(current) || !rememberedSearch) return currentSearch;
