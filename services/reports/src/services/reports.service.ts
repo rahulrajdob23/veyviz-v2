@@ -29,6 +29,7 @@ import { renderReportPdf, resolveReportRendererMode } from './report-pdf.rendere
 import { buildReportEvidence } from './report-evidence';
 import { buildSummaryCatalogue, buildSummaryCaveat } from './report-summary-facts';
 import { reportArtifactBinding, reportArtifactObjectKey, reportArtifactSchema, REPORT_ARTIFACT_RENDERER_VERSION } from './report-artifact';
+import { ReportArtifactWork } from './report-artifact-work';
 import { authorizeReportArtifact, reportArtifactMetadata } from './report-artifact-access';
 import { MAX_REPORT_ARTIFACT_BYTES, reportArtifactAccessScopeSchema, reportArtifactReadResponseSchema } from '@veyviz/contracts/dist/report-artifact-access';
 import { listReportSiteCameras } from '@veyviz/shared/dist/domain/report-owner-scope';
@@ -224,6 +225,7 @@ function reportOwnerPort(value: string | undefined) {
 @Injectable()
 export class ReportsService implements OnModuleDestroy {
   private readonly logger = new Logger(ReportsService.name);
+  private readonly artifactWork = new ReportArtifactWork();
   // Identifies this replica in a claim token, so a pod whose lease has already been
   // taken from it cannot release or complete the tick the new holder is running.
   private readonly workerId = randomUUID();
@@ -1510,39 +1512,47 @@ export class ReportsService implements OnModuleDestroy {
         runInventory,
       );
       runContext = templateData.meta.runContext ?? runContext;
-      let pdfBuffer: Buffer | Uint8Array;
-      let filename: string;
-      let link: string | null;
-      const row = await this.reportSnapshots.readRun(tenantId,runContext.reportRunId!);
-      if (archivedSite && !row.artifact) {
+      if (archivedSite && !(await this.reportSnapshots.readRun(tenantId, runContext.reportRunId!)).artifact) {
         throw new ForbiddenException('Archived sites cannot create report artifacts');
       }
-      const bucket = row.artifact?.bucket ?? process.env.GCS_REPORTS_BUCKET;
-      if (row.artifact && !this.storage.isEnabled()) throw new Error('Committed report artifact storage is unavailable');
-      if (bucket && this.storage.isEnabled()) {
-        const objectKey = reportArtifactObjectKey(tenantId,row.reportRunId);
-        const binding = (version:string) => reportArtifactBinding(row,version);
-        if (row.artifact?.objectKey && row.artifact.objectKey !== objectKey) throw new Error('Report artifact key mismatch');
-        let stored = await this.storage.inspectReportArtifact(bucket,objectKey,binding,row.artifact);
-        if (!stored) {
-          if (archivedSite) throw new ForbiddenException('Archived sites cannot regenerate report artifacts');
-          const rendered = await this.renderBrandedPdf(templateData,runContext,runContext);
-          stored = await this.storage.createReportArtifact({bucket,objectKey,buffer:this.toBuffer(rendered.pdfBuffer),
-            filename:rendered.filename,rendererVersion:`${REPORT_ARTIFACT_RENDERER_VERSION}:${resolveReportRendererMode()}`,binding});
+      const artifactContext = runContext;
+      // Each caller is admitted above; only artifact work joins the per-pod printer queue.
+      const { pdfBuffer, filename, link } = await this.artifactWork.run(tenantId, runContext.reportRunId!, async () => {
+        let pdfBuffer: Buffer | Uint8Array;
+        let filename: string;
+        let link: string | null;
+        const row = await this.reportSnapshots.readRun(tenantId,artifactContext.reportRunId!);
+        if (archivedSite && !row.artifact) {
+          throw new ForbiddenException('Archived sites cannot create report artifacts');
         }
-        const winner = archivedSite ? row.artifact! : await this.reportSnapshots.saveArtifact(tenantId,row.reportRunId,stored.artifact);
-        // Mongo winner and object generation are both immutable; never return losing renderer bytes.
-        const verified = await this.storage.inspectReportArtifact(bucket,objectKey,binding,winner);
-        if (!verified) throw new Error('Committed report artifact could not be read');
-        pdfBuffer = verified.buffer;
-        filename = winner.filename;
-        link = await this.storage.signReportArtifact(winner);
-      } else {
-        const rendered = await this.renderBrandedPdf(templateData,localeInput,runContext);
-        pdfBuffer = rendered.pdfBuffer;
-        filename = rendered.filename;
-        link = await this.storePdf(pdfBuffer,filename,tenantId);
-      }
+        const bucket = row.artifact?.bucket ?? process.env.GCS_REPORTS_BUCKET;
+        if (row.artifact && !this.storage.isEnabled()) throw new Error('Committed report artifact storage is unavailable');
+        if (bucket && this.storage.isEnabled()) {
+          const objectKey = reportArtifactObjectKey(tenantId,row.reportRunId);
+          const binding = (version:string) => reportArtifactBinding(row,version);
+          if (row.artifact?.objectKey && row.artifact.objectKey !== objectKey) throw new Error('Report artifact key mismatch');
+          let stored = await this.storage.inspectReportArtifact(bucket,objectKey,binding,row.artifact);
+          if (!stored) {
+            if (archivedSite) throw new ForbiddenException('Archived sites cannot regenerate report artifacts');
+            const rendered = await this.renderBrandedPdf(templateData,artifactContext,artifactContext);
+            stored = await this.storage.createReportArtifact({bucket,objectKey,buffer:this.toBuffer(rendered.pdfBuffer),
+              filename:rendered.filename,rendererVersion:`${REPORT_ARTIFACT_RENDERER_VERSION}:${resolveReportRendererMode()}`,binding});
+          }
+          const winner = archivedSite ? row.artifact! : await this.reportSnapshots.saveArtifact(tenantId,row.reportRunId,stored.artifact);
+          // Mongo winner and object generation are both immutable; never return losing renderer bytes.
+          const verified = await this.storage.inspectReportArtifact(bucket,objectKey,binding,winner);
+          if (!verified) throw new Error('Committed report artifact could not be read');
+          pdfBuffer = verified.buffer;
+          filename = winner.filename;
+          link = await this.storage.signReportArtifact(winner);
+        } else {
+          const rendered = await this.renderBrandedPdf(templateData,localeInput,artifactContext);
+          pdfBuffer = rendered.pdfBuffer;
+          filename = rendered.filename;
+          link = await this.storePdf(pdfBuffer,filename,tenantId);
+        }
+        return { pdfBuffer, filename, link };
+      });
       let emailDelivery: Array<{ _id?: unknown; id?: string; recipientMasked?: string; status?: string;
         providerAcceptanceState?: string; state?: string; dryRun?: boolean;
         callbackEvidence?: { authenticatedCallback?: boolean; state?: string } }> = [];

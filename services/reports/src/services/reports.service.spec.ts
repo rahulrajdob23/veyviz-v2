@@ -35,6 +35,38 @@ const previousIncidentSourceMode=process.env.REPORTS_INCIDENT_SOURCE_MODE;
 beforeEach(()=>{process.env.REPORTS_INCIDENT_SOURCE_MODE='legacy';});
 afterEach(()=>{if(previousIncidentSourceMode===undefined)delete process.env.REPORTS_INCIDENT_SOURCE_MODE;else process.env.REPORTS_INCIDENT_SOURCE_MODE=previousIncidentSourceMode;});
 
+it('shares same-run printer work while retaining each caller email choice', async () => {
+  const fixture = createReportsServiceFixture();
+  const service = fixture.service as any;
+  let release!: () => void;
+  let entered!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const started = new Promise<void>(resolve => { entered = resolve; });
+  let printing = false;
+  const render = jest.spyOn(service, 'renderBrandedPdf').mockImplementation(async () => {
+    if (printing) throw new Error('Isolated report printer refused PDF (status 429)');
+    printing = true;
+    entered();
+    await held;
+    printing = false;
+    return { pdfBuffer: Buffer.from('%PDF-printer-regression'), filename: 'frozen.pdf' };
+  });
+  jest.spyOn(service, 'storePdf').mockResolvedValue('https://test.invalid/frozen.pdf');
+  const send = jest.spyOn(service, 'sendEmail').mockResolvedValue([]);
+  const context = { ...OWNER_DAY_CONTEXT, reportRunId: 'RPT-printer-concurrency' };
+  const withoutEmail = fixture.service.run(OWNER_DAY_WINDOW_MS, 'site-a', false, 'tenant-1', undefined, undefined, context);
+  const withEmail = fixture.service.run(OWNER_DAY_WINDOW_MS, 'site-a', true, 'tenant-1', ['ops@example.com'], undefined, context);
+  await started;
+  release();
+  const [first, second] = await Promise.all([withoutEmail, withEmail]);
+  expect(render).toHaveBeenCalledTimes(1);
+  expect(first.reportId).toBe(context.reportRunId);
+  expect(second.reportId).toBe(context.reportRunId);
+  expect(first.delivery.email.requested).toBe(false);
+  expect(second.delivery.email.requested).toBe(true);
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
 it('reads Forensics report facts only through the fixed HTTPS Gateway route', async () => {
   const fixture = createReportsServiceFixture({ enableOwnerReads: true });
   const previousBase = process.env.REPORTS_GATEWAY_BASE_URL;
