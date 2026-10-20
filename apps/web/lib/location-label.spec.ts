@@ -1,7 +1,7 @@
 import { humanizeCameraLabel, humanizeLocationLabel } from './location-label';
 
 describe('configured resource names', () => {
-  it.each(['Corridoor', 'cam-01', 'ai_rule_CUSTOM', 'full-screen-cinemas-ground-corridoor'])(
+  it.each(['Corridoor', '  East-wing_01  ', 'cam-01', 'ai_rule_CUSTOM', 'full-screen-cinemas-ground-corridoor'])(
     'preserves the configured name %s exactly', (name) => {
       expect(humanizeLocationLabel(name)).toBe(name);
       expect(humanizeCameraLabel(name, { zoneName: 'Other area' })).toBe(name);

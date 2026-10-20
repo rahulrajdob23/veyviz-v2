@@ -1135,6 +1135,7 @@ export type SiteNodeWithReportingTime = SiteNode & {
 };
 
 export function useSites(options?: { enabled?: boolean }) {
+  const locale = useLocale();
   const enabled = options?.enabled ?? true;
   type RawSite = {
     id?: string;
@@ -1166,7 +1167,7 @@ export function useSites(options?: { enabled?: boolean }) {
         items: normalizeArray<RawSite>(payload).map(
           (site): SiteNodeWithReportingTime => ({
             id: site.id ?? '',
-            name: site.name ?? site.id ?? 'Site',
+            name: humanizeLocationLabel(site.name, unavailableLabel('site', locale)),
             status: site.status,
             archivedAt: site.archivedAt,
             archivedBy: site.archivedBy,
@@ -1184,7 +1185,7 @@ export function useSites(options?: { enabled?: boolean }) {
       }
       throw error;
     }
-  }, [enabled]);
+  }, [enabled, locale]);
 
   const fallback = { items: [] as SiteNodeWithReportingTime[] };
 
