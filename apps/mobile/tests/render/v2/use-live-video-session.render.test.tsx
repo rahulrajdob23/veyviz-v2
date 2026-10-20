@@ -153,11 +153,13 @@ describe('Live session attempt ownership', () => {
     const view = render(<Tile pool={pool} />);
     view.rerender(<Tile pool={pool} attempt={1} />);
     await settle();
+    expect(mockRuntimeFactory).toHaveBeenCalledTimes(1);
+    await act(async () => { disposal.resolve(); });
+    await settle();
     await act(async () => {
       mockRuntimeFactory.mock.calls[1][0].mediaAdapter.onRemoteStreamUrl('stream-b');
       b.startup.resolve(connected);
     });
-    await act(async () => { disposal.resolve(); });
 
     expect(requestStreamToken).toHaveBeenCalledTimes(2);
     expect(mockRuntimeFactory).toHaveBeenCalledTimes(2);
@@ -174,5 +176,120 @@ describe('Live session attempt ownership', () => {
     view.unmount();
     expect(pool.size()).toBe(0);
     expect(b.dispose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Bounded transient startup recovery', () => {
+  beforeEach(() => { jest.useFakeTimers(); });
+  afterEach(() => { jest.useRealTimers(); });
+
+  it('retries an explicitly transient failure once and caps retries', async () => {
+    const pool = {
+      start: jest.fn().mockResolvedValue({
+        ok: false, error: { code: 'NETWORK_UNAVAILABLE', retryable: true },
+      }),
+      stop: jest.fn().mockResolvedValue(undefined),
+    };
+    const view = render(<Tile pool={pool as never} />);
+    await settle();
+    expect(view.getByText('unavailable:')).toBeTruthy();
+    await act(async () => { jest.advanceTimersByTime(1000); });
+    await settle();
+    expect(pool.start).toHaveBeenCalledTimes(2);
+    await act(async () => { jest.advanceTimersByTime(60_000); });
+    expect(pool.start).toHaveBeenCalledTimes(2);
+    view.unmount();
+  });
+
+  it('restores a picture after a transient failure without leaving Live', async () => {
+    const pool = {
+      start: jest.fn().mockResolvedValueOnce({
+        ok: false, error: { code: 'NETWORK_UNAVAILABLE', retryable: true },
+      }).mockImplementationOnce((_camera, onFrame) => {
+        onFrame('recovered');
+        return Promise.resolve(connected);
+      }),
+      stop: jest.fn().mockResolvedValue(undefined),
+    };
+    const view = render(<Tile pool={pool as never} />);
+    await settle();
+    await act(async () => { jest.advanceTimersByTime(1000); });
+    await settle();
+    expect(pool.start).toHaveBeenCalledTimes(2);
+    expect(view.getByText('live:recovered')).toBeTruthy();
+    view.unmount();
+  });
+
+  it('does not automatically renew an expired viewing allowance', async () => {
+    const pool = {
+      start: jest.fn().mockImplementation((_camera, _onFrame, onExpired) => {
+        onExpired();
+        return Promise.resolve(connected);
+      }),
+      stop: jest.fn().mockResolvedValue(undefined),
+    };
+    const view = render(<Tile pool={pool as never} />);
+    await settle();
+    await act(async () => { jest.advanceTimersByTime(60_000); });
+    expect(pool.start).toHaveBeenCalledTimes(1);
+    expect(view.getByText('relay-time-up:')).toBeTruthy();
+    view.unmount();
+  });
+
+  it.each([
+    { code: 'HTTP_401', status: 401, retryable: true },
+    { code: 'HTTP_403', status: 403, retryable: true },
+    { code: 'MOBILE_FORBIDDEN', retryable: true },
+    { code: 'MOBILE_VALIDATION_FAILED', retryable: false },
+  ])('does not retry terminal failure $code, including after the picture deadline', async (error) => {
+    const pool = {
+      start: jest.fn().mockResolvedValue({ ok: false, error }),
+      stop: jest.fn().mockResolvedValue(undefined),
+    };
+    const view = render(<Tile pool={pool as never} />);
+    await settle();
+    await act(async () => { jest.advanceTimersByTime(60_000); });
+    expect(pool.start).toHaveBeenCalledTimes(1);
+    expect(view.getByText('unavailable:')).toBeTruthy();
+    view.unmount();
+  });
+
+  it('stops timed-out startup and ignores its late frame before one replacement', async () => {
+    const pool = {
+      start: jest.fn().mockImplementationOnce(() => new Promise(() => {}))
+        .mockImplementationOnce((_camera, onFrame) => {
+          onFrame('recovered');
+          return Promise.resolve(connected);
+        }),
+      stop: jest.fn().mockResolvedValue(undefined),
+    };
+    const view = render(<Tile pool={pool as never} />);
+    await settle();
+    await act(async () => { jest.advanceTimersByTime(15_000); });
+    expect(pool.stop).toHaveBeenCalledTimes(1);
+    await act(async () => { pool.start.mock.calls[0][1]('late-old-frame'); });
+    expect(view.getByText('unavailable:')).toBeTruthy();
+    await act(async () => { jest.advanceTimersByTime(1000); });
+    await settle();
+    expect(pool.start).toHaveBeenCalledTimes(2);
+    expect(view.getByText('live:recovered')).toBeTruthy();
+    view.unmount();
+  });
+
+  it.each(['inactive', 'unmount', 'actor-change'])('cancels pending recovery on %s', async (change) => {
+    const pool = {
+      start: jest.fn().mockResolvedValue({
+        ok: false, error: { code: 'NETWORK_UNAVAILABLE', retryable: true },
+      }),
+      stop: jest.fn().mockResolvedValue(undefined),
+    };
+    const view = render(<Tile pool={pool as never} />);
+    await settle();
+    if (change === 'unmount') view.unmount();
+    else if (change === 'inactive') view.rerender(<Tile pool={pool as never} active={false} />);
+    else view.rerender(<Tile pool={{ start: jest.fn().mockResolvedValue(connected), stop: jest.fn() } as never} />);
+    await act(async () => { jest.advanceTimersByTime(60_000); });
+    expect(pool.start).toHaveBeenCalledTimes(1);
+    if (change !== 'unmount') view.unmount();
   });
 });
