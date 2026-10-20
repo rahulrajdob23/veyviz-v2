@@ -7,6 +7,8 @@ import { useLocale, useMessages } from 'next-intl';
 import type { Route } from 'next';
 import { useSession } from 'next-auth/react';
 import { z } from 'zod';
+import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
+import { inventoryCameraName } from './inventory-presentation';
 import type {
   AnalyticsCalibrationCorrelation,
   CameraAiRuleIntent,
@@ -414,7 +416,7 @@ function AuthorizedInventoryPage({
 
   const siteNameMap = useMemo(() => new Map(sites.map((site) => [site.id, site.name])), [sites]);
   const agentNameMap = useMemo(
-    () => new Map(agents.map((agent) => [agent.id, agent.name || agent.id])),
+    () => new Map(agents.map((agent) => [agent.id, agent.name])),
     [agents],
   );
   const zoneNameMap = useMemo(
@@ -457,7 +459,7 @@ function AuthorizedInventoryPage({
 
       if (camera.zoneId) {
         if (!group.zones.has(camera.zoneId)) {
-          const zoneName = zoneNameMap.get(camera.zoneId) ?? camera.zoneId;
+          const zoneName = displayResourceName(zoneNameMap.get(camera.zoneId), 'zone', locale);
           group.zones.set(camera.zoneId, { name: zoneName, cameras: [] });
         }
         group.zones.get(camera.zoneId)!.cameras.push(camera);
@@ -468,7 +470,9 @@ function AuthorizedInventoryPage({
 
     // Sort everything
     const sortedGroups = Array.from(groups.values()).sort((a, b) =>
-      (a.agent.name || a.agent.id).localeCompare(b.agent.name || b.agent.id),
+      displayResourceName(a.agent.name, 'floor', locale).localeCompare(
+        displayResourceName(b.agent.name, 'floor', locale),
+      ),
     );
 
     sortedGroups.forEach((group) => {
@@ -478,14 +482,18 @@ function AuthorizedInventoryPage({
       );
       // Sort cameras in zones
       group.zones.forEach((zone) => {
-        zone.cameras.sort((a, b) => a.name.localeCompare(b.name));
+        zone.cameras.sort((a, b) =>
+          displayResourceName(a.name, 'camera', locale).localeCompare(displayResourceName(b.name, 'camera', locale)),
+        );
       });
       // Sort unassigned cameras
-      group.unassigned.sort((a, b) => a.name.localeCompare(b.name));
+      group.unassigned.sort((a, b) =>
+        displayResourceName(a.name, 'camera', locale).localeCompare(displayResourceName(b.name, 'camera', locale)),
+      );
     });
 
     return sortedGroups;
-  }, [agents, cameras, zoneNameMap]);
+  }, [agents, cameras, zoneNameMap, locale]);
 
   // Set all floors expanded by default on first load
   useEffect(() => {
@@ -742,12 +750,12 @@ function AuthorizedInventoryPage({
                       </div>
                       <div className="min-w-0">
                         <h3 className="text-foreground font-semibold tracking-tight">
-                          {agent.name}
+                          {displayResourceName(agent.name, 'floor', locale)}
                         </h3>
                         <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-2 text-xs">
                           <span className="flex items-center gap-1 break-all">
                             <Laptop className="h-3 w-3" />
-                            {siteNameMap.get(agent.siteId) ?? agent.siteId}
+                            {displayResourceName(siteNameMap.get(agent.siteId), 'site', locale)}
                           </span>
                           <span>·</span>
                           <span className="flex items-center gap-1">
@@ -778,7 +786,7 @@ function AuthorizedInventoryPage({
                           variant="ghost"
                           className="text-muted-foreground hover:text-foreground h-8 w-8"
                           onClick={() => setEditingAgent(agent)}
-                          aria-label={`${copy.common.edit} ${agent.name}`}
+                          aria-label={`${copy.common.edit} ${displayResourceName(agent.name, 'floor', locale)}`}
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
@@ -787,7 +795,7 @@ function AuthorizedInventoryPage({
                           variant="ghost"
                           className="text-muted-foreground hover:text-destructive h-8 w-8"
                           onClick={() => handleDeleteAgent(agent.id)}
-                          aria-label={`${copy.common.delete} ${agent.name}`}
+                          aria-label={`${copy.common.delete} ${displayResourceName(agent.name, 'floor', locale)}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -898,7 +906,7 @@ function AuthorizedInventoryPage({
                             <ChevronRight className="text-muted-foreground h-4 w-4" />
                           )}
                           <h3 className="text-foreground text-lg text-sm font-bold tracking-tight">
-                            {agent.name || agent.id}
+                            {displayResourceName(agent.name, 'floor', locale)}
                           </h3>
                           <Badge
                             variant="secondary"
@@ -913,7 +921,7 @@ function AuthorizedInventoryPage({
                         <div className="space-y-6 px-4 py-4">
                           {Array.from(zones.entries()).map(([zoneId, zone]) => (
                             <div key={zoneId} className="border-primary/20 border-l-2 pl-4">
-                              <h4 className="text-foreground mb-3 flex flex-wrap items-center gap-2 text-sm font-bold uppercase tracking-wide">
+                              <h4 className="text-foreground mb-3 flex flex-wrap items-center gap-2 text-sm font-bold tracking-wide">
                                 <span className="bg-primary/10 text-primary rounded px-2 py-0.5 text-xs">
                                   {copy.tabs.zones}
                                 </span>
@@ -1325,9 +1333,6 @@ function AuthorizedInventoryPage({
                           >
                             <td className="px-4 py-3">
                               <div className="text-foreground font-medium">{item.label}</div>
-                              <div className="text-muted-foreground font-mono text-[10px]">
-                                {item.id}
-                              </div>
                               <CalibrationCorrelationLine source={item} />
                             </td>
                             <td className="px-4 py-3">
@@ -1354,11 +1359,11 @@ function AuthorizedInventoryPage({
                                 {categoryLabel}
                               </span>
                             </td>
-                            <td className="text-muted-foreground px-4 py-3 font-mono text-xs">
-                              {item.cameraId}
+                            <td className="text-muted-foreground px-4 py-3 text-xs">
+                              {inventoryCameraName(item.cameraId, item.agentId, cameras, locale)}
                             </td>
                             <td className="text-muted-foreground px-4 py-3 text-xs">
-                              {agentNameMap.get(item.agentId) ?? item.agentId}
+                              {displayResourceName(agentNameMap.get(item.agentId), 'floor', locale)}
                             </td>
                             <td className="px-4 py-3 text-xs">
                               {item.type === 'footfall' ? (
@@ -1531,6 +1536,7 @@ function SiteTree({
   onEdit?: (site: SiteNodeWithReportingTime) => void;
 }) {
   const copy = useInventoryCopy();
+  const locale = useLocale();
 
   if (loading && !sites.length) {
     return <p className="text-muted-foreground text-sm">{copy.site.loading}</p>;
@@ -1546,9 +1552,8 @@ function SiteTree({
         <li key={site.id}>
           <div className="text-foreground flex flex-wrap items-center gap-2 font-semibold">
             <Badge variant="secondary">{copy.site.badge}</Badge>
-            <span>{site.name}</span>
+            <span>{displayResourceName(site.name, 'site', locale)}</span>
             {site.status === 'archived' && <Badge variant="outline">{copy.site.archived}</Badge>}
-            <span className="text-muted-foreground text-xs">({site.id})</span>
             <div className="ml-auto flex items-center gap-2">
               {onEdit && site.status !== 'archived' && (
                 <button
@@ -1598,7 +1603,7 @@ function SiteTree({
               {site.children.map((node) => (
                 <li key={node.id} className="flex items-center gap-2">
                   <span className="bg-muted-foreground h-2 w-2 rounded-full" />
-                  {node.name}
+                  {displayResourceName(node.name, 'resource', locale)}
                 </li>
               ))}
             </ul>
@@ -1623,6 +1628,7 @@ function AgentDialog({
   onSave: (agent: InventoryAgent) => void;
 }) {
   const copy = useInventoryCopy();
+  const locale = useLocale();
 
   const [form, setForm] = useState(agent);
 
@@ -1688,7 +1694,7 @@ function AgentDialog({
                 <SelectContent>
                   {sites.map((site) => (
                     <SelectItem key={site.id} value={site.id}>
-                      {site.name} ({site.id})
+                      {displayResourceName(site.name, 'site', locale)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1751,6 +1757,7 @@ function ZoneLayoutEditor({
   jsonHeaders,
 }: ZoneLayoutEditorProps) {
   const copy = useInventoryCopy();
+  const locale = useLocale();
 
   const DEFAULT_BOUNDS = { x: 0.1, y: 0.1, width: 0.2, height: 0.2 };
   const [name, setName] = useState('');
@@ -1778,19 +1785,23 @@ function ZoneLayoutEditor({
 
     // Sort zones within groups
     groups.forEach((list) => {
-      list.sort((a, b) => a.name.localeCompare(b.name));
+      list.sort((a, b) =>
+        displayResourceName(a.name, 'zone', locale).localeCompare(displayResourceName(b.name, 'zone', locale)),
+      );
     });
 
     // Convert to sorted array of groups
     return Array.from(groups.entries())
       .map(([agentId, list]) => ({
-        agent: agents.find((a) => a.id === agentId) || { id: agentId, name: agentId, siteId: '' },
+        agent: agents.find((a) => a.id === agentId) || { id: agentId, name: '', siteId: '' },
         zones: list,
       }))
       .sort((a, b) =>
-        ((a.agent.name || a.agent.id) ?? '').localeCompare((b.agent.name || b.agent.id) ?? ''),
+        displayResourceName(a.agent.name, 'floor', locale).localeCompare(
+          displayResourceName(b.agent.name, 'floor', locale),
+        ),
       );
-  }, [zones, agents]);
+  }, [zones, agents, locale]);
 
   useEffect(() => {
     if (agents.length && Object.keys(expandedFloors).length === 0) {
@@ -1885,7 +1896,7 @@ function ZoneLayoutEditor({
       }
       toast({
         title: editingId ? copy.zones.updateSaved : copy.zones.registeredToast,
-        description: `${payload.name} (${payload.floorId})`,
+        description: `${payload.name} · ${displayResourceName(agents.find((agent) => agent.id === payload.floorId)?.name, 'floor', locale)}`,
       });
       resetForm();
       onRefresh();
@@ -1970,7 +1981,7 @@ function ZoneLayoutEditor({
               <SelectContent>
                 {agents.map((agent) => (
                   <SelectItem key={agent.id} value={agent.id}>
-                    {agent.name || agent.id}
+                    {displayResourceName(agent.name, 'floor', locale)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -2039,7 +2050,7 @@ function ZoneLayoutEditor({
                       ) : (
                         <ChevronRight className="text-muted-foreground h-4 w-4" />
                       )}
-                      <span>{agent.name || agent.id}</span>
+                      <span>{displayResourceName(agent.name, 'floor', locale)}</span>
                       <Badge variant="secondary" className="ml-auto text-[10px]">
                         {formatInventoryText(copy.zones.registered, { count: groupZones.length })}
                       </Badge>
@@ -2048,7 +2059,7 @@ function ZoneLayoutEditor({
                     {isExpanded && (
                       <div className="space-y-2 p-3">
                         {groupZones.map((zone) => {
-                          const floorLabel = agent.name ?? zone.floorId;
+                          const floorLabel = displayResourceName(agent.name, 'floor', locale);
                           const isEditing = editingId === zone.id;
                           return (
                             <div
@@ -2060,7 +2071,7 @@ function ZoneLayoutEditor({
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div>
-                                  <div className="font-semibold">{zone.name}</div>
+                                  <div className="font-semibold">{displayResourceName(zone.name, 'zone', locale)}</div>
                                   <div className="text-muted-foreground text-xs">
                                     {copy.zones.floor}: {floorLabel}
                                   </div>
@@ -2141,6 +2152,7 @@ function CameraDialog({
   onSave: (camera: InventoryCamera) => void;
 }) {
   const copy = useInventoryCopy();
+  const locale = useLocale();
 
   const [form, setForm] = useState(camera);
 
@@ -2159,9 +2171,11 @@ function CameraDialog({
         map.set(key, [zone]);
       }
     });
-    map.forEach((list) => list.sort((a, b) => a.name.localeCompare(b.name)));
+    map.forEach((list) => list.sort((a, b) =>
+      displayResourceName(a.name, 'zone', locale).localeCompare(displayResourceName(b.name, 'zone', locale)),
+    ));
     return map;
-  }, [zones]);
+  }, [zones, locale]);
 
   useEffect(() => {
     if (!form) return;
@@ -2253,7 +2267,7 @@ function CameraDialog({
               <SelectContent>
                 {agents.map((agent) => (
                   <SelectItem key={agent.id} value={agent.id}>
-                    {agent.name} ({agent.id})
+                    {displayResourceName(agent.name, 'floor', locale)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -2285,7 +2299,7 @@ function CameraDialog({
                   <SelectItem value="unassigned">{copy.cameras.unassigned}</SelectItem>
                   {zonesForAgent.map((zone) => (
                     <SelectItem key={zone.id} value={zone.id}>
-                      {zone.name}
+                      {displayResourceName(zone.name, 'zone', locale)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -2309,7 +2323,7 @@ function CameraDialog({
                 <SelectContent>
                   {sites.map((site) => (
                     <SelectItem key={site.id} value={site.id}>
-                      {site.name} ({site.id})
+                      {displayResourceName(site.name, 'site', locale)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -2462,6 +2476,8 @@ function CameraRow({
   ) => Promise<unknown>;
 }) {
   const copy = useInventoryCopy();
+  const locale = useLocale();
+  const cameraName = displayResourceName(camera.name, 'camera', locale);
 
   const isLive = camera.streamStatus === 'up';
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -2583,7 +2599,7 @@ function CameraRow({
 
             <div className="min-w-0">
               <div className="mb-0.5 flex items-center gap-2">
-                <h3 className="text-foreground truncate text-sm font-semibold">{camera.name}</h3>
+                <h3 className="text-foreground truncate text-sm font-semibold">{cameraName}</h3>
                 {isLive && (
                   <span className="relative flex h-2 w-2">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
@@ -2592,11 +2608,7 @@ function CameraRow({
                 )}
               </div>
               <div className="text-muted-foreground flex items-center gap-2 text-xs">
-                <code className="bg-muted/50 rounded px-1 py-0.5 font-mono text-[10px] uppercase tracking-wide">
-                  {camera.cameraId}
-                </code>
-                <span>·</span>
-                <span className="truncate">{siteNameMap.get(camera.site) ?? camera.site}</span>
+                <span className="truncate">{displayResourceName(siteNameMap.get(camera.site), 'site', locale)}</span>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <Badge
@@ -2655,7 +2667,7 @@ function CameraRow({
               </span>
               <Switch
                 checked={aiHdEnabled}
-                aria-label={`${copy.cameras.aiHd} ${camera.name}`}
+                aria-label={`${copy.cameras.aiHd} ${cameraName}`}
                 onCheckedChange={handleAiHdToggle}
                 disabled={!canToggleAiHd || aiHdPending}
                 className={cn(aiHdEnabled && 'bg-amber-500')}
@@ -2794,7 +2806,7 @@ function CameraRow({
                 variant="ghost"
                 className="h-8 w-8"
                 onClick={onEdit}
-                aria-label={`${copy.common.edit} ${camera.name}`}
+                aria-label={`${copy.common.edit} ${cameraName}`}
               >
                 <Pencil className="text-muted-foreground h-3.5 w-3.5" />
               </Button> : null}
@@ -2803,7 +2815,7 @@ function CameraRow({
                 variant="ghost"
                 className="h-8 w-8 hover:bg-red-500/10 hover:text-red-500"
                 onClick={onDelete}
-                aria-label={`${copy.common.delete} ${camera.name}`}
+                aria-label={`${copy.common.delete} ${cameraName}`}
               >
                 <Trash2 className="text-muted-foreground/70 h-3.5 w-3.5" />
               </Button> : null}
@@ -2817,7 +2829,7 @@ function CameraRow({
           open={deliveryOpen}
           onOpenChange={setDeliveryOpen}
           cameraResourceId={camera.id}
-          cameraName={camera.name}
+          cameraName={cameraName}
           delivery={aiHdDelivery}
           allowedClients={aiHdAllowedClients}
           onSave={onSaveAiHdDelivery}
@@ -2849,7 +2861,7 @@ function CameraRow({
               >
                 <Camera className="h-3.5 w-3.5" />
               </div>
-              {camera.name}
+              {cameraName}
               {isLive && (
                 <Badge
                   variant="outline"
@@ -2860,9 +2872,9 @@ function CameraRow({
               )}
             </DialogTitle>
             <DialogDescription className="text-muted-foreground text-xs">
-              {siteNameMap.get(camera.site) ?? camera.site} · {camera.cameraId}
-              {camera.agentId && ` · ${agentNameMap.get(camera.agentId) ?? camera.agentId}`}
-              {camera.zoneId && ` · ${zoneNameMap.get(camera.zoneId) ?? camera.zoneId}`}
+              {displayResourceName(siteNameMap.get(camera.site), 'site', locale)}
+              {camera.agentId && ` · ${displayResourceName(agentNameMap.get(camera.agentId), 'floor', locale)}`}
+              {camera.zoneId && ` · ${displayResourceName(zoneNameMap.get(camera.zoneId), 'zone', locale)}`}
             </DialogDescription>
           </DialogHeader>
           <div
