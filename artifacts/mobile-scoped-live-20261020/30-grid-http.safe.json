@@ -1,0 +1,30 @@
+[
+  {
+    "timestamp": "2026-10-20T11:32:37.815568676Z",
+    "method": "DELETE",
+    "status": 401,
+    "path": "/api/mobile/v1/live/whep/:session",
+    "requestId": "02c1bb2e-73d2-4b18-aa14-9d92dcfa19d8"
+  },
+  {
+    "timestamp": "2026-10-20T11:32:37.801900765Z",
+    "method": "DELETE",
+    "status": 401,
+    "path": "/api/mobile/v1/live/whep/:session",
+    "requestId": "b3236b1c-92a3-448c-adc0-9c3d159fabab"
+  },
+  {
+    "timestamp": "2026-10-20T11:32:37.735169206Z",
+    "method": "DELETE",
+    "status": 401,
+    "path": "/api/mobile/v1/live/whep/:session",
+    "requestId": "ca7f860b-e601-4c65-8102-3bbf075bdd1d"
+  },
+  {
+    "timestamp": "2026-10-20T11:32:37.600695443Z",
+    "method": "DELETE",
+    "status": 401,
+    "path": "/api/mobile/v1/live/whep/:session",
+    "requestId": "0199ff32-fbac-4881-a554-5d41cd6c5e3a"
+  }
+]

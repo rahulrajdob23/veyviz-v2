@@ -1,0 +1,42 @@
+[
+  {
+    "rendererThread": "5612",
+    "first": "10-20 17:02:48.408",
+    "last": "10-20 17:03:40.426",
+    "samples": 14,
+    "positiveSamples": 14,
+    "rendered": 648.0
+  },
+  {
+    "rendererThread": "5628",
+    "first": "10-20 17:02:48.695",
+    "last": "10-20 17:03:40.711",
+    "samples": 14,
+    "positiveSamples": 14,
+    "rendered": 648.0
+  },
+  {
+    "rendererThread": "5644",
+    "first": "10-20 17:02:49.086",
+    "last": "10-20 17:03:41.115",
+    "samples": 14,
+    "positiveSamples": 14,
+    "rendered": 639.0
+  },
+  {
+    "rendererThread": "5664",
+    "first": "10-20 17:02:49.641",
+    "last": "10-20 17:03:41.660",
+    "samples": 14,
+    "positiveSamples": 14,
+    "rendered": 643.0
+  },
+  {
+    "rendererThread": "5680",
+    "first": "10-20 17:02:50.217",
+    "last": "10-20 17:03:38.233",
+    "samples": 13,
+    "positiveSamples": 13,
+    "rendered": 600.0
+  }
+]

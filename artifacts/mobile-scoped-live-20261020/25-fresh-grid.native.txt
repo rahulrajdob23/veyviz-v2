@@ -1,0 +1,33 @@
+10-20 17:02:42.655  8419 13883 W ReactNativeJS: 'Veyviz video startup target missed', { targetMs: 4000 }
+10-20 17:02:42.687  8419 13883 W ReactNativeJS: 'Veyviz video startup target missed', { targetMs: 4000 }
+10-20 17:02:42.737  8419 13883 W ReactNativeJS: 'Veyviz video startup target missed', { targetMs: 4000 }
+10-20 17:02:42.765  8419 13883 W ReactNativeJS: 'Veyviz video startup target missed', { targetMs: 4000 }
+10-20 17:02:42.790  8419 13883 W ReactNativeJS: 'Veyviz video startup target missed', { targetMs: 4000 }
+10-20 17:02:44.208  8419  5433 I org.webrtc.Logging: AndroidVideoDecoder: initDecodeInternal name: c2.mtk.avc.decoder type: H264 width: 960 height: 576 color format: 19
+10-20 17:02:44.256  8419  5433 I org.webrtc.Logging: AndroidVideoDecoder: initDecodeInternal done
+10-20 17:02:44.356  8419 13883 I ReactNativeJS: 'Veyviz first video frame', { elapsedMs: 5757, targetMet: false }
+10-20 17:02:44.494  8419  5435 I org.webrtc.Logging: AndroidVideoDecoder: initDecodeInternal name: c2.mtk.avc.decoder type: H264 width: 960 height: 576 color format: 19
+10-20 17:02:44.543  8419  5435 I org.webrtc.Logging: AndroidVideoDecoder: initDecodeInternal done
+10-20 17:02:44.646  8419 13883 I ReactNativeJS: 'Veyviz first video frame', { elapsedMs: 5952, targetMet: false }
+10-20 17:02:44.790  8419  5431 I org.webrtc.Logging: AndroidVideoDecoder: initDecodeInternal name: c2.mtk.avc.decoder type: H264 width: 960 height: 576 color format: 19
+10-20 17:02:44.830  8419  5431 I org.webrtc.Logging: AndroidVideoDecoder: initDecodeInternal done
+10-20 17:02:45.007  8419 13883 I ReactNativeJS: 'Veyviz first video frame', { elapsedMs: 6406, targetMet: false }
+10-20 17:02:45.467  8419  5599 I org.webrtc.Logging: AndroidVideoDecoder: initDecodeInternal name: c2.mtk.avc.decoder type: H264 width: 960 height: 576 color format: 19
+10-20 17:02:45.509  8419  5599 I org.webrtc.Logging: AndroidVideoDecoder: initDecodeInternal done
+10-20 17:02:45.589  8419 13883 I ReactNativeJS: 'Veyviz first video frame', { elapsedMs: 6895, targetMet: false }
+10-20 17:02:46.009  8419  5661 I org.webrtc.Logging: AndroidVideoDecoder: initDecodeInternal name: c2.mtk.avc.decoder type: H264 width: 960 height: 576 color format: 19
+10-20 17:02:46.053  8419  5661 I org.webrtc.Logging: AndroidVideoDecoder: initDecodeInternal done
+10-20 17:02:46.164  8419 13883 I ReactNativeJS: 'Veyviz first video frame', { elapsedMs: 7426, targetMet: false }
+10-20 17:02:48.408  8419  5612 I org.webrtc.Logging: EglRenderer: Duration: 4000 ms. Frames received: 48. Dropped: 0. Rendered: 47. Render fps: 11.7. Average render time: 1988 us. Average swapBuffer time: 3835 us.
+10-20 17:02:48.695  8419  5628 I org.webrtc.Logging: EglRenderer: Duration: 4000 ms. Frames received: 46. Dropped: 0. Rendered: 45. Render fps: 11.2. Average render time: 2106 us. Average swapBuffer time: 3563 us.
+10-20 17:02:49.086  8419  5644 I org.webrtc.Logging: EglRenderer: Duration: 4000 ms. Frames received: 45. Dropped: 0. Rendered: 44. Render fps: 11.0. Average render time: 2092 us. Average swapBuffer time: 3850 us.
+10-20 17:02:49.641  8419  5664 I org.webrtc.Logging: EglRenderer: Duration: 4000 ms. Frames received: 46. Dropped: 0. Rendered: 45. Render fps: 11.2. Average render time: 2400 us. Average swapBuffer time: 3806 us.
+10-20 17:02:50.217  8419  5680 I org.webrtc.Logging: EglRenderer: Duration: 4000 ms. Frames received: 47. Dropped: 0. Rendered: 46. Render fps: 11.5. Average render time: 2496 us. Average swapBuffer time: 3965 us.
+10-20 17:02:52.410  8419  5612 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 2502 us. Average swapBuffer time: 3746 us.
+10-20 17:02:52.696  8419  5628 I org.webrtc.Logging: EglRenderer: Duration: 4000 ms. Frames received: 49. Dropped: 0. Rendered: 49. Render fps: 12.2. Average render time: 2582 us. Average swapBuffer time: 4282 us.
+10-20 17:02:53.087  8419  5644 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 2639 us. Average swapBuffer time: 3859 us.
+10-20 17:02:53.643  8419  5664 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 2146 us. Average swapBuffer time: 4088 us.
+10-20 17:02:54.219  8419  5680 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 2353 us. Average swapBuffer time: 4667 us.
+10-20 17:02:56.411  8419  5612 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 47. Dropped: 0. Rendered: 47. Render fps: 11.7. Average render time: 2458 us. Average swapBuffer time: 3967 us.
+10-20 17:02:56.697  8419  5628 I org.webrtc.Logging: EglRenderer: Duration: 4000 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 2461 us. Average swapBuffer time: 4289 us.
+10-20 17:02:57.089  8419  5644 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 1973 us. Average swapBuffer time: 3635 us.
