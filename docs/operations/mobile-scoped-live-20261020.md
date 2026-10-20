@@ -1,0 +1,40 @@
+# Scoped mobile Live: 20 October 2026
+
+The five assigned cameras passed sequential fullscreen playback on the connected Samsung using the existing signed APK28 after the isolated Gateway fix deployed. This does not establish five simultaneous grid streams or whole-app acceptance.
+
+## Artifact and deployed fix
+
+- Samsung SM_E225F, serial RZ8RB02EZ6B, existing Kapil / Gated Community session.
+- Installed package `ai.veyviz.mobile.v1`, versionCode28 / 0.1.0.
+- Installed APK SHA256: `b8495da7d8b6c28e58e0f08b3ab592c585fe8c4f7dd6f3ff2a56674ac95510ab`.
+- Original server correction `4ffd289de259790aa3a7d1aa0fddde04fa9e0b91`; focused Cloud qualification `e8a5118c-6862-474b-99dc-13cfdbef1b05` passed compilation and 236/236 tests without skips.
+- Release owner isolated those two guard files on pre-label source `ac5489cfe`. Image/check jobs `95ba5adb-331c-4697-97a1-8bdee1c77870` / `ff0ccdf4-3d53-4a3e-8207-1b3317d231ac` succeeded in asia-south1.
+- Sole owner reported canonical Cloud rollout `0922c616-bc39-45ea-980a-cef9816d2fd4` / global terminal SUCCESS, Helm184, both Gateway aliases ready on digest `sha256:0867dff01e7a60a4fa9e7f3998d7d7412385ba47738f288abeeffa617a6220ee`, preservation postproof passed. Private owner receipt is under `artifacts/operator-label-fixes-20261020/gateway-priority/runtime/private/0922c616-bc39-45ea-980a-cef9816d2fd4/gateway-image-update-private/`.
+
+The guard correction permits only owner-checked scoped mobile lease/WHEP PATCH/DELETE continuation. Concrete camera access, lease ownership and stream-token checks remain. No account grants changed; no APK was built or installed in this lane.
+
+## Actual Samsung evidence
+
+Each camera was opened individually from the Live grid. Its opening UI identifies the camera; native WebRTC renderer logs prove decoded/rendered frames at 960x576 beyond multiple ten-second demand-renewal periods. Times below are Samsung local time (IST).
+
+| Camera | First–last positive interval end | Positive 4s intervals | Rendered frames |
+| --- | --- | ---: | ---: |
+| Dubbing Studio | 16:48:22.800–16:48:58.814 | 10 | 398 |
+| Floor Entrance | 16:50:17.414–16:50:57.432 | 11 | 421 |
+| Gate Camera | 16:51:25.682–16:52:05.699 | 11 | 391 |
+| Reception | 16:52:43.838–16:53:35.855 | 14 | 608 |
+| Refresh Area | 16:54:05.373–16:54:33.386 | 8 | 363 |
+
+Git-retained summary and raw renderer excerpts: `artifacts/mobile-scoped-live-20261020/post184-frame-summary.json` and `12-dubbing.frames.txt`, `15-floor.frames.txt`, `17-gate.frames.txt`, `19-reception.frames.txt`, `21-refresh.frames.txt`. Original private logcat captures and UI XML remain in that local artifact directory and are excluded from Git.
+
+- Dubbing → Details displayed an access denial. Astra identified the separate `camera.registry.read` grant, absent from this stream-read account. No grant was added. Tapping Live returned the five-camera grid (local XML13/14); fullscreen Back returns were also observed (XML16/18/20).
+- Initial post-deploy grid showed four Live tiles and Refresh failing. Refresh subsequently passed the isolated fullscreen test above. Five simultaneous sustained grid streams are **not proved**.
+- Retained scope-negative: Astra's fresh Kapil web `POST /web-api/live/connector-access` for agent `n100-edge`, camera `replay-package` returned403 `insufficient permission`, with no credential returned. This is distinct from a Samsung negative journey and does not prove that camera's current registry availability.
+- Dubbing's sustained UI dump failed to reach idle; `12-dubbing-sustained.xml` is stale and excluded as current UI evidence. Actual renderer excerpts establish the playback result.
+- Original USB stay-awake setting restored to0 and independently read back0. No phone brightness setting changed.
+
+## Separate brightness defect: source fixed, delivery pending
+
+The human reported dark fullscreen video. `FullscreenLiveScreen.tsx` placed a forced-dark `rgba(0,0,0,0.65)` absolute-fill layer over the entire picture. Samsung brightness was255 with manual mode0.
+
+Source correction `377df8eb2d50ae2e1164026347ac1c718288ea86` removes that full-picture layer and retains dark backgrounds behind the name, location and clock. Static diff check passed. **APK28 still contains the dimming layer.** Native Cloud qualification, a packaged replacement and actual visual verification have not been performed for this correction. No APK29 build/install is authorized by this lane's closeout.

@@ -1,0 +1,24 @@
+10-20 16:48:14.653  8419 15686 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 47. Dropped: 0. Rendered: 47. Render fps: 11.7. Average render time: 2221 us. Average swapBuffer time: 4287 us.
+10-20 16:48:14.863  8419  8419 I org.webrtc.Logging: EglRenderer: Releasing.
+10-20 16:48:14.874  8419  8419 I org.webrtc.Logging: EglRenderer: Releasing.
+10-20 16:48:14.886  8419  8419 I org.webrtc.Logging: EglRenderer: Releasing.
+10-20 16:48:14.898  8419  8419 I org.webrtc.Logging: EglRenderer: Releasing.
+10-20 16:48:18.799  8419 13883 I ReactNativeJS: 'Veyviz media route changed', { mode: 'Cloud relay · TURN', connectedInMs: 4043 }
+10-20 16:48:18.836  8419 16367 I org.webrtc.Logging: SurfaceEglRenderer: : Reporting first rendered frame.
+10-20 16:48:18.837  8419 16367 I org.webrtc.Logging: SurfaceEglRenderer: : Reporting frame resolution changed to 960x576 with rotation 0
+10-20 16:48:21.683  8419 13883 I ReactNativeJS: 'Veyviz media route changed', { mode: 'P2P · TURN relay', connectedInMs: 6946 }
+10-20 16:48:22.800  8419 16387 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 44. Dropped: 0. Rendered: 43. Render fps: 10.7. Average render time: 1854 us. Average swapBuffer time: 3674 us.
+10-20 16:48:26.801  8419 16387 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 30. Dropped: 0. Rendered: 30. Render fps: 7.5. Average render time: 1941 us. Average swapBuffer time: 3941 us.
+10-20 16:48:30.803  8419 16387 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 21. Dropped: 0. Rendered: 21. Render fps: 5.2. Average render time: 3254 us. Average swapBuffer time: 4353 us.
+10-20 16:48:34.804  8419 16387 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 11. Dropped: 0. Rendered: 11. Render fps: 2.7. Average render time: 2939 us. Average swapBuffer time: 3549 us.
+10-20 16:48:38.806  8419 16387 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 52. Dropped: 0. Rendered: 52. Render fps: 13.0. Average render time: 2017 us. Average swapBuffer time: 4007 us.
+10-20 16:48:40.555  8419 13883 I ReactNativeJS: 'Veyviz media route changed', { mode: 'Connection mode unknown', connectedInMs: 4043 }
+10-20 16:48:41.122  8419 13883 I ReactNativeJS: 'Veyviz media route changed', { mode: 'Cloud relay · TURN', connectedInMs: 4043 }
+10-20 16:48:42.807  8419 16387 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 2035 us. Average swapBuffer time: 4026 us.
+10-20 16:48:46.809  8419 16387 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 1985 us. Average swapBuffer time: 4079 us.
+10-20 16:48:50.811  8419 16387 I org.webrtc.Logging: EglRenderer: Duration: 4002 ms. Frames received: 49. Dropped: 0. Rendered: 49. Render fps: 12.2. Average render time: 1978 us. Average swapBuffer time: 4008 us.
+10-20 16:48:54.813  8419 16387 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 2045 us. Average swapBuffer time: 4060 us.
+10-20 16:48:55.355  8419 13883 I ReactNativeJS: 'Veyviz media route changed', { mode: 'Connection mode unknown', connectedInMs: 4043 }
+10-20 16:48:55.923  8419 13883 I ReactNativeJS: 'Veyviz media route changed', { mode: 'Cloud relay · TURN', connectedInMs: 4043 }
+10-20 16:48:58.814  8419 16387 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 2006 us. Average swapBuffer time: 4044 us.
+10-20 16:49:00.669  8419 13883 I ReactNativeJS: 'Veyviz media route changed', { mode: 'Connection mode unknown', connectedInMs: 4043 }
