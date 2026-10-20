@@ -1820,7 +1820,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
       }
       toast({
         title: t('header.reportFailedTitle'),
-        description: error instanceof Error ? error.message : t('header.reportFailedDescription'),
+        description: t('header.reportFailedDescription'),
         variant: 'destructive',
       });
     } finally {

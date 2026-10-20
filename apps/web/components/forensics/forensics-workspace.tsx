@@ -1528,7 +1528,7 @@ export function ForensicsWorkspace({
         setProcessorIssue(null);
         setSearching(false);
       }
-      setSearchError(denied ? t('errors.searchUnavailable') : error instanceof Error ? error.message : fallback);
+      setSearchError(denied ? t('errors.searchUnavailable') : fallback);
     },
     [t],
   );
@@ -1591,7 +1591,7 @@ export function ForensicsWorkspace({
         if (!isCurrent()) return;
         const denied = error instanceof ForensicsApiError && [401, 403, 404].includes(error.status);
         if (denied || sequence >= lastAppliedSearchRead.current)
-          handleSearchReadFailure(id, error, t('errors.refreshFailed'));
+          handleSearchReadFailure(id, error, t('errors.searchRefreshFailed'));
       }
     },
     [acceptSearchStatus, handleSearchReadFailure, t],
