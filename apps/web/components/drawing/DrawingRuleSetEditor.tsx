@@ -2,6 +2,8 @@
 
 import { useLocale, useMessages } from 'next-intl';
 import { drawingValidationMessage } from './DrawingRuleSetEditor.validation';
+import { drawingOptionLabel } from './DrawingRuleSetEditor.presentation';
+import { operatorTerm, resolveAlertDisplayLabel } from '@veyviz/shared/dist/domain/operator-presentation';
 import type { AlertTypeDefinition } from '@veyviz/shared';
 import type {
   DrawingRuleSetDraft,
@@ -19,6 +21,24 @@ import { Button } from '@/components/ui/button';
 import { validateDrawingRuleSet } from '@/lib/calibration/drawing-rule-set-editor';
 
 export const RULE_SET_LABELS = {
+  comparisonAtLeast: 'Greater than or equal to',
+  comparisonGreaterThan: 'Greater than',
+  comparisonAtMost: 'Less than or equal to',
+  comparisonLessThan: 'Less than',
+  comparisonEqual: 'Equal to',
+  crossingIn: 'Inward',
+  crossingOut: 'Outward',
+  crossingEither: 'Either direction',
+  policyAllowed: 'Allowed',
+  policyDenied: 'Denied',
+  policyUnknown: 'Unknown',
+  plateRecognition: 'Number-plate recognition',
+  objectPerson: 'Person',
+  objectVehicle: 'Vehicle',
+  objectBag: 'Bag',
+  objectAny: 'Any object',
+  numericSetting: 'Numeric setting',
+  settingUnavailable: 'Setting unavailable',
   ruleSetTitle: 'Rules and shared shapes',
   ruleList: 'Select drawing rule',
   ruleName: 'Rule name',
@@ -193,6 +213,11 @@ export default function DrawingRuleSetEditor(props: Props) {
       )
     : [];
   const mappedType = props.alertTypes.find((item) => item.key === rule?.alertTypeKey);
+  const alertTypeLabel = (key: string) => resolveAlertDisplayLabel({
+    key,
+    configuredLabel: props.alertTypes.find((item) => item.key === key)?.label,
+    locale,
+  });
   let validationMessages: string[] = [];
   try {
     validateDrawingRuleSet(props.value, props.geometries);
@@ -325,10 +350,6 @@ export default function DrawingRuleSetEditor(props: Props) {
       )}
       {geometry ? (
         <>
-          <details className="text-xs">
-            <summary>{locale.startsWith('ar') ? 'تفاصيل استكشاف الأخطاء' : 'Troubleshooting details'}</summary>
-            <div>{labels.geometryId}: {geometry.id}</div>
-          </details>
           {input(labels.shapeName, geometry.name ?? '', props.onGeometryName)}
           <fieldset data-testid="measurement-classification" className="space-y-2">
             {checkbox(labels.geometryEnabled, geometry.enabled !== false, (enabled) =>
@@ -510,10 +531,6 @@ export default function DrawingRuleSetEditor(props: Props) {
       )}
       {rule ? (
         <>
-          <details className="text-xs">
-            <summary>{locale.startsWith('ar') ? 'تفاصيل استكشاف الأخطاء' : 'Troubleshooting details'}</summary>
-            <div>{labels.ruleId}: {rule.ruleId}</div>
-          </details>
           {input(labels.ruleName, rule.name, (name) => updateRule({ name }))}
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={() => props.onAction('duplicateRule')}>
@@ -540,11 +557,11 @@ export default function DrawingRuleSetEditor(props: Props) {
               ['', labels.noAlert],
               ...props.alertTypes
                 .filter((item) => item.enabled)
-                .map((item): [string, string] => [item.key, item.label]),
+                .map((item): [string, string] => [item.key, alertTypeLabel(item.key)]),
               ...(rule.alertTypeKey &&
               !props.alertTypes.some((item) => item.key === rule.alertTypeKey && item.enabled)
                 ? [
-                    [rule.alertTypeKey, `${rule.alertTypeKey} (${labels.validationError})`] as [
+                    [rule.alertTypeKey, `${alertTypeLabel(rule.alertTypeKey)} (${labels.validationError})`] as [
                       string,
                       string,
                     ],
@@ -575,12 +592,12 @@ export default function DrawingRuleSetEditor(props: Props) {
           ) : null}
           {rule.alertTypeKey && props.taxonomyReady && !mappedType?.enabled ? (
             <p role="alert" className="text-xs text-red-300">
-              {labels.alertTypeInvalid} ({rule.alertTypeKey})
+              {labels.alertTypeInvalid} ({alertTypeLabel(rule.alertTypeKey)})
             </p>
           ) : null}
           {mappedType ? (
             <p data-testid="drawing-mapping-summary" className="text-xs text-slate-400">
-              {labels.mappingSummary}: {mappedType.category} · {mappedType.defaultSeverity} ·{' '}
+              {labels.mappingSummary}: {operatorTerm(mappedType.category, locale)} · {operatorTerm(mappedType.defaultSeverity, locale)} ·{' '}
               {labels.channels}:{' '}
               {[
                 mappedType.notifications?.whatsapp?.length ? 'WhatsApp' : '',
@@ -595,7 +612,7 @@ export default function DrawingRuleSetEditor(props: Props) {
             rule.severityOverride ?? '',
             [
               ['', labels.defaultSeverity],
-              ...['low', 'medium', 'high', 'critical'].map((key): [string, string] => [key, key]),
+              ...['low', 'medium', 'high', 'critical'].map((key): [string, string] => [key, operatorTerm(key, locale)]),
             ],
             (severity) =>
               updateRule({ severityOverride: (severity as Rule['severityOverride']) || undefined }),
@@ -634,7 +651,7 @@ export default function DrawingRuleSetEditor(props: Props) {
                   ? select(
                       labels.comparison,
                       predicate.comparison,
-                      ['gte', 'gt', 'lte', 'lt', 'eq'].map((key) => [key, key]),
+                      ['gte', 'gt', 'lte', 'lt', 'eq'].map((key) => [key, drawingOptionLabel(key, labels)]),
                       (comparison) =>
                         setPredicate(index, {
                           ...predicate,
@@ -647,7 +664,7 @@ export default function DrawingRuleSetEditor(props: Props) {
                   .map(([key, value]) => (
                     <div key={key}>
                       {input(
-                        labels[key as keyof typeof RULE_SET_LABELS] ?? key,
+                        labels[key as keyof typeof RULE_SET_LABELS] ?? labels.numericSetting,
                         value as number,
                         (text) =>
                           setPredicate(index, {
@@ -662,7 +679,7 @@ export default function DrawingRuleSetEditor(props: Props) {
                   ? select(
                       labels.predicateDirection,
                       predicate.direction,
-                      ['in', 'out', 'either'].map((key) => [key, key]),
+                      ['in', 'out', 'either'].map((key) => [key, drawingOptionLabel(key, labels)]),
                       (direction) =>
                         setPredicate(index, {
                           ...predicate,
@@ -674,7 +691,7 @@ export default function DrawingRuleSetEditor(props: Props) {
                   ? select(
                       labels.outcome,
                       predicate.outcome,
-                      ['allowed', 'denied', 'unknown'].map((key) => [key, key]),
+                      ['allowed', 'denied', 'unknown'].map((key) => [key, drawingOptionLabel(key, labels)]),
                       (outcome) =>
                         setPredicate(index, {
                           ...predicate,
@@ -829,7 +846,7 @@ export default function DrawingRuleSetEditor(props: Props) {
                 [
                   ['', '—'],
                   ...DRAWING_INTENT_MEASUREMENT_KINDS[bindings[0].intent].map(
-                    (kind): [string, string] => [kind, kind],
+                    (kind): [string, string] => [kind, drawingOptionLabel(kind, labels)],
                   ),
                 ],
                 (kind) => {
@@ -868,18 +885,17 @@ export default function DrawingRuleSetEditor(props: Props) {
               className="space-y-2 rounded border border-slate-700 p-3"
             >
               <legend className="text-sm">{labels.measurement}</legend>
-              <p className="break-all text-xs text-slate-400">{binding.measurementBindingId}</p>
               {select(
                 labels.measurementKind,
                 binding.measurementKind,
-                DRAWING_INTENT_MEASUREMENT_KINDS[binding.intent].map((key) => [key, key]),
+                DRAWING_INTENT_MEASUREMENT_KINDS[binding.intent].map((key) => [key, drawingOptionLabel(key, labels)]),
                 (measurementKind) =>
                   updateBinding(binding, { measurementKind: measurementKind as MeasurementKind }),
               )}
               {select(
                 labels.objectClass,
                 binding.objectClass,
-                ['person', 'vehicle', 'bag', 'any'].map((key) => [key, key]),
+                ['person', 'vehicle', 'bag', 'any'].map((key) => [key, drawingOptionLabel(key, labels)]),
                 (objectClass) =>
                   updateBinding(binding, { objectClass: objectClass as Binding['objectClass'] }),
               )}

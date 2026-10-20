@@ -17,6 +17,7 @@ import {
   type DrawingRuleSetDraft,
 } from '@veyviz/shared/dist/domain/measurement-v2';
 import DrawingRuleSetEditor from './DrawingRuleSetEditor';
+import { drawingRequestErrorMessage } from './VideoCanvasOverlay.errors';
 import { clearDrawingCheckpoint, drawingCheckpointMatches, drawingCheckpointStorage, drawingCheckpointStateSchema, readDrawingCheckpoint, writeDrawingCheckpoint } from '@/lib/calibration/drawing-checkpoint';
 import { retryUncertainDrawingPublication } from '@/lib/calibration/drawing-publication-recovery';
 import {
@@ -359,6 +360,13 @@ const RULE_OBJECT_CLASS_VALUES = new Set<CalibrationRuleObjectClass>(
   RULE_OBJECT_CLASS_OPTIONS.map((option) => option.value),
 );
 const DEFAULT_UI_TEXT = {
+  calibrationLoadRecovery: 'Could not load the saved drawing. Check your connection, then reselect the camera to try again.',
+  calibrationCaptureRecovery: 'Could not capture a calibration frame. Your drawing is kept here. Wait for live video, then capture the frame again.',
+  calibrationSaveRecovery: 'Could not confirm that the draft was saved. Your drawing is kept here. Check your connection and try Save Draft again.',
+  calibrationCriteriaRecovery: 'Could not confirm that the criteria were saved. Your entries are kept here. Review the published rule and check your connection before trying again.',
+  calibrationPublishRecovery: 'Could not publish this drawing. Your draft is kept here. Review the drawing and saved draft before trying Publish Calibration again.',
+  calibrationPublishPendingRecovery: 'The publication outcome is not confirmed. Your draft is kept here. Use Publish Calibration to retry the same request before publishing further changes.',
+  configuredNameUnavailable: 'Name unavailable',
   allZonesRemoved: 'All zones removed.',
   acknowledged: 'Acknowledged',
   calibrationDraftFailed: 'Calibration draft failed',
@@ -1053,35 +1061,6 @@ function distanceToLineSegmentSquared(
   const lineDx = px - cx;
   const lineDy = py - cy;
   return lineDx * lineDx + lineDy * lineDy;
-}
-
-function summarizeCalibrationError(error: unknown) {
-  const payload = (error as { payload?: unknown })?.payload;
-  if (payload && typeof payload === 'object') {
-    const candidate = payload as {
-      error?: unknown;
-      message?: unknown;
-      detail?: unknown;
-      issues?: Array<{ message?: unknown; path?: unknown }>;
-    };
-    if (Array.isArray(candidate.issues) && candidate.issues.length > 0) {
-      return candidate.issues
-        .slice(0, 3)
-        .map((issue) =>
-          [Array.isArray(issue.path) ? issue.path.join('.') : issue.path, issue.message]
-            .filter((value) => typeof value === 'string' && value.trim())
-            .join(': '),
-        )
-        .filter(Boolean)
-        .join('; ');
-    }
-    if (typeof candidate.detail === 'string' && candidate.detail.trim()) return candidate.detail.trim();
-    if (typeof candidate.message === 'string') return candidate.message;
-    if (typeof candidate.error === 'string') return candidate.error;
-  }
-  return error instanceof Error && error.message.trim()
-    ? error.message
-    : 'Calibration request failed.';
 }
 
 function formatCalibrationTimestamp(value?: string) {
@@ -1883,7 +1862,7 @@ export default function VideoCanvasOverlay() {
     const areaDetail =
       ledgerErrorDetail ||
       (matchingAreas.length > 0
-        ? matchingAreas.map((area) => area.name || area.id).join(', ')
+        ? matchingAreas.map((area) => area.name?.trim() ? area.name : UI_TEXT.configuredNameUnavailable).join(', ')
         : UI_TEXT.chainLedgerAreaMissing);
     const mappingDetail =
       ledgerErrorDetail ||
@@ -1895,7 +1874,7 @@ export default function VideoCanvasOverlay() {
     const ruleDetail =
       ledgerErrorDetail ||
       (readyRules.length > 0
-        ? readyRules.map((rule) => rule.name || rule.rulePackId || rule.id).join(', ')
+        ? readyRules.map((rule) => rule.name?.trim() ? rule.name : UI_TEXT.configuredNameUnavailable).join(', ')
         : UI_TEXT.chainLedgerRuleMissing);
     const chainReady =
       Boolean(selectedCamera) &&
@@ -2140,7 +2119,7 @@ export default function VideoCanvasOverlay() {
     const errors: CameraCalibrationValidationError[] = [];
     rois.forEach((roi, index) => {
       const intent = intentForRoi(roi);
-      const label = roi.name?.trim() || `${UI_TEXT.shape} ${index + 1}`;
+      const label = roi.name?.trim() ? roi.name : `${UI_TEXT.shape} ${index + 1}`;
       if (!roi.name?.trim()) {
         errors.push({
           code: 'rule.name_required',
@@ -2484,7 +2463,7 @@ export default function VideoCanvasOverlay() {
       })
       .catch((error) => {
         if (cancelled) return;
-        const message = summarizeCalibrationError(error);
+        const message = drawingRequestErrorMessage('load', UI_TEXT);
         setCalibrationDraft(null);
         setCalibrationPublished(null);
         setCalibrationError(message);
@@ -2500,7 +2479,7 @@ export default function VideoCanvasOverlay() {
     return () => {
       cancelled = true;
     };
-  }, [calibrationRegistryId, sourceType, scope]);
+  }, [calibrationRegistryId, sourceType, scope, UI_TEXT]);
 
   useEffect(() => {
     if (!calibrationDirty) return;
@@ -3509,7 +3488,7 @@ export default function VideoCanvasOverlay() {
       return frame;
     } catch (error) {
       if (!request.current() || !request.unchanged()) return null;
-      const message = summarizeCalibrationError(error);
+      const message = drawingRequestErrorMessage('capture', UI_TEXT);
       setCalibrationError(message);
       toast({
         title: UI_TEXT.frameCaptureFailed,
@@ -3571,7 +3550,7 @@ export default function VideoCanvasOverlay() {
         return payload.data;
       } catch (error) {
         if (!request.current() || !request.unchanged()) return null;
-        const message = summarizeCalibrationError(error);
+        const message = drawingRequestErrorMessage('save', UI_TEXT);
         setCalibrationError(message);
         toast({
           title: UI_TEXT.calibrationDraftFailed,
@@ -3734,7 +3713,7 @@ export default function VideoCanvasOverlay() {
       });
     } catch (error) {
       if (!request.current() || !request.unchanged()) return;
-      const message = summarizeCalibrationError(error);
+      const message = drawingRequestErrorMessage('criteria', UI_TEXT);
       toast({
         title: UI_TEXT.criteriaSaveFailed,
         description: message,
@@ -3841,9 +3820,10 @@ export default function VideoCanvasOverlay() {
           clearPendingCameraPublication(scope, calibrationRegistryId);
       }
       if (!request.current()) return;
-      setPublicationPending(Boolean(readPendingCameraPublication(scope, calibrationRegistryId)));
+      const pending = Boolean(readPendingCameraPublication(scope, calibrationRegistryId));
+      setPublicationPending(pending);
       if (!request.unchanged()) return;
-      const message = summarizeCalibrationError(error);
+      const message = drawingRequestErrorMessage('publish', UI_TEXT, pending);
       setCalibrationError(message);
       toast({
         title: UI_TEXT.calibrationPublishFailed,

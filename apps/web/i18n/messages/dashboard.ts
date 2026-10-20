@@ -30,8 +30,8 @@ export const DASHBOARD_MESSAGES = {
         attentionAlerts: '{count} attention incidents',
         reportAccessDeniedTitle: 'Access denied',
         reportAccessDeniedDescription: 'You do not have permission to send reports.',
-        reportFailedTitle: 'Failed to send report',
-        reportFailedDescription: 'Unable to trigger report generation right now.',
+        reportFailedTitle: 'Report status unavailable',
+        reportFailedDescription: 'Report generation could not be confirmed. Check saved report history before trying again.',
         reportSentTitle: 'Report queued',
         reportGeneratedTitle: 'Report saved',
         reportGeneratedDescription: 'The report is available in saved report history.',
@@ -335,10 +335,8 @@ export const DASHBOARD_MESSAGES = {
           '\u062a\u0645 \u0631\u0641\u0636 \u0627\u0644\u0648\u0635\u0648\u0644',
         reportAccessDeniedDescription:
           '\u0644\u064a\u0633\u062a \u0644\u062f\u064a\u0643 \u0635\u0644\u0627\u062d\u064a\u0629 \u0644\u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062a\u0642\u0627\u0631\u064a\u0631.',
-        reportFailedTitle:
-          '\u0641\u0634\u0644 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062a\u0642\u0631\u064a\u0631',
-        reportFailedDescription:
-          '\u062a\u0639\u0630\u0631 \u062a\u0634\u063a\u064a\u0644 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u062a\u0642\u0631\u064a\u0631 \u0627\u0644\u0622\u0646.',
+        reportFailedTitle: 'حالة التقرير غير متاحة',
+        reportFailedDescription: 'تعذر تأكيد إنشاء التقرير. تحقق من سجل التقارير المحفوظة قبل المحاولة مرة أخرى.',
         reportGeneratedTitle: 'تم حفظ التقرير',
         reportGeneratedDescription: 'التقرير متاح في سجل التقارير المحفوظة.',
         reportGeneratedDeliveryFailedDescription: 'تم حفظ التقرير. تم رفض إرسال البريد الإلكتروني أو فشل؛ لم يتم تأكيد التسليم.',
