@@ -35,6 +35,7 @@ import {
 } from '@/components/dashboard/dashboard-format';
 
 import type {
+  AlertListItem,
   AlertTaxonomyEntry,
   InventoryAgent,
   InventoryCamera,
@@ -187,6 +188,7 @@ type DashboardAlert = {
   notificationEventId?: string;
   incidentSummary?: string;
   payload?: Record<string, unknown>;
+  presentation?: AlertListItem['presentation'];
 };
 
 const DEFAULT_FLOOR_LAYOUT: FloorLayout = {

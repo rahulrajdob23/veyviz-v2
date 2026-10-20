@@ -778,8 +778,8 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
       this.calibrationModel.find({ tenantId, registryId: { $in: currentIds }, calibrationVersion: { $exists: true } })
         .select('tenantId registryId siteId status calibrationVersion entranceLines perimeterPolygons ignoreRegions')
         .sort({ calibrationVersion: -1, _id: -1 }).lean<CameraCalibrationEntity[]>().exec(),
-      this.ruleModel.find({ tenantId, registryId: { $in: currentIds }, withdrawn: false })
-        .select('registryId ruleId rule createdAt').sort({ createdAt: -1, _id: -1 })
+      this.ruleModel.find({ tenantId, registryId: { $in: currentIds } })
+        .select('registryId ruleId rule createdAt withdrawn').sort({ createdAt: -1, _id: -1 })
         .lean<DrawingRuleRevisionEntity[]>().exec(),
     ]);
     const calibrationByRegistry = new Map<string, CameraCalibrationEntity>();
@@ -793,6 +793,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
       if (seen.has(row.ruleId)) continue;
       seen.add(row.ruleId);
       seenRules.set(row.registryId, seen);
+      if (row.withdrawn) continue;
       const items = rulesByRegistry.get(row.registryId) ?? [];
       items.push({ ruleId: row.ruleId, name: row.rule.name, geometryId: row.rule.geometryId });
       rulesByRegistry.set(row.registryId, items);

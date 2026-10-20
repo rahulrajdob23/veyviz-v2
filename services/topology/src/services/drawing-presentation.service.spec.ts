@@ -101,6 +101,12 @@ describe('Drawing presentation owner batch', () => {
     expect((await f.service.listPresentation(f.request)).items[0].geometries).toEqual([]);
   });
 
+  it('does not revive a historical rule when only its latest revision was tombstoned', async () => {
+    const f = fixture();
+    f.rows.rules.push(rule(1, 'Stale historical name'), rule(2, 'Deleted name', { withdrawn: true }));
+    expect((await f.service.listPresentation(f.request)).items[0].rules).toEqual([]);
+  });
+
   it('ignores unpublished drafts and preserves genuinely absent geometry names', async () => {
     const f = fixture();
     const published = calibration(1);
