@@ -726,10 +726,10 @@ describe('AnalyticsService LNPR access', () => {
       stores: 0,
       storesPerFloor: 0,
       alertsByFloor: [
-        { name: 'Ground floor', category: 'suspicious', count: 8 },
+        { name: 'Ground floor', resourceId: 'full-screen-cinemas-ground', category: 'suspicious', count: 8 },
       ],
       alertsByZone: [
-        { name: 'Ground Reception', category: 'suspicious', count: 8 },
+        { name: 'Ground Reception', resourceId: 'ground-reception', category: 'suspicious', count: 8 },
       ],
     });
 
@@ -752,6 +752,24 @@ describe('AnalyticsService LNPR access', () => {
         internalToken: 'test-internal-token',
       }),
     );
+  });
+
+  it('retains stable group IDs and exact configured text for current-name presentation', async () => {
+    analyticsSend.mockReturnValue(of({ floors: 2, stores: 0 }));
+    alertsAuthoritySend.mockReturnValue(of({ byFloorCategory: [
+      { floorId: 'floor-a', floorName: '  floor_code_01  ', category: 'suspicious', count: 2 },
+      { floorId: 'floor-b', floorName: '  floor_code_01  ', category: 'suspicious', count: 3 },
+    ], byZoneCategory: [] }));
+    const service = new AnalyticsService({ resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-03']) } as never);
+    await expect(service.getInfrastructure('tenant-a', undefined, makeUser() as never)).resolves.toMatchObject({
+      alertsByFloor: [
+        { resourceId: 'floor-a', name: '  floor_code_01  ', count: 2 },
+        { resourceId: 'floor-b', name: '  floor_code_01  ', count: 3 },
+      ],
+    });
+    expect(alertsAuthoritySend).toHaveBeenCalledWith({ cmd: 'alerts.stats' }, expect.objectContaining({
+      tenantId: 'tenant-a', cameraIds: ['cam-03'],
+    }));
   });
 
   it('forwards the fixed incident period and site only to grouped Alerts statistics', async () => {
