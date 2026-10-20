@@ -1,0 +1,41 @@
+{
+  "source": {
+    "storageSource": {
+      "bucket": "veyviz-staging_cloudbuild",
+      "object": "source/mobile-grid-brightness-v30-full-r3-5cfaa5a67f1750c0db871db3733fa98d9dea0127472a7c9388d75570b71e0e71.tgz",
+      "generation": "1792500250438645"
+    }
+  },
+  "archiveSHA256": "5cfaa5a67f1750c0db871db3733fa98d9dea0127472a7c9388d75570b71e0e71",
+  "manifestSHA256": "750c758d57b1b254263e07ccd092cea0470d09c4e1dd80ae6e200f3cda0492e1",
+  "baseline": "d6d1ccc2b4569783ab1146c6ce74dc4cb011a8da",
+  "patches": [
+    "377df8eb2",
+    "cbb67028b",
+    "2a8c63da0"
+  ],
+  "sourceRevision": "2a8c63da0485bec3da5da56f6043061c795eba28",
+  "appDeltaCount": 4,
+  "sourceMembers": 29768,
+  "sharedDeclaredZodAndLock": true,
+  "bothInstallFiltersIncludeShared": true,
+  "jestNodeEnv": "test",
+  "wholeTypecheckAndTwoWholeJestNoSkips": true,
+  "helperSHA256": "ac5c2987a8763dab33bc6810a3b027e261fb50f9c2f5f2e292bb9fd066a4a9d2",
+  "checkCommandSHA256": "ff7c10be9df203d64dfbdccd6769e3bc1be8c0ed3bef8c666bc7a7fa8e2a74b8",
+  "checkRequestSHA256": "4ddc4dbdb5fa983fc07c4246edcb3695af4f3be05feea634613042ce5d6a15d3",
+  "nativeRequestSHA256": "90cca56f0b239cc6871d4aa2ae84a9d953e6822b2729548f21ca72cc3e81ca78",
+  "actualPackagedABIInspection": true,
+  "actualPackagedFlagSecureInspection": true,
+  "actualPackageSignerVersionInspection": true,
+  "apkOnly": true,
+  "noPriorCloudAndroidSuccess": true,
+  "dispatchGuard": "submit-cloud-r5.py preserves actual successful r4 qualification and immutable app-source checks before native.r5 POST",
+  "nativeDispatchAuthorized": false,
+  "dispatchGuardSHA256": "f04b5e64c6d49749aa67b098f5eae054fd0eb70460917e064263ed2028f4d859",
+  "helperTransport": "gzip base64; exact updated helper bytes verified",
+  "nativeLargestArgChars": 5866,
+  "controlFixRevision": "4ab256333",
+  "controlFix": "Only signing init block and Gradle init argument changed; no Windows init is imported.",
+  "reusedQualificationBuildId": "1cdcda8b-9435-41e9-a445-e293ed0f14de"
+}
