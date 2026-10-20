@@ -83,7 +83,6 @@ import {
   hasDirectAccess,
 } from '@/lib/access-control';
 import { ALERT_CATEGORIES, alertCategoryLabelKey, type AlertCategory } from '@/lib/alert-taxonomy';
-import { CalibrationCorrelationLine } from '@/components/analytics/calibration-correlation-line';
 import { buildAnalyticsCameraUnitHistoryId } from '@/lib/dashboard-camera-identity';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
@@ -2587,7 +2586,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                                 <div className="text-muted-foreground mt-0.5 text-[10px]">
                                   {s.floor}
                                 </div>
-                                <CalibrationCorrelationLine source={s} />
                               </td>
                               <td className="px-4 py-4 text-center font-bold text-blue-500 dark:text-blue-300">
                                 {formatAnalyticsValue(s.storeEntries, locale)}
@@ -2730,7 +2728,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                                   <div className="text-muted-foreground mt-0.5 text-[10px]">
                                     {p.floor}
                                   </div>
-                                  <CalibrationCorrelationLine source={p} />
                                 </td>
                                 <td className="px-4 py-4 text-center font-bold text-blue-500 dark:text-blue-300">
                                   {formatAnalyticsValue(crossing.entries, locale)}
@@ -2848,7 +2845,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                                 <div className="text-muted-foreground mt-0.5 text-[10px]">
                                   {p.floor}
                                 </div>
-                                <CalibrationCorrelationLine source={p} />
                               </td>
                               <td className="px-4 py-4 text-center">
                                 <Badge variant="neutral">
@@ -2943,7 +2939,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
               <p className="text-muted-foreground mt-1 text-sm font-medium">
                 {selectedEntity?.floor ?? ''}
               </p>
-              <CalibrationCorrelationLine source={selectedEntity} />
             </div>
             <button
               ref={drilldownCloseRef}
