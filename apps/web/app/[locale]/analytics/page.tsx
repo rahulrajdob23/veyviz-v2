@@ -23,7 +23,7 @@ import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { readIncidentPeriod, type IncidentPeriod } from '@/lib/incident-period';
 import { performLogout } from '@/lib/logout';
-import { useAgents, useInventoryCameras } from '@/hooks/use-mock-data';
+import { useAgents, useInventoryCameras, useZonesRegistry, useSites } from '@/hooks/use-mock-data';
 import type {
   ConversionPoint,
   PanelPoint,
@@ -106,6 +106,8 @@ import {
 } from '@/lib/analytics-refresh-scope';
 import { resolveCrossingMeasurement } from '@/lib/legacy-analytics-measurements';
 
+import { namedInfrastructureGroups, QueueResourceFilters, type InfrastructureAlertGroup } from './queue-resource-filters';
+
 const ANALYTICS_WS_URL = resolveWebSocketUrl(
   process.env.NEXT_PUBLIC_OCCUPANCY_WS ?? process.env.NEXT_PUBLIC_ALERTS_WS,
   '/ws/alerts',
@@ -132,30 +134,6 @@ function resolveAnalyticsLprRange(range: string) {
   }
   return { from: now - 7 * DAY_MS, to: now };
 }
-
-type InfrastructureAlertGroup = {
-  name: string;
-  count: number;
-  category?: AlertCategory | string;
-};
-
-const summarizeInfrastructureAlerts = (
-  groups: InfrastructureAlertGroup[],
-  category: AlertCategoryFilter,
-) => {
-  const counts = new globalThis.Map<string, number>();
-
-  groups.forEach((group) => {
-    if (category !== 'all' && group.category !== category) {
-      return;
-    }
-    counts.set(group.name, (counts.get(group.name) ?? 0) + group.count);
-  });
-
-  return Array.from(counts.entries())
-    .map(([name, count]) => ({ name, count }))
-    .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name));
-};
 
 class HttpStatusError extends Error {
   status: number;
@@ -589,9 +567,9 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const canUseAnalyticsRealtime = hasDirectAccess(access, { any: ['ws.tickets.execute'] });
   const canOpenAlerts = menuConfig.topLevel.alerts && hasAccess(access, ALERTS_NAV_ACCESS);
   const canShowLprSummary = menuConfig.topLevel.analytics && menuConfig.topLevel.lnpr;
-  const { agents } = useAgents({ enabled: !accessLoading && canReadAgents });
+  const { agents, loading: agentsLoading, error: agentsError, stale: agentsStale } = useAgents({ enabled: !accessLoading && canReadAgents });
   // Registry streamStatus is a placeholder, so metadata-only rows show unknown health.
-  const { cameras: inventoryCameras } = useInventoryCameras({
+  const { cameras: inventoryCameras, loading: camerasLoading, error: camerasError, stale: camerasStale } = useInventoryCameras({
     enabled: !accessLoading && canReadCameras,
     includeLiveStatus: false,
   });
@@ -601,11 +579,16 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       !accessLoading && canReadCameras
         ? inventoryCameras.filter(
             (camera) =>
-              !selectedSiteId || selectedSiteId === 'all' || camera.site === selectedSiteId,
+              camera.permitted !== false && (!selectedSiteId || selectedSiteId === 'all' || camera.site === selectedSiteId),
           )
         : [],
     [accessLoading, canReadCameras, inventoryCameras, selectedSiteId],
   );
+  const queueCameras = camerasLoading || camerasError || camerasStale ? [] : cameras;
+  const zoneRegistry = useZonesRegistry();
+  const siteRegistry = useSites({ enabled: !accessLoading && canReadAgents });
+  const authorizedFloors = agentsLoading || agentsError || agentsStale ? [] : agents.filter((agent) => selectedSiteId === 'all' || agent.siteId === selectedSiteId);
+  const authorizedZones = zoneRegistry.loading || zoneRegistry.error || zoneRegistry.stale ? [] : zoneRegistry.zones.filter((zone) => authorizedFloors.some((floor) => floor.id === zone.floorId));
   const operatorFactsSiteId = selectedSiteId === 'all' ? null : selectedSiteId;
   const {
     facts: operatorFacts,
@@ -725,12 +708,16 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     setSelectedEntity(null);
   }, [selectedSiteId]);
   const visibleAlertsByFloor = useMemo(
-    () => summarizeInfrastructureAlerts(infrastructure.alertsByFloor, alertCategoryFilter),
-    [alertCategoryFilter, infrastructure.alertsByFloor],
+    () => namedInfrastructureGroups(infrastructure.alertsByFloor, alertCategoryFilter, authorizedFloors.map((floor) => ({
+      ...floor, context: siteRegistry.loading || siteRegistry.error || siteRegistry.stale ? undefined : siteRegistry.sites.find((site) => site.id === floor.siteId)?.name,
+    })), 'floor', locale),
+    [alertCategoryFilter, infrastructure.alertsByFloor, authorizedFloors, locale, siteRegistry],
   );
   const visibleAlertsByZone = useMemo(
-    () => summarizeInfrastructureAlerts(infrastructure.alertsByZone, alertCategoryFilter),
-    [alertCategoryFilter, infrastructure.alertsByZone],
+    () => namedInfrastructureGroups(infrastructure.alertsByZone, alertCategoryFilter, authorizedZones.map((zone) => ({
+      ...zone, context: authorizedFloors.find((floor) => floor.id === zone.floorId)?.name,
+    })), 'zone', locale),
+    [alertCategoryFilter, infrastructure.alertsByZone, authorizedZones, authorizedFloors, locale],
   );
   const activeInfrastructureAlertGroups: InfrastructureAlertGroup[] =
     alertViewType === 'floor' ? visibleAlertsByFloor : visibleAlertsByZone;
@@ -762,8 +749,9 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const queueRefreshCursorRef = useRef<AnalyticsRefreshCursor>({ requestId: 0, selectionKey: null });
 
   // ─── Floor filter options (MUST be declared before any ref sync or callback) ──
-  const floorOptions = buildAnalyticsFloorOptions(agents.filter((agent) =>
-    selectedSiteId === 'all' || agent.siteId === selectedSiteId));
+  const floorOptions = buildAnalyticsFloorOptions(authorizedFloors.map((agent) => ({
+    id: agent.id, name: displayResourceName(agent.name, 'floor', locale),
+  })));
   const agentIdForFilter = selectedFloor === 'All Floors' ? undefined : selectedFloor;
   const lprRangeFilter = useMemo(() => resolveAnalyticsLprRange(timeRange), [timeRange]);
   const incidentRange = fixedPeriod ?? lprRangeFilter;
@@ -778,7 +766,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   if (agentIdForFilter) alertsSearch.set('floorId', agentIdForFilter);
   const queueCameraOptions = useMemo(
     () =>
-      cameras.reduce<Array<{ id: string; name: string }>>((items, camera) => {
+      queueCameras.reduce<Array<{ id: string; name: string }>>((items, camera) => {
         if (agentIdForFilter && camera.agentId !== agentIdForFilter) {
           return items;
         }
@@ -788,11 +776,11 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
         }
         items.push({
           id,
-          name: displayResourceName(camera.name, 'camera', locale),
+          name: [displayResourceName(camera.name, 'camera', locale), camera.floorLabel, camera.zoneLabel].filter(Boolean).join(' · '),
         });
         return items;
       }, []),
-    [agentIdForFilter, cameras, locale],
+    [agentIdForFilter, queueCameras, locale],
   );
   const queueBreachesQuery = useMemo(() => {
     const params = new URLSearchParams();
@@ -1594,6 +1582,8 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                     onChange={(e) => setSelectedFloor(e.target.value)}
                     className="border-border bg-background text-foreground min-w-0 flex-1 rounded-md border px-3 py-2 text-sm font-medium"
                   >
+                    {!floorOptions.some((floor) => floor.value === selectedFloor)
+                      ? <option value={selectedFloor} disabled>{displayResourceName(undefined, 'floor', locale)}</option> : null}
                     {floorOptions.map((floor) => (
                       <option key={floor.value} value={floor.value}>
                         {floorLabel(floor.label)}
@@ -1714,7 +1704,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                               })
                             : t('infrastructure.none')}
                       </span>
-                      <span className="text-foreground hidden text-xs font-bold xl:block xl:min-w-[100px] xl:text-end">
+                      <span className="text-foreground hidden whitespace-pre-wrap text-xs font-bold xl:block xl:min-w-[100px] xl:text-end">
                         {`${tDashboard(alertCategoryLabelKey(alertCategoryFilter))} · ${
                           activeInfrastructureAlertGroups
                             .map((a) => `${a.name} (${a.count})`)
@@ -1790,19 +1780,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                   </div>
                 </div>
 
-                <div className="border-border/60 mt-4 grid gap-3 border-t pt-4 md:grid-cols-2 xl:grid-cols-7">
-                  <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    {t('queue.zoneLabel')}
-                    <input
-                      aria-label={t('queue.zoneLabel')}
-                      value={queueFilterDraft.zoneId}
-                      onChange={(event) =>
-                        setQueueFilterDraft((prev) => ({ ...prev, zoneId: event.target.value }))
-                      }
-                      placeholder={t('queue.zonePlaceholder')}
-                      className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
-                    />
-                  </label>
+                <div className="border-border/60 mt-4 grid gap-3 border-t pt-4 md:grid-cols-2 xl:grid-cols-5">
                   <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
                     {t('queue.cameraLabel')}
                     <select
@@ -1814,6 +1792,8 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                       className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
                     >
                       <option value="">{t('queue.allCameras')}</option>
+                      {queueFilterDraft.cameraId && !queueCameraOptions.some((camera) => camera.id === queueFilterDraft.cameraId)
+                        ? <option value={queueFilterDraft.cameraId} disabled>{displayResourceName(undefined, 'camera', locale)}</option> : null}
                       {queueCameraOptions.map((camera) => (
                         <option key={camera.id} value={camera.id}>
                           {camera.name}
@@ -1821,64 +1801,9 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                       ))}
                     </select>
                   </label>
-                  <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    {t('queue.ruleTypeLabel')}
-                    <input
-                      aria-label={t('queue.ruleTypeLabel')}
-                      value={queueFilterDraft.ruleIntent}
-                      onChange={(event) =>
-                        setQueueFilterDraft((prev) => ({
-                          ...prev,
-                          ruleIntent: event.target.value,
-                        }))
-                      }
-                      placeholder="queue_zone"
-                      className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
-                    />
-                  </label>
-                  <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    {t('queue.ruleLabel')}
-                    <input
-                      aria-label={t('queue.ruleLabel')}
-                      value={queueFilterDraft.ruleId}
-                      onChange={(event) =>
-                        setQueueFilterDraft((prev) => ({ ...prev, ruleId: event.target.value }))
-                      }
-                      placeholder={t('queue.rulePlaceholder')}
-                      className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
-                    />
-                  </label>
-                  <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    {t('queue.areaLabel')}
-                    <input
-                      aria-label={t('queue.areaLabel')}
-                      value={queueFilterDraft.geometryId}
-                      onChange={(event) =>
-                        setQueueFilterDraft((prev) => ({
-                          ...prev,
-                          geometryId: event.target.value,
-                        }))
-                      }
-                      placeholder={t('queue.areaPlaceholder')}
-                      className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
-                    />
-                  </label>
-                  <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    {t('queue.calibrationLabel')}
-                    <input
-                      aria-label={t('queue.calibrationLabel')}
-                      value={queueFilterDraft.calibrationVersion}
-                      onChange={(event) =>
-                        setQueueFilterDraft((prev) => ({
-                          ...prev,
-                          calibrationVersion: event.target.value,
-                        }))
-                      }
-                      placeholder={t('queue.calibrationPlaceholder')}
-                      inputMode="numeric"
-                      className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
-                    />
-                  </label>
+                  <QueueResourceFilters filters={queueFilterDraft} cameras={queueCameras}
+                    floors={authorizedFloors.filter((floor) => !agentIdForFilter || floor.id === agentIdForFilter)}
+                    onChange={(key, value) => setQueueFilterDraft((previous) => ({ ...previous, [key]: value }))} />
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -1977,12 +1902,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                             </div>
                             <div className="truncate">
                               {t('queue.area', {
-                                value: displayResourceName(undefined, 'zone', locale),
-                              })}
-                            </div>
-                            <div className="truncate">
-                              {t('queue.calibration', {
-                                value: item.calibrationVersion ?? t('queue.notRecorded'),
+                                value: displayResourceName(undefined, 'area', locale),
                               })}
                             </div>
                           </div>
