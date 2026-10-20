@@ -1,6 +1,6 @@
 # Reports R01–R18 current results — 20 October 2026
 
-**7/18 complete under the approved shortened procedures: R01, R02, R03, R05, R09, R15, R16.** Earlier results are preserved in RESULTS-initial-budget-stop.md; their counts/deployment statements are historical. The historical checklist rows retain provenance, not additional requirements. Evidence mapping: approved-scope-results.md.
+**8/18 complete under the approved shortened procedures: R01, R02, R03, R05, R09, R14, R15, R16.** Earlier results are preserved in RESULTS-initial-budget-stop.md; their counts/deployment statements are historical. The historical checklist rows retain provenance, not additional requirements. Evidence mapping: approved-scope-results.md.
 
 ## Deployment completed
 
@@ -29,7 +29,7 @@ Receipts: artifacts/reports-acceptance-20261020/root/resume/r02-{concurrent-depl
 | R11 | OPEN: supported staging source-selection transition/restoration or qualified equivalent receipt; local historical monitoring insufficient. |
 | R12 | OPEN: actual scheduled/manual logical runs/claims/short recovery with one artifact/effect; SMTP fixture does not exercise scheduler/outbox. Long variants explicitly skipped, never original passes. |
 | R13 | OPEN: missing/wrongsite recipient/queued permission withdrawal/retry; actual isolated source/settings control not delivered. No external sends. |
-| R14 | OPEN only for committed-run/backing-object-missing. Actual expired token, owner refresh same original/hash, existing foreign test-an Admin403 without PDF, later owner download same283305d4 hash, older artifact and unknown report404 pass. Read-only census6a15f503 SUCCESS found10committedobjects allpresent; no available missing-object fixture. |
+| R14 | COMPLETE approved scope: new disposable report generation removed conditionally after verified private backup; authenticated Download/Refresh404, safe visible error/history retained, independent unchanged saved run/binding and no replacement. Full proof: R14-COMPLETE.md. Prior expiry/foreign/older proofs reused. |
 | R15 | COMPLETE approved Cloud adversarial/timeout plus staging fallback: actual HTTP26 EN/AR, real timeout, disabled no request, product deterministic fallback. Genuine external accepted provider remains explicitly unverified. |
 | R16 | COMPLETE approved controlled-Cloud pipeline scope: genuine staging frozen EN/AR rows and checked summaryInputs; Cloud43096c8c passes6 off/accepted/refused cases with exact authoritative graphs and non-summary HTML. Current deployed-image printer produces6 actual20-page PDFs; exact semantic body/numeric/null/order comparisons and Root visual review pass. Legitimate repeated-header pagination differences retained; no accepted external-provider or live-host AI configuration claim. |
 | R17 | OPEN: actual staging insufficient-history explanation/PDF. Current history_coverage_unavailable means unknown authority, not insufficient history. Synthetic backtests retained; sufficient-history variant conditional. No new certification project. |

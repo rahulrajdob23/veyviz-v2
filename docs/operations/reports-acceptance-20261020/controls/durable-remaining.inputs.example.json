@@ -1,0 +1,27 @@
+{
+  "manifest": {
+    "rows": {
+      "en": "SHA256_OF_EXACT_en.row.json",
+      "ar": "SHA256_OF_EXACT_ar.row.json"
+    },
+    "gcsBucket": "ROOT_OWNED_REPORTS_BUCKET",
+    "allowOwnedArtifactCreation": true
+  },
+  "mongoProof": {
+    "kind": "root-owned-cloud-temporary-mongo-v1",
+    "buildId": "ACTUAL_BUILD_ID",
+    "temporary": true,
+    "replicaSet": "rs0",
+    "mongoUriSha256": "SHA256_OF_PRIVATE_mongo-uri_FILE",
+    "hostname": "127.0.0.1",
+    "containerId": "ACTUAL_ROOT_TEMPORARY_CONTAINER_ID"
+  },
+  "runtime": {
+    "kind": "root-owned-reports-durable-runtime-v1",
+    "buildId": "ACTUAL_BUILD_ID",
+    "reportsImage": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:e0b98e28d091f9cf2a96ea7b8b2010a9e4702bc83fcf73be6fcec91d3014e17a",
+    "ownerName": "reports-durable-owner-ACTUAL_BUILD_ID",
+    "printerOnOwnerLoopback7002": true,
+    "temporaryMongoNotWorkingDatabase": true
+  }
+}

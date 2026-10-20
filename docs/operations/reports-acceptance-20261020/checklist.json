@@ -8,13 +8,14 @@
   "target": "veyviz-staging",
   "sourcePlan": "artifacts\\acceptance-process-audit-20261013\\ALL133-CURRENT-EXECUTION.json",
   "familyCount": 18,
-  "wholePass": 7,
+  "wholePass": 8,
   "completeApprovedFamilies": [
     "R01",
     "R02",
     "R03",
     "R05",
     "R09",
+    "R14",
     "R15",
     "R16"
   ],
@@ -106,7 +107,7 @@
       "oracle": "Unavailable/Partial/Stale/zero clearly different; no invented totals; UI and PDF warnings identical.",
       "approvedProcedure": "Actual complete-zero only with genuine available coverage evidence; missing/stale/partial report/UI/PDF states and unknown-metric refusal. Without coverage certificate keep zero-completeness unverified; do not build a new certification service.",
       "status": "OPEN",
-      "currentDisposition": "OPEN: genuine complete-zero authority plus missing/partial/stale matrix; empty result alone insufficient.",
+      "currentDisposition": "OPEN: source admission9bdd00e5 independently proves scoped current/replayedzero, contiguousv2 revisions1..55522/no gaps and complete78187/78187baseline linkage. This establishes the genuine-zero candidate, not the entire missing/partial/stale HTML/PDF matrix. No84-day prerequisite.",
       "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
       "historicalMethodsAreAdditionalGates": false
     },
@@ -165,9 +166,9 @@
       "owner": "root",
       "oracle": "Authorized owner refresh and safe error; generated history still readable; no raw storage URL exposure.",
       "approvedProcedure": "Reuse expired real artifact locator or supported test-owned short signer option, owner refresh same hash; actual foreign/missing/older artifact states. Otherwise Cloud TTL contract plus live refresh is revised scope, not natural-long-expiry proof.",
-      "status": "OPEN",
-      "currentDisposition": "OPEN only for committed-run/backing-object-missing. Actual expired token, owner refresh same original/hash, existing foreign test-an Admin403 without PDF, later owner download same283305d4 hash, older artifact and unknown report404 pass. Read-only census6a15f503 SUCCESS found10committedobjects allpresent; no available missing-object fixture.",
-      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "status": "COMPLETE",
+      "currentDisposition": "COMPLETE approved scope: retained expiry/foreign/older proof plus new disposable backing-object-missing fixture. Guarded removal ae66fee1, authenticated Download/Refresh404/noPDF/historyretained, independent post-read b2b898c7 unchanged fullrun/binding and no replacement. See R14-COMPLETE.md.",
+      "evidenceIndex": "R14-COMPLETE.md; RESULTS.md; approved-scope-results.md",
       "historicalMethodsAreAdditionalGates": false
     },
     {
@@ -3639,5 +3640,13 @@
     "newMeterHardCapPercent": 8,
     "oldAuthorizedCapPercent": 59,
     "note": "Meter reset without redeeming reset credit; not a raw-token measurement."
+  },
+  "remainingExecutionAllowance": {
+    "baselineUsagePercent": 11,
+    "checkpointUsagePercent": 13,
+    "checkpointDelivered": true,
+    "stopNewWorkAtPercent": 17,
+    "hardCeilingPercent": 19,
+    "humanAuthorized": true
   }
 }

@@ -1,4 +1,10 @@
 export const reportEn = {
+  generated: {
+    qualityComplete: 'Core report sections were populated for this reporting window.',
+    qualityPartial: 'Some report sections were omitted because the window had sparse data.',
+    qualityLimited: 'Only a limited portion of the report had usable data in this window.',
+    sampledCrossing: 'Pre-cutover crossing history is sampled, can undercount, and is not auditable.',
+  },
   title: 'VEYVIZ INTELLIGENCE REPORT',
   subtitle: 'Automated Video Analytics & Security Summary',
   reportingDate: 'Reporting date',
