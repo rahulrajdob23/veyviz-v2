@@ -115,7 +115,7 @@ function sameCaptureFixture(){
   f.pins.merged=merged.evidence;
   f.selection.reportsComponentReuse.mergeSelection=pin('merge-selection',selection);
   const resolve=()=>resolveReportsComponentBuild(f.selection,readPin,EXPECTED_IMAGES,mergeFirstPartyBuildEvidence,f.git);
-  return {...f,resolve,selection,runtimeSelection:f.selection,images,readPin};
+  return {...f,resolve,selection:f.selection,mergeSelection:selection,runtimeSelection:f.selection,images,readPin};
 }
 test('actual Reports resolver retains later successful live images through maintained same-capture merger',()=>{
   const f=sameCaptureFixture(),actual=f.resolve();
