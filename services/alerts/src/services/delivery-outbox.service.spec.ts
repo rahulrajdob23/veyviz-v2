@@ -473,6 +473,26 @@ describe('DeliveryOutboxService durable worker', () => {
     }
   });
 
+  it.each(['queued', 'retry_scheduled', 'sent', 'retry_dead'])('keeps captured presentation and idempotency unchanged for retained %s jobs', async (status) => {
+    const { service, jobModel } = createHarness();
+    const snapshot = { version: 'operator.v1', locale: 'ar', testReplay: true, typeLabel: 'Original label',
+      alertUrl: 'https://staging.veyviz.com/ar/alerts?alertId=alert-1',
+      template: { name: 'approved_ar_v3', version: '3', language: 'ar', parameters: ['TEST REPLAY — Original label', 'Original camera'] } };
+    const retained = claimedJob({ channel: 'whatsapp', provider: 'meta', status, recipientHash: hashDeliveryRecipient('10000000000'),
+      payload: { destination: '10000000000', presentation: snapshot },
+      providerAcceptanceState: status === 'sent' ? 'accepted' : status === 'retry_dead' ? 'indeterminate' : 'not_started' });
+    const original = JSON.stringify(retained);
+    jobModel.findOne.mockReturnValueOnce(execResult(retained));
+    const result = await (service as any).enqueue({ tenantId: 'tenant-a', sourceDomain: 'alerts', sourceId: 'alert-1',
+      recipient: '10000000000', channel: 'whatsapp', provider: 'aisensy', idempotencyKey: 'changed-caller-key',
+      payload: { presentation: { ...snapshot, locale: 'en', typeLabel: 'Changed label' } } }, new Date());
+    expect(result.record.payload.presentation).toEqual(snapshot);
+    expect(result.record.idempotencyKey).toBe(retained.idempotencyKey);
+    expect(JSON.stringify(retained)).toBe(original);
+    expect(jobModel.create).not.toHaveBeenCalled();
+    expect(jobModel.updateOne).not.toHaveBeenCalled();
+  });
+
   it('reuses the canonical winner after an equivalent new WhatsApp insert loses the unique-key race', async () => {
     const { service, jobModel } = createHarness();
     const winner = claimedJob({ channel: 'whatsapp', provider: 'meta', recipientHash: hashDeliveryRecipient('10000000000') });

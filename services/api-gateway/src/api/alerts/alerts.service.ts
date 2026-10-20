@@ -28,12 +28,14 @@ import {
   resolvePrincipalCameraScope,
 } from '../../common/request-principal';
 import type { ProviderCallbackEnvelope } from '../../common/provider-callback-transport';
+import { canViewAlertDiagnostics, redactAlertDiagnostics } from '../../common/alert-diagnostics';
 
 export type NotificationRoutingRecipient = {
   id: string;
   label: string;
   contact: string;
   channel: 'email' | 'whatsapp';
+  locale?: 'en' | 'ar';
 };
 
 export type NotificationRoutingSettings = {
@@ -117,7 +119,7 @@ export class AlertsService {
         }),
       ),
     );
-    return this.sanitizeAlertMediaUrls(response);
+    return redactAlertDiagnostics(this.sanitizeAlertMediaUrls(response), canViewAlertDiagnostics(user, tenantId));
   }
 
   async detail(
@@ -132,7 +134,7 @@ export class AlertsService {
       user,
       sourceIp,
     );
-    return firstValueFrom(
+    const response = await firstValueFrom(
       this.alertsClient.send<unknown>(
         { cmd: ALERTS_OBJECT_INTERNAL_COMMANDS.detail },
         withContractPayload(ALERTS_OBJECT_INTERNAL_COMMANDS.detail, {
@@ -143,6 +145,7 @@ export class AlertsService {
         }),
       ),
     );
+    return redactAlertDiagnostics(response, canViewAlertDiagnostics(user, tenantId));
   }
 
   async incidentDetail(
@@ -157,7 +160,7 @@ export class AlertsService {
       user,
       sourceIp,
     );
-    return firstValueFrom(
+    const response = await firstValueFrom(
       this.alertsClient.send<unknown>(
         { cmd: 'alerts.incidents.detail' },
         withInternalToken({
@@ -168,6 +171,7 @@ export class AlertsService {
         }),
       ),
     );
+    return redactAlertDiagnostics(response, canViewAlertDiagnostics(user, tenantId));
   }
 
   async acknowledge(
@@ -323,7 +327,7 @@ export class AlertsService {
         ),
       ),
     );
-    return sanitizeDeliveryProofResponse(response);
+    return redactAlertDiagnostics(sanitizeDeliveryProofResponse(response), canViewAlertDiagnostics(user, tenantId));
   }
 
   private parseNumber(value?: number | string) {

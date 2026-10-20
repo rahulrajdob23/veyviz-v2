@@ -10,6 +10,10 @@ import {
   type DeliveryProviderAdapter,
 } from '@veyviz/shared/dist/domain/delivery-outbox';
 import type { AlertEvent } from '@veyviz/shared/dist/schemas/alert';
+import {
+  displayResourceName, isTestReplay, operatorTerm, resolveAlertDisplayLabel,
+  unavailableLabel, withTestReplay, type OperatorLocale,
+} from '@veyviz/shared/dist/domain/operator-presentation';
 import { type Twilio } from 'twilio';
 import type nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
@@ -50,6 +54,22 @@ type MetaWhatsappPayload = {
   siteName: string;
   timestamp: string;
   snapshotUrl?: string;
+  presentation?: DeliveryPresentation;
+};
+
+type TemplateParameter = 'eventType' | 'cameraName' | 'location' | 'siteName' | 'timestamp' | 'alertUrl';
+type DeliveryPresentation = {
+  version: 'operator.v1';
+  locale: OperatorLocale;
+  resolvedAt: string;
+  testReplay: boolean;
+  typeLabel: string;
+  cameraName: string;
+  location: string;
+  siteName: string;
+  alertUrl?: string;
+  template?: { name: string; version: string; language: OperatorLocale; parameters: string[]; urlButtonIndex?: string };
+  unavailableReason?: string;
 };
 
 const META_GRAPH_API_VERSION = 'v26.0';
@@ -75,6 +95,7 @@ type AisensyPayload = {
   templateParams: string[];
   tags: string[];
   attributes: Record<string, string>;
+  presentation?: DeliveryPresentation;
   media?: {
     url: string;
     filename: string;
@@ -320,14 +341,14 @@ export class NotificationService {
   }
 
   private async resolveRecipientLabels(tenantId: string | undefined) {
-    const labels = new Map<string, string>();
+    const labels = new Map<string, { label: string; locale?: OperatorLocale }>();
     if (!tenantId || !this.notificationRouting) return labels;
     try {
       const settings = await this.notificationRouting.getSettings(tenantId);
       for (const recipient of settings.recipients) {
         labels.set(
           this.recipientLabelKey(recipient.channel, recipient.contact),
-          recipient.label,
+          { label: recipient.label, locale: recipient.locale },
         );
       }
     } catch {
@@ -375,7 +396,6 @@ export class NotificationService {
 
   async notify(alert: TenantScopedAlertEvent) {
     const tasks: Promise<unknown>[] = [];
-    const view = this.createAlertViewModel(alert);
     const notifyOnSeverities = alert.notifications?.notifyOnSeverities;
     if (notifyOnSeverities && !notifyOnSeverities.includes(alert.severity)) {
       this.logger.verbose(
@@ -395,7 +415,7 @@ export class NotificationService {
         `WhatsApp alert queued ${summarizeRecipients('whatsapp', whatsappRecipients)} ${summarizeSnapshotUrl(alert.snapshotUrl)}`,
       );
       tasks.push(
-        this.sendWhatsapp(alert, whatsappRecipients, view, recipientLabels),
+        this.sendWhatsapp(alert, whatsappRecipients, recipientLabels),
       );
     } else if (whatsappRecipients.length > 0) {
       this.logger.verbose(
@@ -419,7 +439,7 @@ export class NotificationService {
       this.logger.verbose(
         `Email alert queued ${summarizeRecipients('email', emailRecipients)} ${summarizeSnapshotUrl(alert.snapshotUrl)}`,
       );
-      tasks.push(this.sendEmail(alert, emailRecipients, view, recipientLabels));
+      tasks.push(this.sendEmail(alert, emailRecipients, recipientLabels));
     }
 
     if (!tasks.length) {
@@ -456,12 +476,10 @@ export class NotificationService {
   private async sendWhatsapp(
     alert: TenantScopedAlertEvent,
     recipients: string[],
-    view: AlertViewModel,
-    recipientLabels: Map<string, string>,
+    recipientLabels: Map<string, { label: string; locale?: OperatorLocale }>,
   ) {
     if (this.waConfig.provider === 'disabled') return;
 
-    const body = this.formatAlertText(view, 'whatsapp');
     const tenantId = this.getAlertTenantId(alert);
     const activeWhatsappProvider = this.waConfig.provider;
     const adapter: AlertDeliveryProviderAdapter<Record<string, unknown>> =
@@ -488,15 +506,19 @@ export class NotificationService {
         );
         return;
       }
+      const recipient = recipientLabels.get(this.recipientLabelKey('whatsapp', stableRecipient));
+      const recipientView = this.createAlertViewModel(alert, recipient?.locale);
+      const body = this.formatAlertText(recipientView, 'whatsapp');
       const payload =
         this.waConfig.provider === 'aisensy'
-          ? this.buildAisensyPayload(alert, view, stableRecipient)
+          ? this.buildAisensyPayload(alert, recipientView, stableRecipient)
           : this.waConfig.provider === 'meta'
-            ? this.buildMetaWhatsappPayload(alert, view, stableRecipient)
+            ? this.buildMetaWhatsappPayload(alert, recipientView, stableRecipient)
             : {
                 from: this.waConfig.from,
                 to: stableRecipient,
                 body,
+                presentation: this.deliveryPresentation(recipientView),
                 mediaUrl:
                   alert.snapshotUrl && this.looksLikeUrl(alert.snapshotUrl)
                     ? [alert.snapshotUrl]
@@ -515,7 +537,7 @@ export class NotificationService {
             recipientLabel:
               recipientLabels.get(
                 this.recipientLabelKey('whatsapp', stableRecipient),
-              ) ?? 'WhatsApp recipient',
+              )?.label ?? 'WhatsApp recipient',
             channel: 'whatsapp',
             provider: activeWhatsappProvider,
             idempotencyKey: buildDeliveryIdempotencyKey({
@@ -584,8 +606,7 @@ export class NotificationService {
   private async sendEmail(
     alert: TenantScopedAlertEvent,
     recipients: string[],
-    view: AlertViewModel,
-    recipientLabels: Map<string, string>,
+    recipientLabels: Map<string, { label: string; locale?: OperatorLocale }>,
   ) {
     const snapshot = this.looksLikeUrl(alert.snapshotUrl)
       ? alert.snapshotUrl
@@ -594,12 +615,14 @@ export class NotificationService {
       ? await this.fetchSnapshotAttachment(snapshot)
       : undefined;
     const hasAttachment = Boolean(attachment);
-    const html = this.buildEmailHtml(view, hasAttachment);
-    const text = this.buildEmailText(view, hasAttachment);
     const tenantId = this.getAlertTenantId(alert);
     const adapter = this.createEmailAdapter();
 
     const tasks = recipients.map(async (to) => {
+      const recipient = recipientLabels.get(this.recipientLabelKey('email', to));
+      const recipientView = this.createAlertViewModel(alert, recipient?.locale);
+      const html = this.buildEmailHtml(recipientView, hasAttachment);
+      const text = this.buildEmailText(recipientView, hasAttachment);
       if (this.deliveryOutbox && tenantId) {
         await this.deliveryOutbox.enqueueAndSend(
           {
@@ -608,7 +631,7 @@ export class NotificationService {
             sourceId: alert.id,
             recipient: to,
             recipientLabel:
-              recipientLabels.get(this.recipientLabelKey('email', to)) ??
+              recipientLabels.get(this.recipientLabelKey('email', to))?.label ??
               'Email recipient',
             channel: 'email',
             provider: 'smtp',
@@ -622,9 +645,10 @@ export class NotificationService {
             payload: {
               from: this.emailConfig.from,
               to,
-              subject: view.subject,
+              subject: recipientView.subject,
               text,
               html,
+              presentation: this.deliveryPresentation(recipientView),
               attachments: attachment
                 ? [
                     {
@@ -666,7 +690,7 @@ export class NotificationService {
         await this.mailer.sendMail({
           from: this.emailConfig.from,
           to,
-          subject: view.subject,
+          subject: recipientView.subject,
           text,
           html,
           attachments: attachment ? [attachment] : undefined,
@@ -747,6 +771,7 @@ export class NotificationService {
       provider: 'aisensy',
       send: async (payload) => {
         this.assertWhatsappEnabled();
+        this.assertPresentationAvailable(payload.presentation);
         if (!payload.destination?.trim()) {
           throw new DeliveryProviderError('AiSensy recipient missing', {
             retryable: false,
@@ -780,6 +805,7 @@ export class NotificationService {
         );
         let response: Response | undefined;
         try {
+          const { presentation: _presentation, ...requestPayload } = payload;
           response = await fetch(this.aisensyConfig.apiBaseUrl, {
             method: 'POST',
             headers: {
@@ -787,7 +813,7 @@ export class NotificationService {
             },
             body: JSON.stringify({
               apiKey: this.aisensyConfig.apiCampaignKey,
-              ...payload,
+              ...requestPayload,
             }),
             signal: controller.signal,
           });
@@ -823,6 +849,7 @@ export class NotificationService {
       provider: 'meta',
       send: async (payload) => {
         this.assertWhatsappEnabled();
+        this.assertPresentationAvailable(payload.presentation);
         if (!this.metaAttachImage) {
           throw new DeliveryProviderError(
             'ATTACH_IMAGE=false is incompatible with the approved image-header WhatsApp template',
@@ -908,8 +935,8 @@ export class NotificationService {
             to: payload.destination,
             type: 'template',
             template: {
-              name: 'veyviz_critical_alert_v2',
-              language: { code: 'en' },
+              name: payload.presentation?.template?.name ?? 'veyviz_critical_alert_v2',
+              language: { code: payload.presentation?.template?.language ?? 'en' },
               components: [
                 {
                   type: 'header',
@@ -919,14 +946,14 @@ export class NotificationService {
                 },
                 {
                   type: 'body',
-                  parameters: [
-                    { type: 'text', text: payload.eventType },
-                    { type: 'text', text: payload.cameraName },
-                    { type: 'text', text: payload.location },
-                    { type: 'text', text: payload.siteName },
-                    { type: 'text', text: payload.timestamp },
-                  ],
+                  parameters: (payload.presentation?.template?.parameters ?? [
+                    payload.eventType, payload.cameraName, payload.location, payload.siteName, payload.timestamp,
+                  ]).map((text) => ({ type: 'text', text })),
                 },
+                ...(payload.presentation?.template?.urlButtonIndex !== undefined && payload.presentation.alertUrl ? [{
+                  type: 'button', sub_type: 'url', index: payload.presentation.template.urlButtonIndex,
+                  parameters: [{ type: 'text', text: payload.presentation.alertUrl }],
+                }] : []),
               ],
             },
           },
@@ -1037,8 +1064,9 @@ export class NotificationService {
     const tenantId = this.getAlertTenantId(alert) ?? '';
     const severity = String(alert.severity ?? 'unknown');
     const category = String(alert.category ?? 'uncategorized');
+    const presentation = this.whatsappPresentation(view, 'aisensy', campaignName);
     return {
-      campaignName,
+      campaignName: presentation.template?.name ?? campaignName,
       destination,
       userName: this.safeAisensyString(
         (
@@ -1050,36 +1078,8 @@ export class NotificationService {
         'Veyviz User',
       ),
       source: this.aisensyConfig.source,
-      templateParams: [
-        this.safeAisensyString(
-          (
-            (alert as Record<string, unknown>)?.tenant as
-              | { name?: unknown }
-              | undefined
-          )?.name,
-          alert.payload?.tenantName,
-          alert.payload?.siteName,
-          'Veyviz site',
-        ),
-        this.safeAisensyString(alert.type, 'Alert'),
-        this.safeAisensyString(
-          view.cameraName,
-          alert.payload?.cameraName,
-          alert.deviceId,
-          'Camera',
-        ),
-        this.safeAisensyString(
-          view.zoneName,
-          view.floorName,
-          alert.payload?.siteName,
-          'Not specified',
-        ),
-        this.safeAisensyString(
-          view.formattedTs,
-          alert.createdAt,
-          new Date().toISOString(),
-        ),
-      ],
+      templateParams: presentation.template?.parameters ?? [],
+      presentation,
       tags: ['Veyviz', 'alerts', severity, category],
       attributes: {
         tenantId,
@@ -1097,44 +1097,61 @@ export class NotificationService {
     view: AlertViewModel,
     destination: string,
   ): MetaWhatsappPayload {
-    const tenantName = (
-      (alert as Record<string, unknown>).tenant as
-        | { name?: unknown }
-        | undefined
-    )?.name;
-    const eventType =
-      typeof alert.type === 'string'
-        ? alert.type.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ')
-        : undefined;
+    const presentation = this.whatsappPresentation(view, 'meta', 'veyviz_critical_alert_v2');
     return {
       destination,
-      eventType: this.safeAisensyString(eventType, alert.message, 'Alert'),
-      cameraName: this.safeAisensyString(
-        view.cameraName,
-        alert.payload?.cameraName,
-        alert.deviceId,
-        'Camera',
-      ),
-      location: this.safeAisensyString(
-        view.zoneName,
-        view.floorName,
-        alert.payload?.location,
-        alert.payload?.siteName,
-        'Not specified',
-      ),
-      siteName: this.safeAisensyString(
-        alert.payload?.siteName,
-        alert.payload?.tenantName,
-        tenantName,
-        'Veyviz site',
-      ),
-      timestamp: this.safeAisensyString(
-        view.formattedTs,
-        alert.createdAt,
-        new Date().toISOString(),
-      ),
+      eventType: withTestReplay(view.typeLabel, view.testReplay),
+      cameraName: presentation.cameraName,
+      location: presentation.location,
+      siteName: presentation.siteName,
+      timestamp: view.formattedTs,
       snapshotUrl: view.snapshotUrl,
+      presentation,
     };
+  }
+
+  private assertPresentationAvailable(presentation?: DeliveryPresentation) {
+    if (presentation?.unavailableReason) {
+      throw new DeliveryProviderError(presentation.unavailableReason, { retryable: false });
+    }
+  }
+
+  private whatsappPresentation(view: AlertViewModel, provider: 'meta' | 'aisensy', legacyName: string): DeliveryPresentation {
+    const snapshot = this.deliveryPresentation(view);
+    const values: Record<TemplateParameter, string> = {
+      eventType: withTestReplay(view.typeLabel, view.testReplay), cameraName: snapshot.cameraName,
+      location: snapshot.location, siteName: snapshot.siteName, timestamp: view.formattedTs,
+      alertUrl: snapshot.alertUrl ?? '',
+    };
+    const configKey = provider === 'meta' ? 'ALERTS_WHATSAPP_APPROVED_TEMPLATES' : 'ALERTS_AISENSY_APPROVED_TEMPLATES';
+    const configured = this.config.get<string>(configKey)?.trim();
+    if (configured) {
+      try {
+        const mapping = JSON.parse(configured) as Record<string, unknown>;
+        const template = mapping[view.i18n.locale] as Record<string, unknown> | undefined;
+        const order = template?.bodyParameters;
+        const buttonIndex = template?.urlButtonIndex;
+        if (template?.approved !== true || typeof template.name !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(template.name) ||
+            typeof template.version !== 'string' || !template.version.trim() || !Array.isArray(order) || !order.length ||
+            !order.every((key): key is TemplateParameter => typeof key === 'string' && Object.prototype.hasOwnProperty.call(values, key)) ||
+            !order.includes('eventType') || (!order.includes('alertUrl') && buttonIndex === undefined) || !snapshot.alertUrl ||
+            (buttonIndex !== undefined && (provider !== 'meta' || typeof buttonIndex !== 'string' || !/^\d$/.test(buttonIndex)))) {
+          return { ...snapshot, unavailableReason: 'Approved WhatsApp language and alert-link template unavailable' };
+        }
+        return { ...snapshot, template: { name: template.name, version: template.version.trim(), language: view.i18n.locale,
+          parameters: order.map((key) => values[key as TemplateParameter]),
+          ...(typeof buttonIndex === 'string' ? { urlButtonIndex: buttonIndex } : {}),
+        } };
+      } catch { return { ...snapshot, unavailableReason: 'Approved WhatsApp template configuration unavailable' }; }
+    }
+    if (view.i18n.locale !== 'en') return { ...snapshot, unavailableReason: 'Approved Arabic WhatsApp template unavailable' };
+    // Existing approved English templates remain usable while link/language variants await approval.
+    const order: TemplateParameter[] = provider === 'meta'
+      ? ['eventType', 'cameraName', 'location', 'siteName', 'timestamp']
+      : ['siteName', 'eventType', 'cameraName', 'location', 'timestamp'];
+    return { ...snapshot, template: { name: legacyName, version: provider === 'meta' ? 'v2' : 'legacy',
+      language: 'en', parameters: order.map((key) => values[key]),
+    } };
   }
 
   private selectAisensyCampaign(
@@ -1353,7 +1370,6 @@ export class NotificationService {
 
   private formatAlertText(view: AlertViewModel, channel: 'whatsapp' | 'email') {
     const {
-      alert,
       cameraName,
       floorName,
       formattedTs,
@@ -1364,35 +1380,35 @@ export class NotificationService {
     } = view;
 
     const parts = [
-      i18n.formatBodyLine(i18n.strings.alert, alert.type),
+      i18n.formatBodyLine(i18n.strings.alert, view.typeLabel),
       i18n.formatBodyLine(i18n.strings.severity, severityLabel),
-      alert.category
-        ? i18n.formatBodyLine(i18n.strings.category, alert.category)
+      view.alert.category
+        ? i18n.formatBodyLine(i18n.strings.category, view.categoryLabel)
         : null,
-      i18n.formatBodyLine(i18n.strings.camera, cameraName || alert.deviceId),
+      i18n.formatBodyLine(i18n.strings.camera, cameraName),
       zoneName ? i18n.formatBodyLine(i18n.strings.zone, zoneName) : null,
       floorName ? i18n.formatBodyLine(i18n.strings.floor, floorName) : null,
       formattedTs
         ? i18n.formatBodyLine(i18n.strings.dateTime, formattedTs)
         : null,
       infoMessage ? i18n.formatBodyLine(i18n.strings.info, infoMessage) : null,
+      view.alertUrl ? `${i18n.locale === 'ar' ? 'عرض التنبيه' : 'View alert'}: ${view.alertUrl}` : null,
     ]
       .filter(Boolean)
       .join('\n');
 
     if (channel === 'whatsapp') {
-      return view.snapshotUrl
+      return withTestReplay(view.snapshotUrl
         ? `${parts}\n${i18n.formatMessage(i18n.strings.summarySnapshot, {
             url: view.snapshotUrl,
           })}`
-        : parts;
+        : parts, view.testReplay);
     }
-    return parts;
+    return withTestReplay(parts, view.testReplay);
   }
 
   private buildEmailHtml(view: AlertViewModel, hasAttachment: boolean) {
     const {
-      alert,
       cameraName,
       floorName,
       formattedTs,
@@ -1404,19 +1420,20 @@ export class NotificationService {
 
     return `
       <div style="font-family: Arial, sans-serif; color: #111;" dir="${i18n.direction}" lang="${i18n.locale}">
-        <h3 style="margin:0 0 8px 0;">${i18n.formatMessage(
+        <h3 style="margin:0 0 8px 0;">${this.escapeHtml(withTestReplay(i18n.formatMessage(
           i18n.strings.emailTitle,
           {
-            type: alert.type,
+            type: view.typeLabel,
             severity: severityLabel,
           },
-        )}</h3>
-        <p style="margin:0 0 6px 0;">${i18n.strings.category}: ${alert.category ?? i18n.strings.categoryNA}</p>
-        <p style="margin:0 0 6px 0;">${i18n.strings.camera}: ${cameraName}</p>
-        ${zoneName ? `<p style="margin:0 0 6px 0;">${i18n.strings.zone}: ${zoneName}</p>` : ''}
-        ${floorName ? `<p style="margin:0 0 6px 0;">${i18n.strings.floor}: ${floorName}</p>` : ''}
-        ${formattedTs ? `<p style="margin:0 0 6px 0;">${i18n.strings.dateTime}: ${formattedTs}</p>` : ''}
-        ${infoMessage ? `<p>${i18n.strings.info}: ${infoMessage}</p>` : ''}
+        ), view.testReplay))}</h3>
+        <p style="margin:0 0 6px 0;">${i18n.strings.category}: ${this.escapeHtml(view.categoryLabel)}</p>
+        <p style="margin:0 0 6px 0;">${i18n.strings.camera}: ${this.escapeHtml(cameraName)}</p>
+        ${zoneName ? `<p style="margin:0 0 6px 0;">${i18n.strings.zone}: ${this.escapeHtml(zoneName)}</p>` : ''}
+        ${floorName ? `<p style="margin:0 0 6px 0;">${i18n.strings.floor}: ${this.escapeHtml(floorName)}</p>` : ''}
+        ${formattedTs ? `<p style="margin:0 0 6px 0;">${i18n.strings.dateTime}: ${this.escapeHtml(formattedTs)}</p>` : ''}
+        ${infoMessage ? `<p>${i18n.strings.info}: ${this.escapeHtml(infoMessage)}</p>` : ''}
+        ${view.alertUrl ? `<p><a href="${this.escapeHtml(view.alertUrl)}">${i18n.locale === 'ar' ? 'عرض التنبيه' : 'View alert'}</a></p>` : ''}
         ${hasAttachment ? `<p>${i18n.strings.snapshotAttached}</p>` : ''}
       </div>
     `;
@@ -1429,19 +1446,22 @@ export class NotificationService {
       : base;
   }
 
-  private createAlertViewModel(alert: AlertEvent) {
-    const i18n = createAlertI18n(alert);
+  private escapeHtml(value: string) {
+    const escaped: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return value.replace(/[&<>"']/g, (character) => escaped[character]);
+  }
+
+  private createAlertViewModel(alert: AlertEvent, recipientLocale?: OperatorLocale) {
+    const i18n = createAlertI18n(recipientLocale ?? alert);
     const timeZone = process.env.ALERTS_TIMEZONE || 'Asia/Kolkata';
-    const cameraName =
-      ((alert as Record<string, unknown>)?.cameraName as string | undefined) ??
-      (alert.payload?.cameraName as string | undefined) ??
-      alert.deviceId;
-    const zoneName =
-      ((alert as Record<string, unknown>)?.zoneName as string | undefined) ??
-      (alert.payload?.zoneName as string | undefined);
-    const floorName =
-      ((alert as Record<string, unknown>)?.floorName as string | undefined) ??
-      (alert.payload?.floorName as string | undefined);
+    const cameraName = displayResourceName(alert.presentation?.cameraName, 'camera', i18n.locale);
+    const zoneName = alert.presentation?.zoneName;
+    const floorName = alert.presentation?.floorName;
+    const siteName = displayResourceName(alert.presentation?.siteName, 'site', i18n.locale);
+    const typeLabel = resolveAlertDisplayLabel({ key: alert.type, configuredLabel: alert.presentation?.typeLabel, locale: i18n.locale });
+    const categoryLabel = operatorTerm(alert.category, i18n.locale);
+    const testReplay = isTestReplay(alert);
+    const alertUrl = this.exactAlertUrl(alert, i18n.locale);
     const infoMessage =
       (alert.payload?.message as string | undefined) ?? alert.message;
     const severityLabel = i18n.severityLabel(alert.severity);
@@ -1452,26 +1472,46 @@ export class NotificationService {
     const subject = cameraName
       ? i18n.formatMessage(i18n.strings.alertAt, {
           severity: severityLabel,
-          type: alert.type,
+          type: typeLabel,
           location: cameraName,
         })
       : i18n.formatMessage(i18n.strings.alertFallback, {
           severity: severityLabel,
-          type: alert.type,
+          type: typeLabel,
         });
 
     return {
       alert,
       i18n,
       timeZone,
-      formattedTs: i18n.formatDateTime(alert.createdAt, timeZone),
+      formattedTs: `${i18n.formatDateTime(alert.createdAt, timeZone)} (${timeZone})`,
       cameraName,
       zoneName,
       floorName,
       infoMessage,
       severityLabel,
       snapshotUrl,
-      subject,
+      subject: withTestReplay(subject, testReplay),
+      siteName, typeLabel, categoryLabel, testReplay, alertUrl,
+    };
+  }
+
+  private exactAlertUrl(alert: AlertEvent, locale: OperatorLocale) {
+    try {
+      const base = new URL(this.config.get<string>('ALERTS_WEB_BASE_URL') ?? 'https://staging.veyviz.com');
+      if (base.protocol !== 'https:' || base.username || base.password) return undefined;
+      const url = new URL(`/${locale}/alerts`, base.origin);
+      url.searchParams.set('alertId', alert.id);
+      return url.toString();
+    } catch { return undefined; }
+  }
+
+  private deliveryPresentation(view: AlertViewModel): DeliveryPresentation {
+    return {
+      version: 'operator.v1', locale: view.i18n.locale, resolvedAt: new Date().toISOString(),
+      testReplay: view.testReplay, typeLabel: view.typeLabel, cameraName: view.cameraName,
+      location: view.zoneName ?? view.floorName ?? unavailableLabel('location', view.i18n.locale),
+      siteName: view.siteName, alertUrl: view.alertUrl,
     };
   }
 

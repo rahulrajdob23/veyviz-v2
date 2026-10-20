@@ -48,6 +48,9 @@ export class AlertsIncidentJournalEntity {
 
   @Prop({ required: true })
   severity!: string;
+
+  @Prop()
+  testReplay?: boolean;
 }
 
 export type AlertsIncidentJournalDocument =

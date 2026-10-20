@@ -1,3 +1,5 @@
+import { resolveAlertDisplayLabel, operatorTerm, isTestReplay, withTestReplay } from '../../services/operatorPresentation';
+import { getAppLanguage } from '../i18n/translate';
 import type { TFunction } from 'i18next';
 import { alertText, en, ar, type AlertTextKey } from '../i18n/catalogs/alerts';
 // apps/mobile/src/redesign-v2/alerts/alertProjection.ts
@@ -25,6 +27,7 @@ export type ProjectedAlert = {
   // never rendered in its place.
   title: string;
   titleKey?: AlertTextKey;
+  testReplay?: boolean;
   // Required on the wire, but read defensively: an unreadable value is null, never
   // a fabricated default.
   severity: string | null;
@@ -104,34 +107,20 @@ export function alertTitleKey(title: string | null): AlertTextKey | undefined {
 // mistaken for a key.
 const MACHINE_TOKEN = /^[a-z0-9]+(?:[._-][a-z0-9]+)+$/;
 
-// The same language rule as humanizeAlertTitle, for the short keys that arrive as
-// filter facets and severity levels rather than as titles: `operational` reads
-// "Operational", `very_high` reads "Very high". Only the separators and the
-// leading capital change - no word is invented, dropped or translated. It is
-// exported because two surfaces need it (the category chips and AlertCard's
-// severity label) and a key must not leak from either.
+// Classification terms use authored translations; unknown keys remain safely unavailable.
 export function humanizeKey(key: string, t?: TFunction): string {
   const known = KEY_LABELS[key.trim().toLowerCase()];
   if (known) return alertText(known, t);
-  const words = key
-    .trim()
-    .split(/[._-]+/)
-    .join(' ')
-    .trim();
-  if (!words) return '';
-  return (words.charAt(0).toUpperCase() + words.slice(1)).replace(/\b[Aa]i\b/g, 'AI');
+  return operatorTerm(key, getAppLanguage());
 }
 
-// The server sometimes puts its own type key in `title`. Rather than drop a real
-// (if badly worded) alert to the generic fallback, the key is turned back into
-// words: `crowd_threshold_exceeded` reads "Crowd threshold exceeded". Nothing is
-// invented - only the separators change.
+// Older rows can carry a type key as the title. Only known keys have a display fallback.
 export function humanizeAlertTitle(title: string | null, t?: TFunction): string {
   const key = alertTitleKey(title);
   if (key) return alertText(key, t);
   // Human titles belong to their author, including titles equal to a product word.
   if (!MACHINE_TOKEN.test(title ?? '')) return title ?? '';
-  return humanizeKey(title ?? '', t);
+  return resolveAlertDisplayLabel({ key: title ?? '', locale: (t as (TFunction & { lng?: string }) | undefined)?.lng ?? getAppLanguage() });
 }
 
 // The camera registry is the authority on a camera's human name - it is what Home
@@ -159,8 +148,9 @@ export function projectAlert(row: unknown, names: NameMaps): ProjectedAlert | nu
 
   return {
     id,
-    title: humanizeAlertTitle(readString(row, 'title')),
-    titleKey: alertTitleKey(readString(row, 'title')),
+    title: alertRowTitle(row),
+    titleKey: readString(row, 'typeLabel') || isTestReplay(row) ? undefined : alertTitleKey(readString(row, 'title')),
+    testReplay: isTestReplay(row),
     severity: readString(row, 'severity'),
     status: readString(row, 'status'),
     isWatchlistMatch: readString(row, 'typeKey') === 'watchlist_match',
@@ -268,4 +258,13 @@ export function matchesAlertSearch(alert: ProjectedAlert, query: string, t?: TFu
   const heading = alert.titleKey ? alertText(alert.titleKey, t) : alert.title;
   return [heading, alert.title, alert.cameraName, alert.location]
     .some(value => value?.toLocaleLowerCase().includes(normalized));
+}
+
+export function alertRowTitle(row: unknown, t?: TFunction): string {
+  const label = readString(row, 'typeLabel');
+  const type = readString(row, 'typeKey');
+  const title = readString(row, 'title');
+  return withTestReplay(label || (type && type === title)
+    ? resolveAlertDisplayLabel({ key: type, configuredLabel: label, locale: getAppLanguage() })
+    : humanizeAlertTitle(title, t), isTestReplay(row));
 }

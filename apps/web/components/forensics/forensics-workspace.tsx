@@ -1,9 +1,11 @@
 'use client';
 
+import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
+
 /* eslint-disable @next/next/no-img-element */
 
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
@@ -73,6 +75,8 @@ type ForensicsSearchPersonContext = {
 
 type ForensicsSearchResultContext = NonNullable<ForensicsSearchStatus['items']>[number] & {
   recordingUrl?: string;
+  zoneName?: string;
+  siteName?: string;
 };
 
 type ForensicsSearchTaskContext = {
@@ -208,12 +212,12 @@ function unwrapData<T>(payload: T | { data?: T } | null | undefined): T | null {
   return payload as T;
 }
 
-function formatTimestamp(value: string | undefined, fallback: string) {
+function formatTimestamp(value: string | undefined, fallback: string, locale?: string) {
   if (!value) {
     return fallback;
   }
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(locale);
 }
 
 function formatConfidence(value: number | undefined, fallback: string) {
@@ -382,21 +386,15 @@ function getSearchSourceDetails(source: ForensicsSearchStatus['source'], t: Retu
       url?: string;
     };
     return [
-      t('fields.recording', { value: source.recordingId }),
+      t('fields.recording', { value: recordingSource.label || t('defaults.notAvailable') }),
       recordingSource.label ? t('fields.label', { value: recordingSource.label }) : null,
       recordingSource.url ? recordingSource.url : null,
-      recordingSource.cameraId ? t('fields.camera', { value: recordingSource.cameraId }) : null,
-      recordingSource.zoneId ? t('fields.zoneContext', { value: recordingSource.zoneId }) : null,
-      recordingSource.siteId ? t('fields.siteContext', { value: recordingSource.siteId }) : null,
     ].filter(Boolean);
   }
 
   return [
     source.label ? t('fields.label', { value: source.label }) : null,
     source.url,
-    source.cameraId ? t('fields.camera', { value: source.cameraId }) : null,
-    source.zoneId ? t('fields.zoneContext', { value: source.zoneId }) : null,
-    source.siteId ? t('fields.siteContext', { value: source.siteId }) : null,
   ].filter(Boolean);
 }
 
@@ -481,9 +479,9 @@ function describeSource(source: ForensicsSearchStatus['source'], t: ReturnType<t
     };
     const label = recordingSource.label?.trim();
     if (label) {
-      return `${t('fields.recording', { value: recordingSource.recordingId })} | ${label}`;
+      return label;
     }
-    return t('fields.recording', { value: recordingSource.recordingId });
+    return t('fields.recording', { value: t('defaults.notAvailable') });
   }
   const label = source.label?.trim();
   try {
@@ -499,14 +497,14 @@ function sourceContext(source: ForensicsSearchStatus['source'], t: ReturnType<ty
   return bits.length ? bits.join(' | ') : t('setup.noSourceContext');
 }
 
-function describeRecording(recording: RecordingSegment, t: ReturnType<typeof useTranslations>) {
-  const camera = recording.cameraName ?? recording.cameraId ?? t('defaults.unknownCamera');
-  return `${recording.id} | ${camera} | ${formatTimestamp(recording.start, t('defaults.never'))}`;
+function describeRecording(recording: RecordingSegment, t: ReturnType<typeof useTranslations>, locale: string) {
+  const camera = [displayResourceName(recording.cameraName, 'camera', locale), recording.floorName, recording.zoneName].filter(Boolean).join(' · ');
+  return `${camera} | ${formatTimestamp(recording.start, t('defaults.never'), locale)} – ${formatTimestamp(recording.end, t('defaults.never'), locale)}`;
 }
 
-function describeRecordingContext(recording: RecordingSegment, t: ReturnType<typeof useTranslations>) {
-  const zone = recording.zoneName ?? recording.zoneId;
-  const floor = recording.floorName ?? recording.floorId;
+function describeRecordingContext(recording: RecordingSegment, t: ReturnType<typeof useTranslations>, locale: string) {
+  const zone = displayResourceName(recording.zoneName, 'zone', locale);
+  const floor = displayResourceName(recording.floorName, 'floor', locale);
   const bits = [
     zone ? t('fields.zoneContext', { value: zone }) : null,
     floor ? t('fields.floorContext', { value: floor }) : null,
@@ -525,6 +523,7 @@ function ResultPreview({
   onSelect: () => void;
 }) {
   const t = useTranslations('forensics.workspace');
+  const locale = useLocale();
 
   return (
     <button
@@ -541,12 +540,12 @@ function ResultPreview({
         <div className="space-y-1">
           <p className="font-medium">{item.personName}</p>
           <p className="text-muted-foreground text-xs">
-            {item.cameraName ?? item.cameraId ?? t('defaults.unknownCamera')} |{' '}
+            {displayResourceName(item.cameraName, 'camera', locale)} |{' '}
             {formatTimestamp(item.capturedAt, t('defaults.never'))}
           </p>
           <p className="text-muted-foreground text-xs">
-            {t('fields.zone')} {item.zoneId ?? t('defaults.notAvailable')} | {t('fields.site')}{' '}
-            {item.siteId ?? t('defaults.notAvailable')}
+            {t('fields.zone')} {displayResourceName(item.zoneName, 'zone', locale)} | {t('fields.site')}{' '}
+            {displayResourceName(item.siteName, 'site', locale)}
           </p>
         </div>
         <Badge variant="outline">{formatConfidence(item.confidence, t('defaults.unscored'))}</Badge>
@@ -640,6 +639,7 @@ function SearchSetupCard({
   searchStatus: ForensicsSearchStatus | null;
 }) {
   const t = useTranslations('forensics.workspace');
+  const locale = useLocale();
   const sourceReady =
     sourceMode === 'recording'
       ? recordingId.trim().length > 0
@@ -719,7 +719,7 @@ function SearchSetupCard({
                   <SelectContent>
                     {recordings.map((recording) => (
                       <SelectItem key={recording.id} value={recording.id}>
-                        {describeRecording(recording, t)}
+                        {describeRecording(recording, t, locale)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -731,10 +731,10 @@ function SearchSetupCard({
                   <div className="border-border bg-muted/25 rounded-lg border p-3 text-sm">
                     <p className="font-medium">{t('setup.recording.selected')}</p>
                     <p className="text-muted-foreground mt-1">
-                      {describeRecording(selectedRecording, t)}
+                      {describeRecording(selectedRecording, t, locale)}
                     </p>
                     <p className="text-muted-foreground mt-1">
-                      {describeRecordingContext(selectedRecording, t)}
+                      {describeRecordingContext(selectedRecording, t, locale)}
                     </p>
                     <div className="text-muted-foreground mt-2">
                       <p>
@@ -1171,6 +1171,7 @@ function EvidenceInspectorCard({
   selectedResult: ForensicsSearchResultContext | null;
 }) {
   const t = useTranslations('forensics.workspace');
+  const locale = useLocale();
   const searchResults = getSearchResults(searchStatus);
   const searchPeople = getSearchPeople(searchStatus);
   const timeline = getSearchTimeline(searchStatus);
@@ -1223,14 +1224,12 @@ function EvidenceInspectorCard({
                 <Badge variant="outline">{formatConfidence(selectedResult.confidence, t('defaults.unscored'))}</Badge>
               </div>
               <p className="text-muted-foreground text-sm">
-                {selectedResult.cameraName ??
-                  selectedResult.cameraId ??
-                  t('defaults.unknownCamera')}{' '}
+                {displayResourceName(selectedResult.cameraName, 'camera', locale)}{' '}
                 | {formatTimestamp(selectedResult.capturedAt, t('defaults.never'))}
               </p>
               <p className="text-muted-foreground text-sm">
-                {t('fields.zone')} {selectedResult.zoneId ?? t('defaults.notAvailable')} |{' '}
-                {t('fields.site')} {selectedResult.siteId ?? t('defaults.notAvailable')}
+                {t('fields.zone')} {displayResourceName(selectedResult.zoneName, 'zone', locale)} |{' '}
+                {t('fields.site')} {displayResourceName(selectedResult.siteName, 'site', locale)}
               </p>
             </div>
 

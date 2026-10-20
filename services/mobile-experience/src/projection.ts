@@ -1,3 +1,4 @@
+import { isTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 import { RpcException } from '@nestjs/microservices';
 import {
   ownerAlertRowSchema,
@@ -117,6 +118,8 @@ export function projectAlert(value: unknown) {
     title: row.title ?? row.name ?? row.type ?? row.typeKey,
     category: row.category ?? row.type ?? row.typeKey,
     typeKey: row.typeKey ?? row.type,
+    typeLabel: row.typeLabel,
+    testReplay: isTestReplay(row),
     // Read only from the explicit payload record. Falling back to the row would let
     // an unrelated top-level field be rendered as a person's name.
     watchlistPersonName: payload

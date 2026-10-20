@@ -509,3 +509,24 @@ test.describe('isolated report UI preview and output flows', () => {
     await expect(page.getByText('report-empty-recipient-qa')).toBeVisible();
   });
 });
+
+for (const locale of ['en', 'ar'] as const) {
+  test(`${locale} saved report site labels preserve names and never fall back to site IDs`, async ({ page }) => {
+    await seedLocalSession(page.context(), 'admin');
+    await mockForensicsApis(page, { accessSummary: createAccessSummary(['report.summary.read', 'topology.sites.read']) });
+    let siteName: string | undefined = 'North-East Campus';
+    await page.route('**/web-api/reports/history**', route => route.fulfill({ json: { data: [{
+      reportId: 'operator-report', filename: 'operator-report.pdf', contentType: 'application/pdf',
+      version: 'a'.repeat(64), sizeBytes: 12, generatedAt: '2026-10-02T00:00:00.000Z',
+      siteId: 'raw-private-site', siteName,
+    }] } }));
+    await page.goto(`/${locale}/reports?site=site-1`);
+    const row = page.getByTestId('report-artifact-history').locator('[data-report-id="operator-report"]');
+    await expect(row).toContainText('North-East Campus');
+    await expect(row).not.toContainText('raw-private-site');
+    siteName = undefined;
+    await page.reload();
+    await expect(row).toContainText(locale === 'ar' ? 'اسم الموقع غير متاح' : 'Site name unavailable');
+    await expect(row).not.toContainText('raw-private-site');
+  });
+}

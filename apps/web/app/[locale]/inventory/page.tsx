@@ -608,7 +608,6 @@ function AuthorizedInventoryPage({
       console.error('Failed to update AI HD', error);
       toast({
         title: directFeed ? copy.cameras.directFeedUpdateFailed : copy.analytics.aiHdToggleFailed,
-        description: (error as Error).message,
         variant: 'destructive',
       });
       throw error;
@@ -1894,7 +1893,6 @@ function ZoneLayoutEditor({
       console.error('Failed to save zone', error);
       toast({
         title: copy.zones.saveFailed,
-        description: (error as Error).message,
         variant: 'destructive',
       });
     } finally {
@@ -1922,7 +1920,6 @@ function ZoneLayoutEditor({
       console.error('Failed to delete zone', error);
       toast({
         title: copy.zones.deleteFailed,
-        description: (error as Error).message,
         variant: 'destructive',
       });
     } finally {

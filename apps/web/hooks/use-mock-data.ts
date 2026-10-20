@@ -24,6 +24,8 @@ import { dashboardConfig } from '@/lib/config/dashboard-config';
 import { resolveReadableAlertSummary } from '@/lib/ai-rule-alert-summary';
 import { normalizeId } from '@/lib/normalize-id';
 import type { LiveCamera } from '@/lib/live-camera';
+import { useLocale } from 'next-intl';
+import { isTestReplay, unavailableLabel } from '@veyviz/shared/dist/domain/operator-presentation';
 import { humanizeCameraLabel, humanizeLocationLabel } from '@/lib/location-label';
 import { buildRecordingsQueryString } from '@/lib/recordings-query';
 import {
@@ -91,38 +93,32 @@ function normalizeCameraDisplayName<T extends { name?: string; cameraId?: string
   camera: T,
   context?: { siteName?: string | null; floorName?: string | null; zoneName?: string | null },
 ) {
-  return humanizeCameraLabel(camera.name ?? camera.cameraId ?? camera.id, context);
+  return humanizeCameraLabel(camera.name, context, '');
 }
 
 function normalizeLiveCamera(camera: LiveCamera): LiveCamera {
-  const zoneName = humanizeLocationLabel(camera.zoneId, '');
-  const floorName = humanizeLocationLabel(camera.agentId, '');
-  const siteName = humanizeLocationLabel(camera.site, '');
   return {
     ...camera,
-    name: normalizeCameraDisplayName(camera, { siteName, floorName, zoneName }),
+    name: normalizeCameraDisplayName(camera),
   };
 }
 
-function normalizeOccupancySnapshot(snapshot: MallOccupancySnapshot): MallOccupancySnapshot {
+function normalizeOccupancySnapshot(snapshot: MallOccupancySnapshot, locale: string): MallOccupancySnapshot {
   return {
     ...snapshot,
-    workspaceName: humanizeLocationLabel(snapshot.workspaceName, dashboardConfig.mallName),
-    mallName: humanizeLocationLabel(snapshot.mallName, dashboardConfig.mallName),
+    workspaceName: humanizeLocationLabel(snapshot.workspaceName, unavailableLabel('site', locale)),
+    mallName: humanizeLocationLabel(snapshot.mallName, unavailableLabel('site', locale)),
     floors: snapshot.floors.map((floor) => ({
       ...floor,
-      name: humanizeLocationLabel(floor.name ?? floor.floorId, 'Floor'),
+      name: humanizeLocationLabel(floor.name, unavailableLabel('floor', locale)),
       zones: floor.zones.map((zone) => {
-        const zoneName = humanizeLocationLabel(zone.name ?? zone.zoneId, 'Zone');
+        const zoneName = humanizeLocationLabel(zone.name, unavailableLabel('zone', locale));
         return {
           ...zone,
           name: zoneName,
           cameras: zone.cameras?.map((camera) => ({
             ...camera,
-            name: humanizeCameraLabel(camera.name ?? camera.cameraId, {
-              floorName: floor.name ?? floor.floorId,
-              zoneName,
-            }),
+            name: humanizeCameraLabel(camera.name, undefined, unavailableLabel('camera', locale)),
           })),
         };
       }),
@@ -133,8 +129,8 @@ function normalizeOccupancySnapshot(snapshot: MallOccupancySnapshot): MallOccupa
 function buildSnapshotFallback(): MallOccupancySnapshot {
   return {
     ts: Date.now(),
-    workspaceName: dashboardConfig.mallName,
-    mallName: dashboardConfig.mallName,
+    workspaceName: '',
+    mallName: '',
     mallCapacity: dashboardConfig.mallCapacity,
     peopleCount: 0,
     camerasOnline: 0,
@@ -646,15 +642,12 @@ export function useAlerts(filters?: AlertsFilter, options?: { enabled?: boolean 
       id: alert.id,
       ts: tsDate.toISOString(),
       cameraId: normalizedCameraId,
-      cameraName: humanizeCameraLabel(alert.cameraName ?? alert.cameraId ?? normalizedCameraId, {
-        floorName: alert.floorName ?? alert.floorId,
-        zoneName: alert.zoneName ?? alert.zoneId,
-      }),
+      cameraName: humanizeCameraLabel(alert.cameraName, undefined, ''),
       siteId: normalizeId(alert.siteId) || alert.siteId,
       floorId: normalizedFloorId || alert.floorId,
-      floorName: humanizeLocationLabel(alert.floorName ?? alert.floorId, ''),
+      floorName: humanizeLocationLabel(alert.floorName, ''),
       zoneId: normalizedZoneId || alert.zoneId,
-      zoneName: humanizeLocationLabel(alert.zoneName ?? alert.zoneId, ''),
+      zoneName: humanizeLocationLabel(alert.zoneName, ''),
       type: alert.type,
       severity,
       category:
@@ -665,7 +658,7 @@ export function useAlerts(filters?: AlertsFilter, options?: { enabled?: boolean 
       snapshotUrl: alert.snapshotUrl,
       alertRecordingUrl: alert.alertRecordingUrl,
       watchlistPersonId: normalizedWatchlistId,
-      alertTags: Array.isArray(alert.alertTags) ? alert.alertTags : undefined,
+      alertTags: isTestReplay(alert) ? Array.from(new Set(['test-replay', ...(Array.isArray(alert.alertTags) ? alert.alertTags : [])])) : Array.isArray(alert.alertTags) ? alert.alertTags : undefined,
       payload: alert.payload ?? {},
       incidentId: alert.incidentId,
       incidentStatus: alert.incidentStatus,
@@ -861,6 +854,7 @@ export function useRecordings(filters?: RecordingsFilter | string) {
 }
 
 export function useAgents(options?: { enabled?: boolean }) {
+  const locale = useLocale();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const enabled = (options?.enabled ?? true) && !accessLoading && hasAccess(access, {
     any: ['topology.agents.read'],
@@ -898,7 +892,7 @@ export function useAgents(options?: { enabled?: boolean }) {
         const status = now - lastSeen <= thresholdMs ? ('online' as const) : ('offline' as const);
         return {
           id,
-          name: humanizeLocationLabel(agent.name ?? id, 'Agent'),
+          name: humanizeLocationLabel(agent.name, unavailableLabel('floor', locale)),
           siteId,
           lastSeen: new Date(lastSeen || 0).toISOString(),
           version: agent.version ?? 'unknown',
@@ -915,7 +909,7 @@ export function useAgents(options?: { enabled?: boolean }) {
       }
       throw error;
     }
-  }, [enabled, thresholdMs]);
+  }, [enabled, thresholdMs, locale]);
 
   const fallback = { items: [] as InventoryAgent[] };
 
@@ -958,16 +952,9 @@ export function useInventoryCameras(options?: { enabled?: boolean; includeLiveSt
         camera.id ??
         (typeof camera._id === 'string' ? camera._id : (camera._id?.toString?.() ?? ''));
       const status = camera.health?.status === 'healthy' ? 'up' : ('down' as const);
-      const zoneName = humanizeLocationLabel(camera.zoneId, '');
-      const floorName = humanizeLocationLabel(camera.agentId, '');
-      const siteName = humanizeLocationLabel(camera.siteId, '');
       return {
         id,
-        name: humanizeCameraLabel(camera.name ?? camera.cameraId ?? id, {
-          siteName,
-          floorName,
-          zoneName,
-        }),
+        name: humanizeCameraLabel(camera.name, undefined, ''),
         agentId: camera.agentId ?? '',
         cameraId: camera.cameraId ?? id,
         zoneId: camera.zoneId ?? undefined,
@@ -990,16 +977,9 @@ export function useInventoryCameras(options?: { enabled?: boolean; includeLiveSt
     });
 
     const items = normalizeArray<CameraRegistryItem>(payload).map((camera) => {
-      const zoneName = humanizeLocationLabel(camera.zoneId, '');
-      const floorName = humanizeLocationLabel(camera.agentId, '');
-      const siteName = humanizeLocationLabel(camera.site, '');
       return {
         ...camera,
-        name: humanizeCameraLabel(camera.name ?? camera.cameraId ?? camera.id, {
-          siteName,
-          floorName,
-          zoneName,
-        }),
+        name: humanizeCameraLabel(camera.name, undefined, ''),
       };
     });
     return { items, registryComplete: true };
@@ -1213,6 +1193,7 @@ export function useSites(options?: { enabled?: boolean }) {
 }
 
 export function useZonesRegistry() {
+  const locale = useLocale();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const enabled = !accessLoading && hasAccess(access, { any: ['topology.zones.read'] });
   const request = React.useCallback(async () => {
@@ -1222,7 +1203,7 @@ export function useZonesRegistry() {
       return {
         items: normalizeArray<ZoneRegistryItem>(payload).map((zone) => ({
           ...zone,
-          name: humanizeLocationLabel(zone.name ?? zone.id, 'Zone'),
+          name: humanizeLocationLabel(zone.name, unavailableLabel('zone', locale)),
         })),
       };
     } catch (error) {
@@ -1231,7 +1212,7 @@ export function useZonesRegistry() {
       }
       return { items: [] as ZoneRegistryItem[] };
     }
-  }, [enabled]);
+  }, [enabled, locale]);
 
   const fallback = { items: [] as ZoneRegistryItem[] };
   const { data, ...rest } = useDataLoader<{ items: ZoneRegistryItem[] }>(request, fallback, {
@@ -1244,6 +1225,7 @@ export function useZonesRegistry() {
 }
 
 export function useDashboardSnapshot() {
+  const locale = useLocale();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canUseRealtimeDashboard = hasDirectAccess(access, {
     any: ['dashboard.events.read'],
@@ -1256,18 +1238,18 @@ export function useDashboardSnapshot() {
       { cache: 'no-store' },
     );
 
-    return normalizeOccupancySnapshot(payload.data ?? buildSnapshotFallback());
-  }, []);
+    return normalizeOccupancySnapshot(payload.data ?? buildSnapshotFallback(), locale);
+  }, [locale]);
 
-  const fallback = React.useMemo(() => buildSnapshotFallback(), []);
+  const fallback = React.useMemo(() => normalizeOccupancySnapshot(buildSnapshotFallback(), locale), [locale]);
   const [snapshot, setSnapshot] = React.useState<MallOccupancySnapshot>(fallback);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
   const readCachedSnapshot = React.useCallback(async () => {
     const cached = await getKv<MallOccupancySnapshot>(cacheKey);
-    return cached ? normalizeOccupancySnapshot(cached) : cached;
-  }, [cacheKey]);
+    return cached ? normalizeOccupancySnapshot(cached, locale) : cached;
+  }, [cacheKey, locale]);
 
   const persistSnapshot = React.useCallback(
     async (nextSnapshot: MallOccupancySnapshot) => {
@@ -1380,7 +1362,7 @@ export function useDashboardSnapshot() {
             snapshot?: MallOccupancySnapshot;
           };
           if (payload && payload.kind === 'occupancy' && payload.snapshot) {
-            const nextSnapshot = normalizeOccupancySnapshot(payload.snapshot);
+            const nextSnapshot = normalizeOccupancySnapshot(payload.snapshot, locale);
             setSnapshot((prev) => {
               const merged = mergeOccupancySnapshot(prev, nextSnapshot);
               void persistSnapshot(merged);
@@ -1422,7 +1404,7 @@ export function useDashboardSnapshot() {
       socket?.close();
       socket = null;
     };
-  }, [accessLoading, canUseRealtimeDashboard, persistSnapshot]);
+  }, [accessLoading, canUseRealtimeDashboard, persistSnapshot, locale]);
 
   return {
     snapshot,

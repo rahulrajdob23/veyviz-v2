@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   AlertTypeDefinition,
   AlertTypeDefinitionSchema,
@@ -79,6 +79,7 @@ type NotificationRecipient = {
   label: string;
   contact: string;
   channel: 'whatsapp' | 'email';
+  locale?: 'en' | 'ar';
 };
 
 const alertTypeFormSchema = AlertTypeDefinitionSchema.extend({
@@ -161,6 +162,7 @@ const normalizeStoredRecipients = (value: unknown): NotificationRecipient[] => {
         label,
         contact,
         channel,
+        ...(raw.locale === 'en' || raw.locale === 'ar' ? { locale: raw.locale } : {}),
       };
     })
     .filter((entry): entry is NotificationRecipient => Boolean(entry));
@@ -543,6 +545,7 @@ function LprSettingsSection({
   canWritePurposes: boolean;
   canManageTaxonomy: boolean;
 }) {
+  const locale = useLocale();
   const t = useTranslations('settings.lpr');
   const purposes = useLnprPurposes({ enabled: canReadPurposes });
   const [draftItems, setDraftItems] = useState<LnprPolicyOption[]>([]);
@@ -616,7 +619,7 @@ function LprSettingsSection({
     } catch (error) {
       toast({
         title: t('saveFailedTitle'),
-        description: error instanceof Error ? error.message : t('saveFailedDescription'),
+        description: t('saveFailedDescription'),
         variant: 'destructive',
       });
     }
@@ -651,7 +654,7 @@ function LprSettingsSection({
         ) : null}
         {purposes.error && canReadPurposes ? (
           <div className="border-destructive/40 bg-destructive/10 text-destructive mb-4 rounded-md border px-4 py-2 text-sm">
-            {purposes.error}
+            {locale.startsWith('ar') ? 'تعذر تحميل أغراض الزيارة. حدّث الصفحة للمحاولة مجدداً.' : 'Visit purposes could not be loaded. Refresh the page to try again.'}
           </div>
         ) : null}
 
@@ -781,6 +784,7 @@ function NotificationSettings({
   recipients: NotificationRecipient[];
   onChange: (next: NotificationRecipient[]) => void | Promise<void>;
 }) {
+  const locale = useLocale();
   const t = useTranslations('settings.notifications');
   const [newWa, setNewWa] = useState({ label: '', contact: '' });
   const [newEmail, setNewEmail] = useState({ label: '', contact: '' });
@@ -813,6 +817,27 @@ function NotificationSettings({
   };
 
   const remove = (id: string) => void onChange(recipients.filter((r) => r.id !== id));
+  const languageLabel = locale.startsWith('ar') ? 'لغة الإشعارات' : 'Notification language';
+  const recipientLanguage = (recipient: NotificationRecipient) => (
+    <label className="mt-2 grid gap-1 text-xs">
+      <span>{languageLabel}</span>
+      <select
+        className="border-input bg-background rounded-md border p-1"
+        aria-label={`${languageLabel}: ${recipient.label}`}
+        value={recipient.locale ?? 'inherit'}
+        onChange={(event) => {
+          const nextLocale = event.target.value;
+          void onChange(recipients.map((item) => item.id === recipient.id
+            ? { ...item, locale: nextLocale === 'en' || nextLocale === 'ar' ? nextLocale : undefined }
+            : item));
+        }}
+      >
+        <option value="inherit">{locale.startsWith('ar') ? 'استخدام لغة المؤسسة' : 'Use organization language'}</option>
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+      </select>
+    </label>
+  );
 
   return (
     <section
@@ -857,6 +882,7 @@ function NotificationSettings({
                   <div>
                     <div className="font-semibold">{r.label}</div>
                     <div className="text-muted-foreground text-xs">{r.contact}</div>
+                    {recipientLanguage(r)}
                   </div>
                   <Button variant="ghost" size="sm" onClick={() => remove(r.id)}>
                     {t('remove')}
@@ -898,6 +924,7 @@ function NotificationSettings({
                   <div>
                     <div className="font-semibold">{r.label}</div>
                     <div className="text-muted-foreground text-xs">{r.contact}</div>
+                    {recipientLanguage(r)}
                   </div>
                   <Button variant="ghost" size="sm" onClick={() => remove(r.id)}>
                     {t('remove')}
@@ -912,6 +939,7 @@ function NotificationSettings({
 }
 
 function ReportEmailSettings({ scope, canConfigure }: { scope: string; canConfigure: boolean }) {
+  const locale = useLocale();
   const t = useTranslations('settings.reports');
   const [newEmail, setNewEmail] = useState('');
   const [emailInvalid, setEmailInvalid] = useState(false);
@@ -1031,7 +1059,7 @@ function ReportEmailSettings({ scope, canConfigure }: { scope: string; canConfig
         <div className="space-y-3">
           {apiError ? (
             <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-800 dark:text-amber-300">
-              {apiError.message}
+              {locale.startsWith('ar') ? 'تعذر تحميل أو حفظ إعدادات تقارير البريد الإلكتروني. أعد المحاولة، وتحقق من الإعدادات المحفوظة قبل المتابعة.' : 'Email report settings could not be loaded or saved. Try again and check the saved settings before continuing.'}
             </div>
           ) : null}
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -1155,6 +1183,7 @@ function AlertTypesManager({
   filterKeys?: readonly string[];
   allowCreate?: boolean;
 }) {
+  const locale = useLocale();
   const t = useTranslations('settings.alertTypes');
   const tAlertType = useTranslations('dashboard.alertTypes');
   const tDashboard = useTranslations('dashboard');
@@ -1391,7 +1420,7 @@ function AlertTypesManager({
     if (!parsed.success) {
       toast({
         title: t('manager.validationFailedTitle'),
-        description: parsed.error.issues.map((i) => i.message).join(', '),
+        description: locale.startsWith('ar') ? 'راجع اسم نوع التنبيه والتصنيف والخطورة وجهات الاتصال، ثم احفظ مجدداً.' : 'Review the alert type name, category, severity and recipient contacts, then save again.',
         variant: 'destructive',
       });
       return null;

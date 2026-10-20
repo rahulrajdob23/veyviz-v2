@@ -10,7 +10,7 @@ const mockToast = jest.fn();
 const mockSave = jest.fn(async () => 'saved');
 const mockAccess = { principalType: 'user', principalIds: ['reader'], roles: ['admin'], permissions: ['report.recipients.configure'] };
 let mockEmails: string[] = [];
-jest.mock('next-intl', () => ({ useTranslations: () => mockTranslate }));
+jest.mock('next-intl', () => ({ useLocale: () => 'en', useTranslations: () => mockTranslate }));
 jest.mock('@/i18n/navigation', () => ({ Link: 'a' }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({ data: { tenant: 'tenant', user: { email: 'reader@example.test' } }, status: 'authenticated' }) }));
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: mockAccess, loading: false }) }));

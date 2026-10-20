@@ -142,6 +142,15 @@ describe('AppService.create re-drives notification for an already-stored alert',
     process.env.NODE_ENV = 'test';
   });
 
+  it('persists registry camera names before producer names and never writes floor/zone IDs as names', async () => {
+    const f = buildService({ findOneResults: [null], camera: { name: 'Authoritative entrance', floorLabel: 'floor-internal-id', zoneLabel: 'zone-internal-id' } });
+    await f.service.create({ ...(dto() as any), cameraName: 'Producer spoof', payload: { floorName: 'producer-floor', zoneName: 'geometry-internal-id' } }, 'tenant-a');
+    expect(f.saved[0].cameraName).toBe('Authoritative entrance');
+    expect(f.saved[0].floorName).toBeUndefined();
+    expect(f.saved[0].zoneName).toBeUndefined();
+    expect(f.saved[0].type).toBe('intrusion');
+  });
+
   it('begins the empty owner epoch before saving the source, in the same create transaction', async () => {
     const session = {}, connection = { transaction: async (fn: (session: unknown) => Promise<unknown>) => fn(session) };
     const { service, saved } = buildService({ findOneResults: [null], connection });

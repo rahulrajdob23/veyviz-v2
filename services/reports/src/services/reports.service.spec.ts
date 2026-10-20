@@ -1243,7 +1243,7 @@ describe('ReportsService regression coverage', () => {
     expect(data.alerts).toEqual({
       total: 1,
       byCategory: [{ category: 'operational', count: 1 }],
-      byType: [{ type: 'motion', count: 1 }],
+      byType: [{ type: 'motion', count: 1, label: 'Alert type unavailable' }],
       byZone: [{ zone: 'A Zone', floor: undefined, count: 1 }],
       byFloor: [{ floor: 'Floor A', count: 1 }],
     });
@@ -1309,7 +1309,7 @@ describe('ReportsService regression coverage', () => {
           alerts: expect.objectContaining({
             total: 1,
             byCategory: [{ category: 'operational', count: 1 }],
-            byType: [{ type: 'motion', count: 1 }],
+            byType: [{ type: 'motion', count: 1, label: 'Alert type unavailable' }],
           }),
         }),
       }),

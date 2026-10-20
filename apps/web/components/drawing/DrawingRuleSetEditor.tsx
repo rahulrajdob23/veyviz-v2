@@ -1,6 +1,7 @@
 'use client';
 
-import { useMessages } from 'next-intl';
+import { useLocale, useMessages } from 'next-intl';
+import { drawingValidationMessage } from './DrawingRuleSetEditor.validation';
 import type { AlertTypeDefinition } from '@veyviz/shared';
 import type {
   DrawingRuleSetDraft,
@@ -179,6 +180,7 @@ const timeToMinutes = (value: string) => {
 };
 
 export default function DrawingRuleSetEditor(props: Props) {
+  const locale = useLocale();
   const messages = useMessages() as { drawingTool?: { canvas?: Record<string, string> } };
   const labels = { ...RULE_SET_LABELS, ...messages.drawingTool?.canvas };
   const rule = props.value.rules.find((item) => item.ruleId === props.selectedRuleId);
@@ -195,9 +197,10 @@ export default function DrawingRuleSetEditor(props: Props) {
   try {
     validateDrawingRuleSet(props.value, props.geometries);
   } catch (error) {
-    validationMessages = (
-      error as { issues?: Array<{ path: Array<string | number>; message: string }> }
-    ).issues?.map((issue) => `${issue.path.join('.')}: ${issue.message}`) ?? [String(error)];
+    const issues = (error as { issues?: Parameters<typeof drawingValidationMessage>[0][] }).issues;
+    validationMessages = issues?.map((issue) => drawingValidationMessage(issue, labels, locale)) ?? [
+      locale.startsWith('ar') ? 'راجع القواعد والأشكال وأعد المحاولة.' : 'Review the rules and shapes, then try again.',
+    ];
   }
   const updateRule = (patch: Partial<Rule>) => {
     if (!rule) return;
@@ -315,17 +318,17 @@ export default function DrawingRuleSetEditor(props: Props) {
           ['', '—'],
           ...props.value.rules.map((item): [string, string] => [
             item.ruleId,
-            `${item.name} · ${item.ruleId}`,
+            item.name,
           ]),
         ],
         props.onSelect,
       )}
       {geometry ? (
         <>
-          <div className="grid grid-cols-[100px_1fr] gap-2 text-xs">
-            <span>{labels.geometryId}</span>
-            <span>{geometry.id}</span>
-          </div>
+          <details className="text-xs">
+            <summary>{locale.startsWith('ar') ? 'تفاصيل استكشاف الأخطاء' : 'Troubleshooting details'}</summary>
+            <div>{labels.geometryId}: {geometry.id}</div>
+          </details>
           {input(labels.shapeName, geometry.name ?? '', props.onGeometryName)}
           <fieldset data-testid="measurement-classification" className="space-y-2">
             {checkbox(labels.geometryEnabled, geometry.enabled !== false, (enabled) =>
@@ -507,10 +510,10 @@ export default function DrawingRuleSetEditor(props: Props) {
       )}
       {rule ? (
         <>
-          <div className="grid grid-cols-[100px_1fr] gap-2 text-xs">
-            <span>{labels.ruleId}</span>
-            <span>{rule.ruleId}</span>
-          </div>
+          <details className="text-xs">
+            <summary>{locale.startsWith('ar') ? 'تفاصيل استكشاف الأخطاء' : 'Troubleshooting details'}</summary>
+            <div>{labels.ruleId}: {rule.ruleId}</div>
+          </details>
           {input(labels.ruleName, rule.name, (name) => updateRule({ name }))}
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={() => props.onAction('duplicateRule')}>

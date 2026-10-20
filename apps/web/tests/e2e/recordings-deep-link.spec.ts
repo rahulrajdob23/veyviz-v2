@@ -105,3 +105,33 @@ test('uses one global site and drops incompatible camera scope when the header c
   await expect(page.getByText('Annex Camera', { exact: true })).toBeVisible();
   await expect(page.getByText('Entrance Camera', { exact: true })).toHaveCount(0);
 });
+
+for (const locale of ['en', 'ar'] as const) {
+  test(`${locale} recording details preserve resource names and safely label deleted resources`, async ({ page }) => {
+    await seedLocalSession(page.context(), 'admin');
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, { accessSummary: createAccessSummary(['recording.files.read']) });
+    let named = true;
+    await page.route('**/web-api/recordings/operator-name-proof', route => route.fulfill({ json: { data: {
+      id: 'operator-name-proof', cameraId: 'raw-private-camera', floorId: 'raw-private-floor', zoneId: 'raw-private-zone',
+      cameraName: named ? 'North-East Gate' : undefined,
+      floorName: named ? 'Floor-A' : undefined,
+      zoneName: named ? 'Entry-West' : undefined,
+      tStart: 1782954000000, tEnd: 1782954010000, hasMedia: false,
+    } } }));
+    await page.goto(`/${locale}/recordings?recordingId=operator-name-proof`);
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('North-East Gate');
+    await expect(dialog).toContainText('Floor-A');
+    await expect(dialog).toContainText('Entry-West');
+    await expect(dialog).not.toContainText(/raw-private-(camera|floor|zone)/);
+    named = false;
+    await page.reload();
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText(locale === 'ar' ? 'اسم الكاميرا غير متاح' : 'Camera name unavailable');
+    await expect(dialog).toContainText(locale === 'ar' ? 'اسم الطابق غير متاح' : 'Floor name unavailable');
+    await expect(dialog).toContainText(locale === 'ar' ? 'اسم المنطقة غير متاح' : 'Zone name unavailable');
+    await expect(dialog).not.toContainText(/raw-private-(camera|floor|zone)/);
+  });
+}

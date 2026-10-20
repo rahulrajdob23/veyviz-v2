@@ -32,10 +32,10 @@ function baseNotification(overrides) {
   };
 }
 
-test('a non report-delivery notification passes its own title, message and a real destination', () => {
+test('an older alert notification uses safe copy and keeps its real destination', () => {
   const item = m.projectNotification(baseNotification(), NAMES);
-  assert.equal(item.title, 'Original title');
-  assert.equal(item.message, 'Original message');
+  assert.equal(item.title, 'Alert type unavailable');
+  assert.equal(item.message, 'Open the alert to review current authorized details.');
   assert.equal(item.isReportDelivery, false);
   assert.deepEqual(plain(item.destination), {
     tab: 'Alerts',
@@ -195,4 +195,16 @@ test('a camera, recording or lnpr notification resolves to its own registered de
     screen: 'VehicleVisitDetail',
     params: { visitId: 'visit-9' },
   });
+});
+
+test('inbox uses current configured labels exactly and retains leading replay evidence', () => {
+  const item = m.projectNotification(baseNotification({ alertType: 'ai_rule_restricted_presence', typeLabel: 'zone_custom_1', title: 'TEST REPLAY - earlier title' }), NAMES);
+  assert.equal(item.title, 'TEST REPLAY — zone_custom_1');
+  assert.ok(item.message.startsWith('TEST REPLAY'));
+  assert.equal(m.projectNotification(baseNotification({ alertType: 'ai_rule_restricted_presence' }), NAMES).title, 'Restricted zone presence');
+});
+
+test('unavailable legacy replay context is visible instead of implying a live alert', () => {
+  const item = m.projectNotification(baseNotification({ replayContextUnavailable: true }), NAMES);
+  assert.ok(item.message.includes('Test/replay context unavailable'));
 });

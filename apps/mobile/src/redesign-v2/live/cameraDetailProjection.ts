@@ -1,3 +1,5 @@
+import { alertRowTitle } from '../alerts/alertProjection';
+import { isTestReplay } from '../../services/operatorPresentation';
 import { liveText } from './copy';
 import { readLastFrameAt } from './liveProjection';
 // apps/mobile/src/redesign-v2/live/cameraDetailProjection.ts
@@ -8,7 +10,6 @@ import { readLastFrameAt } from './liveProjection';
 // There is no agentId here - it only ever arrives from the live endpoint
 // (getLiveGroups) - and there is no listFloors port, so floorId can never be
 // turned into a floor name. Both gaps are reported by the screen, not hidden.
-import { humanizeAlertTitle } from '../alerts/alertProjection';
 import type { StatusTone } from '../design-system/components';
 import type { RecordingListItem } from '../more/recordingProjection';
 import { readString, type CameraHealth, type NameMaps } from '../state/records';
@@ -19,7 +20,7 @@ export type CameraAlertTone = string;
 export type CameraDetailAlert = {
   id: string;
   title: string;
-  rawTitle: string | null;
+  rawTitle?: string | null;
   toneKey: string;
   statusKey: string;
   toneLabel: CameraAlertTone;
@@ -96,8 +97,8 @@ export function projectCameraAlert(row: unknown): CameraDetailAlert | null {
   const workflow = status?.trim().toLowerCase();
   return {
     id,
-    rawTitle: readString(row, 'title'),
-    title: humanizeAlertTitle(readString(row, 'title')),
+    rawTitle: readString(row, 'typeLabel') || isTestReplay(row) ? undefined : readString(row, 'title'),
+    title: alertRowTitle(row),
     toneKey,
     statusKey: workflow === 'resolved' || workflow === 'closed' ? 'closed'
       : acknowledgedAt || workflow === 'acknowledged' || workflow === 'ack' ? 'acknowledged'

@@ -941,3 +941,36 @@ test.describe('Forensics workspace', () => {
     await expect(page.getByRole('heading', { name: 'Forensics' })).toHaveCount(0);
   });
 });
+
+for (const locale of ['en', 'ar'] as const) {
+  test(`${locale} recording choices preserve configured names and hide missing resource IDs`, async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page);
+    await page.route('**/web-api/recordings*', route => route.fulfill({
+      json: { data: [
+        { id: 'raw-recording-a', cameraId: 'raw-camera-a', cameraName: 'North-East Gate',
+          zoneName: 'Entry-West', floorName: 'Floor-A',
+          tStart: Date.parse('2026-04-09T08:00:00.000Z'), tEnd: Date.parse('2026-04-09T09:00:00.000Z'), hasMedia: true },
+        { id: 'raw-recording-c', cameraId: 'raw-camera-c', cameraName: 'North-East Gate',
+          zoneName: 'Entry-East', floorName: 'Floor-B',
+          tStart: Date.parse('2026-04-09T08:00:00.000Z'), tEnd: Date.parse('2026-04-09T09:00:00.000Z'), hasMedia: true },
+        { id: 'raw-recording-b', cameraId: 'raw-camera-b', zoneId: 'raw-zone-b', floorId: 'raw-floor-b',
+          tStart: Date.parse('2026-04-09T10:00:00.000Z'), tEnd: Date.parse('2026-04-09T11:00:00.000Z'), hasMedia: true },
+      ] },
+    }));
+    await seedLocalSession(page.context(), 'admin');
+    await page.goto(`/${locale}/forensics?recordingId=raw-recording-a`, { waitUntil: 'domcontentloaded' });
+    const selector = page.locator('#forensics-recording-id');
+    await selector.click();
+    const named = page.getByRole('option').filter({ hasText: 'North-East Gate' }).filter({ hasText: 'Entry-West' });
+    await expect(page.getByRole('option').filter({ hasText: 'North-East Gate' }).filter({ hasText: 'Entry-East' })).toBeVisible();
+    await expect(named).toBeVisible();
+    await expect(named).not.toContainText('raw-recording-a');
+    await expect(named).toContainText('–');
+    await expect(page.getByRole('option').filter({ hasText: locale === 'ar' ? 'اسم الكاميرا غير متاح' : 'Camera name unavailable' })).toBeVisible();
+    await expect(page.getByRole('listbox')).not.toContainText(/raw-(camera|recording|zone|floor)/);
+    await named.click();
+    await expect(page.getByText('Entry-West', { exact: false }).first()).toBeVisible();
+    await expect(page.getByText('Floor-A', { exact: false }).first()).toBeVisible();
+  });
+}

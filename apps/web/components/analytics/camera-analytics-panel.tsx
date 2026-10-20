@@ -1,5 +1,7 @@
 'use client';
 
+import { displayResourceName, resolveAlertDisplayLabel } from '@veyviz/shared/dist/domain/operator-presentation';
+
 import React, { useEffect, useState, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import {
@@ -31,7 +33,6 @@ import {
   CartesianGrid,
   TooltipProps,
 } from 'recharts';
-import { humanizeAlertTypeKey } from '@/lib/alert-taxonomy';
 
 function cn(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
@@ -141,7 +142,6 @@ function AlertTooltip({
   locale,
   copy,
 }: TooltipProps<number, string> & { locale: string; copy: AnalyticsCopy['camera'] }) {
-  const t = useTranslations('analytics.cameraPanel');
   if (!active || !payload?.length) return null;
   const data = payload[0]?.payload as AlertDensityPoint | undefined;
   if (!data) return null;
@@ -153,7 +153,7 @@ function AlertTooltip({
       </p>
       {Object.entries(data.byType).map(([type, count]) => (
         <div key={type} className="text-muted-foreground mt-0.5 text-xs">
-          {humanizeAlertTypeKey(type) || t('alerts.otherType')}:{' '}
+          {resolveAlertDisplayLabel({ key: type, locale })}:{' '}
           <span className="text-foreground font-semibold">{count}</span>
         </div>
       ))}
@@ -234,7 +234,7 @@ export function CameraAnalyticsPanel({
         </div>
         <div>
           <h3 className="text-foreground text-sm font-semibold">
-            {copy.overview} · <span className="font-mono">{cameraName ?? cameraId}</span>
+            {copy.overview} · <span className="font-mono">{displayResourceName(cameraName, 'camera', locale)}</span>
           </h3>
           <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
             {copy.overviewDescription}

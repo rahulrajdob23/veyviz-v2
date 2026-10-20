@@ -4,6 +4,7 @@ import type { ClientSession, Model } from 'mongoose';
 import { Types } from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
+import { isTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 import { alertsDailyHistoryRequestSchema, type AlertsDailyHistoryRequest, type AlertsDailyHistory,
   type AlertsHistoryCoverage } from '@veyviz/contracts/dist/alerts-incident-history';
 import { AlertEntity } from '../models/alert.model';
@@ -18,6 +19,8 @@ const ALERTS_INCIDENT_SNAPSHOT_BATCH_SIZE = 250;
 // ponytail: refuse large tenant repairs; add paginated pinned snapshots if owners exceed this bound.
 const ALERTS_INCIDENT_SNAPSHOT_MAX_ROWS = 10_000;
 const SOURCE_CONTRACT_VERSION = 'alerts.incidents.changes.page.v2' as const;
+const REPLAY_PROJECTION = { testReplay: 1, alertTags: 1, 'payload.testReplay': 1, 'payload.isTestReplay': 1,
+  'payload.testContext.kind': 1, 'payload.title': 1, 'payload.message': 1, 'payload.summary': 1 } as const;
 
 export function alertIncidentDetectionFacts(
   alert: Pick<
@@ -34,7 +37,7 @@ export function alertIncidentDetectionFacts(
     | 'type'
     | 'category'
     | 'severity'
-  >,
+  > & Partial<Pick<AlertEntity, 'testReplay' | 'payload' | 'alertTags'>>,
   sourceEventId: string,
   incidentId = alert.incidentId,
 ): AlertIncidentDetectionFacts {
@@ -53,6 +56,7 @@ export function alertIncidentDetectionFacts(
     type: alert.type,
     ...(alert.category ? { category: alert.category } : {}),
     severity: alert.severity,
+    ...(isTestReplay(alert) || isTestReplay({ payload: alert.payload instanceof Map ? Object.fromEntries(alert.payload) : alert.payload }) ? { testReplay: true } : {}),
   };
 }
 
@@ -234,9 +238,23 @@ export class AlertsIncidentChangesService implements OnModuleInit {
         resetRequired: true,
       };
     }
+    const sourceIds = [...new Set(events.filter((event) =>
+      (event.before && event.before.testReplay !== true) || (event.after && event.after.testReplay !== true),
+    ).map((event) => event.sourceEventId))];
+    const replayIds = new Set<string>();
+    if (sourceIds.length) {
+      const sources = await this.alertModel.find({ tenantId, $or: [
+        { id: { $in: sourceIds } },
+        { _id: { $in: sourceIds.filter(Types.ObjectId.isValid).map((id) => new Types.ObjectId(id)) } },
+      ] }).select({ id: 1, ...REPLAY_PROJECTION }).limit(sourceIds.length).lean().exec();
+      for (const source of sources) if (isTestReplay(source)) replayIds.add(source.id ?? source._id.toString());
+    }
     return {
       sourceContractVersion: SOURCE_CONTRACT_VERSION,
-      events,
+      events: events.map((event) => replayIds.has(event.sourceEventId) ? { ...event,
+        before: event.before ? { ...event.before, testReplay: true } : null,
+        after: event.after ? { ...event.after, testReplay: true } : null,
+      } : event),
       afterRevision,
       nextCursor: events.at(-1)?.revision ?? afterRevision,
       highWatermark,
@@ -309,7 +327,7 @@ export class AlertsIncidentChangesService implements OnModuleInit {
             .select({
               _id: 1, id: 1, incidentId: 1, ts: 1, cameraId: 1, siteId: 1,
               floorId: 1, floorName: 1, zoneId: 1, zoneName: 1,
-              type: 1, category: 1, severity: 1,
+              type: 1, category: 1, severity: 1, ...REPLAY_PROJECTION,
             })
             .sort({ ts: 1, _id: 1 })
             .limit(ALERTS_INCIDENT_SNAPSHOT_MAX_ROWS + 1)
@@ -333,20 +351,7 @@ export class AlertsIncidentChangesService implements OnModuleInit {
                 'Incident snapshot row is missing its owner identity',
               );
             }
-            detections.push({
-              sourceEventId,
-              incidentId: row.incidentId,
-              occurredAt: Number(row.ts),
-              cameraId: row.cameraId,
-              ...(row.siteId ? { siteId: row.siteId } : {}),
-              ...(row.floorId ? { floorId: row.floorId } : {}),
-              ...(row.floorName ? { floorName: row.floorName } : {}),
-              ...(row.zoneId ? { zoneId: row.zoneId } : {}),
-              ...(row.zoneName ? { zoneName: row.zoneName } : {}),
-              type: row.type,
-              ...(row.category ? { category: row.category } : {}),
-              severity: row.severity,
-            });
+            detections.push(alertIncidentDetectionFacts(row, sourceEventId));
           }
           const overflow = false;
           const capturedAt = new Date().toISOString();
@@ -401,7 +406,7 @@ export class AlertsIncidentChangesService implements OnModuleInit {
         const unlinkedAlerts = await this.alertModel.countDocuments({ tenantId,
           $nor: [{ incidentId: { $type: 'string', $regex: /\S/ } }] }).session(session).exec();
         const rows = this.alertModel.find(linkedFilter).select({ _id: 1, id: 1, incidentId: 1, ts: 1,
-          cameraId: 1, siteId: 1, floorId: 1, floorName: 1, zoneId: 1, zoneName: 1, type: 1, category: 1, severity: 1 })
+          cameraId: 1, siteId: 1, floorId: 1, floorName: 1, zoneId: 1, zoneName: 1, type: 1, category: 1, severity: 1, ...REPLAY_PROJECTION })
           .session(session).lean().cursor({ batchSize: ALERTS_INCIDENT_SNAPSHOT_BATCH_SIZE });
         async function* detections() {
           for await (const row of rows) {
@@ -497,7 +502,7 @@ export class AlertsIncidentChangesService implements OnModuleInit {
         const rows = await this.alertModel.find({ ...linkedFilter,
           ...(input.afterId ? { _id: { $gt: new Types.ObjectId(input.afterId) } } : {}) })
           .select({ _id: 1, id: 1, incidentId: 1, ts: 1, cameraId: 1, siteId: 1,
-            floorId: 1, floorName: 1, zoneId: 1, zoneName: 1, type: 1, category: 1, severity: 1 })
+            floorId: 1, floorName: 1, zoneId: 1, zoneName: 1, type: 1, category: 1, severity: 1, ...REPLAY_PROJECTION })
           .sort({ _id: 1 }).limit(limit + 1).session(session).lean().exec();
         const page = rows.slice(0, limit);
         const detections = page.map(row => {

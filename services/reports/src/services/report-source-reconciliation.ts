@@ -35,7 +35,7 @@ export function buildIncidentSourceAudit(mode:ReportIncidentSourceMode,selected:
   if(reasons.length||!li||!ri)return result;
   const difference=(a:string[],b:string[])=>{const set=new Set(b);return a.filter(id=>!set.has(id)).sort();};
   const sourceEventIds={legacyOnly:difference(li.sourceEventIds,ri.sourceEventIds),ownerOnly:difference(ri.sourceEventIds,li.sourceEventIds)},incidentIds={legacyOnly:difference(li.incidentIds,ri.incidentIds),ownerOnly:difference(ri.incidentIds,li.incidentIds)};
-  const aggregates=(facts:ReportIncidentFactsWithSnapshot)=>JSON.stringify({total:facts.total,detectionTotal:facts.detectionTotal,daily:facts.daily,hourly:facts.hourly,byFloor:facts.byFloor,byZone:facts.byZone,byCategory:facts.byCategory,byType:facts.byType});
+  const aggregates=(facts:ReportIncidentFactsWithSnapshot)=>JSON.stringify({total:facts.total,detectionTotal:facts.detectionTotal,daily:facts.daily,hourly:facts.hourly,byFloor:facts.byFloor,byZone:facts.byZone,byCategory:facts.byCategory,byType:facts.byType?.map(({type,count})=>({type,count}))});
   const countsEqual=aggregates(legacy)===aggregates(owner);
   result.comparison={...result.comparison,status:countsEqual&&!sourceEventIds.legacyOnly.length&&!sourceEventIds.ownerOnly.length&&!incidentIds.legacyOnly.length&&!incidentIds.ownerOnly.length?'equal':'divergent',reasons:[],differences:{sourceEventIds,incidentIds,countsEqual}};
   return result;

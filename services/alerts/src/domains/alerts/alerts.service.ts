@@ -47,6 +47,7 @@ type ListAlertsMessage = InternalMessage & {
     page: number;
     limit: number;
     alertId?: string;
+    alertIds?: string[];
     cameraId?: string;
     cameraIds?: string[];
     type?: string;
@@ -267,6 +268,7 @@ export class AlertsDomainService {
         page: Number(query?.page ?? 1),
         limit: Number(query?.limit ?? 50),
         alertId: query?.alertId,
+        alertIds: query?.alertIds,
         cameraId: query?.cameraId,
         type: query?.type,
         severity: query?.severity,

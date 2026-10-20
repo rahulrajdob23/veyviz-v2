@@ -1,9 +1,11 @@
 'use client';
 
+import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Film, Lock, Loader2, RefreshCw, Trash2, ChevronRight } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { Route } from 'next';
 import {
@@ -11,6 +13,7 @@ import {
   useInventoryCameras,
   useZonesRegistry,
   useAgents,
+  useSites,
   useRecordings,
 } from '@/hooks/use-mock-data';
 import { TimeRangePicker, type TimeRangeValue } from '@/components/atoms/time-range-picker';
@@ -40,7 +43,6 @@ import { Link } from '@/i18n/navigation';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { normalizeId } from '@/lib/normalize-id';
-import { humanizeCameraLabel, humanizeLocationLabel } from '@/lib/location-label';
 import { recordingClipUrl, recordingThumbnailUrl } from '@/lib/media-proxy-url';
 import { type RecordingSegment, type CameraStatus } from '@veyviz/shared';
 import { AccessDeniedState } from '@/components/access-denied-state';
@@ -216,6 +218,7 @@ function useTimelineData(
   segments: RecordingSegment[],
   filters: ReturnType<typeof useRecordingFilters>['filters'],
 ): TimelineItem[] {
+  const locale = useLocale();
   const grouped = useMemo(() => groupSegments(segments), [segments]);
 
   const rangeFrom = filters.range.from ? new Date(filters.range.from).getTime() : null;
@@ -316,7 +319,7 @@ function useTimelineData(
         items.push({
           type: 'header',
           subtype: 'site',
-          label: camera.siteName || site,
+          label: camera.siteName,
           id: `site-${site}`,
         });
         lastSite = site;
@@ -330,7 +333,7 @@ function useTimelineData(
           items.push({
             type: 'header',
             subtype: 'floor',
-            label: camera.floorName || floor,
+            label: displayResourceName(camera.floorName, 'floor', locale),
             id: `site-${site}-floor-${floor}`,
           });
         }
@@ -344,7 +347,7 @@ function useTimelineData(
           items.push({
             type: 'header',
             subtype: 'zone',
-            label: camera.zoneName || zone,
+            label: displayResourceName(camera.zoneName, 'zone', locale),
             id: `site-${site}-floor-${floor || 'null'}-zone-${zone}`,
           });
         }
@@ -368,6 +371,7 @@ function useTimelineData(
     filters.zoneId,
     rangeFrom,
     rangeTo,
+    locale,
   ]);
 }
 
@@ -379,6 +383,7 @@ export default function RecordingsPage() {
   const { siteId, requestSiteId, hasExplicitSite, setSiteId } = useGlobalSiteScope();
   const linkedRecordingId = searchParams?.get('recordingId')?.trim();
   const t = useTranslations('recordings.page');
+  const locale = useLocale();
   const { access } = useEffectiveAccess();
   const menuConfig = useMenuConfig();
   const canSendToForensics =
@@ -389,6 +394,7 @@ export default function RecordingsPage() {
   const { cameras: inventoryCameras } = useInventoryCameras();
   const { zones } = useZonesRegistry();
   const { agents } = useAgents();
+  const { sites } = useSites();
   useEffect(() => {
     if (hasExplicitSite) return;
     const cameraId = searchParams?.get('cameraId');
@@ -397,21 +403,21 @@ export default function RecordingsPage() {
   }, [hasExplicitSite, inventoryCameras, searchParams, setSiteId, siteId]);
 
   const agentMap = useMemo(() => {
-    return new Map(agents.map((a) => [a.id, humanizeLocationLabel(a.name, 'Floor')]));
-  }, [agents]);
+    return new Map(agents.map((a) => [a.id, displayResourceName(a.name, 'floor', locale)]));
+  }, [agents, locale]);
 
   const zoneMap = useMemo(() => {
     const map = new Map<string, string>();
     zones.forEach((z) => {
       if (z.id) {
         // Map both raw and normalized ID to name for maximum hit rate
-        map.set(z.id, humanizeLocationLabel(z.name, 'Zone'));
+        map.set(z.id, displayResourceName(z.name, 'zone', locale));
         const normalized = normalizeId(z.id);
-        if (normalized) map.set(normalized, humanizeLocationLabel(z.name, 'Zone'));
+        if (normalized) map.set(normalized, displayResourceName(z.name, 'zone', locale));
       }
     });
     return map;
-  }, [zones]);
+  }, [zones, locale]);
 
   const filterCameras = useMemo<FilterCameraMeta[]>(() => {
     const entries = new Map<string, FilterCameraMeta>();
@@ -449,45 +455,16 @@ export default function RecordingsPage() {
 
       const siteIdRaw = camera.site || 'unassigned';
       const siteId = normalizeId(siteIdRaw) || siteIdRaw.toLowerCase();
-      const siteName = humanizeLocationLabel(siteIdRaw, 'Unassigned');
-
-      const floorName = normalizedFloorId
-        ? (agentMap.get(normalizedFloorId) ??
-          humanizeLocationLabel(floorIdRaw ?? normalizedFloorId, 'Floor'))
-        : undefined;
-
-      let zoneName = normalizedZoneId
-        ? (zoneMap.get(normalizedZoneId) ??
-          humanizeLocationLabel(zoneIdRaw ?? normalizedZoneId, 'Zone'))
-        : undefined;
-
-      // Zone ids are stored fully qualified (`<floor>-<zone>`), so a zone label derived from one
-      // repeats the floor the caller already sees. Drop the leading floor id, or the floor's
-      // display name when the label was humanized from that instead.
-      if (zoneName && floorIdRaw) {
-        const prefix = floorIdRaw.toLowerCase();
-        const floorNameLower = floorName?.toLowerCase();
-        const zNameLower = zoneName.toLowerCase();
-
-        if (zNameLower.startsWith(prefix)) {
-          zoneName = zoneName.slice(prefix.length).replace(/^[\s_-]+/, '');
-        } else if (
-          floorNameLower &&
-          floorNameLower !== 'floor' &&
-          zNameLower.startsWith(floorNameLower)
-        ) {
-          zoneName = zoneName.slice(floorNameLower.length).replace(/^[\s_-]+/, '');
-        }
-      }
+      const siteName = displayResourceName(sites.find(site => site.id === siteIdRaw)?.name, 'site', locale);
+      const floorName = displayResourceName(
+        camera.floorLabel || (normalizedFloorId ? agentMap.get(normalizedFloorId) : undefined), 'floor', locale);
+      const zoneName = displayResourceName(
+        camera.zoneLabel || (normalizedZoneId ? zoneMap.get(normalizedZoneId) : undefined), 'zone', locale);
 
       entries.set(optionKey, {
         id: optionKey,
         segmentCameraId,
-        name: humanizeCameraLabel(camera.name ?? camera.cameraId ?? camera.id ?? optionKey, {
-          siteName,
-          floorName,
-          zoneName,
-        }),
+        name: displayResourceName(camera.name, 'camera', locale),
         siteId,
         siteName,
         status,
@@ -514,23 +491,11 @@ export default function RecordingsPage() {
         }),
       );
     } else {
-      liveCameras.forEach((camera) =>
-        registerCamera({
-          cameraId: camera.cameraId,
-          id: camera.id,
-          name: camera.name,
-          site: camera.site,
-          agentId: camera.agentId,
-          floorLabel: camera.agentId,
-          zoneId: camera.zoneId,
-          zoneLabel: camera.zoneId,
-          status: camera.status,
-        }),
-      );
+      liveCameras.forEach((camera) => registerCamera(camera));
     }
 
     return Array.from(entries.values());
-  }, [inventoryCameras, liveCameras, agentMap, zoneMap]);
+  }, [inventoryCameras, liveCameras, agentMap, zoneMap, sites, locale]);
 
   const recordingFilters = useRecordingFilters(filterCameras);
   const registeredCameraIds = useMemo(
@@ -558,11 +523,11 @@ export default function RecordingsPage() {
     const entries = new Map<string, string>();
     filterCameras.filter((camera) => recordingFilters.filters.site === 'All Sites' || camera.siteId === recordingFilters.filters.site).forEach((camera) => {
       if (camera.floorId) {
-        entries.set(camera.floorId, camera.floorName ?? camera.floorId);
+        entries.set(camera.floorId, displayResourceName(camera.floorName, 'floor', locale));
       }
     });
     return Array.from(entries.entries()).sort((a, b) => a[1].localeCompare(b[1]));
-  }, [filterCameras, recordingFilters.filters.site]);
+  }, [filterCameras, recordingFilters.filters.site, locale]);
 
   const zoneOptions = useMemo(
     () =>
@@ -571,14 +536,14 @@ export default function RecordingsPage() {
           if (camera.zoneId && !acc.some((entry) => entry.id === camera.zoneId)) {
             acc.push({
               id: camera.zoneId,
-              name: camera.zoneName ?? camera.zoneId,
+              name: displayResourceName(camera.zoneName, 'zone', locale),
               floorId: camera.floorId,
             });
           }
           return acc;
         }, [])
         .sort((a, b) => a.name.localeCompare(b.name)),
-    [filterCameras, recordingFilters.filters.site],
+    [filterCameras, recordingFilters.filters.site, locale],
   );
 
   const zoneOptionsForFloor = useMemo(() => {
@@ -1112,6 +1077,7 @@ function RecordingDrawer({
   onDeleted: () => void;
 }) {
   const t = useTranslations('recordings.page.drawer');
+  const locale = useLocale();
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const [clipReloadToken, setClipReloadToken] = useState(0);
@@ -1205,20 +1171,17 @@ function RecordingDrawer({
         .slice(0, 12);
     }
     return [] as string[];
-  }, [segment]);
+  }, [segment, locale]);
 
   const segmentContextLabels = useMemo(() => {
     if (!segment) {
       return [] as string[];
     }
-    const floorName = humanizeLocationLabel(segment.floorName ?? segment.floorId, '');
-    const zoneName = humanizeLocationLabel(segment.zoneName ?? segment.zoneId, '');
-    const cameraName = humanizeCameraLabel(segment.cameraName ?? segment.cameraId, {
-      floorName,
-      zoneName,
-    });
+    const floorName = displayResourceName(segment.floorName, 'floor', locale);
+    const zoneName = displayResourceName(segment.zoneName, 'zone', locale);
+    const cameraName = displayResourceName(segment.cameraName, 'camera', locale);
     return [cameraName, floorName, zoneName].filter(Boolean);
-  }, [segment]);
+  }, [segment, locale]);
 
   return (
     <Drawer open={!!segment} onOpenChange={(open) => !open && onClose()}>

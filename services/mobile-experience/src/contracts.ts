@@ -416,6 +416,8 @@ export const ownerAlertRowSchema = z
     name: optionalBoundedString,
     type: optionalBoundedString,
     typeKey: optionalBoundedString,
+    typeLabel: optionalBoundedString,
+    testReplay: z.boolean().optional(),
     category: optionalBoundedString,
     description: optionalOwnerDescription,
     message: optionalOwnerDescription,
@@ -457,6 +459,8 @@ export const projectedAlertSchema = z
     // Machine-readable type. `title` is prose for display and collapses type into it,
     // so a client cannot classify an alert without this.
     typeKey: optionalBoundedString,
+    typeLabel: optionalBoundedString,
+    testReplay: z.boolean().optional(),
     // Display name of the matched person on a watchlist alert. Deliberately no
     // person identifier and no biometric confidence score — see the plan header.
     watchlistPersonName: optionalBoundedString,

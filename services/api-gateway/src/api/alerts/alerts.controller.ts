@@ -30,6 +30,7 @@ const NotificationRoutingSchema = z.object({
         label: z.string().trim().min(1).max(160),
         contact: z.string().trim().min(1).max(320),
         channel: z.enum(['email', 'whatsapp']),
+        locale: z.enum(['en', 'ar']).optional(),
       }),
     )
     .max(100),

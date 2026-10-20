@@ -1,4 +1,10 @@
-# ACTIVE Reports-only execution — 20 October 2026
+# ACTIVE Operator label repairs — 20 October 2026
+
+- Human approved implementation, deployment and staging verification of all original L01–L26. Oracle: docs/operations/operator-label-audit-20261020.md plus approved plan. Status/evidence: docs/operations/operator-label-fixes-20261020/RESULTS.md and checklist.json. Root sole release/effect owner; six disjoint source lanes (root plus five workers).
+- Configured labels, EN/AR defaults, authorized names, server-protected deliberate admin diagnostics, preserved TEST REPLAY, exact incident links and immutable delivery snapshots are required. Existing Operator WhatsApp and configured test email approved for bounded TEST REPLAY verification only. Mobile provider no-send stays unchanged.
+- Source work in progress; no Cloud checks/deployment/runtime acceptance claimed. No local server tests/builds. Existing Reports evidence below remains preserved as prior work and does not narrow this programme.
+
+# Prior Reports-only execution — 20 October 2026
 
 - **7/18 approved Reports families complete: R01, R02, R03, R05, R09, R15, R16.** Current authority is docs/operations/reports-acceptance-20261020/RESULTS.md and checklist.json approvedRows. Historical methods/initial observations live in historicalRows; do not add them as current requirements or award their omitted variants.
 - **Deployment complete:** Cloud c6ac0696-b48f-4541-bb3b-361d762f4430/global SUCCESS, actual Helm183. Reports owner and printer e0b98e28d091f9cf2a96ea7b8b2010a9e4702bc83fcf73be6fcec91d3014e17a. Full stored chart/37otherimagevalues/eightprotectedcontrollers preserved; mobile provider no-send. No deployment pending. Source/controller dccc3fe07c397bc5c8100b991ab92ec6c6e6fb98 pushed.

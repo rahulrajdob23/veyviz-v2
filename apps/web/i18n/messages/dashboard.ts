@@ -186,8 +186,8 @@ export const DASHBOARD_MESSAGES = {
       },
       alertSheet: {
         floor: 'Floor',
-        detectionCount: '{count} detections · {from}–{to}',
-        technicalDetails: 'Technical details',
+        detectionCount: '{count, plural, one {# detection} other {# detections}} · {from}–{to}',
+        technicalDetails: 'Troubleshooting details',
         detectionHistory: 'Detection history · {count}',
         historyLoading: 'Loading source detections…',
         historyUnavailable: 'Detection history could not be loaded.',
@@ -539,8 +539,8 @@ export const DASHBOARD_MESSAGES = {
       alertSheet: {
         floor: '\u0627\u0644\u0637\u0627\u0628\u0642',
         detectionCount:
-          '\u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a: {count} \u00b7 {from}\u2013{to}',
-        technicalDetails: '\u062a\u0641\u0627\u0635\u064a\u0644 \u062a\u0642\u0646\u064a\u0629',
+          '{count, plural, zero {لا توجد عمليات رصد} one {عملية رصد واحدة} two {عمليتا رصد} few {# عمليات رصد} many {# عملية رصد} other {# عملية رصد}} · {from}–{to}',
+        technicalDetails: 'تفاصيل استكشاف الأخطاء وإصلاحها',
         detectionHistory:
           '\u0633\u062c\u0644 \u0627\u0644\u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a \u00b7 {count}',
         historyLoading:

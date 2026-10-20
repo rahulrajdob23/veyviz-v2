@@ -2432,3 +2432,37 @@ test.describe('LPR browser slice', () => {
     expect(decisionWrites).toEqual([]);
   });
 });
+
+for (const locale of ['en', 'ar'] as const) {
+  test(`${locale} missing LPR resource names never become machine labels`, async ({ page }) => {
+    await installBrowserStubs(page);
+    await mockLprApis(page, { ledgerPayload: { data: [{ ...visitRow,
+      cameraName: '', cameraId: 'raw-camera-reference', zoneName: '', zoneId: 'raw-zone-reference',
+    }], meta: { page: 1, limit: 20, total: 1 } } });
+    await seedLocalSession(page.context(), 'admin');
+    await page.goto(`/${locale}/lnpr`, { waitUntil: 'domcontentloaded' });
+    const row = page.getByRole('row', { name: /DL10CV8821/i });
+    await expect(row).toContainText(locale === 'ar' ? 'اسم الكاميرا غير متاح' : 'Camera name unavailable');
+    await expect(row).toContainText(locale === 'ar' ? 'اسم المنطقة غير متاح' : 'Zone name unavailable');
+    await expect(row).not.toContainText(/raw-(camera|zone)-reference/);
+  });
+
+  test(`${locale} rejected vehicle policy keeps the draft and hides backend errors`, async ({ page }) => {
+    const labels = LNPR_MESSAGES[locale].lnpr;
+    await installBrowserStubs(page);
+    await mockLprApis(page);
+    await page.route('**/web-api/lpr/vehicle-policies', async route => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      await route.fulfill({ status: 400, json: { message: 'SCHEMA_INTERNAL: tenant.secret.raw_field' } });
+    });
+    await seedLocalSession(page.context(), 'admin');
+    await page.goto(`/${locale}/lnpr`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: labels.dashboard.configurePolicy, exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: labels.policyDialog.title, exact: true });
+    await dialog.getByLabel(labels.policyDialog.vehicleNumber).fill('KA01AA1234');
+    await dialog.getByRole('button', { name: labels.policyDialog.save, exact: true }).click();
+    await expect(page.getByText(labels.toasts.policyRejectedDescription, { exact: true })).toBeVisible();
+    await expect(dialog.getByLabel(labels.policyDialog.vehicleNumber)).toHaveValue('KA01AA1234');
+    await expect(page.locator('body')).not.toContainText('SCHEMA_INTERNAL');
+  });
+}

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { authorizeReportArtifact } from './report-artifact-access';
-import { reportArtifactBinding, reportArtifactObjectKey } from './report-artifact';
+import { reportArtifactBinding, reportArtifactObjectKey, REPORT_ARTIFACT_RENDERER_VERSION } from './report-artifact';
 import { ReportsService } from './reports.service';
 
 function frozenRun() {
@@ -51,6 +51,9 @@ describe('frozen report artifact access', () => {
 
   it('cold access reads the saved generation and old renderer binding without signing or regeneration', async () => {
     const {row, buffer} = frozenRun();
+    expect(REPORT_ARTIFACT_RENDERER_VERSION).toBe('enterprise-pdf-v2-labels');
+    row.artifact.rendererVersion = 'enterprise-pdf-v1:html_playwright';
+    row.artifact.reportBinding = reportArtifactBinding(row, row.artifact.rendererVersion);
     const inspect = jest.fn().mockResolvedValue({artifact: row.artifact, buffer});
     const sign = jest.fn();
     const service = Object.assign(Object.create(ReportsService.prototype), {
@@ -62,7 +65,7 @@ describe('frozen report artifact access', () => {
     const download = await service.readArtifact('tenant-a', 'RPT-original', ['registry-a'], true);
     expect(Buffer.from(download.bytesBase64!, 'base64')).toEqual(buffer);
     expect(inspect).toHaveBeenCalledWith('private', row.artifact.objectKey, expect.any(Function), row.artifact);
-    expect(inspect.mock.calls[0][2]('old-renderer')).toBe(row.artifact.reportBinding);
+    expect(inspect.mock.calls[0][2]('enterprise-pdf-v1:html_playwright')).toBe(row.artifact.reportBinding);
     expect(sign).not.toHaveBeenCalled();
     expect(download).not.toHaveProperty('objectKey');
     expect(download).not.toHaveProperty('generation');

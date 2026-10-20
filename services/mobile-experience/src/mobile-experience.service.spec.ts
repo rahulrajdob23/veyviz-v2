@@ -2300,3 +2300,45 @@ async function expectRpcError(action: () => Promise<void>, statusCode: number) {
     expect((error as RpcException).getError()).toEqual(expect.objectContaining({ statusCode }));
   }
 }
+
+describe('current scoped alert labels', () => {
+  it('selects a current scoped tenant label once for an authorized batch and removes stale labels on failure', async () => {
+    const send = jest.fn().mockResolvedValue([
+      { key: 'custom', label: 'Other site', scope: { siteIds: ['site-b'] } },
+      { key: 'custom', label: 'site_a_custom', scope: { siteIds: ['site-a'] } },
+      { key: 'custom', label: 'Tenant default' },
+    ]);
+    const service = new MobileExperienceService({ send } as never, {} as never, {} as never, {} as never);
+    const resolve = (service as unknown as { withConfiguredAlertLabels: (tenant: string, rows: Array<{ typeKey: string; siteId: string; typeLabel?: string }>) => Promise<Array<{ typeLabel?: string }>> }).withConfiguredAlertLabels.bind(service);
+    const rows = await resolve('tenant-a', [{ typeKey: 'custom', siteId: 'site-a' }, { typeKey: 'custom', siteId: 'site-c' }]);
+    expect(rows.map(row => row.typeLabel)).toEqual(['site_a_custom', 'Tenant default']);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith('alerts', 'alert-types.list', { tenantId: 'tenant-a' });
+    send.mockRejectedValueOnce(new Error('unavailable'));
+    expect(await resolve('tenant-a', [{ typeKey: 'custom', siteId: 'site-a', typeLabel: 'Stale label' }])).toEqual([{ typeKey: 'custom', siteId: 'site-a', typeLabel: undefined }]);
+  });
+});
+
+describe('legacy inbox presentation recovery', () => {
+  it('uses one scoped ID batch, rejects wrong-camera replay evidence and marks missing context', async () => {
+    const rows = ['a-1', 'a-2', 'a-3'].map((resourceId, index) => ({
+      id: `n-${index}`, type: 'alert', alertType: 'custom', testReplay: undefined as boolean | undefined,
+      typeLabel: undefined as string | undefined, scope: { cameraId: 'camera-a', siteId: 'site-a' },
+      resource: { resourceType: 'alert', resourceId }, title: 'Earlier title', message: 'Earlier message',
+    }));
+    const send = jest.fn().mockImplementation((_owner, command) => Promise.resolve(command === 'alerts.list' ? [
+      { id: 'a-1', tenantId: 'tenant-a', cameraId: 'camera-a', type: 'custom', title: 'TEST REPLAY - validation' },
+      { id: 'a-2', tenantId: 'tenant-a', cameraId: 'camera-other', type: 'custom', testReplay: true },
+    ] : [{ key: 'custom', label: 'tenant_custom_1' }]));
+    const service = new MobileExperienceService({ send } as never, { assertAvailable: jest.fn().mockResolvedValue(undefined) } as never,
+      { list: jest.fn().mockResolvedValue({ rows, nextCursor: null }) } as never, {} as never);
+    const result = await service.listNotifications({ tenantId: 'tenant-a', internalToken: 'test',
+      principal: principal({ allowedCameraIds: ['camera-a'], permissions: ['alerts.alerts.read'], permissionCameraIds: { 'alerts.alerts.read': ['camera-a'] } }),
+      query: { limit: 20, unreadOnly: false } });
+    expect(send).toHaveBeenCalledWith('alerts', 'alerts.list', { tenantId: 'tenant-a', query: { alertIds: ['a-1', 'a-2', 'a-3'], cameraIds: ['camera-a'], page: 1, limit: 100 } });
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(result.rows[0]).toMatchObject({ title: 'TEST REPLAY — tenant_custom_1', testReplay: true, replayContextUnavailable: false });
+    expect(result.rows[1]).toMatchObject({ replayContextUnavailable: true });
+    expect(result.rows[2]).toMatchObject({ replayContextUnavailable: true });
+  });
+});

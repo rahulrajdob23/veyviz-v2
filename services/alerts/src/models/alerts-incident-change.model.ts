@@ -14,6 +14,7 @@ export type AlertIncidentDetectionFacts = {
   type: string;
   category?: string;
   severity: string;
+  testReplay?: boolean;
 };
 
 export type AlertIncidentChangeOperation =

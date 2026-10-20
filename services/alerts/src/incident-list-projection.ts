@@ -1,5 +1,6 @@
 import type { AlertEntity } from './models/alert.model';
 import { readableAlertSummary } from './incident-grouping';
+import { isTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 
 export type IncidentListEvent = Pick<
   AlertEntity,
@@ -49,6 +50,7 @@ export function incidentListPayload(
     'title',
   ]);
   result.summary = readableAlertSummary(payload, type);
+  if (isTestReplay(payload)) result.testReplay = true;
   const aiRule = record(payload.aiRule);
   if (aiRule) {
     result.aiRule = {

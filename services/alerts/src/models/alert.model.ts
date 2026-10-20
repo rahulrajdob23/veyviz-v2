@@ -58,6 +58,12 @@ export class AlertEntity {
   @Prop({ required: true, index: true })
   type!: string;
 
+  @Prop()
+  typeLabel?: string;
+
+  @Prop()
+  testReplay?: boolean;
+
   @Prop({ required: false, index: true })
   category?: AlertCategory;
 

@@ -77,6 +77,9 @@ export class ReportIncidentDetectionEntity {
 
   @Prop({ required: true })
   severity!: string;
+
+  @Prop()
+  testReplay?: boolean;
 }
 
 export type ReportIncidentDetectionDocument = HydratedDocument<ReportIncidentDetectionEntity>;

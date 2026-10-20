@@ -140,7 +140,7 @@ test('authored prose and unknown custom rule text retain their words', () => {
     assert.equal(projection.humanizeAlertTitle(title, ar), title);
     assert.equal(projection.alertTitleKey(title), undefined);
   }
-  assert.equal(projection.humanizeAlertTitle('tenant_custom_rule', ar), 'Tenant custom rule');
+  assert.equal(projection.humanizeAlertTitle('tenant_custom_rule', ar), 'نوع التنبيه غير متاح');
 });
 
 test('the actual open workflow enum localizes without changing its wire value', () => {

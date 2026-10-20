@@ -1,3 +1,5 @@
+import { resolveAlertDisplayLabel, withTestReplay, operatorTerm, isTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
+import { selectAlertTypeForScope, type AlertTypeScopeSelector } from '@veyviz/shared/dist/domain/alert-type-scope';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import {
@@ -303,6 +305,7 @@ export class MobileExperienceService {
       ? { ...projected, previousWindow }
       : projected;
     const page = boundedOwnerPage(listResponse, request, projectAlert);
+    page.rows = await this.withConfiguredAlertLabels(request.tenantId, page.rows);
     let presentationCameraRows = cameraRows;
     if (page.rows.length > 0 && presentationCameraRows.length === 0) {
       presentationCameraRows = await this.resolvePresentationCameraRows(
@@ -323,6 +326,24 @@ export class MobileExperienceService {
         p0State: p0.state,
       },
     };
+  }
+
+  private async withConfiguredAlertLabels<T extends { typeKey?: string; typeLabel?: string; cameraId?: string | null; siteId?: string | null; floorId?: string | null; zoneId?: string | null }>(tenantId: string, rows: T[]): Promise<T[]> {
+    if (!rows.some(row => row.typeKey)) return rows;
+    try {
+      const response = await this.clients.send<unknown>('alerts', 'alert-types.list', { tenantId });
+      const definitions = responseRows(response, tenantId) as Array<Record<string, unknown> & { scope?: AlertTypeScopeSelector }>;
+      return rows.map(row => {
+        const definition = selectAlertTypeForScope(definitions.filter(entry => entry.key === row.typeKey), {
+          cameraId: row.cameraId ?? undefined, siteId: row.siteId ?? undefined,
+          floorId: row.floorId ?? undefined, zoneId: row.zoneId ?? undefined,
+        });
+        return { ...row, typeLabel: definition ? stringField(definition, 'label') : undefined };
+      });
+    } catch {
+      // A failed current taxonomy read cannot turn a stored label into current truth.
+      return rows.map(row => ({ ...row, typeLabel: undefined }));
+    }
   }
 
   private async alertStats(payload: Record<string, unknown>): Promise<unknown> {
@@ -357,7 +378,8 @@ export class MobileExperienceService {
       { ...request, query: { page: 1, limit: 100 } },
       'alerts.alerts.read',
     );
-    const alert = withAlertCamera(projectAlert(row), presentationCameraRows);
+    const [labelled] = await this.withConfiguredAlertLabels(request.tenantId, [projectAlert(row)]);
+    const alert = withAlertCamera(labelled, presentationCameraRows);
     const legacy = {
       id: alert.id ?? request.id,
       alert,
@@ -982,10 +1004,41 @@ export class MobileExperienceService {
 
   async listNotifications(request: MobileNotificationsListRequest) {
     await this.assertNotificationAccess(request.tenantId, request.principal);
-    return this.notificationInbox.list(
+    const page = await this.notificationInbox.list(
       notificationScope(request.tenantId, request.principal),
       request.query,
     );
+    const legacy = page.rows.filter(row => row.type !== 'report-delivery' && row.testReplay === undefined);
+    const replayUnavailable = new Set(legacy.map(row => row.id));
+    if (legacy.length) {
+      try {
+        const response = await this.clients.send<unknown>('alerts', OWNER_COMMANDS.alerts, {
+          tenantId: request.tenantId, query: {
+            alertIds: legacy.map(row => row.resource.resourceId),
+            cameraIds: notificationScope(request.tenantId, request.principal).allowedCameraIds,
+            page: 1, limit: 100,
+          },
+        });
+        const current = responseRows(response, request.tenantId);
+        for (const row of legacy) {
+          const event = current.find(value => stringField(value, 'id', '_id', 'alertId') === row.resource.resourceId && stringField(value, 'cameraId') === row.scope.cameraId);
+          if (!event) continue;
+          row.testReplay = isTestReplay(event);
+          row.alertType = stringField(event, 'type', 'typeKey') ?? row.alertType;
+          replayUnavailable.delete(row.id);
+        }
+      } catch {
+        // The response explicitly signals unavailable replay context for legacy rows.
+      }
+    }
+    const labels = await this.withConfiguredAlertLabels(request.tenantId, page.rows.map(row => ({
+      ...row.scope, typeKey: row.alertType, typeLabel: row.typeLabel,
+    })));
+    return { ...page, rows: page.rows.map((row, index) => row.type === 'report-delivery' ? row : {
+      ...row, typeLabel: labels[index].typeLabel, replayContextUnavailable: replayUnavailable.has(row.id),
+      title: withTestReplay(resolveAlertDisplayLabel({ key: row.alertType, configuredLabel: labels[index].typeLabel }), row.testReplay === true),
+    }) };
+
   }
 
   async markNotificationsRead(request: MobileNotificationsReadRequest) {
@@ -1043,8 +1096,12 @@ export class MobileExperienceService {
     ) {
       throw objectNotFound();
     }
+    const [labelled] = await this.withConfiguredAlertLabels(request.tenantId, [{
+      ...notification.scope, typeKey: stringField(row, 'type', 'typeKey') ?? notification.alertType, typeLabel: notification.typeLabel,
+    }]);
     return {
-      notification,
+      notification: { ...notification, typeLabel: labelled.typeLabel, testReplay: isTestReplay(row),
+        title: withTestReplay(resolveAlertDisplayLabel({ key: labelled.typeKey, configuredLabel: labelled.typeLabel }), isTestReplay(row)) },
       target: {
         resourceType: 'alert' as const,
         resourceId: notification.resource.resourceId,
@@ -2010,11 +2067,7 @@ function p0AlertListItem(row: ProjectedAlert, tenantId: string) {
       ? 'resolved'
       : 'open';
   const category = row.category ?? row.title ?? 'operational';
-  const rawTitle = row.title;
-  const title =
-    !rawTitle || rawTitle === row.id || /^alert[-_:]/i.test(rawTitle)
-      ? humanizeAlertLabel(category)
-      : humanizeAlertLabel(rawTitle);
+  const title = withTestReplay(resolveAlertDisplayLabel({ key: row.typeKey, configuredLabel: row.typeLabel }), row.testReplay === true);
   return MobileAlertListItemSchema.parse({
     alertId: row.id,
     camera: {
@@ -2026,9 +2079,11 @@ function p0AlertListItem(row: ProjectedAlert, tenantId: string) {
     },
     location: p0Location(row),
     title,
+    typeLabel: row.typeLabel,
+    testReplay: row.testReplay,
     severity,
     status,
-    category: humanizeAlertLabel(category),
+    category: operatorTerm(category),
     occurredAt: row.occurredAt,
     evidence: {
       state: row.hasPreview || row.hasClip ? 'available' : 'missing',
@@ -2052,11 +2107,6 @@ function p0AlertDetail(row: ProjectedAlert, tenantId: string, alertId: string) {
     description: row.description,
     recordingId: row.recordingId,
   });
-}
-function humanizeAlertLabel(value: string) {
-  const normalized = value.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!normalized || normalized.length > 120) return 'Alert';
-  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
 }
 
 function p0RecordingSummary(row: ProjectedRecording) {

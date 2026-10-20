@@ -1,5 +1,8 @@
 'use client';
 
+import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
+
+import { useLocale } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { InventoryCamera } from '@veyviz/shared';
 import { CheckCircle2, Plus, Trash2 } from 'lucide-react';
@@ -52,6 +55,7 @@ function messageFromResponse(value: unknown): string | null {
 }
 
 export function SitePeopleCountingSetup({ site, cameras, copy }: Props) {
+  const locale = useLocale();
   const [draft, setDraft] = useState<SiteOperatorFactDraft>(blankSiteOperatorFactDraft);
   const [savedDraft, setSavedDraft] = useState<SiteOperatorFactDraft>(blankSiteOperatorFactDraft);
   const [loading, setLoading] = useState(true);
@@ -65,7 +69,7 @@ export function SitePeopleCountingSetup({ site, cameras, copy }: Props) {
       .filter((camera) => camera.site === site.id)
       .map((camera) => ({
         id: camera.cameraId?.trim() || '',
-        label: camera.name?.trim() || camera.cameraId?.trim() || '',
+        label: [displayResourceName(camera.name, 'camera', locale), camera.floorLabel, camera.zoneLabel].filter(Boolean).join(' · '),
       }))
       .filter((camera) => {
         if (!camera.id || seen.has(camera.id)) return false;
@@ -73,7 +77,7 @@ export function SitePeopleCountingSetup({ site, cameras, copy }: Props) {
         return true;
       })
       .sort((a, b) => a.label.localeCompare(b.label));
-  }, [cameras, site.id]);
+  }, [cameras, site.id, locale]);
   const siteCameraIds = useMemo(() => cameraOptions.map((camera) => camera.id), [cameraOptions]);
   const timePolicyVersion = site.reportingTimePolicy?.version ?? 0;
   const ianaTimezone = site.reportingTimePolicy?.ianaTimezone ?? '';

@@ -92,6 +92,7 @@ export type MobileAnalyticsWindow = '24h' | '7d' | '30d';
 export type MobileAnalyticsStatus = 'available' | 'partial' | 'unavailable';
 
 export type MobileAnalyticsMetric = {
+  label?: string;
   key: string;
   value: number | string;
   unit?: string;
@@ -103,6 +104,7 @@ export type MobileAnalyticsPoint = {
 };
 
 export type MobileAnalyticsBucket = {
+  label?: string;
   key: string;
   value: number;
   category?: string;
@@ -368,6 +370,10 @@ export type MobileNotificationResolution = {
 };
 
 export type MobileNotification = {
+  replayContextUnavailable?: boolean;
+  alertType?: string;
+  typeLabel?: string;
+  testReplay?: boolean;
   id: string;
   type: 'alert' | 'camera' | 'recording' | 'lnpr' | 'report-delivery';
   tenantId?: string;
@@ -1729,7 +1735,7 @@ function parseAnalyticsMetric(value: unknown): MobileAnalyticsMetric | undefined
   if (!key || (typeof metricValue !== 'string' && !finiteNumber(metricValue))) return undefined;
   if (typeof metricValue === 'string' && !boundedString(metricValue, 160)) return undefined;
   if (row?.unit !== undefined && !unit) return undefined;
-  return { key, value: metricValue, ...(unit ? { unit } : {}) };
+  return { key, label: boundedString(row?.label, 240), value: metricValue, ...(unit ? { unit } : {}) };
 }
 
 function parseAnalyticsPoint(value: unknown): MobileAnalyticsPoint | undefined {
@@ -1756,7 +1762,7 @@ function parseAnalyticsBucket(value: unknown): MobileAnalyticsBucket | undefined
   // have survived the guard being deleted.
   if (!key || !finiteNumber(bucketValue) || (row?.category !== undefined && !category))
     return undefined;
-  return { key, value: bucketValue, ...(category ? { category } : {}) };
+  return { key, label: boundedString(row?.label, 240), value: bucketValue, ...(category ? { category } : {}) };
 }
 
 function parseAnalyticsCamera(value: unknown): MobileAnalyticsCamera | undefined {

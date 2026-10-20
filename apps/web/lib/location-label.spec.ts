@@ -1,33 +1,19 @@
 import { humanizeCameraLabel, humanizeLocationLabel } from './location-label';
 
-describe('humanizeLocationLabel', () => {
-  it('normalizes common corridor spelling variants for display only', () => {
-    expect(humanizeLocationLabel('Corridoor')).toBe('Corridor');
-    expect(humanizeLocationLabel('corridoor')).toBe('Corridor');
-    expect(humanizeLocationLabel('full-screen-cinemas-ground-corridoor')).toBe(
-      'Full Screen Cinemas Ground Corridor',
-    );
+describe('configured resource names', () => {
+  it.each(['Corridoor', 'cam-01', 'ai_rule_CUSTOM', 'full-screen-cinemas-ground-corridoor', 'مدخل 01'])(
+    'preserves the configured name %s exactly', (name) => {
+      expect(humanizeLocationLabel(name)).toBe(name);
+      expect(humanizeCameraLabel(name, { zoneName: 'Other area' })).toBe(name);
+    },
+  );
+  it('uses truthful unavailable copy and never invents a name from context', () => {
+    expect(humanizeCameraLabel(undefined, { floorName: 'First Floor' })).toBe('Camera name unavailable');
+    expect(humanizeLocationLabel(undefined)).toBe('Location unavailable');
+    expect(humanizeLocationLabel('', '')).toBe('');
   });
-});
-
-describe('humanizeCameraLabel', () => {
-  it('uses operator-facing location context instead of raw camera identifiers', () => {
-    expect(
-      humanizeCameraLabel('cam-01', {
-        floorName: 'Ground Floor',
-        zoneName: 'Corridor',
-      }),
-    ).toBe('Corridor - Camera 01');
-    expect(
-      humanizeCameraLabel('full-screen-cinemas-ground-cam-01', {
-        siteName: 'Full Screen Cinemas',
-        floorName: 'Ground Floor',
-      }),
-    ).toBe('Ground Floor - Camera 01');
-  });
-
-  it('keeps real camera names and corrects known display typos', () => {
-    expect(humanizeCameraLabel('Main Gate')).toBe('Main Gate');
-    expect(humanizeCameraLabel('Corridoor')).toBe('Corridor');
+  it('does not assign hardcoded identities to configured strings', () => {
+    expect(humanizeLocationLabel('Demo-tvm')).toBe('Demo-tvm');
+    expect(humanizeLocationLabel('4d090785-7329-43b6-aa2b-257a4283605b')).toBe('4d090785-7329-43b6-aa2b-257a4283605b');
   });
 });

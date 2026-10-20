@@ -505,6 +505,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
           type: detection.type,
           ...(detection.category ? { category: detection.category } : {}),
           severity: detection.severity,
+          ...(detection.testReplay === true ? {testReplay: true} : {}),
         })),
         bucketRows,
         bucketRevision: bucketCursor?.sourceRevision ?? -1,

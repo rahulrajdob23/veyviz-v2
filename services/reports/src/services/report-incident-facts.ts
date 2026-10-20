@@ -39,6 +39,7 @@ const incidentJournalEvent = z.object({
   type: z.string().min(1),
   category: z.string().optional(),
   severity: z.string().min(1),
+  testReplay: z.boolean().optional(),
 });
 const detectionFacts = z.object({
   sourceEventId: z.string().min(1),
@@ -53,6 +54,7 @@ const detectionFacts = z.object({
   type: z.string().min(1),
   category: z.string().optional(),
   severity: z.string().min(1),
+  testReplay: z.boolean().optional(),
 });
 const incidentChange = z
   .object({
@@ -148,7 +150,7 @@ export const ReportIncidentFactsSchema = z.object({
   byFloor: breakdown,
   byZone: breakdown,
   byCategory: z.array(z.object({ category: z.string(), count })).optional(),
-  byType: z.array(z.object({ type: z.string(), count })).optional(),
+  byType: z.array(z.object({ type: z.string(), count, testReplay: z.boolean().optional() })).optional(),
   hourly: buckets.optional(),
   daily: buckets.optional(),
   timezone: z.string().min(1).optional(),
@@ -361,6 +363,7 @@ export function deriveReportIncidentFacts(input: {
   const incidents = new Set(events.map((event) => event.incidentId));
   const byCategory = new Map<string, Set<string>>();
   const byType = new Map<string, Set<string>>();
+  const replayTypes = new Set(events.filter(event => event.testReplay === true).map(event => event.type));
   events.forEach((event) => {
     if (event.category) {
       const ids = byCategory.get(event.category) ?? new Set<string>();
@@ -398,7 +401,7 @@ export function deriveReportIncidentFacts(input: {
       .map(([category, ids]) => ({ category, count: ids.size })),
     byType: [...byType.entries()]
       .sort(([left], [right]) => left.localeCompare(right))
-      .map(([type, ids]) => ({ type, count: ids.size })),
+      .map(([type, ids]) => ({ type, count: ids.size, ...(replayTypes.has(type) ? {testReplay: true} : {}) })),
     hourly: deriveReportIncidentBuckets(events, 60 * 60 * 1000, input.scope.timezone),
     daily: deriveReportIncidentBuckets(events, 24 * 60 * 60 * 1000, input.scope.timezone),
     timezone: input.scope.timezone ?? 'UTC',

@@ -20,6 +20,7 @@ export type AppendAlertsIncidentJournalInput = {
   type: string;
   category?: string;
   severity: string;
+  testReplay?: boolean;
 };
 
 export type AlertsIncidentJournalPage = {
@@ -121,6 +122,7 @@ export class AlertsIncidentJournalService {
           type: this.requireText(input.type, 'type'),
           ...(input.category ? { category: input.category } : {}),
           severity: this.requireText(input.severity, 'severity'),
+          ...(input.testReplay === true ? { testReplay: true } : {}),
         },
       ],
       { session },

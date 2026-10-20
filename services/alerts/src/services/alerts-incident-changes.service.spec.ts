@@ -1,5 +1,12 @@
-import { AlertsIncidentChangesService } from './alerts-incident-changes.service';
+import { AlertsIncidentChangesService, alertIncidentDetectionFacts } from './alerts-incident-changes.service';
 import { Types } from 'mongoose';
+
+it.each([{ testReplay: true }, { payload: { testContext: { kind: 'replay' } } }, { payload: { title: 'TEST REPLAY — recorded validation' } }])('preserves replay on immutable detection facts %j without changing identity/time', (provenance) => {
+  const base = { id: 'source-a', incidentId: 'incident-a', ts: 123, cameraId: 'camera-a', type: 'intrusion', severity: 'high' };
+  expect(alertIncidentDetectionFacts({ ...base, ...provenance }, base.id)).toEqual({ sourceEventId: 'source-a', incidentId: 'incident-a',
+    occurredAt: 123, cameraId: 'camera-a', type: 'intrusion', severity: 'high', testReplay: true });
+  expect(alertIncidentDetectionFacts(base, base.id)).not.toHaveProperty('testReplay');
+});
 
 function chain<T>(value: T) {
   const query: any = {
@@ -368,6 +375,7 @@ it('pins snapshot facts and their change cursor in one Mongo snapshot transactio
     {
       id: 'detection-1',
       _id: { toString: () => 'mongo-1' },
+      payload: { testReplay: true },
       incidentId: 'incident-1',
       ts: 10,
       cameraId: 'camera-1',
@@ -437,6 +445,8 @@ it('pins snapshot facts and their change cursor in one Mongo snapshot transactio
   expect(alertQuery.select).toHaveBeenCalledWith({
     _id:1,id:1,incidentId:1,ts:1,cameraId:1,siteId:1,floorId:1,floorName:1,
     zoneId:1,zoneName:1,type:1,category:1,severity:1,
+    testReplay:1,alertTags:1,'payload.testReplay':1,'payload.isTestReplay':1,'payload.testContext.kind':1,
+    'payload.title':1,'payload.message':1,'payload.summary':1,
   });
   expect(snapshot).toMatchObject({
     tenantId: 'tenant-a',
@@ -445,6 +455,7 @@ it('pins snapshot facts and their change cursor in one Mongo snapshot transactio
       {
         sourceEventId: 'detection-1',
         incidentId: 'incident-1',
+        testReplay: true,
         occurredAt: 10,
         cameraId: 'camera-1',
         siteId: 'site-1',

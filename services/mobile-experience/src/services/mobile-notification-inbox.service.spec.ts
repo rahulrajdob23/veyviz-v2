@@ -4,6 +4,20 @@ import { MobileOwnerClients } from '../internal-tcp-client';
 import { MobileNotificationInboxService } from './mobile-notification-inbox.service';
 
 describe('MobileNotificationInboxService', () => {
+  it('persists exact configured labels and positive replay metadata without changing event identity', async () => {
+    const findOneAndUpdate = jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ notificationId: 'n-1', sourceEventId: 'event-1' }) });
+    await createInbox({ findOneAndUpdate }).ingest('tenant-a', { ...sourceEvent(), alertType: 'ai_rule_restricted_presence', typeLabel: 'zone_custom_12', testReplay: true });
+    expect(findOneAndUpdate.mock.calls[0][1].$setOnInsert).toMatchObject({ alertType: 'ai_rule_restricted_presence', typeLabel: 'zone_custom_12', testReplay: true });
+  });
+
+  it('keeps configured machine-looking labels exact and marks replay in both visible strings', async () => {
+    const now = new Date('2026-10-20T10:00:00Z');
+    const aggregate = jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue([{ notificationId: 'n-1', resourceType: 'alert', resourceId: 'a-1', alertType: 'custom_type', typeLabel: 'zone_custom_12', testReplay: true, severity: 'high', occurredAt: now, expiresAt: now }]) });
+    const page = await createInbox({ aggregate }).list({ tenantId: 'tenant-a', principalId: 'user-a', allowedCameraIds: ['camera-a'] }, { limit: 20, unreadOnly: false });
+    expect(page.rows[0].title).toBe('TEST REPLAY — zone_custom_12');
+    expect(page.rows[0].message).toMatch(/^TEST REPLAY/);
+  });
+
   it('deduplicates replayed source events by tenant and event id', async () => {
     const stored = {
       notificationId: 'notification-1',
@@ -89,9 +103,9 @@ describe('MobileNotificationInboxService', () => {
       { limit: 20, unreadOnly: false },
     );
 
-    expect(result.rows[0].title).toBe('Watchlist match alert requires review');
-    expect(result.rows[0].message).toContain('watchlist match');
-    expect(result.rows[1].title).toBe('Security alert requires review');
+    expect(result.rows[0].title).toBe('Watchlist match');
+    expect(result.rows[0].message).toContain('current authorized details');
+    expect(result.rows[1].title).toBe('Alert type unavailable');
   });
 
   it('falls back to the generic title when the stored type is not a machine taxonomy key', async () => {
@@ -127,7 +141,7 @@ describe('MobileNotificationInboxService', () => {
 
     expect(result.rows).toHaveLength(5);
     for (const projected of result.rows) {
-      expect(projected.title).toBe('Security alert requires review');
+      expect(projected.title).toBe('Alert type unavailable');
       expect(projected.message).toBe('Open the alert to review current authorized details.');
     }
   });

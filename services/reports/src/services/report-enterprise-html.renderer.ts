@@ -1,4 +1,5 @@
 import { createReportI18n } from '../i18n/report-i18n';
+import { localizeReportGeneratedText } from '../i18n/report-generated-text';
 import { escapeHtml } from '../utils/html';
 import { stabilizeReportPdfData, type ReportLocaleInput, type ReportPdfData } from './report-pdf';
 import type { ReportOperatorFactValue, ReportOperatorFacts } from './report-metrics';
@@ -6,6 +7,8 @@ import type { ReportIncidentFacts, ReportIncidentSnapshot } from './report-incid
 import type { SiteReportFacts } from './report-site-facts';
 import { renderDetectionForecast } from './report-forecast-renderer';
 import type { DailyDetectionForecast } from './report-forecast';
+import { displayResourceName, isTestReplay, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
+import { reportAlertTypeLabel } from './report-operator-labels';
 
 export type ReportHtmlCharts = { hourlyFootfall?: string; occupancyCurve?: string };
 export type ReportHtmlRenderInput = {
@@ -643,8 +646,7 @@ function buildRisks(report: Report, i18n: I18n) {
       detail: i18n.formatMessage(i18n.strings.enterprise.offlineSummary, {
         count: count(i18n, report.analytics.offlineCameras!.length),
         asset:
-          normalize(report.analytics.offlineCameras![0].location) ??
-          human(report.analytics.offlineCameras![0].cameraId),
+          displayResourceName(report.analytics.offlineCameras![0].location, 'camera', i18n.locale),
       }),
     });
   }
@@ -671,8 +673,8 @@ function buildActions(report: Report, i18n: I18n) {
 function buildOfflineRows(report: Report, i18n: I18n) {
   return (report.analytics.offlineCameras ?? []).map(
     (entry: NonNullable<Report['analytics']['offlineCameras']>[number]) => [
-      normalize(entry.location) ?? human(entry.cameraId),
-      normalize(entry.location) ?? human(entry.cameraId),
+      displayResourceName(entry.location, 'camera', i18n.locale),
+      displayResourceName(entry.location, 'camera', i18n.locale),
       normalize(entry.lastHeartbeat) ?? '-',
       i18n.strings.labels.offline,
     ],
@@ -698,7 +700,7 @@ function infrastructureSummary(report: Report, i18n: I18n, rowsOffline: string[]
   if (offline.length) {
     return i18n.formatMessage(copy.offlineSummary, {
       count: count(i18n, offline.length),
-      asset: rowsOffline[0]?.[0] ?? normalize(offline[0].location) ?? human(offline[0].cameraId),
+      asset: rowsOffline[0]?.[0] ?? displayResourceName(offline[0].location, 'camera', i18n.locale),
     });
   }
   if (uptime !== undefined && uptime < 95) {
@@ -755,9 +757,11 @@ function evidenceAppendix(report: Report, i18n: I18n) {
 export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string {
   const report = stabilizeReportPdfData(input.data);
   const i18n = createReportI18n(input.localeInput ?? report.meta.runContext ?? report.meta);
+  const replay = isTestReplay(report.meta) || report.alerts.byType.some(entry => entry.testReplay === true);
   const copy = i18n.strings.enterprise;
   const timezone = report.meta.runContext?.timezone ?? 'UTC';
-  const quality = withSampledCrossingCaveat(report.dataQuality ?? buildDataQuality(report), report);
+  const rawQuality = withSampledCrossingCaveat(report.dataQuality ?? buildDataQuality(report), report);
+  const quality = { ...rawQuality, description: localizeReportGeneratedText(rawQuality.description, i18n.locale) };
   const alertTotals = report.alertTotals ?? buildAlertTotals(report);
   const metrics = buildMetrics(report, i18n);
   const risks = (report.topRisks ?? []).length ? report.topRisks : buildRisks(report, i18n);
@@ -766,7 +770,7 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
     : buildActions(report, i18n);
   const offlineRows = buildOfflineRows(report, i18n);
   const alertRows = (report.alerts.byType ?? []).map(
-    (entry: Report['alerts']['byType'][number]) => [human(entry.type), count(i18n, entry.count)],
+    (entry: Report['alerts']['byType'][number]) => [reportAlertTypeLabel(entry, i18n.locale), count(i18n, entry.count)],
   );
   const anomalyRows = report.analytics.anomalies
     .slice(0, 5)
@@ -784,10 +788,11 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
   return [
     '<!doctype html>',
     `<html lang="${escapeAttr(i18n.localeTag)}" dir="${escapeAttr(i18n.direction)}">`,
-    `<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escapeHtml(i18n.strings.title)}</title><style>`,
+    `<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escapeHtml(withTestReplay(i18n.strings.title, replay))}</title><style>`,
     CSS,
     '</style></head><body><div class="report">',
     '<section class="page">',
+    replay ? '<p class="badge warn" dir="auto">TEST REPLAY</p>' : '',
     `<div class="hero"><div class="hero-top"><div><div class="eyebrow">${escapeHtml(i18n.strings.title)}</div><h1>${escapeHtml(i18n.formatMessage(copy.operationsTitle, { site: '' }).replace(/^[\s—]+/, ''))}</h1><p class="site-identity" dir="auto">${escapeHtml(normalize(report.meta.siteName) ?? copy.site)}</p><p class="subtitle">${escapeHtml(i18n.strings.subtitle)}</p></div><div class="meta-stack">${metaChip(copy.reportingWindow, formatTimeRange(i18n, report.meta.dateFrom, report.meta.dateTo ?? report.meta.generatedAt, timezone))}${metaChip(copy.reportId, normalize(report.meta.reportId), true)}${metaChip(copy.preparedFor, normalize(report.meta.preparedFor) ?? i18n.strings.preparedForFallback)}</div></div><div class="hero-bottom"><div class="summary-card"><h2>${escapeHtml(i18n.strings.section.executiveSummary)}</h2><p dir="auto">${escapeMultiline(normalize(report.summary.text) ?? copy.noSummary)}</p></div><div class="quality-card"><h2>${escapeHtml(copy.dataQuality)}</h2><div class="quality-grid">${[metricStat(copy.cameraHealth, pct(i18n, report.kpis.cameraHealth ?? report.analytics.systemUptimePct)), metricStat(copy.offlineCameras, count(i18n, report.kpis.cameraOffline)), metricStat(i18n.strings.kpi.floorsMonitored, count(i18n, report.kpis.floorsMonitored)), metricStat(i18n.strings.kpi.activeZones, count(i18n, report.kpis.activeZones))].join('')}</div></div></div></div>`,
     '<div class="page-inner">',
     banner(quality, i18n),

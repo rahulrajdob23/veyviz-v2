@@ -66,9 +66,9 @@ test('an unreadable metric is a dash, never a zero', () => {
   assert.equal(m.formatMetricValue(Number.NaN), '—');
 });
 
-test('an unmapped key is de-slugged rather than shown raw, in either casing', () => {
-  assert.equal(m.humanizeKey('cameras_online'), 'Cameras online');
-  assert.equal(m.humanizeKey('peakVehicleCount'), 'Peak vehicle count');
+test('unmapped keys use unavailable labels in either casing', () => {
+  assert.equal(m.humanizeKey('cameras_online'), 'Status unavailable');
+  assert.equal(m.humanizeKey('peakVehicleCount'), 'Status unavailable');
 });
 
 test('the window control carries the design options and defaults to seven days', () => {
@@ -589,4 +589,11 @@ test('a watchlist match score never crosses into a projected card', () => {
     m.projectVehicleActivity(section({ metrics: [{ key: 'monitoredHits', value: 4 }] })),
   ]);
   assert.equal(/score/i.test(rendered), false);
+});
+
+test('configured metric and bucket labels override keys and unknown metrics are safely unnamed', () => {
+  assert.equal(m.projectOverview(section({ metrics: [{ key: 'custom_count', label: 'Count_custom_1', value: 4 }] }))[0].label, 'Count_custom_1');
+  assert.equal(m.projectOverview(section({ metrics: [{ key: 'custom_count', value: 4 }] }))[0].label, 'Metric name unavailable');
+  const value = m.projectAlertAnalytics(section({ buckets: [{ key: 'custom_type', label: 'Custom Type', value: 2 }] }));
+  assert.equal(value.categories[0].label, 'Custom Type');
 });

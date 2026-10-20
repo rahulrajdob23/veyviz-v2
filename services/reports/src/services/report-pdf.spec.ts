@@ -31,6 +31,38 @@ beforeEach(() => {
   createPrinterMock();
 });
 
+it.each(['en', 'ar'])('sends frozen report labels and replay status to the isolated PDF printer in %s', async locale => {
+  const data = createReportData();
+  data.meta.locale = locale as 'en' | 'ar';
+  data.meta.testReplay = true;
+  data.alerts.byType = [{type: 'ai_rule_restricted_presence', label: 'CAM_gate_v2', testReplay: true, count: 3}];
+  const connection = createPrinterMock();
+  await renderReportPdf({data});
+  const html = String(connection.end.mock.calls[0][0]);
+  expect(html).toContain('TEST REPLAY — CAM_gate_v2');
+  expect(html).toContain('<title>TEST REPLAY');
+  expect(html).not.toContain('ai_rule_restricted_presence');
+});
+
+it('retains frozen labels and TEST REPLAY in the reduced PDF renderer without camera identifiers', async () => {
+  const {default: PdfDocument} = await import('pdfkit');
+  const written = jest.spyOn(PdfDocument.prototype, 'text');
+  try {
+    await withRenderer('pdfkit', async () => {
+      const data = createReportData();
+      data.meta.testReplay = true;
+      data.alerts.byType = [{type: 'internal_custom_type', label: 'CAM_gate_v2', count: 3, testReplay: true}];
+      data.analytics.offlineCameras = [{cameraId: 'private_camera_key', location: '', lastHeartbeat: ''}];
+      await renderReportPdf({data});
+      const text = written.mock.calls.map(call => call[0]).join('\n');
+      expect(text).toContain('TEST REPLAY — CAM_gate_v2');
+      expect(text).toContain('Camera name unavailable');
+      expect(text).not.toContain('private_camera_key');
+      expect(text).not.toContain('internal_custom_type');
+    });
+  } finally { written.mockRestore(); }
+});
+
 function createReportData(): ReportPdfData {
   return {
     meta: {

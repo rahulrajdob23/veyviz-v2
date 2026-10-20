@@ -306,6 +306,8 @@ export const MobileAlertListItemSchema = z
     camera: MobileIdentitySchema,
     location: MobileDisplayLocationSchema,
     title: label,
+    typeLabel: label.optional(),
+    testReplay: z.boolean().optional(),
     severity: z.enum(['info', 'low', 'medium', 'high', 'critical']),
     status: z.enum(['open', 'acknowledged', 'resolved']),
     category: label,

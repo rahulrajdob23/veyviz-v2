@@ -1,5 +1,7 @@
 'use client';
 
+import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
+
 import { FormEvent, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -563,7 +565,7 @@ function ReportsInner() {
             placeholder={t('windowPlaceholder')}
           />
           <div className="rounded-md border px-3 py-2 text-sm" data-testid="report-global-site">
-            {t('siteLabel')}: {requestSiteId ? selectedSite?.name ?? requestSiteId : tScope('allSites')}
+            {t('siteLabel')}: {requestSiteId ? displayResourceName(selectedSite?.name, 'site', locale) : tScope('allSites')}
           </div>
           <Input
             value={timezone}
@@ -682,7 +684,7 @@ function ReportsInner() {
           {history?.map(artifact => (
             <div key={artifact.reportId} className="mb-3 flex flex-wrap items-center gap-3" data-report-id={artifact.reportId}>
               <span>{artifact.filename}</span>
-              {artifact.siteName || artifact.siteId ? <span>{artifact.siteName ?? artifact.siteId}</span> : null}
+              {artifact.siteName || artifact.siteId ? <span>{displayResourceName(artifact.siteName, 'site', locale)}</span> : null}
               <time dateTime={artifact.generatedAt}>{new Date(artifact.generatedAt).toLocaleString(locale)}</time>
               <a className="underline" target="_blank" rel="noopener noreferrer"
                 href={`/web-api/reports/${encodeURIComponent(artifact.reportId)}/artifact`}>{t('openArtifact')}</a>

@@ -323,7 +323,7 @@ function CameraDetailBody({
           </Text>
         ) : (
           model.alerts.map((rawAlert) => {
-            const alert = { ...rawAlert, title: humanizeAlertTitle(rawAlert.rawTitle, alertT), toneLabel: t(rawAlert.toneKey), statusLabel: t(rawAlert.statusKey) };
+            const alert = { ...rawAlert, title: rawAlert.rawTitle === undefined ? rawAlert.title : humanizeAlertTitle(rawAlert.rawTitle, alertT), toneLabel: t(rawAlert.toneKey), statusLabel: t(rawAlert.statusKey) };
             return (
             <Pressable
               key={alert.id}

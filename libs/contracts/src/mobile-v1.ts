@@ -125,6 +125,7 @@ const MobileV1AnalyticsStatusSchema = z.enum(['available', 'partial', 'unavailab
 const MobileV1AnalyticsMetricSchema = z
   .object({
     key: z.string().trim().min(1).max(80),
+    label: z.string().trim().min(1).max(256).optional(),
     value: z.union([z.number().finite(), z.string().trim().min(1).max(160)]),
     unit: z.string().trim().min(1).max(40).optional(),
   })
@@ -138,6 +139,7 @@ const MobileV1AnalyticsPointSchema = z
 const MobileV1AnalyticsBucketSchema = z
   .object({
     key: z.string().trim().min(1).max(160),
+    label: z.string().trim().min(1).max(256).optional(),
     value: z.number().finite(),
     category: z.string().trim().min(1).max(80).optional(),
   })
@@ -527,6 +529,8 @@ const MobileAlertNotificationSourceEventSchema = z
     floorId: z.string().trim().min(1).max(200).optional(),
     zoneId: z.string().trim().min(1).max(200).optional(),
     alertType: z.string().trim().min(1).max(160).optional(),
+    typeLabel: z.string().trim().min(1).max(256).optional(),
+    testReplay: z.boolean().optional(),
     category: z.string().trim().min(1).max(80).optional(),
     severity: z.string().trim().min(1).max(40),
     occurredAt: z.string().datetime(),

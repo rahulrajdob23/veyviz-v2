@@ -13,6 +13,13 @@ describe('AlertsIncidentJournalService', () => {
     severity: 'high',
   };
 
+  it('retains replay warning as additive journal provenance with the same native source/revision', async () => {
+    const { service } = buildStore();
+    await service.append({ ...input, testReplay: true });
+    const page = await service.readPage('tenant-a', 0, 1);
+    expect(page.events[0]).toMatchObject({ sourceEventId: input.sourceEventId, revision: 1, occurredAt: input.occurredAt, testReplay: true });
+  });
+
   function buildStore() {
     const rows: Array<Record<string, any>> = [];
     const revisions = new Map<string, number>();

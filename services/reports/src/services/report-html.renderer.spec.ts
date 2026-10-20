@@ -3,6 +3,23 @@ import { renderEnterpriseReportHtml } from './report-html.renderer';
 import type { ReportOperatorFacts } from './report-metrics';
 import { buildReportEvidence } from './report-evidence';
 
+it.each(['en', 'ar'])('uses frozen exact labels and replay markers in enterprise HTML/PDF input in %s', locale => {
+  const data = createReportFixture();
+  data.meta.locale = locale as 'en' | 'ar';
+  data.meta.runContext = undefined;
+  data.meta.testReplay = true;
+  data.alerts.byType = [{type: 'ai_rule_restricted_presence', label: 'North_gate_V2', count: 2, testReplay: true}, {type: 'internal_custom_key', count: 1}];
+  data.analytics.offlineCameras = [{cameraId: 'private_camera_key', location: '', lastHeartbeat: '2026-04-17 08:30:00'}];
+  const html = renderEnterpriseReportHtml({data});
+  expect(html).toContain('TEST REPLAY — North_gate_V2');
+  expect(html).toContain('<title>TEST REPLAY');
+  expect(html).toContain(locale === 'ar' ? 'نوع التنبيه غير متاح' : 'Alert type unavailable');
+  expect(html).toContain(locale === 'ar' ? 'اسم الكاميرا غير متاح' : 'Camera name unavailable');
+  expect(html).not.toContain('private_camera_key');
+  expect(html).not.toContain('internal_custom_key');
+  expect(html).not.toContain('ai_rule_restricted_presence');
+});
+
 it('labels grouped incident buckets separately from detections and exposes unavailable coverage', () => {
   const data = Object.assign(createReportFixture(), {
     incidentFacts: {

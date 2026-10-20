@@ -125,6 +125,73 @@ describe('NotificationService provider secrets', () => {
       ...overrides,
     }) as never;
 
+  it.each(['tenant_renamed_type', 'ai_rule_restricted_presence'])('keeps configured %s labels and replay in email and WhatsApp without IDs', (type) => {
+    const service = new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: 'meta' })) as any;
+    const event = alertEvent({ type, message: 'TEST REPLAY — Recorded validation', payload: { cameraName: 'producer spoof', zoneName: 'geometry-token' },
+      presentation: { typeLabel: 'Configured <restricted> label', cameraName: 'Lobby & Hall', siteName: 'Site One', testReplay: true } });
+    const view = service.createAlertViewModel(event);
+    const meta = service.buildMetaWhatsappPayload(event, view, '919999999999');
+    expect(meta.eventType).toBe('TEST REPLAY — Configured <restricted> label');
+    expect(meta.cameraName).toBe('Lobby & Hall');
+    expect(meta.location).toBe('Location unavailable');
+    expect(meta.presentation.template.parameters[0]).toBe(meta.eventType);
+    expect(view.subject).toMatch(/^TEST REPLAY/);
+    const text = service.buildEmailText(view, false), html = service.buildEmailHtml(view, false);
+    expect(text).toMatch(/^TEST REPLAY/);
+    expect(html).toContain('TEST REPLAY');
+    expect(html).toContain('Configured &lt;restricted&gt; label');
+    expect(html).toContain('Lobby &amp; Hall');
+    expect(text).toContain('https://staging.veyviz.com/en/alerts?alertId=alert-1');
+    expect(text).toContain('Asia/Kolkata');
+    expect(text + html + JSON.stringify(meta)).not.toMatch(/geometry-token|producer spoof|cam-1/);
+  });
+
+  it('captures approved Arabic template, recipient locale, ordered params and exact link before enqueue', async () => {
+    const outbox = { registerAdapter: jest.fn(), enqueueAndSend: jest.fn().mockResolvedValue({}) };
+    const routing = { getSettings: jest.fn().mockResolvedValue({ recipients: [{ channel: 'whatsapp', contact: '+919999999999', label: 'SOC', locale: 'ar' }] }) };
+    const service = new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: 'meta',
+      ALERTS_WHATSAPP_APPROVED_TEMPLATES: JSON.stringify({ ar: { approved: true, name: 'approved_ar_v3', version: '3',
+        bodyParameters: ['eventType', 'cameraName', 'location', 'siteName', 'timestamp', 'alertUrl'] } }),
+    }), outbox as never, routing as never);
+    await service.notify(alertEvent({ type: 'ai_rule_restricted_presence', presentation: { cameraName: 'Authorized camera', testReplay: true } }));
+    const captured = outbox.enqueueAndSend.mock.calls[0][0];
+    expect(routing.getSettings).toHaveBeenCalledWith('tenant-a');
+    expect(captured.payload.presentation).toMatchObject({ locale: 'ar', testReplay: true, template: { name: 'approved_ar_v3', version: '3', language: 'ar' } });
+    expect(captured.payload.presentation.template.parameters[0]).toMatch(/^TEST REPLAY/);
+    expect(captured.payload.presentation.template.parameters[5]).toBe('https://staging.veyviz.com/ar/alerts?alertId=alert-1');
+    expect(captured.idempotencyKey).toBe('tenant-a:alerts:alert-1:whatsapp:919999999999');
+  });
+
+  it('reports unavailable Arabic template without sending English or changing legacy English v2', async () => {
+    const service = new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: 'meta' })) as any;
+    const event = alertEvent({ locale: 'ar' });
+    const payload = service.buildMetaWhatsappPayload(event, service.createAlertViewModel(event), '919999999999');
+    await expect(service.createMetaWhatsappAdapter().send(payload)).rejects.toMatchObject({ retryable: false, message: 'Approved Arabic WhatsApp template unavailable' });
+    const english = service.buildMetaWhatsappPayload(event, service.createAlertViewModel(event, 'en'), '919999999999');
+    expect(english.presentation.template).toMatchObject({ name: 'veyviz_critical_alert_v2', language: 'en', version: 'v2' });
+    expect(english.presentation.template.parameters).toHaveLength(5);
+  });
+
+  it('retries the captured approved template after configuration and labels change', async () => {
+    const values = { ALERTS_WHATSAPP_PROVIDER: 'meta', META_WHATSAPP_TOKEN: 'fixture-token', META_PHONE_NUMBER_ID: '1234567890',
+      ALERTS_WHATSAPP_APPROVED_TEMPLATES: JSON.stringify({ en: { approved: true, name: 'approved_en_v3', version: '3',
+        bodyParameters: ['eventType', 'cameraName', 'location', 'siteName', 'timestamp', 'alertUrl'] } }),
+    };
+    const service = new NotificationService(configFrom(values)) as any;
+    const event = alertEvent({ snapshotUrl: 'https://example.test/snapshot.jpg', presentation: { typeLabel: 'Original configured label', testReplay: true } });
+    const payload = service.buildMetaWhatsappPayload(event, service.createAlertViewModel(event), '919999999999');
+    const original = JSON.stringify(payload);
+    values.ALERTS_WHATSAPP_APPROVED_TEMPLATES = JSON.stringify({ en: { name: 'new_template' } });
+    service.fetchSnapshotAttachment = jest.fn().mockResolvedValue({ content: Buffer.from([255, 216, 255]), contentType: 'image/jpeg' });
+    service.postMetaWhatsapp = jest.fn().mockResolvedValueOnce({ id: 'media-1' }).mockResolvedValueOnce({ messages: [{ id: 'receipt-1' }] });
+    await service.createMetaWhatsappAdapter().send(payload);
+    const request = service.postMetaWhatsapp.mock.calls[1][3];
+    expect(request.template.name).toBe('approved_en_v3');
+    expect(request.template.components[1].parameters[0].text).toBe('TEST REPLAY — Original configured label');
+    expect(request.template.components[1].parameters[5].text).toContain('alertId=alert-1');
+    expect(JSON.stringify(payload)).toBe(original);
+  });
+
   it.each(['aisensy', 'meta', 'twilio', 'disabled'])('retains every provider adapter after selecting %s', (provider) => {
     const outbox = { registerAdapter: jest.fn() };
     new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: provider }), outbox as never);

@@ -1,8 +1,10 @@
 'use client';
 
+import { displayResourceName, operatorTerm } from '@veyviz/shared/dist/domain/operator-presentation';
+
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import type { ReportData, ReportOperatorFactValue } from '@veyviz/shared';
 import { AccessDeniedState } from '@/components/access-denied-state';
@@ -71,24 +73,7 @@ function testIdSegment(value: string) {
     .replace(/^-+|-+$/g, '');
 }
 
-function humanizeLabel(value?: string | null) {
-  if (!value) {
-    return null;
-  }
-  const normalized = value.replace(/\s+/g, ' ').trim();
-  if (!normalized) {
-    return null;
-  }
-  return normalized
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/[_-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .split(' ')
-    .map((part) => (part ? `${part[0].toUpperCase()}${part.slice(1).toLowerCase()}` : part))
-    .join(' ');
-}
-
-function buildSummary(data: ReportData | null) {
+function buildSummary(data: ReportData | null, locale: string) {
   if (!data) {
     return null;
   }
@@ -116,13 +101,14 @@ function buildSummary(data: ReportData | null) {
 
   return {
     coveragePct,
-    topAlert: humanizeLabel(topAlert?.category) ?? '-',
-    topEntry: humanizeLabel(topEntry?.location ?? topEntry?.cameraId) ?? '-',
+    topAlert: operatorTerm(topAlert?.category, locale),
+    topEntry: displayResourceName(topEntry?.location, 'camera', locale),
     offline: data.kpis.cameraOffline ?? 0,
   };
 }
 
 function TemplateInner() {
+  const locale = useLocale();
   const t = useTranslations('reports.template');
   const tFacts = useTranslations('reports.page');
   const tScope = useTranslations('analytics.page.incidentPeriod');
@@ -255,7 +241,7 @@ function TemplateInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canFetchTemplatePreview, siteId]);
 
-  const summary = buildSummary(data);
+  const summary = buildSummary(data, locale);
   const operatorFacts = data?.operatorFacts;
 
   const formatReportFact = (fact?: ReportOperatorFactValue) => {
@@ -364,7 +350,7 @@ function TemplateInner() {
                   className="bg-white"
                 />
                 <div className="rounded-md border px-3 py-2 text-sm" data-testid="report-global-site">
-                  {tFacts('siteLabel')}: {requestSiteId ? selectedSite?.name ?? requestSiteId : tScope('allSites')}
+                  {tFacts('siteLabel')}: {requestSiteId ? displayResourceName(selectedSite?.name, 'site', locale) : tScope('allSites')}
                 </div>
                 <Input
                   aria-label={t('timezoneLabel')}

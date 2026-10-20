@@ -5,6 +5,7 @@ import type {ReportIncidentFactsWithSnapshot} from './report-incident-facts';
 function pair(){const left=reportForecastOwnerFixture().history.facts;return {left,right:structuredClone(left)};}
 const audit=(left:ReportIncidentFactsWithSnapshot,right?:ReportIncidentFactsWithSnapshot)=>buildIncidentSourceAudit('shadow','legacy','2026-03-26T12:00:00.000Z',left,right);
 describe('frozen incident source evidence',()=>{
+  it('does not change the metric comparison for additive replay presentation metadata',()=>{const {left,right}=pair();left.byType=[{type:'queue',count:84}];right.byType=[{type:'queue',count:84,testReplay:true}];expect(audit(left,right).comparison).toMatchObject({status:'equal',differences:{countsEqual:true}});});
   it('defaults to owner and rejects an unknown mode',()=>{expect(readReportIncidentSourceMode(undefined)).toBe('owner');expect(readReportIncidentSourceMode(' shadow ')).toBe('shadow');expect(()=>readReportIncidentSourceMode('fallback')).toThrow('must be');});
   it('compares complete identities at the same revision without requiring lifecycle events',()=>{const {left,right}=pair();expect(audit(left,right)).toMatchObject({semantics:{lifecycle:'not_measured'},comparison:{status:'equal',reasons:[]}});});
   it('detects equal-total membership changes',()=>{const {left,right}=pair();right.reportSnapshot.identityEvidence!.sourceEventIds[0]='different-event';expect(audit(left,right).comparison).toMatchObject({status:'divergent',differences:{countsEqual:true,sourceEventIds:{ownerOnly:['different-event']}}});});

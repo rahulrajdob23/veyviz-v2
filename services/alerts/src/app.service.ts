@@ -22,7 +22,7 @@ import {
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -30,6 +30,8 @@ import {
   alertEventSchema,
   type AlertEvent,
 } from '@veyviz/shared/dist/schemas/alert';
+import { displayResourceName, isTestReplay, resolveAlertDisplayLabel } from '@veyviz/shared/dist/domain/operator-presentation';
+import { selectAlertTypeForScope } from '@veyviz/shared/dist/domain/alert-type-scope';
 import {
   DEFAULT_ALERT_TYPES,
   type AlertPolicySchedule,
@@ -140,6 +142,7 @@ type AlertsListQuery = {
   page: number;
   limit: number;
   alertId?: string;
+  alertIds?: string[];
   cameraId?: string;
   cameraIds?: string[];
   siteId?: string;
@@ -325,6 +328,9 @@ type AlertRealtimePayload = {
     cameraId: string;
     ts: number;
     type: string;
+    presentation?: AlertEvent['presentation'];
+    typeLabel?: string;
+    testReplay?: boolean;
     category: string;
     severity: string;
     message: string;
@@ -1057,25 +1063,10 @@ export class AppService {
         watchlistPolicy.alertTypeKey;
     }
 
-    const cameraName =
-      (dto as Record<string, unknown>)['cameraName']?.toString() ||
-      cameraDoc.name ||
-      dto.cameraId;
-    const floorName =
-      (payload as Record<string, unknown> | undefined)?.[
-        'floorName'
-      ]?.toString() ||
-      agentDoc?.name ||
-      cameraDoc.floorLabel ||
-      normalizedFloorId ||
-      cameraDoc.agentId;
-    const zoneName =
-      (payload as Record<string, unknown> | undefined)?.[
-        'zoneName'
-      ]?.toString() ||
-      zoneDoc?.name ||
-      cameraDoc.zoneLabel ||
-      resolvedZoneId;
+    const cameraName = stringField(cameraDoc.name);
+    const floorName = stringField(agentDoc?.name);
+    // AI geometry is a rule reference, never an inventory zone name.
+    const zoneName = stringField(zoneDoc?.name);
     let alertType = await this.resolveAlertType(
       tenantId,
       normalizedType,
@@ -1276,6 +1267,8 @@ export class AppService {
       id: dto.id ?? undefined,
       type: normalizedType,
       severity,
+      typeLabel: alertType.label,
+      testReplay: isTestReplay({ payload, alertTags }),
       category,
       payload,
       alertTags,
@@ -2143,6 +2136,7 @@ export class AppService {
               type: alert.type,
               category: alert.category,
               severity: alert.severity,
+              ...(isTestReplay(alert) ? { testReplay: true } : {}),
             },
             session,
           )
@@ -2160,6 +2154,7 @@ export class AppService {
             type: alert.type,
             category: alert.category,
             severity: alert.severity,
+            ...(isTestReplay(alert) ? { testReplay: true } : {}),
           });
       incidentJournalRevision = result.event.revision;
     } else if (process.env.NODE_ENV === 'production') {
@@ -2218,6 +2213,61 @@ export class AppService {
       ? this.incidentModel.updateMany(filter, update, { session })
       : this.incidentModel.updateMany(filter, update);
     await query.exec();
+  }
+
+  private async enrichAlertPresentation<T extends {
+    cameraId: string; type: string; tenantId?: string; siteId?: string; floorId?: string;
+    agentId?: string; zoneId?: string; ruleName?: string; payload?: unknown;
+  }>(rows: T[], tenantId: string) {
+    if (!rows.length) return [];
+    const read = async (command: string): Promise<Array<Record<string, unknown>>> => {
+      try {
+        const response: unknown = await firstValueFrom(this.topologyClient.send(
+          { cmd: command }, this.withInternalToken({ tenantId }),
+        ).pipe(timeout(4000)));
+        const body = objectField(response);
+        const data = Array.isArray(response) ? response
+          : Array.isArray(body?.items) ? body.items
+            : Array.isArray(body?.data) ? body.data : [];
+        // Owner facade authenticates this tenant; an explicit foreign tenant is still rejected.
+        return data.filter((row): row is Record<string, unknown> => Boolean(row && typeof row === 'object' &&
+          (!row.tenantId || row.tenantId === tenantId) && row.permitted !== false));
+      } catch {
+        this.logger?.warn?.(`Alert presentation ${command} lookup unavailable`);
+        return [];
+      }
+    };
+    const [cameras, sites, floors, zones, taxonomy] = await Promise.all([
+      read('cameras.registry'), read('sites.list'), read('agents.list'), read('zones.list'),
+      Promise.resolve().then(() => this.alertTypes.list(tenantId)).catch(() => []),
+    ]);
+    const index = (data: Array<Record<string, unknown>>) => new Map(data
+      .filter((row) => typeof row.id === 'string').map((row) => [row.id as string, row]));
+    const cameraById = index(cameras), siteById = index(sites), floorById = index(floors), zoneById = index(zones);
+    const resolvedAt = new Date().toISOString();
+    return rows.map((row) => {
+      const candidate = row.tenantId && row.tenantId !== tenantId ? undefined : cameraById.get(row.cameraId);
+      const cameraSiteId = stringField(candidate?.siteId) ?? stringField(candidate?.site);
+      const camera = row.siteId && cameraSiteId !== row.siteId ? undefined : candidate;
+      const siteId = camera ? cameraSiteId : undefined;
+      const floorId = camera ? stringField(camera.agentId) ?? row.floorId ?? row.agentId : undefined;
+      const zoneId = camera ? stringField(camera.zoneId) : undefined;
+      const floor = floorId ? floorById.get(floorId) : undefined;
+      const zone = zoneId ? zoneById.get(zoneId) : undefined;
+      const context = { cameraId: row.cameraId, siteId: row.siteId ?? siteId,
+        agentId: floorId, floorId: row.floorId ?? floorId, zoneId: row.zoneId ?? zoneId };
+      const configured = selectAlertTypeForScope(taxonomy.filter((type) => type.key === row.type), context);
+      const presentation = {
+        typeLabel: resolveAlertDisplayLabel({ key: row.type, configuredLabel: configured?.label }),
+        cameraName: stringField(camera?.name),
+        siteName: siteId ? stringField(siteById.get(siteId)?.name) : undefined,
+        floorName: floor && (!floor.siteId || floor.siteId === siteId) ? stringField(floor.name) : undefined,
+        zoneName: zone && (!zone.floorId || zone.floorId === floorId) && (!zone.siteId || zone.siteId === siteId) ? stringField(zone.name) : undefined,
+        ruleName: row.ruleName, resolvedAt, testReplay: isTestReplay(row),
+      };
+      return { ...row, cameraName: presentation.cameraName, floorName: presentation.floorName,
+        zoneName: presentation.zoneName, presentation };
+    });
   }
 
   private async resolveAlertType(
@@ -2510,6 +2560,17 @@ export class AppService {
         ],
       });
     }
+    if (query.alertIds !== undefined) {
+      if (!Array.isArray(query.alertIds) || query.alertIds.length > 100 ||
+          query.alertIds.some((id) => typeof id !== 'string' || !id.trim() || id.length > 256)) {
+        throw new BadRequestException('At most 100 alert references are supported');
+      }
+      const ids = [...new Set(query.alertIds.map((id) => id.trim()))];
+      andClauses.push({ $or: [
+        { id: { $in: ids } },
+        { _id: { $in: ids.filter(isValidObjectId).map((id) => new Types.ObjectId(id)) } },
+      ] });
+    }
 
     if (query.from !== undefined || query.to !== undefined) {
       const tsFilter: Record<string, number> = {};
@@ -2584,12 +2645,17 @@ export class AppService {
       .limit(query.limit)
       .lean();
 
+    const presented = await this.enrichAlertPresentation(data, tenantId);
     const items = await Promise.all(
-      data.map(async (alert) => ({
+      presented.map(async (alert) => ({
         id: alert.id ?? alert._id?.toString?.(),
         tenantId: alert.tenantId,
         cameraId: alert.cameraId,
-        cameraName: alert.cameraName ?? alert.cameraId,
+        cameraName: displayResourceName(alert.presentation.cameraName, 'camera'),
+        presentation: alert.presentation,
+        typeLabel: alert.presentation.typeLabel,
+        testReplay: alert.presentation.testReplay,
+        siteName: alert.presentation.siteName,
         siteId: alert.siteId,
         agentId: alert.agentId,
         floorId: alert.floorId,
@@ -2829,9 +2895,13 @@ export class AppService {
       imageRows.map((alert) => [alert.id ?? alert._id?.toString?.(), alert]),
     );
 
+    const presented = await this.enrichAlertPresentation(data.map((incident) => ({
+      ...incident, payload: summaryProjection && incident.listProjection?.latestEvent
+        ? incident.listProjection.latestEvent.payload : latestByIncident.get(incident.id)?.payload,
+    })), tenantId);
     const mappingStarted = performance.now();
     const response = {
-      data: data.map((incident) => {
+      data: presented.map((incident) => {
         const status = this.incidentStatusAt(incident, now);
         const latestAlert:
           | (AlertListMedia &
@@ -2859,7 +2929,11 @@ export class AppService {
           incidentStatus: status,
           tenantId: incident.tenantId,
           cameraId: incident.cameraId,
-          cameraName: incident.cameraName ?? incident.cameraId,
+          cameraName: displayResourceName(incident.presentation.cameraName, 'camera'),
+          presentation: incident.presentation,
+          typeLabel: incident.presentation.typeLabel,
+          testReplay: incident.presentation.testReplay,
+          siteName: incident.presentation.siteName,
           siteId: incident.siteId,
           floorId: incident.floorId,
           floorName: incident.floorName,
@@ -2970,6 +3044,11 @@ export class AppService {
       .sort({ ts: 1, _id: 1 })
       .lean()
       .exec();
+    const presentedRows = await this.enrichAlertPresentation([
+      { ...incident, payload: events[events.length - 1]?.payload }, ...events,
+    ], tenantId);
+    const presented = presentedRows[0];
+    const presentedEvents = events.map((event, index) => ({ ...event, presentation: presentedRows[index + 1].presentation }));
     return {
       id: incident.id,
       tenantId: incident.tenantId,
@@ -2982,11 +3061,15 @@ export class AppService {
       ruleName: incident.ruleName,
       siteId: incident.siteId,
       cameraId: incident.cameraId,
-      cameraName: incident.cameraName ?? incident.cameraId,
+      cameraName: displayResourceName(presented.presentation.cameraName, 'camera'),
+      presentation: presented.presentation,
+      typeLabel: presented.presentation.typeLabel,
+      testReplay: presented.presentation.testReplay,
+      siteName: presented.presentation.siteName,
       floorId: incident.floorId,
-      floorName: incident.floorName,
+      floorName: presented.presentation.floorName,
       zoneId: incident.zoneId,
-      zoneName: incident.zoneName,
+      zoneName: presented.presentation.zoneName,
       subjectId: incident.subjectId,
       firstSeenAt: incident.firstSeenAt,
       lastSeenAt: incident.lastSeenAt,
@@ -2995,12 +3078,15 @@ export class AppService {
       sourceEventIds: incident.sourceEventIds ?? [],
       notificationEventId: incident.lastNotificationEventId,
       sourceEvents: await Promise.all(
-        events.map(async (alert) => {
+        presentedEvents.map(async (alert) => {
           const eventId = alert.id ?? alert._id?.toString?.() ?? '';
           return {
             id: eventId,
             ts: alert.ts,
             type: alert.type,
+            presentation: alert.presentation,
+            typeLabel: alert.presentation.typeLabel,
+            testReplay: alert.presentation.testReplay,
             severity: alert.severity,
             summary: truncatePayload(alert.payload, alert),
             snapshotUrl: this.resolveListMediaPath(alert, 'snapshot'),
@@ -3173,17 +3259,22 @@ export class AppService {
     const alert = await this.findAlert(id, tenantId);
     this.ensureCameraAllowed(alert.cameraId, allowedCameraIds);
     const alertId = alert.id ?? alert._id?.toString?.() ?? id;
+    const [presented] = await this.enrichAlertPresentation([alert], tenantId);
     return {
       id: alertId,
       tenantId: alert.tenantId,
       cameraId: alert.cameraId,
-      cameraName: alert.cameraName ?? alert.cameraId,
+      cameraName: displayResourceName(presented.presentation.cameraName, 'camera'),
+      presentation: presented.presentation,
+      typeLabel: presented.presentation.typeLabel,
+      testReplay: presented.presentation.testReplay,
+      siteName: presented.presentation.siteName,
       siteId: alert.siteId,
       agentId: alert.agentId,
       floorId: alert.floorId,
-      floorName: alert.floorName,
+      floorName: presented.presentation.floorName,
       zoneId: alert.zoneId,
-      zoneName: alert.zoneName,
+      zoneName: presented.presentation.zoneName,
       ts: alert.ts,
       type: alert.type,
       category: alert.category,
@@ -3744,8 +3835,20 @@ export class AppService {
       limit,
       throughRevision,
     );
+    const legacyIds = page.events.filter((event) => event.testReplay !== true).map((event) => event.sourceEventId);
+    const replayIds = new Set<string>();
+    if (legacyIds.length) {
+      const sources = await this.alertModel.find({ tenantId: scopedTenantId, $or: [
+        { id: { $in: legacyIds } },
+        { _id: { $in: legacyIds.filter(isValidObjectId).map((id) => new Types.ObjectId(id)) } },
+      ] }).select({ id: 1, testReplay: 1, alertTags: 1, 'payload.testReplay': 1, 'payload.isTestReplay': 1,
+        'payload.testContext.kind': 1, 'payload.title': 1, 'payload.message': 1, 'payload.summary': 1,
+      }).limit(legacyIds.length).lean().exec();
+      for (const source of sources) if (isTestReplay(source)) replayIds.add(source.id ?? source._id.toString());
+    }
     return {
       ...page,
+      events: page.events.map((event) => replayIds.has(event.sourceEventId) ? { ...event, testReplay: true } : event),
       ...(unjournaledAlertCount === undefined
         ? {}
         : { baselineComplete: unjournaledAlertCount === 0 }),
@@ -4054,6 +4157,13 @@ export class AppService {
       notifications: event.notifications,
       createdAt: event.createdAt,
     };
+    const [presented] = await this.enrichAlertPresentation([{
+      tenantId, cameraId: event.deviceId, type: event.type,
+      siteId: stringField(event.payload?.siteId), floorId: stringField(event.payload?.floorId),
+      zoneId: stringField(event.payload?.zoneId), payload: event.payload, message: event.message,
+      alertTags: event.alertTags,
+    }], tenantId);
+    alertEvent.presentation = presented.presentation;
 
     this.logger.log(
       `Received alert ${event.id} (${event.category}/${event.type}/${event.severity}) for tenant ${tenantId}`,
@@ -4092,15 +4202,18 @@ export class AppService {
         cameraId: event.deviceId,
         ts,
         type: event.type,
+        presentation: alertEvent.presentation,
+        typeLabel: alertEvent.presentation?.typeLabel,
+        testReplay: alertEvent.presentation?.testReplay,
         category: event.category,
         severity: event.severity,
         message: event.message,
         payload: realtimePayload,
         snapshotUrl: realtimeSnapshotUrl,
         alertRecordingUrl: realtimeRecordingUrl,
-        cameraName: eventPayloadRecord.cameraName as string | undefined,
-        zoneName: eventPayloadRecord.zoneName as string | undefined,
-        floorName: eventPayloadRecord.floorName as string | undefined,
+        cameraName: alertEvent.presentation?.cameraName,
+        zoneName: alertEvent.presentation?.zoneName,
+        floorName: alertEvent.presentation?.floorName,
         incidentId:
           typeof eventPayloadRecord.incidentId === 'string'
             ? eventPayloadRecord.incidentId
@@ -4282,6 +4395,8 @@ export class AppService {
         alertId,
         cameraId: alert.cameraId,
         type: alert.type,
+        typeLabel: resolveAlertDisplayLabel({ key: alert.type, configuredLabel: alert.typeLabel }),
+        testReplay: isTestReplay(alert),
         category: alert.category,
         severity: alert.severity,
         occurredAt,
@@ -4968,7 +5083,7 @@ export class AppService {
       cameraId: matchedCameraId,
       siteId: matchedSiteId,
       zoneId: this.toOptionalString(matched.zoneId),
-      name: this.toOptionalString(matched.name) ?? dto.cameraName ?? registryId,
+      name: this.toOptionalString(matched.name),
       labels: Array.isArray(matched.labels)
         ? matched.labels.filter(
             (label): label is string => typeof label === 'string',

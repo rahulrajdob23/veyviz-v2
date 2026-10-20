@@ -1,3 +1,4 @@
+import { isTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { MobileNotificationSourceEventSchema } from '@veyviz/contracts';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
@@ -224,6 +225,8 @@ export function toMobileEvent(fact: ClaimedAlertFact) {
     floorId: optional(payload.floorId),
     zoneId: optional(payload.zoneId),
     alertType: optional(payload.type),
+    typeLabel: optional(payload.typeLabel),
+    testReplay: isTestReplay(payload),
     category: optional(payload.category),
     severity: required(payload.severity, 'severity'),
     occurredAt: new Date(payload.occurredAt as string).toISOString(),

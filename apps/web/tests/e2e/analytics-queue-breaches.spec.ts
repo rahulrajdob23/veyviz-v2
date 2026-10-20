@@ -489,3 +489,23 @@ test('A10 history pane excludes closed controls and restores its actual opener',
   await expect(row).toBeFocused();
   await expect(row).toHaveAttribute('tabindex', '-1');
 });
+
+for (const locale of ['en', 'ar'] as const) {
+  test(`${locale} queue incidents keep configured names and hide unknown machine terms`, async ({ page }) => {
+    await mockAnalyticsWorkspace(page, () => undefined);
+    const fixture = buildKnownQueueBreachFixture();
+    await page.route('**/web-api/analytics/queue-breaches*', route => route.fulfill({ json: {
+      ...fixture,
+      items: fixture.items.map(item => ({ ...item,
+        ruleName: 'North-East Gate Rule', cameraName: undefined, zoneName: undefined, floorName: undefined,
+        status: 'private_unrecognized_state', ruleIntent: 'private_unrecognized_intent',
+      })),
+    } }));
+    await seedLocalSession(page.context(), 'admin');
+    await page.goto(`/${locale}/analytics`, { waitUntil: 'domcontentloaded' });
+    const incident = page.getByText('North-East Gate Rule', { exact: true }).first().locator('..').locator('..');
+    await expect(incident).toContainText(locale === 'ar' ? 'اسم الكاميرا غير متاح' : 'Camera name unavailable');
+    await expect(incident).toContainText(locale === 'ar' ? 'الحالة غير متاحة' : 'Status unavailable');
+    await expect(incident).not.toContainText(/private_unrecognized|cam-queue-1|zone-east|floor-a|geom-queue-1/);
+  });
+}

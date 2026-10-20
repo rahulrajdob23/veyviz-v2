@@ -15,7 +15,7 @@ const m = loadServiceModule('../redesign-v2/alerts/alertProjection.ts');
 const { buildNameMaps } = loadServiceModule('../redesign-v2/state/records.ts');
 test('machine alert labels use human titles and preserve supplied prose', () => {
   assert.equal(m.humanizeAlertTitle('ai_rule_restricted_presence'), 'Restricted zone presence');
-  assert.equal(m.humanizeAlertTitle('ai_rule_custom'), 'AI rule custom');
+  assert.equal(m.humanizeAlertTitle('ai_rule_custom'), 'Alert type unavailable');
   assert.equal(m.humanizeAlertTitle('Loading bay camera offline'), 'Loading bay camera offline');
 });
 
@@ -266,4 +266,13 @@ test('canonical search allowlist stays aligned with the existing mobile semantic
   const require = createRequire(import.meta.url);
   const { ALERT_SEARCH_TYPE_CODES } = require('../../../../../libs/contracts/dist/alert-search.js');
   assert.deepEqual([...ALERT_SEARCH_TYPE_CODES].sort(), Object.keys(m.TITLE_KEYS).sort());
+});
+
+test('configured labels remain exact and replay is retained from positive evidence', () => {
+  for (const typeLabel of ['Loading bay safety', 'custom_zone_12', 'fire']) {
+    const projected = m.projectAlert({ ...ALERT_ROW, typeLabel, testReplay: true }, maps);
+    assert.equal(projected.title, `TEST REPLAY — ${typeLabel}`);
+    assert.equal(projected.titleKey, undefined);
+  }
+  assert.equal(m.projectAlert({ ...ALERT_ROW, cameraName: 'TEST REPLAY camera' }, noNames).title.startsWith('TEST REPLAY'), false);
 });

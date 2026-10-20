@@ -1,6 +1,64 @@
 import { AppService } from './app.service';
 import { AlertSchema } from './models/alert.model';
 import { performance } from 'node:perf_hooks';
+import { of } from 'rxjs';
+
+it('batches current scoped labels once for 100 alerts and never substitutes producer or geometry names', async () => {
+  const ownerRows: Record<string, unknown> = {
+    'cameras.registry': { items: [
+      { id: 'cam-a', tenantId: 'tenant-a', name: 'cam_registry_name', site: 'site-a', agentId: 'floor-a', zoneId: 'zone-a', permitted: true },
+      { id: 'cam-b', tenantId: 'foreign', name: 'Foreign secret' },
+      { id: 'cam-denied', tenantId: 'tenant-a', name: 'Denied secret', permitted: false },
+    ] },
+    'sites.list': { data: [{ id: 'site-a', tenantId: 'tenant-a', name: 'Authorized site' }] },
+    'agents.list': [{ id: 'floor-a', tenantId: 'tenant-a', siteId: 'site-a', name: 'Authorized floor' }],
+    'zones.list': [{ id: 'zone-a', tenantId: 'tenant-a', floorId: 'floor-a', name: 'Authorized zone' }],
+  };
+  const send = jest.fn(({ cmd }: { cmd: string }) => of(ownerRows[cmd]));
+  const list = jest.fn(async () => [
+    { key: 'ai_rule_restricted_presence', label: 'Tenant restricted label' },
+    { key: 'ai_rule_restricted_presence', label: 'Another site label', scope: { siteIds: ['other-site'] } },
+  ]);
+  const service = Object.assign(Object.create(AppService.prototype), {
+    topologyClient: { send }, alertTypes: { list }, withInternalToken: (input: unknown) => input,
+  }) as any;
+  const rows = Array.from({ length: 100 }, (_, index) => ({ tenantId: 'tenant-a', cameraId: index === 98 ? 'cam-b' : index === 99 ? 'cam-denied' : 'cam-a',
+    type: 'ai_rule_restricted_presence', cameraName: 'Producer spoof', zoneName: 'geometry-token', payload: { testReplay: true } }));
+  const presented = await service.enrichAlertPresentation(rows, 'tenant-a');
+  expect(send).toHaveBeenCalledTimes(4);
+  expect(list).toHaveBeenCalledTimes(1);
+  for (const call of send.mock.calls) expect(call[0]).toEqual(expect.objectContaining({ cmd: expect.any(String) }));
+  expect(presented[0].presentation).toMatchObject({ typeLabel: 'Tenant restricted label', cameraName: 'cam_registry_name',
+    siteName: 'Authorized site', floorName: 'Authorized floor', zoneName: 'Authorized zone', testReplay: true });
+  expect(presented[98].presentation.cameraName).toBeUndefined();
+  expect(presented[99].presentation.cameraName).toBeUndefined();
+  expect(JSON.stringify(presented.map((row: any) => row.presentation))).not.toMatch(/Foreign secret|Denied secret|Producer spoof|geometry-token/);
+});
+
+it('limits internal alert ID recovery while preserving tenant, site and camera predicates', async () => {
+  const countDocuments = jest.fn().mockResolvedValue(0);
+  const find = jest.fn(() => ({ sort: () => ({ skip: () => ({ limit: () => ({ lean: async () => [] }) }) }) }));
+  const service = Object.assign(Object.create(AppService.prototype), { alertModel: { countDocuments, find } }) as AppService;
+  await service.list({ page: 1, limit: 100, alertIds: ['event-a', 'event-b'], cameraIds: ['cam-a'], siteId: 'site-a' }, 'tenant-a');
+  expect(find).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', siteId: 'site-a', cameraId: { $in: ['cam-a'] },
+    $and: [{ $or: [{ id: { $in: ['event-a', 'event-b'] } }, { _id: { $in: [] } }] }] }));
+  await expect(service.list({ page: 1, limit: 100, alertIds: Array(101).fill('event-a'), cameraIds: ['cam-a'] }, 'tenant-a')).rejects.toThrow('At most 100');
+  expect(find).toHaveBeenCalledTimes(1);
+});
+
+it('decorates retained v1 journal replay from one tenant-scoped batch without rewriting its native facts', async () => {
+  const event = { sourceEventId: 'event-a', revision: 9, cameraId: 'cam-a', occurredAt: 123 };
+  const page = { events: [event], highWatermark: 9, nextCursor: 9 };
+  const find = jest.fn(() => ({ select: () => ({ limit: () => ({ lean: () => ({ exec: async () => [{ id: 'event-a', payload: { title: 'TEST REPLAY — recorded validation' } }] }) }) }) }));
+  const service = Object.assign(Object.create(AppService.prototype), { alertModel: { find },
+    incidentJournal: { readPage: jest.fn(async () => page) } }) as any;
+  const result = await service.readIncidentJournalPage('tenant-a', 8, 1, 9);
+  expect(result.events).toEqual([{ ...event, testReplay: true }]);
+  expect(find).toHaveBeenCalledTimes(1);
+  expect(find).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a' }));
+  expect(event).not.toHaveProperty('testReplay');
+  expect(result.nextCursor).toBe(9);
+});
 
 it('logs only slow incident-list stage costs without identifiers or a fast-path JSON pass', async () => {
   let clock = 0;

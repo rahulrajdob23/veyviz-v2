@@ -1,6 +1,7 @@
 import type { AlertTaxonomyEntry, AlertTypeDefinition } from '@veyviz/shared';
 
 import {
+  alertTagDisplayLabel,
   buildAlertCategoryOptions,
   buildAlertTaxonomyMap,
   buildAlertTypeOptions,
@@ -18,6 +19,21 @@ import {
 
 describe('alert taxonomy helpers', () => {
   const translate = (key: string) => `translated:${key}`;
+
+  it('preserves code-like configured taxonomy names and localizes missing labels', () => {
+    const map = buildAlertTaxonomyMap([{ key: 'custom_type', label: 'R_1198-custom', category: 'operational', enabled: true, isDefault: false }]);
+    expect(resolveAlertTypeDisplayLabel('custom_type', map, (key) => key, 'ar')).toBe('R_1198-custom');
+    expect(resolveAlertTypeDisplayLabel('watchlist_match', new Map(), (key) => key, 'ar')).not.toBe('Watchlist match');
+    expect(resolveAlertTypeDisplayLabel('unknown_token', new Map(), (key) => key)).toBe('Alert type unavailable');
+  });
+
+  it('maps only reserved system tags and preserves custom tags exactly', () => {
+    expect(alertTagDisplayLabel('restricted_zone')).toBe('Restricted area');
+    expect(alertTagDisplayLabel('edge-ai')).toBe('On-site detection');
+    expect(alertTagDisplayLabel('test-replay')).toBe('TEST REPLAY');
+    expect(alertTagDisplayLabel('dwell_zone', 'ar')).not.toBe('dwell_zone');
+    expect(alertTagDisplayLabel('Operator_Custom-Area')).toBe('Operator_Custom-Area');
+  });
 
   it('normalizes only explicit owner-supported notification severities', () => {
     expect(
@@ -180,7 +196,7 @@ describe('alert taxonomy helpers', () => {
   it('falls back cleanly when taxonomy is unavailable', () => {
     const emptyMap = buildAlertTaxonomyMap([]);
 
-    expect(resolveAlertTypeDisplayLabel('custom_type', emptyMap, translate)).toBe('custom type');
+    expect(resolveAlertTypeDisplayLabel('custom_type', emptyMap, translate)).toBe('Alert type unavailable');
     expect(humanizeAlertTypeKey('custom_type')).toBe('custom type');
     expect(isAlertTypeInTaxonomy('custom_type', emptyMap, false)).toBe(true);
     expect(
@@ -189,7 +205,7 @@ describe('alert taxonomy helpers', () => {
         observedTypes: ['custom_type'],
         translate,
       }),
-    ).toEqual([{ key: 'custom_type', label: 'custom type' }]);
+    ).toEqual([{ key: 'custom_type', label: 'Alert type unavailable' }]);
   });
 
   it('keeps built-in default taxonomy visible when tenant storage is empty', () => {

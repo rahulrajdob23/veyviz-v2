@@ -42,6 +42,14 @@ test('known classification preserves distinct raw source strings and unknown rul
   assert.deepEqual(Array.from(projected.originalDetails), [row.summary, row.ruleName]);
   assert.equal(row.detectionCount, 93);
   const unknown = projectIncident({ ...row, type: 'custom_owner_rule' }, names);
-  assert.equal(unknown.alert.title, row.summary.trim());
-  assert.deepEqual(Array.from(unknown.originalDetails), []);
+  assert.equal(unknown.alert.title, 'Alert type unavailable');
+  assert.deepEqual(Array.from(unknown.originalDetails), [row.summary, row.ruleName]);
+});
+
+test('configured incident names remain exact and replay survives summary/title translation', () => {
+  const row = { ...ownerRow, typeLabel: 'tenant_custom_1', summary: 'TEST REPLAY - gate validation' };
+  const model = projectIncident(row, names);
+  assert.equal(model.alert.title, 'TEST REPLAY — tenant_custom_1');
+  assert.equal(model.alert.titleKey, undefined);
+  assert.deepEqual(Array.from(model.originalDetails), [row.summary]);
 });

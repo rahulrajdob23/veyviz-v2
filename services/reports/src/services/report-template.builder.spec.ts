@@ -464,7 +464,7 @@ describe('report-template.builder', () => {
     expect(observedZero.dataQuality.coveragePct).toBeGreaterThan(missing.dataQuality.coveragePct);
   });
 
-  it('humanizes raw internal labels before they reach customer-facing rows', () => {
+  it('preserves configured code-like zone names exactly in customer-facing rows', () => {
     const data = buildReportTemplateData({
       ...createTemplateInput(),
       analytics: {
@@ -498,10 +498,10 @@ describe('report-template.builder', () => {
 
     expect(data.zonePerformanceRows).toEqual([
       expect.objectContaining({
-        name: 'Perimeter Zone B',
+        name: 'perimeter_zone_b',
         status: 'Hot',
         flow: 24,
-        insight: expect.stringContaining('Perimeter Zone B'),
+        insight: expect.stringContaining('perimeter_zone_b'),
       }),
     ]);
   });

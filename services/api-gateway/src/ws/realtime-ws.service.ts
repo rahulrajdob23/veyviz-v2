@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs';
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { WsTicketScope } from './ws-ticket-store';
+import { redactAlertDiagnostics } from '../common/alert-diagnostics';
 
 export interface TenantWebSocket extends WebSocket {
   tenantId?: string;
@@ -295,7 +296,7 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
     }
     if (kind === 'alert') {
       this.broadcast(
-        { ...payload, kind },
+        redactAlertDiagnostics({ ...payload, kind }),
         {
           tenantId,
           scopes: ['alerts', 'dashboard'],

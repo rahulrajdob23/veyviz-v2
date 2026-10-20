@@ -9,6 +9,8 @@ import {
   type ReportPdfData,
 } from './report-pdf';
 import type { ReportOperatorFacts, ReportOperatorFactValue } from './report-metrics';
+import { displayResourceName, isTestReplay, operatorTerm, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
+import { reportAlertTypeLabel } from './report-operator-labels';
 
 export type ReportPdfSectionManifest = { key: string; title: string; fields: string[] };
 export type ReportRendererMode = 'html_playwright' | 'pdfkit';
@@ -247,10 +249,11 @@ async function renderLegacyReportPdf(
       doc.moveDown(0.5);
     };
 
-    const siteName = report.meta.siteName || 'Site';
+    const siteName = displayResourceName(report.meta.siteName, 'site', i18n.locale);
     const summary = report.summary.text || 'No summary text was provided for this window.';
 
-    doc.font('Helvetica-Bold').fontSize(20).fillColor('#0a0f1e').text(siteName);
+    const replay = isTestReplay(report.meta) || report.alerts.byType.some(entry => entry.testReplay === true);
+    doc.font('Helvetica-Bold').fontSize(20).fillColor('#0a0f1e').text(withTestReplay(siteName, replay));
     doc.font('Helvetica').fontSize(11).fillColor('#475569').text(i18n.strings.subtitle);
     doc.moveDown(0.5);
     doc.text(`Report ID: ${report.meta.reportId}`);
@@ -343,8 +346,9 @@ async function renderLegacyReportPdf(
     );
 
     writeSection('Alerts and Infrastructure', [
-      `Alert Breakdown: ${report.alerts.byCategory.map((entry) => `${entry.category}=${entry.count}`).join(', ') || 'None'}`,
-      `Offline Cameras: ${(report.analytics.offlineCameras ?? []).map((entry) => entry.location).join(', ') || 'None'}`,
+      `Alert Breakdown: ${report.alerts.byCategory.map((entry) => `${operatorTerm(entry.category, i18n.locale)}=${entry.count}`).join(', ') || 'None'}`,
+      ...report.alerts.byType.map(entry => `${reportAlertTypeLabel(entry, i18n.locale)}: ${i18n.formatCount(entry.count, '0')}`),
+      `Offline Cameras: ${(report.analytics.offlineCameras ?? []).map((entry) => displayResourceName(entry.location, 'camera', i18n.locale)).join(', ') || 'None'}`,
       `Classification: ${report.meta.classification}`,
     ]);
 

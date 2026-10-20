@@ -14,13 +14,14 @@ import {
   useZonesRegistry,
   type AlertsFilter,
 } from '@/hooks/use-mock-data';
+import { displayResourceName, isTestReplay, unavailableLabel, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 import { humanizeLocationLabel } from '@/lib/location-label';
 import {
   ALERT_CATEGORIES,
+  alertTagDisplayLabel,
   alertCategoryLabelKey,
   buildAlertCategoryOptions,
   buildAlertTypeOptions,
-  humanizeAlertTypeKey,
   isAlertTypeInTaxonomy,
   normalizeAlertTypeKey,
   resolveAlertCategory,
@@ -72,7 +73,7 @@ import {
 } from '@/components/ui/dialog';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { useMessages, useTranslations } from 'next-intl';
+import { useLocale, useMessages, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import ExportButtons from '@/components/ExportButtons';
 import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
@@ -96,7 +97,6 @@ import {
 } from '@/lib/alerts-table-sort';
 import {
   extractAiRuleAlertExportFields,
-  formatAiRuleAlertSummary,
   resolveReadableAlertSummary,
 } from '@/lib/ai-rule-alert-summary';
 import { selectAlertEvidenceMedia, selectAlertEvidenceMediaForAlert } from '@/lib/media-proxy-url';
@@ -149,6 +149,7 @@ function sevBadge(severity: string) {
 }
 
 function AlertTagChips({ tags }: { tags?: string[] }) {
+  const locale = useLocale();
   if (!tags?.length) {
     return <span className="text-muted-foreground text-xs">-</span>;
   }
@@ -156,7 +157,7 @@ function AlertTagChips({ tags }: { tags?: string[] }) {
     <span className="flex min-w-0 flex-wrap gap-1">
       {tags.slice(0, 3).map((tag) => (
         <Badge key={tag} variant="outline" className="max-w-[140px] truncate text-[10px]">
-          {tag}
+          {alertTagDisplayLabel(tag, locale)}
         </Badge>
       ))}
       {tags.length > 3 ? (
@@ -232,12 +233,6 @@ const shortenPayload = (payload: Record<string, unknown> | undefined, watchlistM
 
   if (summary && typeof summary === 'string') {
     return summary;
-  }
-
-  // 2. Handler specific logic
-  const aiRuleSummary = formatAiRuleAlertSummary(payload);
-  if (aiRuleSummary) {
-    return aiRuleSummary;
   }
 
   // The watchlist entry's internal id and the match score are both withheld from the
@@ -630,6 +625,7 @@ function AlertFiltersContent({
   floorOptions,
   zoneOptionsForDraft,
 }: AlertFiltersContentProps) {
+  const locale = useLocale();
   const tDashboard = useTranslations('dashboard');
   const t = useTranslations('alerts');
   const severityLabel = useSeverityLabel();
@@ -756,7 +752,7 @@ function AlertFiltersContent({
             <SelectItem value="all">{tDashboard('alertsPage.allTags')}</SelectItem>
             {tagOptions.map((tag) => (
               <SelectItem key={tag} value={tag}>
-                {tag}
+                {alertTagDisplayLabel(tag, locale)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -880,6 +876,7 @@ export default function AlertsPage() {
   const currentSearch = searchParams?.toString() ?? '';
   const pathname = usePathname();
   const router = useRouter();
+  const locale = useLocale();
   const tDashboard = useTranslations('dashboard');
   const t = useTranslations('alerts');
   const severityLabel = useSeverityLabel();
@@ -1161,7 +1158,7 @@ export default function AlertsPage() {
           return localized;
         }
       }
-      return humanizeAlertTypeKey(typeKey);
+      return typeKey;
     },
     [alertTypeMessages],
   );
@@ -1175,9 +1172,9 @@ export default function AlertsPage() {
   const { agents } = useAgents();
   const { zones } = useZonesRegistry();
 
-  const cameraFallbackLabel = t('fallback.camera');
-  const floorFallbackLabel = t('fallback.floor');
-  const zoneFallbackLabel = t('fallback.zone');
+  const cameraFallbackLabel = unavailableLabel('camera', locale);
+  const floorFallbackLabel = unavailableLabel('floor', locale);
+  const zoneFallbackLabel = unavailableLabel('zone', locale);
   const watchlistMatchSummary = t('summary.watchlistMatch');
 
   const registryCameraMap = useMemo(() => {
@@ -1200,18 +1197,18 @@ export default function AlertsPage() {
         key: primaryKey,
         cameraId: canonicalKey,
         alias: shortKey,
-        label: camera.name || cameraFallbackLabel,
+        label: displayResourceName(camera.name, 'camera', locale),
         siteId: normalizeId(camera.site) || camera.site,
         floorId: camera.agentId,
-        floorName: floorName ?? camera.agentId, // Fallback to ID if name not found
+        floorName,
         zoneId: camera.zoneId,
-        zoneName: zoneName ?? camera.zoneId, // Fallback to ID if name not found
+        zoneName,
       };
 
       metadata.push(meta);
     });
     return buildAlertsCameraMetadataMap(metadata);
-  }, [registryCameras, agents, zones, cameraFallbackLabel]);
+  }, [registryCameras, agents, zones, cameraFallbackLabel, locale]);
 
   // derived from registryCameraMap (defined below)
   const knownFloorIds = useMemo(
@@ -1257,17 +1254,17 @@ export default function AlertsPage() {
         return;
       }
       if (!entries.has(key)) {
-        entries.set(key, name ?? key);
+        entries.set(key, displayResourceName(name, 'camera', locale));
       }
     };
     alerts.forEach((alert) => {
-      register(alert.cameraId, alert.cameraName ?? alert.cameraId);
+      register(alert.cameraId, alert.cameraName);
     });
     liveRows.forEach((row) => {
-      register(row.cameraId, row.cameraId);
+      register(row.cameraId);
     });
     return entries;
-  }, [alerts, liveRows, registryCameraMap]);
+  }, [alerts, liveRows, registryCameraMap, locale]);
 
   const liveAlerts = useMemo<DisplayAlert[]>(() => {
     return liveRows.map((row) => {
@@ -1298,7 +1295,7 @@ export default function AlertsPage() {
       );
       const cameraKey = normalizeId(row.cameraId) || row.cameraId;
       const typeKey = normalizeAlertTypeKey(row.type) || row.type;
-      const typeLabel = resolveAlertTypeDisplayLabel(typeKey, taxonomyByKey, translateAlertType);
+      const typeLabel = resolveAlertTypeDisplayLabel(typeKey, taxonomyByKey, translateAlertType, locale);
       const registryMeta = registryCameraMap.get(cameraKey);
       const isCameraRegistered = Boolean(registryMeta);
       const floorId = registryMeta?.floorId;
@@ -1313,7 +1310,7 @@ export default function AlertsPage() {
         cameraId: cameraKey,
         siteId: registryMeta?.siteId,
         cameraName:
-          registryMeta?.label ?? cameraNameMap.get(cameraKey) ?? row.cameraId ?? cameraKey,
+          withTestReplay(registryMeta?.label ?? cameraNameMap.get(cameraKey) ?? cameraFallbackLabel, isTestReplay(row)),
         floorId,
         floorName: registryMeta?.floorName,
         zoneId,
@@ -1343,7 +1340,7 @@ export default function AlertsPage() {
         alertRecordingObjectKey:
           typeof alertRecordingObjectKey === 'string' ? alertRecordingObjectKey : undefined,
         watchlistPersonId: typeof watchlistPersonId === 'string' ? watchlistPersonId : undefined,
-        alertTags: row.alertTags,
+        alertTags: isTestReplay(row) ? Array.from(new Set(['test-replay', ...(row.alertTags ?? [])])) : row.alertTags,
         incidentSummary: readableSummary,
         payload: readableSummary ? { ...payload, summary: readableSummary } : payload,
         payloadShort: readableSummary ?? shortenPayload(payload, watchlistMatchSummary),
@@ -1372,6 +1369,8 @@ export default function AlertsPage() {
     taxonomyByKey,
     isTaxonomyTrusted,
     translateAlertType,
+    locale,
+    cameraFallbackLabel,
     watchlistMatchSummary,
   ]);
 
@@ -1380,7 +1379,7 @@ export default function AlertsPage() {
       const tsValue = new Date(alert.ts).getTime();
       const cameraKey = normalizeId(alert.cameraId) || alert.cameraId;
       const typeKey = normalizeAlertTypeKey(alert.type) || alert.type;
-      const typeLabel = resolveAlertTypeDisplayLabel(typeKey, taxonomyByKey, translateAlertType);
+      const typeLabel = resolveAlertTypeDisplayLabel(typeKey, taxonomyByKey, translateAlertType, locale);
       const registryMeta = cameraKey ? registryCameraMap.get(cameraKey) : undefined;
       const normalizedFloorId =
         registryMeta?.floorId ?? (alert.floorId ? normalizeId(alert.floorId) : undefined);
@@ -1398,29 +1397,25 @@ export default function AlertsPage() {
           shortenPayload(alert.payload, watchlistMatchSummary),
         cameraId: cameraKey,
         cameraName:
-          registryMeta?.label ??
-          alert.cameraName ??
-          alert.cameraId ??
-          cameraKey ??
-          cameraFallbackLabel,
+          withTestReplay(registryMeta?.label ?? displayResourceName(alert.cameraName, 'camera', locale), isTestReplay(alert)),
         floorId: normalizedFloorId,
         floorName:
-          registryMeta?.floorName ??
-          alert.floorName ??
+          registryMeta?.floorName ||
+          alert.floorName ||
           (normalizedFloorId
-            ? humanizeLocationLabel(alert.floorId ?? normalizedFloorId, floorFallbackLabel)
+            ? floorFallbackLabel
             : undefined),
         zoneId: normalizedZoneId,
         zoneName:
-          registryMeta?.zoneName ??
-          alert.zoneName ??
+          registryMeta?.zoneName ||
+          alert.zoneName ||
           (normalizedZoneId
-            ? humanizeLocationLabel(alert.zoneId ?? normalizedZoneId, zoneFallbackLabel)
+            ? zoneFallbackLabel
             : undefined),
         type: typeKey,
         typeLabel,
         category: resolveAlertCategory(alert.type, taxonomyByKey, alert.category),
-        alertTags: alert.alertTags,
+        alertTags: isTestReplay(alert) ? Array.from(new Set(['test-replay', ...(alert.alertTags ?? [])])) : alert.alertTags,
         snapshotAt: alert.latestImage?.capturedAt,
         recordingAt: alert.alertRecordingUrl ? tsValue : undefined,
         source: 'history' as const,
@@ -1439,8 +1434,8 @@ export default function AlertsPage() {
     taxonomyByKey,
     isTaxonomyTrusted,
     translateAlertType,
+    locale,
     watchlistMatchSummary,
-    cameraFallbackLabel,
     floorFallbackLabel,
     zoneFallbackLabel,
   ]);
@@ -1467,8 +1462,9 @@ export default function AlertsPage() {
         taxonomy,
         observedTypes,
         translate: translateAlertType,
+        locale,
       }),
-    [taxonomy, observedTypes, translateAlertType],
+    [taxonomy, observedTypes, translateAlertType, locale],
   );
 
   const categoryOptions = useMemo(
@@ -1497,11 +1493,11 @@ export default function AlertsPage() {
     const entries = new Map<string, string>();
     registryCameraMap.forEach((meta) => {
       if (meta.floorId) {
-        entries.set(meta.floorId, meta.floorName ?? meta.floorId);
+        entries.set(meta.floorId, meta.floorName ?? floorFallbackLabel);
       }
     });
     return Array.from(entries.entries()).sort((a, b) => a[1].localeCompare(b[1]));
-  }, [registryCameraMap]);
+  }, [registryCameraMap, floorFallbackLabel]);
 
   const zoneOptions = useMemo(
     () =>
@@ -1509,7 +1505,7 @@ export default function AlertsPage() {
         registryCameraMap.values().reduce((acc, meta) => {
           if (meta.zoneId && !acc.has(meta.zoneId)) {
             acc.set(meta.zoneId, {
-              name: meta.zoneName ?? meta.zoneId,
+              name: meta.zoneName ?? zoneFallbackLabel,
               floorId: meta.floorId,
             });
           }
@@ -1518,7 +1514,7 @@ export default function AlertsPage() {
       )
         .map(([id, meta]) => ({ id, ...meta }))
         .sort((a, b) => a.name.localeCompare(b.name)),
-    [registryCameraMap],
+    [registryCameraMap, zoneFallbackLabel],
   );
 
   const zoneOptionsForDraft = useMemo(() => {
@@ -1672,7 +1668,7 @@ export default function AlertsPage() {
         type: alert.type,
         category: alert.category,
         severity: alert.severity,
-        alertTags: alert.alertTags,
+        alertTags: isTestReplay(alert) ? Array.from(new Set(['test-replay', ...(alert.alertTags ?? [])])) : alert.alertTags,
         snapshotUrl: selectAlertEvidenceMedia({
           alertId: alert.id,
           snapshotUrl: alert.snapshotUrl,

@@ -1,0 +1,159 @@
+{
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "timeout": "3600s",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY",
+    "machineType": "E2_HIGHCPU_8"
+  },
+  "substitutions": {
+    "_SOURCE_REVISION": "REQUIRED_SOURCE_REVISION"
+  },
+  "steps": [
+    {
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "id": "dependencies",
+      "entrypoint": "bash",
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-ceu",
+        "if test -d .git; then test \"$$(git rev-parse HEAD)\" = \"${_SOURCE_REVISION}\"; fi\ncorepack enable pnpm\npnpm install --frozen-lockfile --filter @veyviz/web... --filter @veyviz/alerts... --filter @veyviz/api-gateway... --filter @veyviz/mobile-experience... --filter @veyviz/reports... --filter @veyviz/mobile... --filter @veyviz/internal-rpc... --filter @veyviz/data-authority...\npnpm --filter @veyviz/contracts build\npnpm --filter @veyviz/shared test\npnpm --filter @veyviz/internal-rpc build\npnpm --filter @veyviz/data-authority build\nnode --test libs/contracts/src/operator-presentation.test.mjs\n"
+      ]
+    },
+    {
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "id": "alerts",
+      "entrypoint": "bash",
+      "waitFor": [
+        "dependencies"
+      ],
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-cu",
+        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/alerts build\npnpm --filter @veyviz/alerts exec jest --runInBand --testPathPattern='notification|app.service|alerts.service|alert-types|episode|alerts-incident|incident-list'\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/alerts.exit\nexit \"$$rc\""
+      ],
+      "allowFailure": true
+    },
+    {
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "id": "gateway",
+      "entrypoint": "bash",
+      "waitFor": [
+        "alerts"
+      ],
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-cu",
+        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/api-gateway build\npnpm --filter @veyviz/api-gateway exec jest --runInBand --testPathPattern='alert-diagnostics|api/alerts/alerts.service|realtime-ws|permissions.guard'\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/gateway.exit\nexit \"$$rc\""
+      ],
+      "allowFailure": true
+    },
+    {
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "id": "mobile-experience",
+      "entrypoint": "bash",
+      "waitFor": [
+        "gateway"
+      ],
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-cu",
+        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/mobile-experience build\npnpm --filter @veyviz/mobile-experience test\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/mobile-experience.exit\nexit \"$$rc\""
+      ],
+      "allowFailure": true
+    },
+    {
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "id": "reports",
+      "entrypoint": "bash",
+      "waitFor": [
+        "mobile-experience"
+      ],
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-cu",
+        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/reports build\npnpm --filter @veyviz/reports exec jest --runInBand --testPathPattern='report-operator-labels|report-email-renderer|report-html.renderer|report-pdf|report-template.builder|report-artifact-access|reports.service|report-incident|report-source-reconciliation'\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/reports.exit\nexit \"$$rc\""
+      ],
+      "allowFailure": true
+    },
+    {
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "id": "web",
+      "entrypoint": "bash",
+      "waitFor": [
+        "reports"
+      ],
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-cu",
+        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/web exec tsc --noEmit\npnpm --filter @veyviz/web exec jest --runInBand --testPathPattern='alert-taxonomy|location-label|incident-summary-details|ledger-presentation|runtime-reason|DrawingRuleSetEditor.validation|device-reason|taxonomy-draft-recovery|email-accessibility|use-mock-data'\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/web.exit\nexit \"$$rc\""
+      ],
+      "allowFailure": true
+    },
+    {
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "id": "mobile",
+      "entrypoint": "bash",
+      "waitFor": [
+        "web"
+      ],
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-cu",
+        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/mobile test\npnpm --filter @veyviz/mobile test:render\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/mobile.exit\nexit \"$$rc\""
+      ],
+      "allowFailure": true
+    },
+    {
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "id": "require-checks",
+      "entrypoint": "node",
+      "waitFor": [
+        "alerts",
+        "gateway",
+        "mobile-experience",
+        "reports",
+        "web",
+        "mobile"
+      ],
+      "args": [
+        "-e",
+        "const fs=require('fs');const ids=[\"alerts\",\"gateway\",\"mobile-experience\",\"reports\",\"web\",\"mobile\"];const results=ids.map(id=>({id,exit:fs.existsSync('/workspace/label-checks/'+id+'.exit')?fs.readFileSync('/workspace/label-checks/'+id+'.exit','utf8').trim():'missing'}));console.log(JSON.stringify(results));if(results.some(x=>x.exit!=='0'))process.exit(1);"
+      ]
+    }
+  ]
+}

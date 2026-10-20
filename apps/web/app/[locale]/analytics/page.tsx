@@ -1,5 +1,7 @@
 'use client';
 
+import { displayResourceName, operatorTerm } from '@veyviz/shared/dist/domain/operator-presentation';
+
 import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import {
   RefreshCw,
@@ -118,11 +120,6 @@ type AlertCategoryFilter = 'all' | AlertCategory;
 
 const ALERT_CATEGORY_FILTERS: AlertCategoryFilter[] = ['all', ...ALERT_CATEGORIES];
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-// Values that arrive from the analytics services as machine tokens (`queue_zone`, `not_reporting`)
-// are read by a shop manager, so the underscores come out before the word reaches the screen.
-// Presentation only: the value a filter sends back is never touched.
-const humanizeToken = (value: string) => value.replace(/[_-]+/gu, ' ').trim();
 
 function resolveAnalyticsLprRange(range: string) {
   const now = Date.now();
@@ -792,11 +789,11 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
         }
         items.push({
           id,
-          name: camera.name ?? camera.cameraId ?? camera.id ?? id,
+          name: displayResourceName(camera.name, 'camera', locale),
         });
         return items;
       }, []),
-    [agentIdForFilter, cameras],
+    [agentIdForFilter, cameras, locale],
   );
   const queueBreachesQuery = useMemo(() => {
     const params = new URLSearchParams();
@@ -1534,7 +1531,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                     </Badge>
                     <Badge variant="outline">
                       {agentIdForFilter
-                        ? (agents.find((agent) => agent.id === agentIdForFilter)?.name ?? agentIdForFilter)
+                        ? displayResourceName(agents.find((agent) => agent.id === agentIdForFilter)?.name, 'floor', locale)
                         : tLpr('scopeAll')}
                     </Badge>
                   </div>
@@ -1927,7 +1924,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                             {group.label}
                           </div>
                           <div className="text-foreground mt-1 truncate text-sm font-semibold">
-                            {first?.name || first?.id || t('queue.noneYet')}
+                            {first ? displayResourceName(first.name, group.key === 'topFloor' ? 'floor' : group.key === 'topRule' ? 'rule' : 'zone', locale) : t('queue.noneYet')}
                           </div>
                           <div className="text-muted-foreground mt-1 text-xs">
                             {t('queue.alertCount', { count: first?.count ?? 0 })}
@@ -1951,12 +1948,12 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                         >
                           <div className="min-w-0">
                             <div className="text-foreground truncate font-semibold">
-                              {item.ruleName || item.ruleId || t('queue.unnamedRule')}
+                              {displayResourceName(item.ruleName, 'rule', locale)}
                             </div>
                             <div className="text-muted-foreground truncate text-xs">
-                              {item.floorName || item.floorId || t('queue.unknownFloor')} /{' '}
-                              {item.zoneName || item.zoneId || t('queue.unknownZone')} /{' '}
-                              {item.cameraName || item.cameraId || t('queue.unknownCamera')}
+                              {displayResourceName(item.floorName, 'floor', locale)} /{' '}
+                              {displayResourceName(item.zoneName, 'zone', locale)} /{' '}
+                              {displayResourceName(item.cameraName, 'camera', locale)}
                             </div>
                           </div>
                           <div className="text-muted-foreground text-xs">
@@ -1975,13 +1972,13 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                             <div className="truncate">
                               {t('queue.ruleType', {
                                 value: item.ruleIntent
-                                  ? humanizeToken(item.ruleIntent)
+                                  ? operatorTerm(item.ruleIntent, locale)
                                   : t('queue.notRecorded'),
                               })}
                             </div>
                             <div className="truncate">
                               {t('queue.area', {
-                                value: item.geometryId || t('queue.notRecorded'),
+                                value: displayResourceName(undefined, 'zone', locale),
                               })}
                             </div>
                             <div className="truncate">
@@ -1995,7 +1992,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                               {item.status === 'resolved'
                                 ? t('queue.statusResolved')
                                 : item.status
-                                  ? humanizeToken(item.status)
+                                  ? operatorTerm(item.status, locale)
                                   : t('queue.statusOpen')}
                             </Badge>
                             <span className="text-muted-foreground">
@@ -2415,12 +2412,11 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                         .map((c) => {
                           const floorName =
                             agents.find((a) => a.id === c.agentId)?.name ||
-                            c.agentId ||
                             t('directory.cameras.unknownFloor');
                           return (
                             <DirectoryCard
                               key={c.id}
-                              title={c.name || c.id}
+                              title={displayResourceName(c.name, 'camera', locale)}
                               subtitle={floorName}
                               badge={
                                 <Badge variant="neutral">
@@ -2428,14 +2424,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                                 </Badge>
                               }
                               metrics={[
-                                {
-                                  label: t('directory.cameras.reference'),
-                                  value: (
-                                    <span className="text-muted-foreground font-mono text-xs">
-                                      {c.id}
-                                    </span>
-                                  ),
-                                },
                                 { label: t('directory.open'), value: t('directory.viewHistory') },
                               ]}
                               onClick={(event) =>
@@ -2461,9 +2449,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                             <th className="px-4 py-3 text-center">
                               {t('directory.cameras.status')}
                             </th>
-                            <th className="px-4 py-3 text-center">
-                              {t('directory.cameras.reference')}
-                            </th>
                             <th className="rounded-e-lg px-4 py-3 text-end">
                               {analyticsCopy.directory.action}
                             </th>
@@ -2475,7 +2460,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                             .map((c) => {
                               const floorName =
                                 agents.find((a) => a.id === c.agentId)?.name ||
-                                c.agentId ||
                                 t('directory.cameras.unknownFloor');
                               return (
                                 <tr
@@ -2492,7 +2476,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                                         size={14}
                                         className="text-muted-foreground group-hover:text-cyan-500"
                                       />
-                                      {c.name || c.id}{' '}
+                                      {displayResourceName(c.name, 'camera', locale)}{' '}
                                       <ArrowUpRight
                                         size={12}
                                         className="opacity-0 group-hover:opacity-100"
@@ -2506,9 +2490,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                                     <Badge variant="neutral">
                                       {t('directory.cameras.statusUnknown')}
                                     </Badge>
-                                  </td>
-                                  <td className="text-muted-foreground/70 px-4 py-4 text-center font-mono text-[10px]">
-                                    {c.id}
                                   </td>
                                   <td className="px-4 py-4 text-end">
                                     <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500 dark:text-cyan-400">

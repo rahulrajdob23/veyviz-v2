@@ -13,6 +13,7 @@ import {
   reportIncidentIdentityEvidence,
 } from '../report-incident-facts';
 import type { ReportIncidentProjectionService } from '../report-incident-projection.service';
+import { isTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 
 type AnyDoc = Record<string, any>;
 
@@ -757,8 +758,11 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
       (camera) => camera.tenantId === tenantId && (site === 'all' || camera.siteId === site),
     );
     return {
+      // Explicit configured name, intentionally code-like; it is not an ID fallback.
+      siteName: site,
       aliases: new Map(selected.map((camera) => [camera.cameraId, camera.cameraId])),
       keys: new Map(selected.map((camera) => [camera.cameraId, [camera.cameraId]])),
+      cameras: new Map(selected.map((camera) => [camera.cameraId, {name: camera.name, agentId: camera.agentId, zoneId: camera.zoneId}])),
     };
   });
   const operatorFactsSend = jest.fn((_: unknown, request: AnyDoc) => {
@@ -772,7 +776,12 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
     return of(response);
   });
   if (!options.enableOwnerReads) {
-    (service as unknown as { readSiteOwner: unknown }).readSiteOwner = jest.fn(async () => {
+    (service as unknown as { readSiteOwner: unknown }).readSiteOwner = jest.fn(async (_owner: string, command: string, request: AnyDoc) => {
+      if (command === 'alert-types.list') return [];
+      if (command === 'agents.list') return {data: agentDocs.filter(agent => agent.tenantId === request.tenantId && agent.siteId === request.query.siteId), meta: {page: 1, limit: 200}};
+      if (command === 'zones.list') return alertDocs.filter(alert => alert.tenantId === request.tenantId && alert.zoneId && alert.floorId)
+        .filter((alert, index, all) => all.findIndex(row => row.zoneId === alert.zoneId) === index)
+        .map(alert => ({id: alert.zoneId, floorId: alert.floorId, name: alert.zoneName}));
       throw new Error('Site owner facts unavailable in this fixture');
     });
   }
@@ -799,6 +808,7 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
       type: row.type,
       ...(row.category ? { category: row.category } : {}),
       severity: row.severity,
+      ...(isTestReplay(row) ? {testReplay: true} : {}),
     };
   });
   const incidentFactsSend = jest.fn((_: unknown, request: AnyDoc) => {

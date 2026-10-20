@@ -98,6 +98,35 @@ function createReportFixture(): CanonicalReportEmailData {
   } as unknown as CanonicalReportEmailData;
 }
 
+it.each(['en', 'ar'])('shows exact frozen labels and TEST REPLAY across email surfaces in %s', locale => {
+  const report = createReportFixture();
+  report.meta.locale = locale as 'en' | 'ar';
+  if (report.meta.runContext) report.meta.runContext.locale = locale as 'en' | 'ar';
+  report.meta.testReplay = true;
+  report.alerts.byType = [{type: 'ai_rule_restricted_presence', label: 'CAM_gate_v2', testReplay: true, count: 5}];
+  report.analytics.offlineCameras = [{cameraId: 'private_camera_key', location: 'camera_name_A-01', lastHeartbeat: '2026-04-17 08:30:00'}];
+  const rendered = renderReportDeliveryEmail({report});
+  expect(rendered.subject).toMatch(/^TEST REPLAY/);
+  expect(rendered.text).toMatch(/^TEST REPLAY/);
+  expect(rendered.html).toContain('<strong>TEST REPLAY</strong>');
+  expect(rendered.text).toContain('TEST REPLAY — CAM_gate_v2');
+  expect(rendered.html).toContain('TEST REPLAY — CAM_gate_v2');
+  expect(rendered.text).toContain('camera_name_A-01');
+  expect(rendered.html).not.toContain('private_camera_key');
+  expect(rendered.html).not.toContain('ai_rule_restricted_presence');
+  expect(report.alerts.byType[0].type).toBe('ai_rule_restricted_presence');
+});
+
+it('does not use a context site identifier as an attachment email name', () => {
+  const rendered = renderReportAttachmentEmail({locale: 'ar', testReplay: true, context: {
+    tenantId: 'tenant-1', locale: 'ar', site: 'private_site_key', timezone: 'UTC',
+  }});
+  expect(rendered.subject).toMatch(/^TEST REPLAY/);
+  expect(rendered.text).toMatch(/^TEST REPLAY/);
+  expect(rendered.text).toContain('اسم الموقع غير متاح');
+  expect(rendered.html).not.toContain('private_site_key');
+});
+
 function withOperatorFacts(report = createReportFixture()): CanonicalReportEmailData {
   const available = (value: number) => ({
     status: 'available' as const,
@@ -368,7 +397,7 @@ describe('report-email-renderer', () => {
     expect(rendered.text).toContain('North <Annex>');
   });
 
-  it('humanizes internal labels and suppresses zero-only alert rows', () => {
+  it('uses unavailable names for unknown keys and unnamed cameras without humanizing IDs', () => {
     const report = createReportFixture();
     report.alerts = {
       total: 1,
@@ -390,11 +419,11 @@ describe('report-email-renderer', () => {
       link: 'https://example.com/report',
     });
 
-    expect(rendered.html).toContain('Door Forced');
+    expect(rendered.html).toContain('Alert type unavailable');
     expect(rendered.html).not.toContain('door_forced');
-    expect(rendered.html).toContain('Cam Ent 07');
+    expect(rendered.html).toContain('Camera name unavailable');
     expect(rendered.html).not.toContain('CAM-ENT-07');
-    expect(rendered.text).toContain('Door Forced');
-    expect(rendered.text).toContain('Cam Ent 07');
+    expect(rendered.text).toContain('Alert type unavailable');
+    expect(rendered.text).toContain('Camera name unavailable');
   });
 });

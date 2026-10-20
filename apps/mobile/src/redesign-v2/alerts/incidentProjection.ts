@@ -1,3 +1,4 @@
+import { isTestReplay, withTestReplay, resolveAlertDisplayLabel } from '../../services/operatorPresentation';
 import type { TFunction } from 'i18next';
 import { readString, readNumber, readRecord, resolveLocation, type NameMaps } from '../state/records';
 import { alertTitleKey, formatOccurredAt, humanizeAlertTitle, resolveDisplayCameraName, type ProjectedAlert } from './alertProjection';
@@ -20,10 +21,12 @@ export function projectIncident(row: unknown, names: NameMaps, t?: TFunction, lo
   const title = ['summary', 'ruleName', 'type'].map(key => readString(row, key)?.trim())
     .find(value => value && value !== 'snapshot' && !value.startsWith('{') && !value.startsWith('['));
   const type = readString(row, 'type');
-  const titleKey = type ? alertTitleKey(type) : undefined;
-  const heading = humanizeAlertTitle(titleKey ? type : title ?? null, t);
+  const configured = readString(row, 'typeLabel');
+  const replay = isTestReplay(row);
+  const titleKey = configured || replay ? undefined : type ? alertTitleKey(type) : undefined;
+  const heading = withTestReplay(configured ? resolveAlertDisplayLabel({ key: type, configuredLabel: configured, locale }) : humanizeAlertTitle(type ?? title ?? null, t), replay);
   // Classification is app vocabulary; source summaries and rule names remain original text.
-  const originalDetails = titleKey ? Array.from(new Set(['summary', 'ruleName']
+  const originalDetails = type ? Array.from(new Set(['summary', 'ruleName']
     .map(key => readString(row, key))
     .filter((value): value is string => typeof value === 'string' && value.trim().length > 0 && value !== type && value !== heading
       && !value.trim().startsWith('{') && !value.trim().startsWith('[')))) : [];

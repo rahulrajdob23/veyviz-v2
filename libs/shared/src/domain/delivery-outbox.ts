@@ -336,6 +336,22 @@ export function summarizeDeliveryPayload(payload: unknown) {
   if (typeof record.campaignName === 'string') {
     summary.campaignName = sanitizeDeliveryProofText(record.campaignName).slice(0, 120);
   }
+  const presentation = record.presentation && typeof record.presentation === 'object'
+    ? record.presentation as Record<string, unknown> : undefined;
+  if (presentation) {
+    const template = presentation.template && typeof presentation.template === 'object'
+      ? presentation.template as Record<string, unknown> : undefined;
+    summary.presentationVersion = presentation.version;
+    summary.locale = presentation.locale;
+    summary.testReplay = presentation.testReplay === true;
+    summary.templateVersion = template?.version;
+    summary.hasIncidentLinkTemplate = Boolean(template &&
+      ((Array.isArray(template.parameters) && typeof presentation.alertUrl === 'string' &&
+        template.parameters.includes(presentation.alertUrl)) || template.urlButtonIndex !== undefined));
+    if (typeof presentation.templateUnavailableReason === 'string') {
+      summary.templateUnavailableReason = sanitizeDeliveryProofText(presentation.templateUnavailableReason).slice(0, 160);
+    }
+  }
   const reportArtifact =
     record.reportArtifact && typeof record.reportArtifact === 'object'
       ? (record.reportArtifact as Record<string, unknown>)

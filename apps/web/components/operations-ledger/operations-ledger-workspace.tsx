@@ -1,6 +1,9 @@
 'use client';
 
 import * as React from 'react';
+import { useLocale } from 'next-intl';
+import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
+import { ledgerTerm } from './ledger-presentation';
 import {
   AlertTriangle,
   BadgeCheck,
@@ -66,7 +69,6 @@ import {
   type OperationsRuleTemplate,
 } from '@/lib/operations-ledger';
 import { opsLedgerCopy as opsCopy } from '@/lib/operations-ledger-copy';
-import { humanizeCameraLabel, humanizeLocationLabel } from '@/lib/location-label';
 import { cn } from '@/lib/utils';
 
 type LedgerData = {
@@ -98,11 +100,11 @@ const emptyData: LedgerData = {
 };
 
 const decisionActions = [
-  { id: 'assigned_action', label: 'Assign Action' },
-  { id: 'incident_locked', label: 'Lock Incident' },
-  { id: 'authorized', label: 'Mark Authorized' },
-  { id: 'resolved', label: 'Resolve' },
-  { id: 'false_alert', label: 'False Alert' },
+  { id: 'assigned_action', label: 'Assign Action', ar: 'إسناد إجراء' },
+  { id: 'incident_locked', label: 'Lock Incident', ar: 'قفل الحادث' },
+  { id: 'authorized', label: 'Mark Authorized', ar: 'تحديد كمصرح به' },
+  { id: 'resolved', label: 'Resolve', ar: 'حل' },
+  { id: 'false_alert', label: 'False Alert', ar: 'تنبيه خاطئ' },
 ] as const;
 
 const reportSectionOptions = [
@@ -130,24 +132,18 @@ type ReportOptions = {
   sections: ReportSectionId[];
 };
 
-function humanize(value?: string) {
-  return value ? value.replace(/_/g, ' ') : 'Not configured';
-}
+const LedgerCameraNames = React.createContext<ReadonlyMap<string, string>>(new Map());
 
-function areaDisplayName(area?: Pick<OperationsArea, 'name'> | null, fallback = 'Selected area') {
-  return humanizeLocationLabel(area?.name, fallback);
-}
-
-function cameraDisplayName(
-  cameraId?: string | null,
-  context?: {
-    area?: Pick<OperationsArea, 'name'> | null;
-    cameraName?: string | null;
-  },
-) {
-  return humanizeCameraLabel(context?.cameraName ?? cameraId, {
-    zoneName: context?.area?.name,
-  });
+function useLedgerLabels() {
+  const locale = useLocale();
+  const cameraNames = React.useContext(LedgerCameraNames);
+  return {
+    term: (value?: string) => ledgerTerm(value, locale),
+    areaDisplayName: (area?: Pick<OperationsArea, 'name'> | null, _fallback?: string) =>
+      displayResourceName(area?.name, 'area', locale),
+    cameraDisplayName: (cameraId?: string | null, context?: { area?: Pick<OperationsArea, 'name'> | null; cameraName?: string | null }) =>
+      displayResourceName(context?.cameraName ?? cameraNames.get(cameraId ?? ''), 'camera', locale),
+  };
 }
 
 const setupEditorPanelClass = 'grid gap-3 rounded-md border border-border bg-muted/30 p-3';
@@ -260,11 +256,12 @@ function Metric({
 }
 
 function ProofBadge({ event }: { event: OperationsLedgerEvent }) {
+  const { term } = useLedgerLabels();
   const status = event.evidenceHealth?.status ?? 'warning';
   return (
     <div className="flex flex-col gap-1">
       <Badge className={statusTone(status)} variant="outline">
-        {humanize(status)}
+        {term(status)}
       </Badge>
       <span className="text-muted-foreground text-xs">
         {event.evidenceHealth?.message ?? 'Evidence health not audited yet'}
@@ -274,6 +271,7 @@ function ProofBadge({ event }: { event: OperationsLedgerEvent }) {
 }
 
 export function OperationsLedgerWorkspace() {
+  const locale = useLocale();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const [data, setData] = React.useState<LedgerData>(emptyData);
   const [loading, setLoading] = React.useState(true);
@@ -374,14 +372,15 @@ export function OperationsLedgerWorkspace() {
       setSelectedExceptionId((current) => current ?? exceptions[0]?.id ?? null);
       setSelectedAreaId((current) => current ?? areas[0]?.id);
       if (failedSections > 0) {
-        setError(opsCopy.partialLoadFailed);
+        setError(locale.startsWith('ar') ? 'تعذر تحميل بعض بيانات سجل العمليات. حدّث الصفحة للمحاولة مجدداً.' : 'Some Operations Ledger data could not be loaded. Refresh to try again.');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load Operations Ledger data.');
+      console.warn('[Operations Ledger] Load failed', err);
+      setError(locale.startsWith('ar') ? 'تعذر تحميل بعض بيانات سجل العمليات. حدّث الصفحة للمحاولة مجدداً.' : 'Some Operations Ledger data could not be loaded. Refresh to try again.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [locale]);
 
   React.useEffect(() => {
     void load();
@@ -400,7 +399,7 @@ export function OperationsLedgerWorkspace() {
       setDetailOpen(false);
       setActionMessage({ tone: 'success', text: opsCopy.actionSaved });
     } catch {
-      setActionMessage({ tone: 'error', text: opsCopy.decisionFailed });
+      setActionMessage({ tone: 'error', text: locale.startsWith('ar') ? 'تعذر حفظ القرار. أعد المحاولة وراجع القرار المحفوظ قبل المتابعة.' : 'The decision could not be saved. Try again and check the saved decision before continuing.' });
     } finally {
       setDecisionLoading(null);
     }
@@ -428,13 +427,14 @@ export function OperationsLedgerWorkspace() {
       );
       setActionMessage({ tone: 'success', text: opsCopy.actionSaved });
     } catch {
-      setActionMessage({ tone: 'error', text: opsCopy.reportCreateFailed });
+      setActionMessage({ tone: 'error', text: locale.startsWith('ar') ? 'تعذر إنشاء تقرير سجل العمليات. أعد المحاولة بعد التحقق من الموقع والفترة.' : 'The Operations Ledger report could not be created. Check the site and period, then try again.' });
     } finally {
       setReportLoading(false);
     }
   }
 
   return (
+    <LedgerCameraNames.Provider value={new Map(data.capabilities.flatMap((camera) => camera.cameraName ? [[camera.cameraId, camera.cameraName] as const] : []))}>
     <main className="bg-background text-foreground min-h-screen">
       <div className="mx-auto flex w-full max-w-[1560px] flex-col gap-4 px-4 py-4 lg:px-6">
         <section className="border-border flex flex-col gap-4 border-b pb-4 lg:flex-row lg:items-end lg:justify-between">
@@ -630,6 +630,7 @@ export function OperationsLedgerWorkspace() {
         loading={reportLoading}
       />
     </main>
+    </LedgerCameraNames.Provider>
   );
 }
 
@@ -688,6 +689,7 @@ function ExceptionTable({
   onReview: (event: OperationsLedgerEvent) => void;
   compact?: boolean;
 }) {
+  const { term, areaDisplayName, cameraDisplayName } = useLedgerLabels();
   if (exceptions.length === 0) {
     return (
       <div className="p-4">
@@ -744,12 +746,12 @@ function ExceptionTable({
                   <td className="text-muted-foreground max-w-xs px-4 py-4 align-top text-xs leading-5">
                     {event.financialBasisStatus === 'not_configured'
                       ? 'Operational value only. Amounts appear after rates, bookings, POS or approved formulas are configured.'
-                      : humanize(event.financialBasisStatus)}
+                      : term(event.financialBasisStatus)}
                   </td>
                 ) : null}
                 <td className="px-4 py-4 align-top">
                   <Badge className={statusTone(event.status)} variant="outline">
-                    {humanize(event.status)}
+                    {term(event.status)}
                   </Badge>
                 </td>
                 <td className="px-4 py-4 text-right align-top">
@@ -777,6 +779,7 @@ function DailyRightRail({
   evidenceHealth: LedgerData['evidenceHealth'];
   templates: OperationsRuleTemplate[];
 }) {
+  const { term, cameraDisplayName } = useLedgerLabels();
   const readyRules = rules.filter((rule) => rule.deployabilityStatus === 'ready');
   const blockedRules = rules.filter((rule) =>
     [
@@ -834,7 +837,7 @@ function DailyRightRail({
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">{cameraDisplayName(item.cameraId)}</span>
                   <Badge className={statusTone(item.evidenceHealth.status)} variant="outline">
-                    {humanize(item.evidenceHealth.status)}
+                    {term(item.evidenceHealth.status)}
                   </Badge>
                 </div>
                 <p className="text-muted-foreground mt-1 text-xs leading-5">
@@ -916,6 +919,8 @@ function SetupWorkspace({
   onReload: () => Promise<void>;
   onActionMessage: (message: { tone: 'success' | 'error'; text: string } | null) => void;
 }) {
+  const locale = useLocale();
+  const { term, areaDisplayName, cameraDisplayName } = useLedgerLabels();
   const areaMappings = selectedArea
     ? mappings.filter((mapping) => mapping.areaId === selectedArea.id)
     : [];
@@ -955,7 +960,7 @@ function SetupWorkspace({
         area: selectedArea,
         cameraName: cameraName ?? capabilityCameraNameById.get(cameraId),
       }),
-    [capabilityCameraNameById, selectedArea],
+    [capabilityCameraNameById, selectedArea, locale],
   );
   const [capabilityDraft, setCapabilityDraft] = React.useState({
     detectionEnabled: true,
@@ -1006,7 +1011,7 @@ function SetupWorkspace({
       await onReload();
       onActionMessage({ tone: 'success', text: opsCopy.contextSaved });
     } catch {
-      onActionMessage({ tone: 'error', text: opsCopy.actionFailed });
+      onActionMessage({ tone: 'error', text: locale.startsWith('ar') ? 'تعذر حفظ السياق. راجع الاسم والجدول ثم أعد المحاولة.' : 'Context could not be saved. Review the label and schedule, then try again.' });
     } finally {
       setSavingSetup(null);
     }
@@ -1033,7 +1038,7 @@ function SetupWorkspace({
       await onReload();
       onActionMessage({ tone: 'success', text: opsCopy.ruleCreated });
     } catch {
-      onActionMessage({ tone: 'error', text: opsCopy.actionFailed });
+      onActionMessage({ tone: 'error', text: locale.startsWith('ar') ? 'تعذر إنشاء القاعدة. راجع المنطقة والقالب ثم أعد المحاولة.' : 'The rule could not be created. Check the area and template, then try again.' });
     } finally {
       setSavingSetup(null);
     }
@@ -1054,7 +1059,7 @@ function SetupWorkspace({
       await onReload();
       onActionMessage({ tone: 'success', text: opsCopy.capabilitySaved });
     } catch {
-      onActionMessage({ tone: 'error', text: opsCopy.actionFailed });
+      onActionMessage({ tone: 'error', text: locale.startsWith('ar') ? 'تعذر حفظ إمكانات الكاميرا. راجع الكاميرا المحددة ثم أعد المحاولة.' : 'Camera capabilities could not be saved. Review the selected camera and try again.' });
     } finally {
       setSavingSetup(null);
     }
@@ -1087,7 +1092,7 @@ function SetupWorkspace({
                 )}
               >
                 <div className="font-medium">{areaDisplayName(area)}</div>
-                <div className="text-muted-foreground mt-1 text-xs">{humanize(area.areaType)}</div>
+                <div className="text-muted-foreground mt-1 text-xs">{term(area.areaType)}</div>
               </button>
             ))
           )}
@@ -1127,6 +1132,8 @@ function SetupWorkspace({
                 ))}
               </SetupList>
               <SetupList title={opsCopy.publishedDrawings} icon={MapPinned}>
+                <details className="text-xs">
+                  <summary>{locale.startsWith('ar') ? 'تفاصيل استكشاف الأخطاء' : 'Troubleshooting details'}</summary>
                 {(selectedArea.drawingRefs ?? [])
                   .flatMap((ref) => [...(ref.lineIds ?? []), ...(ref.polygonIds ?? [])])
                   .map((drawingId) => (
@@ -1134,11 +1141,12 @@ function SetupWorkspace({
                       {drawingId}
                     </Badge>
                   ))}
+                </details>
               </SetupList>
               <SetupList title={opsCopy.cameraRoles} icon={DoorOpen}>
                 {areaMappings.map((mapping) => (
                   <Badge key={mapping.id} variant="outline">
-                    {displayCamera(mapping.cameraId)} - {humanize(mapping.role)}
+                    {displayCamera(mapping.cameraId)} - {term(mapping.role)}
                   </Badge>
                 ))}
               </SetupList>
@@ -1234,7 +1242,7 @@ function SetupWorkspace({
                       </Badge>
                     </div>
                     <div className="text-muted-foreground mt-1 text-xs">
-                      {humanize(context.type)} · {formatDateTime(context.startsAt)} -{' '}
+                      {term(context.type)} · {formatDateTime(context.startsAt)} -{' '}
                       {formatDateTime(context.endsAt)}
                     </div>
                   </div>
@@ -1306,15 +1314,15 @@ function SetupWorkspace({
                     <div key={rule.id} className="border-border rounded-md border p-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium">
-                          {rule.name ?? humanize(rule.rulePackId)}
+                          {rule.name?.trim() ? displayResourceName(rule.name, 'rule', locale) : term(rule.rulePackId)}
                         </span>
                         <Badge className={statusTone(rule.deployabilityStatus)} variant="outline">
-                          {humanize(rule.deployabilityStatus)}
+                          {term(rule.deployabilityStatus)}
                         </Badge>
                       </div>
                       <div className="text-muted-foreground mt-1 text-xs">
                         {opsCopy.template}
-                        {humanize(rule.rulePackId)}
+                        {term(rule.rulePackId)}
                       </div>
                     </div>
                   ))
@@ -1338,7 +1346,7 @@ function SetupWorkspace({
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium">{displayCamera(item.cameraId)}</span>
                       <Badge className={statusTone(item.evidenceHealth.status)} variant="outline">
-                        {humanize(item.evidenceHealth.status)}
+                        {term(item.evidenceHealth.status)}
                       </Badge>
                     </div>
                     <p className="text-muted-foreground mt-1 text-xs leading-5">
@@ -1556,6 +1564,7 @@ function ReportsPanel({
   selectedAreaId?: string;
   onGenerate: (options: ReportOptions) => void;
 }) {
+  const { areaDisplayName } = useLedgerLabels();
   const now = React.useMemo(() => new Date(), []);
   const [reportAreaId, setReportAreaId] = React.useState(selectedAreaId ?? 'all');
   const [from, setFrom] = React.useState(
@@ -1821,6 +1830,8 @@ function ExceptionDetailSheet({
   decisionLoading: string | null;
   canReview: boolean;
 }) {
+  const locale = useLocale();
+  const { term, areaDisplayName, cameraDisplayName } = useLedgerLabels();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-3xl">
@@ -1860,9 +1871,9 @@ function ExceptionDetailSheet({
                 <Fact label={opsCopy.area} value={areaDisplayName(area, event.areaId)} />
                 <Fact
                   label={opsCopy.ruleTemplate}
-                  value={humanize(rule?.rulePackId ?? event.rulePackId)}
+                  value={rule?.name?.trim() ? displayResourceName(rule.name, 'rule', locale) : term(rule?.rulePackId ?? event.rulePackId)}
                 />
-                <Fact label={opsCopy.financialBasis} value={humanize(event.financialBasisStatus)} />
+                <Fact label={opsCopy.financialBasis} value={term(event.financialBasisStatus)} />
               </DetailSection>
               <DetailSection title={opsCopy.whatThisProves} icon={ShieldCheck}>
                 <p>{event.limitation}</p>
@@ -1879,7 +1890,7 @@ function ExceptionDetailSheet({
                       disabled={Boolean(decisionLoading)}
                       onClick={() => void onDecision(action.id)}
                     >
-                      {decisionLoading === action.id ? 'Saving' : action.label}
+                      {decisionLoading === action.id ? (locale.startsWith('ar') ? 'جارٍ الحفظ' : 'Saving') : locale.startsWith('ar') ? action.ar : action.label}
                     </Button>
                   ))}
                 </div>
@@ -1893,11 +1904,17 @@ function ExceptionDetailSheet({
               {event.review?.reviewedAt ? (
                 <div className="border-border rounded-md border p-3 text-sm">
                   <div className="font-medium">
-                    {humanize(event.review.decision ?? event.status)}
+                    {term(event.review.decision ?? event.status)}
                   </div>
                   <div className="text-muted-foreground mt-1">
-                    {formatDateTime(event.review.reviewedAt)} · {event.review.reviewedBy}
+                    {formatDateTime(event.review.reviewedAt)}
                   </div>
+                  {event.review.reviewedBy ? (
+                    <details className="text-muted-foreground mt-2 text-xs">
+                      <summary>{locale.startsWith('ar') ? 'تفاصيل استكشاف الأخطاء' : 'Troubleshooting details'}</summary>
+                      <div>{locale.startsWith('ar') ? 'مرجع المراجع' : 'Reviewer reference'}: {event.review.reviewedBy}</div>
+                    </details>
+                  ) : null}
                   {event.review.note ? (
                     <div className="text-muted-foreground mt-2">{event.review.note}</div>
                   ) : null}
@@ -1955,6 +1972,7 @@ function ReportSheet({
   report: OperationsReport | null;
   loading: boolean;
 }) {
+  const { term } = useLedgerLabels();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
@@ -2003,7 +2021,7 @@ function ReportSheet({
               </div>
               <div className="border-primary/20 bg-primary/10 text-primary rounded-md border px-3 py-2 text-sm">
                 {opsCopy.amountStatus}
-                {humanize(report.preview?.amountStatus)}
+                {term(report.preview?.amountStatus)}
               </div>
             </>
           )}

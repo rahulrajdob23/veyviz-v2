@@ -1,3 +1,5 @@
+import { alertRowTitle } from '../alerts/alertProjection';
+import { isTestReplay } from '../../services/operatorPresentation';
 import { projectIncident } from '../alerts/incidentProjection';
 import type { TFunction } from 'i18next';
 // apps/mobile/src/redesign-v2/home/attentionRanking.ts
@@ -19,7 +21,7 @@ import { readCameraHealth } from './records';
 // Home printed `crowd_threshold_exceeded` as a card title and `cam-03` as a camera name
 // while the Alerts tab, reading the same rows through these two functions, printed
 // "Crowd threshold exceeded" and no identifier at all.
-import { humanizeAlertTitle, resolveDisplayCameraName } from '../alerts/alertProjection';
+import { resolveDisplayCameraName } from '../alerts/alertProjection';
 
 export type AttentionKind =
   | 'urgent-alert'
@@ -149,8 +151,8 @@ export function attentionFromAlert(names: NameMaps, alert: unknown): AttentionIt
     // The server sometimes puts its own type key in `title` - production sends
     // `crowd_threshold_exceeded` - so the same rule the Alerts list uses turns it back
     // into words instead of printing a machine key or discarding a real alert.
-    title: humanizeAlertTitle(readString(alert, 'title')),
-    rawTitle: readString(alert, 'title'),
+    title: alertRowTitle(alert),
+    rawTitle: readString(alert, 'typeLabel') || isTestReplay(alert) ? undefined : readString(alert, 'title'),
     detail: locate(names, camera, alert),
     // projectedAlertSchema.siteId already reaches the device (contracts.ts:313).
     siteId: readString(alert, 'siteId'),
@@ -169,7 +171,7 @@ export function attentionFromIncident(names: NameMaps, incident: unknown): Atten
   const row = projected.alert;
   return {
     id: `incident:${id}`, kind: row.isWatchlistMatch ? 'watchlist-match' : 'urgent-alert',
-    title: row.title, rawTitle: row.titleKey ? readString(incident, 'type') : readString(incident, 'summary', 'ruleName', 'type'),
+    title: row.title, rawTitle: readString(incident, 'typeLabel') || isTestReplay(incident) ? undefined : row.titleKey ? readString(incident, 'type') : readString(incident, 'summary', 'ruleName', 'type'),
     detail: [row.location, row.cameraName].filter(Boolean).join(' · '),
     siteId: readString(incident, 'siteId'), occurredAt: row.occurredAt,
     severityRank: row.severity ? (SEVERITY_RANK[row.severity] ?? 5) : 5,

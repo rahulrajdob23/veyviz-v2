@@ -5,6 +5,11 @@ import {
 } from './incident-list-projection';
 import type { AlertEntity } from './models/alert.model';
 
+it.each([{ testReplay: true }, { testContext: { kind: 'replay' } }, { title: 'TEST REPLAY — legacy recording' }])('retains positive replay provenance in reduced list payload %j', (payload) => {
+  expect(incidentListPayload(payload, 'ai_rule_restricted_presence').testReplay).toBe(true);
+  expect(incidentListPayload({ title: 'Normal validation camera' }, 'ai_rule_restricted_presence').testReplay).toBeUndefined();
+});
+
 it('keeps list summary, exports and provenance without opaque event data', () => {
   const payload = {
     message: JSON.stringify({ payload: { summary: 'Nested rule summary' } }),

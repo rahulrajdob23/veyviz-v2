@@ -1,3 +1,4 @@
+import { operatorTerm, unavailableLabel } from '../../services/operatorPresentation';
 import { getAppLanguage } from '../i18n/translate';
 import { insightsT, type InsightsTranslator } from './insightsTranslation';
 // apps/mobile/src/redesign-v2/insights/analyticsProjection.ts
@@ -52,19 +53,9 @@ export function formatMetricValue(value: unknown, unit?: string, language = getA
   return '—';
 }
 
-// camelCase / snake_case -> "Sentence case". Never Title Case, never raw. Bucket
-// keys are always machine keys ('crowd_threshold_exceeded', 'suspicious'), so
-// they always go through here before they can reach a screen - the same leak
-// already caught on Alerts (context/CURRENT_TASK.md), fixed in one place.
+// Unknown analytics keys are identifiers, never a source of invented labels.
 export function humanizeKey(key: string | number): string {
-  const raw = String(key);
-  const spaced = raw
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .replace(/[._-]+/g, ' ')
-    .trim();
-  if (!spaced) return raw;
-  const lower = spaced.toLowerCase();
-  return lower[0].toUpperCase() + lower.slice(1);
+  return operatorTerm(String(key), getAppLanguage());
 }
 
 // Every projector below starts here. A section the server never sent, or one
@@ -244,8 +235,7 @@ function metricValue(metrics: MobileAnalyticsMetric[], key: string): MobileAnaly
 }
 
 // The design authors every label on this surface; none is computed from a key.
-// A key the table has never seen is still shown, de-slugged, rather than
-// dropped - hiding a number the server chose to send is its own kind of lie.
+// Unmapped measures retain their numbers and use an authorized label or an unavailable-name fallback.
 function namedMetrics(
   section: MobileAnalyticsSection,
   table: readonly MetricLabel[],
@@ -269,7 +259,7 @@ function namedMetrics(
     .filter((metric) => !known.has(metric.key))
     .map((metric) => ({
       key: metric.key,
-      label: tx(`metric.${metric.key}`, { defaultValue: humanizeKey(metric.key).toLowerCase() }),
+      label: metric.label ?? tx(`metric.${metric.key}`, { defaultValue: unavailableLabel('metric', language) }),
       value: formatMetricValue(metric.value, metric.unit, language),
       emphasis: false,
     }));
@@ -349,7 +339,7 @@ function toShareRows(buckets: MobileAnalyticsBucket[], tx: InsightsTranslator): 
   const largest = rows[0]?.value ?? 0;
   return rows.map((bucket) => ({
     key: String(bucket.key),
-    label: tx(`terms.${String(bucket.key).toLowerCase()}`, { defaultValue: humanizeKey(bucket.key) }),
+    label: bucket.label ?? tx(`terms.${String(bucket.key).toLowerCase()}`, { defaultValue: operatorTerm(String(bucket.key), getAppLanguage()) }),
     count: bucket.value,
     // Share of the largest row, so the bars read as "which of these dominates".
     // Never share of a total the response did not send.

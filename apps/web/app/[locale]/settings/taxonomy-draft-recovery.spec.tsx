@@ -10,7 +10,7 @@ const mockAccess = { principalType: 'user', principalIds: ['actor-a'], roles: ['
 const mockCopy: Record<string, string> = { 'manager.deleteCancel': 'Cancel', 'manager.discardDraft': 'Discard draft', 'manager.draftConflict': 'This alert type changed on the server.' };
 const mockTranslate = (key: string) => mockCopy[key] ?? key;
 jest.mock('next-auth/react', () => ({ useSession: () => mockSession }));
-jest.mock('next-intl', () => ({ useTranslations: () => mockTranslate }));
+jest.mock('next-intl', () => ({ useLocale: () => 'en', useTranslations: () => mockTranslate }));
 jest.mock('@/i18n/navigation', () => ({ Link: 'a' }));
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: mockAccess, loading: false, error: null }) }));
 jest.mock('@/components/providers/menu-config-provider', () => ({ useMenuConfig: () => ({ topLevel: { lnpr: false, reports: false } }) }));
@@ -51,6 +51,32 @@ async function mount() {
   await act(async () => { root.render(React.createElement(SettingsPage)); });
   return { container, root, close: async () => { await act(async () => { root.unmount(); }); container.remove(); } };
 }
+
+it('retains a saved notification language and sends inherit without an explicit locale', async () => {
+  let recipients = [{ id: 'recipient-a', label: 'Operator', contact: 'operator@example.test', channel: 'email', locale: 'ar' }] as Array<Record<string, string>>;
+  const writes: unknown[] = [];
+  globalThis.fetch = jest.fn(async (url, init) => {
+    if (String(url).includes('/notification-routing')) {
+      if (init?.method === 'PUT') {
+        const body = JSON.parse(String(init.body));
+        writes.push(body);
+        recipients = body.recipients;
+      }
+      return { ok: true, json: async () => ({ recipients }) } as Response;
+    }
+    return { ok: true, json: async () => String(url).includes('/alert-types') ? [savedRow] : { items: [] } } as Response;
+  });
+  const page = await mount();
+  try {
+    const language = page.container.querySelector<HTMLSelectElement>('select[aria-label="Notification language: Operator"]')!;
+    expect(language.value).toBe('ar');
+    await act(async () => { language.value = 'en'; language.dispatchEvent(new Event('change', { bubbles: true })); });
+    expect(writes[0]).toEqual({ recipients: [{ id: 'recipient-a', label: 'Operator', contact: 'operator@example.test', channel: 'email', locale: 'en' }] });
+    await act(async () => { language.value = 'inherit'; language.dispatchEvent(new Event('change', { bubbles: true })); });
+    expect(writes[1]).toEqual({ recipients: [{ id: 'recipient-a', label: 'Operator', contact: 'operator@example.test', channel: 'email' }] });
+    expect(language.value).toBe('inherit');
+  } finally { await page.close(); }
+});
 
 async function editDraft(container: HTMLElement) {
   const trigger = container.querySelector<HTMLButtonElement>('button[aria-label="Draft scenario"]')!;

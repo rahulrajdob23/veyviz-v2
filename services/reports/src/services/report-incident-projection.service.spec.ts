@@ -199,6 +199,18 @@ function currentPage(afterRevision: number) {
     nextCursor: afterRevision, highWatermark: afterRevision, retainedFromRevision: 1, hasMore: false, resetRequired: false };
 }
 
+it('preserves replay metadata from an owner snapshot through persisted detection facts', async () => {
+  const h = harness();
+  const owner = {readSnapshot: jest.fn(async () => snapshot(2, [{...before, testReplay: true}, second])),
+    readPage: jest.fn(async ({afterRevision}: {afterRevision: number}) => currentPage(afterRevision))};
+  const facts = await h.service.readFacts(recoveryScope, '2026-10-01T12:00:00.000Z', owner);
+  expect(h.detections.rows.find(row => row.sourceEventId === before.sourceEventId)?.testReplay).toBe(true);
+  expect(facts.byType).toEqual([{type: 'queue', count: 1, testReplay: true}]);
+  expect(facts.total).toBe(1);
+  expect(facts.detectionTotal).toBe(2);
+  expect(facts.hourly?.[0].detectionCount).toBe(2);
+});
+
 it.each([undefined, 'alerts.incidents.journal.page.v1'])('replaces a controlled legacy checkpoint with unknown or %s identity only from a verified v2 owner snapshot', async sourceContractVersion => {
   const h = harness();
   h.cursor.rows.push({ generationId: 'retained', tenantId: 'tenant-a', ownerRevision: 99, baselineComplete: true, resetRequired: false, sourceContractVersion });

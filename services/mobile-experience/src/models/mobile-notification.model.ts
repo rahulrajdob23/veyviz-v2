@@ -55,6 +55,12 @@ export class MobileNotificationEntity {
   alertType?: string;
 
   @Prop()
+  typeLabel?: string;
+
+  @Prop()
+  testReplay?: boolean;
+
+  @Prop()
   category?: string;
 
   @Prop({ required: true })

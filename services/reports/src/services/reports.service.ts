@@ -5,6 +5,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { createHash, randomUUID } from 'node:crypto';
 import { hashDeliveryRecipient } from '@veyviz/shared/dist/domain/delivery-outbox-hash';
+import { displayResourceName, isTestReplay, resolveAlertDisplayLabel, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 import { existsSync, readFileSync } from 'node:fs';
 import type { ConnectionOptions } from 'node:tls';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -133,6 +134,9 @@ type ReportLiveStateSummary = {
 
 type QueueBreachReportEntry = {
   alertType?: string;
+  alertLabel?: string;
+  cameraName?: string;
+  testReplay?: boolean;
   category?: string;
   severity?: string;
   cameraId?: string;
@@ -425,6 +429,7 @@ export class ReportsService implements OnModuleDestroy {
         type: string;
         category?: string;
         severity: string;
+        testReplay?: boolean;
       }> = [];
       let afterRevision = 0;
       let throughRevision: number | undefined;
@@ -698,14 +703,12 @@ export class ReportsService implements OnModuleDestroy {
     tenantId: string;
     agents: AgentEntity[];
     preparedForFallback: string;
+    locale?: string;
   }): Required<Pick<TenantReportIdentity, 'siteName' | 'preparedFor'>> &
     Pick<TenantReportIdentity, 'siteLocation' | 'siteScope'> {
     const tenantConfig = this.tenantReportCatalog()[input.tenantId.trim()];
     const legacySiteName = normalizeReportIdentityField(process.env.REPORT_SITE_NAME);
-    const derivedSiteName =
-      input.agents.length === 1
-        ? (input.agents[0].siteId ?? input.agents[0].name ?? 'Site')
-        : 'Multi-site';
+    const derivedSiteName = displayResourceName(undefined, 'site', input.locale);
     return {
       siteName: tenantConfig?.siteName ?? legacySiteName ?? derivedSiteName,
       siteLocation:
@@ -1040,6 +1043,7 @@ export class ReportsService implements OnModuleDestroy {
     if (site === 'all') throw new Error('Site inventory requires one selected site');
     let siteName: string | undefined;
     let siteStatus: unknown;
+    const cameras = new Map<string, { name?: string; agentId?: string; zoneId?: string }>();
     const inventory = await listReportSiteCameras({tenantId,siteId:site},
       async (command,payload) => {
         const reply = await this.readSiteOwner('topology',command,payload);
@@ -1047,9 +1051,13 @@ export class ReportsService implements OnModuleDestroy {
           const rows = (reply as {data?: {id?: string; tenantId?: string; name?: unknown; status?: unknown}[]})?.data;
           if (Array.isArray(rows)) {
             const selected = rows.find(row => row.id === site && row.tenantId === tenantId);
-            siteName = normalizeReportIdentityField(selected?.name);
+            siteName = typeof selected?.name === 'string' && selected.name.trim() ? selected.name : undefined;
             siteStatus = selected?.status;
           }
+        }
+        if (command === 'cameras.list') {
+          const rows = (reply as {data?: Array<{id: string; name?: string; agentId?: string; zoneId?: string}>})?.data;
+          for (const row of rows ?? []) cameras.set(row.id, row);
         }
         return reply;
       });
@@ -1057,7 +1065,58 @@ export class ReportsService implements OnModuleDestroy {
     if (siteStatus !== undefined && siteStatus !== 'active' && siteStatus !== 'archived') {
       throw new ServiceUnavailableException('Report site activity status is unavailable');
     }
-    return {...inventory, siteName, siteStatus};
+    return {...inventory, siteName, siteStatus,
+      cameras: new Map([...cameras].filter(([id]) => inventory.keys.has(id)))};
+  }
+
+  private async readReportLocationNames(tenantId: string, site: string) {
+    const floors = new Map<string, string>();
+    const zones = new Map<string, string>();
+    try {
+      const seen = new Set<string>();
+      let exhausted = false;
+      for (let page = 1; page <= 50; page++) {
+        const reply = await this.readSiteOwner('topology', 'agents.list', {
+          tenantId, query: { siteId: site, page, limit: 200 },
+        }) as { data?: Array<{id: string; tenantId: string; siteId: string; name?: string}>; meta?: {page: number; limit: number} };
+        if (!Array.isArray(reply?.data) || reply.data.length > 200 || reply.meta?.page !== page || reply.meta.limit !== 200) throw new Error('Invalid floor inventory');
+        for (const row of reply.data) {
+          if (row.tenantId !== tenantId || row.siteId !== site || typeof row.id !== 'string' || !row.id.trim() || row.id !== row.id.trim() || seen.has(row.id)) throw new Error('Foreign/duplicate floor');
+          seen.add(row.id);
+          if (typeof row.name === 'string' && row.name.trim()) floors.set(row.id, row.name);
+        }
+        if (reply.data.length < 200) { exhausted = true; break; }
+      }
+      if (!exhausted) throw new Error('Truncated floor inventory');
+      const rows = await this.readSiteOwner('topology', 'zones.list', { tenantId }) as Array<{id: string; floorId: string; name?: string}>;
+      if (!Array.isArray(rows) || rows.length > 10_000) throw new Error('Invalid zone inventory');
+      const zoneIds = new Set<string>();
+      for (const row of rows) {
+        if (typeof row?.id !== 'string' || !row.id.trim() || row.id !== row.id.trim() || typeof row.floorId !== 'string' || zoneIds.has(row.id)) throw new Error('Invalid/duplicate zone');
+        zoneIds.add(row.id);
+        if (seen.has(row.floorId) && typeof row.name === 'string' && row.name.trim()) zones.set(row.id, row.name);
+      }
+      return { floors, zones };
+    } catch {
+      return { floors: new Map<string, string>(), zones: new Map<string, string>() };
+    }
+  }
+
+  private async readReportAlertLabels(tenantId: string) {
+    try {
+      const rows = await this.readSiteOwner('alerts', 'alert-types.list', { tenantId }) as Array<{key: string; label?: string; tenantId?: string}>;
+      if (!Array.isArray(rows) || rows.length > 10_000) throw new Error('Invalid alert taxonomy');
+      const labels = new Map<string, string>();
+      const keys = new Set<string>();
+      for (const row of rows) {
+        if (typeof row?.key !== 'string' || !row.key.trim() || row.key !== row.key.trim() || keys.has(row.key) || (row.tenantId !== undefined && row.tenantId !== tenantId)) throw new Error('Foreign/duplicate alert taxonomy');
+        keys.add(row.key);
+        if (typeof row.label === 'string' && row.label.trim()) labels.set(row.key, row.label);
+      }
+      return labels;
+    } catch {
+      return new Map<string, string>();
+    }
   }
 
   async validateReportRecipientSites(tenantId: string, assignments: ReportRecipientSites[]) {
@@ -1083,7 +1142,7 @@ export class ReportsService implements OnModuleDestroy {
     cameras: SiteScope['cameras'],
   ): ReportLiveStateSummary {
     const cameraNamesById = new Map(
-      cameras.map((camera) => [camera.cameraId, camera.name ?? camera.cameraId] as const),
+      cameras.map((camera) => [camera.cameraId, camera.name] as const),
     );
     const configuredCameraIds = [...new Set(cameras.map((camera) => camera.cameraId))];
     const configuredCameraIdSet = new Set(configuredCameraIds);
@@ -1121,7 +1180,7 @@ export class ReportsService implements OnModuleDestroy {
         cameraOffline += 1;
         offlineCameras.push({
           cameraId,
-          location: cameraNamesById.get(cameraId) ?? cameraId,
+          location: cameraNamesById.get(cameraId) ?? '',
           lastHeartbeat: state?.updatedAt && Number.isFinite(observedAt)
             ? new Date(observedAt).toISOString().replace('T', ' ').slice(0, 19)
             : 'Unknown',
@@ -1172,6 +1231,9 @@ export class ReportsService implements OnModuleDestroy {
       category?: string;
       type?: string;
       cameraId?: string;
+      alertLabel?: string;
+      cameraName?: string;
+      testReplay?: boolean;
       zoneName?: string;
       zoneId?: string;
       ts: number;
@@ -1190,10 +1252,13 @@ export class ReportsService implements OnModuleDestroy {
       return [
         {
           alertType: this.toReportString(alert.type),
+          alertLabel: alert.alertLabel,
+          cameraName: alert.cameraName,
+          testReplay: alert.testReplay,
           category: this.toReportString(alert.category),
           severity: this.toReportString(alert.severity),
           cameraId: this.toReportString(alert.cameraId),
-          zoneName: this.toReportString(alert.zoneName) ?? this.toReportString(alert.zoneId),
+          zoneName: this.toReportString(alert.zoneName),
           occurredAt: new Date(alert.ts).toISOString(),
           ruleId: this.toReportString(aiRule.ruleId),
           ruleName: this.toReportString(aiRule.ruleName),
@@ -1797,17 +1862,23 @@ export class ReportsService implements OnModuleDestroy {
       scope.cameraIds = [...authoritative.aliases.keys()].sort();
       scope.cameras = [...authoritative.keys].map(([id,aliases])=>{
         const original = originalCameras.find(camera=>aliases.includes(camera.cameraId));
-        return {...original,cameraId:id,siteId:site,agentId:original?.agentId ?? '',name:original?.name ?? id};
+        const current = authoritative?.cameras?.get(id);
+        return {...original,cameraId:id,siteId:site,agentId:current?.agentId ?? original?.agentId ?? '',name:current?.name};
       });
     } catch {
       // Legacy copies cannot establish full current site scope; keep their facts explicitly partial.
       authoritative = undefined;
+      scope.cameras = scope.cameras.map(camera => ({...camera, name: undefined}));
     }
     // Frozen reads return above. This check must stay outside the partial-facts
     // fallback so an archived owner receipt cannot be converted to unavailable facts.
     if (authoritative?.siteStatus === 'archived') {
       throw new ForbiddenException('Archived sites cannot create new reports');
     }
+    const [locationNames, alertLabels] = await Promise.all([
+      authoritative ? this.readReportLocationNames(tenantId, site) : Promise.resolve({floors: new Map<string, string>(), zones: new Map<string, string>()}),
+      authoritative ? this.readReportAlertLabels(tenantId) : Promise.resolve(new Map<string, string>()),
+    ]);
     const { agents, agentIds, cameraIds } = scope;
     const incidentFacts = await this.timeFactStage('incidents', () => this.readIncidentFacts(
       tenantId,
@@ -1830,12 +1901,13 @@ export class ReportsService implements OnModuleDestroy {
       tenantId,
       agents,
       preparedForFallback: i18n.strings.preparedForFallback,
+      locale: i18n.locale,
     });
     const selectedSite = context.site && context.site !== 'all';
     const identityBoundToSite = reportIdentity.siteScope === context.site;
     const reportSiteName = selectedSite
-      ? authoritative?.siteName ?? (identityBoundToSite ? reportIdentity.siteName : context.site!)
-      : reportIdentity.siteName;
+      ? displayResourceName(authoritative?.siteName ?? (identityBoundToSite ? reportIdentity.siteName : undefined), 'site', i18n.locale)
+      : displayResourceName(reportIdentity.siteName, 'site', i18n.locale);
     const operatorFacts = operatorFactsForReportWindow(
       await this.timeFactStage('operator-facts', () => this.readOperatorFacts(tenantId, site)),
       {
@@ -1892,7 +1964,7 @@ export class ReportsService implements OnModuleDestroy {
 
       this.alertModel
       .find({ ...tenantFilter, ...alertMatch, ts: { $gte: from, $lt: now } })
-      .select('id zoneName zoneId floorName category severity message type ts cameraId payload')
+      .select('id zoneName zoneId floorName floorId category severity title message type ts cameraId payload extras alertTags tags testReplay isTestReplay testContext')
       .lean()
       .exec(),
 
@@ -1902,8 +1974,30 @@ export class ReportsService implements OnModuleDestroy {
       .lean()
       .exec(),
     ]));
+    const scopedAlerts = authoritative ? alerts.filter(alert => authoritative!.aliases.has(alert.cameraId)) : [];
+    const replayTypes = new Set(scopedAlerts.filter(alert => isTestReplay(alert)).map(alert => alert.type));
+    const reportTestReplay = scopedAlerts.some(alert => isTestReplay(alert)) || (incidentFacts.byType ?? []).some(entry => entry.testReplay === true);
+    const reportTypes = (incidentFacts.byType ?? []).map(entry => ({
+      ...entry,
+      label: resolveAlertDisplayLabel({key: entry.type, configuredLabel: alertLabels.get(entry.type), locale: i18n.locale}),
+      ...(entry.testReplay === true || replayTypes.has(entry.type) ? {testReplay: true} : {}),
+    }));
+    const cameraNames = new Map(scope.cameras.map(camera => [camera.cameraId, camera.name]));
+    // Event-time names cannot stand in for the owner's current authorized location names.
+    const displayAlerts = scopedAlerts.map(alert => {
+      const alertLabel = resolveAlertDisplayLabel({key: alert.type, configuredLabel: alertLabels.get(alert.type), locale: i18n.locale});
+      const cameraName = displayResourceName(cameraNames.get(authoritative?.aliases.get(alert.cameraId) ?? alert.cameraId), 'camera', i18n.locale);
+      const testReplay = isTestReplay(alert);
+      return {...alert, alertLabel, cameraName, testReplay,
+        zoneName: displayResourceName(locationNames.zones.get(alert.zoneId ?? ''), 'zone', i18n.locale),
+        floorName: displayResourceName(locationNames.floors.get(alert.floorId ?? ''), 'floor', i18n.locale),
+        message: withTestReplay(`${alertLabel} — ${cameraName}`, testReplay),
+      };
+    });
     const liveStateSummary = this.summarizeLiveStates(liveStates.map(state=>({...state,
       cameraId:authoritative?.aliases.get(state.cameraId) ?? state.cameraId})), scope.cameras);
+    liveStateSummary.offlineCameras = liveStateSummary.offlineCameras.map(entry => ({...entry,
+      location: displayResourceName(entry.location, 'camera', i18n.locale)}));
     const cameraHealth: SiteCameraHealthSnapshot = {
       capturedAt: new Date().toISOString(),
       observedFrom: liveStateSummary.observedFrom,
@@ -1920,47 +2014,45 @@ export class ReportsService implements OnModuleDestroy {
       authoritative ? cameraHealth : undefined,
     ));
 
+    const authorizedZoneNames = new Set(locationNames.zones.values());
     const occupancyMetrics = buildWindowScopedOccupancyMetrics({
       window: { from, to: now },
-      events,
+      events: events.map(event => ({...event, zoneName: authorizedZoneNames.has(event.zoneName ?? '') ? event.zoneName : displayResourceName(undefined, 'zone', i18n.locale)})),
       previousWindow: { from: from - windowMs, to: from },
-      previousEvents: prevEvents,
+      previousEvents: prevEvents.map(event => ({...event, zoneName: authorizedZoneNames.has(event.zoneName ?? '') ? event.zoneName : displayResourceName(undefined, 'zone', i18n.locale)})),
       scope: {
         agentIds,
         cameraIds,
         floorIds: agentIds,
       },
-      floorNamesById: new Map(
-        agents
-          .filter((agent) => Boolean(agent.id))
-          .map((agent) => [agent.id, agent.name ?? agent.id] as const),
-      ),
+      floorNamesById: new Map(agentIds.map(id => [id, displayResourceName(locationNames.floors.get(id), 'floor', i18n.locale)])),
     });
 
     const alertsByZone = new Map(
       incidentFacts.byZone.map((row) => [
-        row.name ?? row.id,
-        { count: row.count, floor: undefined as string | undefined },
+        row.id,
+        { name: displayResourceName(locationNames.zones.get(row.id), 'zone', i18n.locale), count: row.count, floor: undefined as string | undefined },
       ]),
     );
     const alertsByCategory = new Map(
       (incidentFacts.byCategory ?? []).map((row) => [row.category, row.count]),
     );
     const alertsByFloorMap = new Map(
-      incidentFacts.byFloor.map((row) => [row.name ?? row.id, row.count]),
+      incidentFacts.byFloor.map((row) => [row.id, row.count]),
     );
-    const queueBreaches = this.buildQueueBreachReportEntries(alerts);
+    const queueBreaches = this.buildQueueBreachReportEntries(displayAlerts);
 
     const { cameraTotal, cameraOffline, cameraHealth: currentCameraHealth } = liveStateSummary;
 
     const analyticsBase = await this.buildAnalyticsSection(
       from,
       now,
-      alerts,
+      displayAlerts,
       tenantId,
       site,
       scope,
       liveStateSummary,
+      i18n.locale,
     );
     const analyticsSection: TemplateData['analytics'] = {
       ...analyticsBase,
@@ -2021,7 +2113,7 @@ export class ReportsService implements OnModuleDestroy {
                   category,
                   count,
                 })),
-                byType: incidentFacts.byType ?? [],
+                byType: reportTypes,
                 ...(queueBreaches.length ? { queueBreaches } : {}),
               },
               anomalies: (analyticsSection.anomalies ?? []).slice(0, 3).map((anomaly) => ({
@@ -2047,6 +2139,7 @@ export class ReportsService implements OnModuleDestroy {
         window: `${i18n.formatTimeRange(context.from, context.to, context.timezone)} (${context.timezone})`,
         locale: i18n.locale,
         direction: i18n.direction,
+        ...(reportTestReplay ? {testReplay: true} : {}),
         runContext: context,
       },
       summary: {
@@ -2080,7 +2173,7 @@ export class ReportsService implements OnModuleDestroy {
         })),
       },
       floorPerformance: occupancyMetrics.floorPerformance.map((floor) => ({
-        floor: floor.floor,
+        floor: displayResourceName(locationNames.floors.get(floor.floorId), 'floor', i18n.locale),
         totalCount: Math.round(floor.totalCount ?? 0),
         peakCount: Math.round(floor.peakCount ?? 0),
         peakPeriod: floor.peakPeriod ?? '',
@@ -2091,7 +2184,7 @@ export class ReportsService implements OnModuleDestroy {
         },
         topZone: floor.topZone,
         lowZone: floor.lowZone,
-        alertCount: alertsByFloorMap.get(floor.floor),
+        alertCount: alertsByFloorMap.get(floor.floorId),
       })),
       alerts: {
         total: incidentFacts.total,
@@ -2099,14 +2192,14 @@ export class ReportsService implements OnModuleDestroy {
           category,
           count,
         })),
-        byType: incidentFacts.byType ?? [],
-        byZone: Array.from(alertsByZone.entries()).map(([zone, info]) => ({
-          zone,
+        byType: reportTypes,
+        byZone: Array.from(alertsByZone.values()).map((info) => ({
+          zone: info.name,
           floor: info.floor,
           count: info.count,
         })),
         byFloor: Array.from(alertsByFloorMap.entries()).map(([floor, count]) => ({
-          floor,
+          floor: displayResourceName(locationNames.floors.get(floor), 'floor', i18n.locale),
           count,
         })),
         ...(queueBreaches.length ? { queueBreaches } : {}),
@@ -2187,15 +2280,16 @@ export class ReportsService implements OnModuleDestroy {
     const template = structuredClone(row.snapshot.template) as TemplateDataWithOperatorFacts;
     const input = row.snapshot.summaryInput as GenerateSummaryInput | null;
     if (row.summary === undefined) {
-      const summary =
+      const summary = withTestReplay(
         (input ? await this.reportSummaryLlm.generateSummary(input) : null) ??
-        template.summary.text;
+        template.summary.text, isTestReplay(template.meta));
       const saved = await this.reportSnapshots.saveSummary(row.tenantId, row.reportRunId, summary);
       if (!saved) throw new Error('Report summary snapshot could not be read');
       template.summary.text = saved.summary ?? summary;
     } else {
       template.summary.text = row.summary;
     }
+    template.summary.text = withTestReplay(template.summary.text, isTestReplay(template.meta));
     if (row.snapshot.summaryValidation !== 'fact-id-v1') {
       template.summary.text = (template.meta.locale === 'ar' ?
         'ملخص سابق غير متحقق من حقائقه: ' : 'Legacy summary (facts unchecked): ') + template.summary.text;
@@ -2277,6 +2371,7 @@ export class ReportsService implements OnModuleDestroy {
     site: string,
     scope: SiteScope,
     liveStateSummary: ReportLiveStateSummary,
+    locale = 'en',
   ): Promise<TemplateData['analytics']> {
     const [footfallItems, footfallEvents, perimeterEvents, perimeterItems] = await this.timeFactStage('analytics-observations', () => Promise.all([
     // Footfall sources provide entry/exit flow for the reporting window.
@@ -2340,9 +2435,9 @@ export class ReportsService implements OnModuleDestroy {
 
     const analyticsMetrics = buildWindowScopedAnalyticsMetrics({
       window: { from, to },
-      footfallItems,
+      footfallItems: footfallItems.map(item => ({...item, label: displayResourceName(item.label, 'zone', locale)})),
       footfallEvents,
-      perimeterItems,
+      perimeterItems: perimeterItems.map(item => ({...item, label: displayResourceName(item.label, 'zone', locale)})),
       perimeterEvents,
       scope: {
         agentIds: scope.agentIds,
@@ -3044,9 +3139,14 @@ export class ReportsService implements OnModuleDestroy {
       return;
     }
 
+    let siteName: string | undefined;
+    if (executionContext?.tenantId && site && site !== 'all') {
+      try { siteName = (await this.resolveAuthoritativeCameras(site, executionContext.tenantId)).siteName; }
+      catch { siteName = undefined; }
+    }
     const emailContent = renderReportAttachmentEmail({
       locale: i18n.locale,
-      site,
+      site: siteName,
       sentAtIso: executionContext?.generatedAt ?? new Date().toISOString(),
       context: executionContext,
     });

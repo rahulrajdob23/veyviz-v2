@@ -644,7 +644,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.roleSaveFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     }
@@ -733,7 +732,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.roleAssignmentFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     }
@@ -772,7 +770,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.permissionSaveFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     }
@@ -807,7 +804,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.bindingDeleteFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     }
@@ -875,7 +871,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.machineBindingFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     }
@@ -934,7 +929,6 @@ export function IamPage() {
         setSessionLookupFailed(true);
         toast({
           title: t('toasts.loadUserSessionsFailed'),
-          description: error instanceof Error ? error.message : undefined,
           variant: 'destructive',
         });
       } finally {
@@ -965,7 +959,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.terminateUserSessionsFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     } finally {
@@ -994,7 +987,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.terminateAllSessionsFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     } finally {
@@ -1024,7 +1016,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.disableUserFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     } finally {
@@ -1055,7 +1046,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.deleteUserFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     } finally {

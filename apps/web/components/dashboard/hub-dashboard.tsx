@@ -48,6 +48,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import SdPlaybackSurface from '@/components/live/sd-playback-surface';
 import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
 import { IncidentEventHistory } from '@/components/alerts/incident-event-history';
+import { displayResourceName, isTestReplay, operatorTerm, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 import { IncidentSummaryDetails } from '@/components/alerts/incident-summary-details';
 import { selectAlertEvidenceMedia, selectAlertEvidenceMediaForAlert } from '@/lib/media-proxy-url';
 import { extractAiRuleAlertExportFields } from '@/lib/ai-rule-alert-summary';
@@ -103,6 +104,7 @@ import {
   ALERT_CATEGORIES,
   countAlertCategories,
   resolveAlertCategory,
+  resolveAlertTypeDisplayLabel,
   type AlertCategory,
 } from '@/lib/alert-taxonomy';
 
@@ -180,6 +182,7 @@ type DashboardAlert = {
   firstSeenAt?: number;
   lastSeenAt?: number;
   detectionCount?: number;
+  typeLabel?: string;
   notificationEventId?: string;
   incidentSummary?: string;
   payload?: Record<string, unknown>;
@@ -230,41 +233,6 @@ const OccupancyTrendChart = dynamic(
     ),
   { ssr: false },
 );
-const DEFAULT_ALERT_TYPE_KEYS = new Set([
-  'intrusion',
-  'crowd_threshold_exceeded',
-  'escalator',
-  'fight',
-  'fire',
-  'glass_break',
-  'perimeter',
-  'tamper',
-  'unattended_baggage',
-  'watchlist_match',
-]);
-
-function normalizeAlertTypeKey(type: string) {
-  return type
-    .trim()
-    .toLowerCase()
-    .replace(/[\s-]+/g, '_');
-}
-
-function humanizeAlertType(type: string) {
-  return type.replace(/_/g, ' ');
-}
-
-function formatAlertTypeLabel(
-  type: string,
-  translate: (key: string, values?: Record<string, string | number | Date>) => string,
-) {
-  const normalized = normalizeAlertTypeKey(type);
-  if (DEFAULT_ALERT_TYPE_KEYS.has(normalized)) {
-    return translate(`alertTypes.${normalized}`);
-  }
-  return humanizeAlertType(type);
-}
-
 function formatAlertPayloadShort(
   payloadShort: string | undefined,
   translate: (key: string, values?: Record<string, string | number | Date>) => string,
@@ -1576,7 +1544,8 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
       items.push({
         ...alert,
         siteId: camera.site,
-        cameraName: camera.name || alert.cameraName,
+        cameraName: withTestReplay(displayResourceName(camera.name, 'camera', locale), isTestReplay(alert)),
+        typeLabel: resolveAlertTypeDisplayLabel(alert.type, taxonomyByKey, (key) => t(`alertTypes.${key}`), locale),
         severity,
         floorId: camera.agentId ?? '',
         category: resolveAlertCategory(alert.type, taxonomyByKey, alert.category),
@@ -1600,7 +1569,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
       });
     });
     return items;
-  }, [inventoryById, rawAlerts, siteFilterId, taxonomyByKey]);
+  }, [inventoryById, rawAlerts, siteFilterId, taxonomyByKey, locale, t]);
   const alertsAvailable = !alertsLoading && alertsError === null;
   const sideAlertsCount = getDashboardSideAlertsCount(alertsAvailable ? alerts : null);
 
@@ -2306,7 +2275,7 @@ function SideAlertsPanel({
                 className="border-border/70 bg-card hover:border-border group w-full rounded-xl border px-3 py-2 text-left transition"
               >
                 <div className="text-foreground text-sm font-medium">
-                  {formatAlertTypeLabel(alert.type, t)}
+                  {isTestReplay(alert) && <Badge variant="outline">{operatorTerm('test-replay', locale)}</Badge>}{alert.typeLabel}
                 </div>
                 <div className="text-muted-foreground text-xs">{alert.cameraName}</div>
                 <div className="text-muted-foreground mt-1 text-[11px]">
@@ -2473,7 +2442,7 @@ function SideAlertsPanel({
                           className="text-foreground min-w-0 break-words text-sm font-medium [overflow-wrap:anywhere]"
                           title={alert.type}
                         >
-                          {formatAlertTypeLabel(alert.type, t)}
+                          {isTestReplay(alert) && <Badge variant="outline">{operatorTerm('test-replay', locale)}</Badge>}{alert.typeLabel}
                         </div>
                         <div
                           className="text-muted-foreground min-w-0 break-words text-xs [overflow-wrap:anywhere]"
@@ -2628,7 +2597,7 @@ function DashboardAlertSheet({
                     {formatAlertCategoryLabel(alert.category, t)}
                   </Badge>
                   <span className="min-w-0 break-words [overflow-wrap:anywhere]">
-                    {formatAlertTypeLabel(alert.type, t)}
+                    {isTestReplay(alert) && <Badge variant="outline">{operatorTerm('test-replay', locale)}</Badge>}{alert.typeLabel}
                   </span>
                 </SheetTitle>
                 <SheetDescription className="text-muted-foreground min-w-0 text-sm [overflow-wrap:anywhere]">

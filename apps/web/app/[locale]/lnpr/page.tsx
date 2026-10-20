@@ -1,5 +1,7 @@
 'use client';
 
+import { displayResourceName, operatorTerm, isTestReplay, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
+
 import * as React from 'react';
 import {
   ArrowDown,
@@ -281,10 +283,10 @@ function formatConfidence(value?: number) {
   return typeof value === 'number' ? `${Math.round(value * 100)}%` : '--';
 }
 
-function formatNotificationStatus(status: string, t: TranslationFn) {
+function formatNotificationStatus(status: string, t: TranslationFn, locale: string) {
   if (status === 'pending') return t('inspector.notificationStatuses.pending');
   if (status === 'processing') return t('inspector.notificationStatuses.processing');
-  return status;
+  return operatorTerm(status, locale);
 }
 
 /** The three words `formatDuration` needs. Three components on this screen ask for the same set. */
@@ -318,8 +320,8 @@ function createDefaultLprRange(): TimeRangeValue {
   };
 }
 
-function cameraLabel(camera: LnprCameraRecord) {
-  return camera.name || camera.cameraId || camera.id;
+function cameraLabel(camera: LnprCameraRecord, locale: string) {
+  return [displayResourceName(camera.name, 'camera', locale), camera.floorLabel, camera.zoneLabel].filter(Boolean).join(' · ');
 }
 
 function cameraKey(camera: LnprCameraRecord) {
@@ -344,6 +346,7 @@ function exportLprVisitsCsv(
     formatSession,
     formatDirection,
     filenamePrefix,
+    locale,
   }: {
     headers: CsvHeaders;
     formatWatchlist: (status: LnprVisitLedgerEntry['watchlistStatus']) => string;
@@ -351,6 +354,7 @@ function exportLprVisitsCsv(
     formatSession: (status: LnprVisitLedgerEntry['status']) => string;
     formatDirection: (direction: LnprVisitLedgerEntry['direction']) => string;
     filenamePrefix: string;
+    locale: string;
   },
 ) {
   if (!entries.length) {
@@ -378,8 +382,8 @@ function exportLprVisitsCsv(
   const rows = entries.map((entry) => [
     entry.id,
     entry.plateText,
-    entry.cameraName || entry.cameraId,
-    entry.zoneName || entry.zoneId || '',
+    displayResourceName(entry.cameraName, 'camera', locale),
+    displayResourceName(entry.zoneName, 'zone', locale),
     formatSession(entry.status),
     formatWatchlist(entry.watchlistStatus),
     formatPolicy(entry.policyStatus),
@@ -1203,14 +1207,14 @@ export default function LnprPage() {
         return;
       }
       map.set(key, {
-        label: camera.name || camera.cameraId || camera.id || t('ledger.cameraFallback'),
-        floorName: camera.agentId ? (agentMap.get(camera.agentId) ?? camera.agentId) : undefined,
-        zoneName: camera.zoneId ? (zoneMap.get(camera.zoneId) ?? camera.zoneId) : undefined,
+        label: displayResourceName(camera.name, 'camera', locale),
+        floorName: camera.agentId ? agentMap.get(camera.agentId) : undefined,
+        zoneName: camera.zoneId ? zoneMap.get(camera.zoneId) : undefined,
       });
     });
 
     return map;
-  }, [agents, cameras, t, zones]);
+  }, [agents, cameras, locale, zones]);
   const historyAlerts = React.useMemo<DisplayAlert[]>(() => {
     return alertHistory.map((alert) => {
       const tsValue = new Date(alert.ts).getTime();
@@ -1239,11 +1243,11 @@ export default function LnprPage() {
       return {
         ...alert,
         cameraId: cameraKey,
-        cameraName: registryMeta?.label ?? alert.cameraName ?? alert.cameraId ?? cameraKey,
+        cameraName: registryMeta?.label ?? displayResourceName(alert.cameraName, 'camera', locale),
         floorName: registryMeta?.floorName ?? alert.floorName,
         zoneName: registryMeta?.zoneName ?? alert.zoneName,
         type: typeKey,
-        typeLabel,
+        typeLabel: withTestReplay(typeLabel, isTestReplay(alert)),
         category,
         source: 'history' as const,
         tsValue,
@@ -1256,7 +1260,7 @@ export default function LnprPage() {
         isTypeInTaxonomy: isAlertTypeInTaxonomy(typeKey, taxonomyByKey, isTaxonomyTrusted),
       };
     });
-  }, [alertHistory, isTaxonomyTrusted, registryCameraMap, t, taxonomyByKey]);
+  }, [alertHistory, isTaxonomyTrusted, registryCameraMap, t, taxonomyByKey, locale]);
   const liveAlerts = React.useMemo<DisplayAlert[]>(() => {
     return liveAlertRows.map((alert) => {
       const tsValue = new Date(alert.ts).getTime();
@@ -1298,8 +1302,7 @@ export default function LnprPage() {
         cameraId: cameraKey,
         cameraName:
           registryMeta?.label ??
-          (typeof payload.cameraName === 'string' ? payload.cameraName : undefined) ??
-          cameraKey,
+          displayResourceName(payload.cameraName, 'camera', locale),
         floorName:
           registryMeta?.floorName ??
           (typeof payload.floorName === 'string' ? payload.floorName : undefined),
@@ -1308,7 +1311,7 @@ export default function LnprPage() {
           (typeof payload.zoneName === 'string' ? payload.zoneName : undefined),
         type: typeKey,
         severity,
-        typeLabel,
+        typeLabel: withTestReplay(typeLabel, isTestReplay(alert)),
         category,
         source: 'live' as const,
         tsValue,
@@ -1323,7 +1326,7 @@ export default function LnprPage() {
         isTypeInTaxonomy: isAlertTypeInTaxonomy(typeKey, taxonomyByKey, isTaxonomyTrusted),
       };
     });
-  }, [isTaxonomyTrusted, liveAlertRows, registryCameraMap, t, taxonomyByKey]);
+  }, [isTaxonomyTrusted, liveAlertRows, registryCameraMap, t, taxonomyByKey, locale]);
   const combinedAlerts = React.useMemo(
     () => [...liveAlerts, ...historyAlerts].filter((alert) => isLprMonitoringAlertType(alert.type) && (!requestSiteId || registryCameraMap.has(alert.cameraId))),
     [historyAlerts, liveAlerts, registryCameraMap, requestSiteId],
@@ -1490,7 +1493,7 @@ export default function LnprPage() {
     } catch (error) {
       toast({
         title: t('toasts.policyFailedTitle'),
-        description: error instanceof Error ? error.message : t('toasts.policyRejectedDescription'),
+        description: t('toasts.policyRejectedDescription'),
         variant: 'destructive',
       });
     }
@@ -1521,7 +1524,7 @@ export default function LnprPage() {
     } catch (error) {
       toast({
         title: t('toasts.visitFailedTitle'),
-        description: error instanceof Error ? error.message : t('toasts.visitRejectedDescription'),
+        description: t('toasts.visitRejectedDescription'),
         variant: 'destructive',
       });
     }
@@ -1548,7 +1551,7 @@ export default function LnprPage() {
       toast({
         title: t('toasts.authorityFailedTitle'),
         description:
-          error instanceof Error ? error.message : t('toasts.authorityFailedDescription'),
+          t('toasts.authorityFailedDescription'),
         variant: 'destructive',
       });
     } finally {
@@ -1857,6 +1860,7 @@ export default function LnprPage() {
         formatPolicy: (status) => formatPolicyStatus(status, t),
         formatDirection: (direction) => formatDirectionStatus(direction, t),
         filenamePrefix: 'lpr-visits',
+        locale,
       })
     ) {
       toast({
@@ -1870,7 +1874,7 @@ export default function LnprPage() {
       title: t('toasts.ledgerExportedTitle'),
       description: t('toasts.ledgerExportedDescription', { count: visibleEvents.length }),
     });
-  }, [t, toast, visibleEvents]);
+  }, [t, toast, visibleEvents, locale]);
 
   if (!accessLoading && !canRead) {
     return (
@@ -2126,7 +2130,7 @@ export default function LnprPage() {
             <DialogHeader>
               <DialogTitle>
                 {liveCamera
-                  ? t('liveView.titleWithCamera', { camera: cameraLabel(liveCamera) })
+                  ? t('liveView.titleWithCamera', { camera: cameraLabel(liveCamera, locale) })
                   : t('liveView.titleDefault')}
               </DialogTitle>
             </DialogHeader>
@@ -2465,7 +2469,7 @@ function LprDashboard({
               <span className={lprMutedTextClass}>
                 {t('dashboard.latestMonitoringAlertDescription', {
                   type: bannerAlert.typeLabel,
-                  camera: bannerAlert.cameraName || bannerAlert.cameraId,
+                  camera: displayResourceName(bannerAlert.cameraName, 'camera', locale),
                   time: formatLocalTime(bannerAlert.ts, locale),
                 })}
               </span>
@@ -2903,10 +2907,10 @@ function LprVisitLedgerTable({
                         <td className="px-4 py-3 align-top">
                           <div className="space-y-1">
                             <div className="text-foreground font-medium dark:text-slate-100">
-                              {entry.cameraName || entry.cameraId}
+                              {displayResourceName(entry.cameraName, 'camera', locale)}
                             </div>
                             <div className={cn('text-xs', lprSubtleTextClass)}>
-                              {entry.zoneName || entry.zoneId || '--'}
+                              {displayResourceName(entry.zoneName, 'zone', locale)}
                             </div>
                           </div>
                         </td>
@@ -3329,7 +3333,7 @@ function LprVisitInspector({
                         {selectedVisit.plateText}
                       </div>
                       <div className={cn('mt-2 text-sm', lprMutedTextClass)}>
-                        {selectedVisit.cameraName || selectedVisit.cameraId}
+                        {displayResourceName(selectedVisit.cameraName, 'camera', locale)}
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -3770,6 +3774,7 @@ function LprVisitInspector({
                                                 status: formatNotificationStatus(
                                                   decision.notificationStatus,
                                                   t,
+                                                  locale,
                                                 ),
                                               })}
                                       </div>
@@ -4271,6 +4276,7 @@ function FiltersDialog({
   onResetRange: () => void;
   onReset: () => void;
 }) {
+  const locale = useLocale();
   const t = useTranslations('lnpr') as TranslationFn;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -4289,7 +4295,7 @@ function FiltersDialog({
                 <SelectItem value="all">{t('filtersDialog.allCameras')}</SelectItem>
                 {lprCameras.map((camera) => (
                   <SelectItem key={cameraKey(camera)} value={cameraKey(camera)}>
-                    {cameraLabel(camera)}
+                    {cameraLabel(camera, locale)}
                   </SelectItem>
                 ))}
               </SelectContent>

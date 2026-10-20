@@ -9,7 +9,7 @@ export const reportArtifactSchema = z.object({
   reportBinding:z.string().regex(/^[a-f0-9]{64}$/),rendererVersion:z.string().min(1).max(100),
 }).strict();
 export type ReportArtifact = z.infer<typeof reportArtifactSchema>;
-export const REPORT_ARTIFACT_RENDERER_VERSION = 'enterprise-pdf-v1';
+export const REPORT_ARTIFACT_RENDERER_VERSION = 'enterprise-pdf-v2-labels';
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   if (value && typeof value === 'object') return `{${Object.keys(value).sort().map(key=>`${JSON.stringify(key)}:${canonical((value as Record<string,unknown>)[key])}`).join(',')}}`;

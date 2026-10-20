@@ -8,7 +8,8 @@ import { AccessDeniedState } from '@/components/access-denied-state';
 import { DEVICES_NAV_ACCESS, hasAccess } from '@/lib/access-control';
 import { downloadTextFile } from '@/lib/download-file';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { deviceReasonMessage } from './device-reason';
 
 type DeviceRow = {
   deviceId: string;
@@ -161,17 +162,6 @@ function errorKey(error: unknown, fallback: string) {
   return error instanceof Error && error.message.startsWith('errors.') ? error.message : fallback;
 }
 
-/**
- * The refusal reason is free text written by whichever service refused the send, so there is no
- * fixed list to translate. Underscores become spaces and the first letter is capitalised; nothing
- * is invented and nothing is dropped.
- */
-function humanizeReason(reason?: string) {
-  const words = reason?.replace(/[_-]+/gu, ' ').trim();
-  if (!words) return '';
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 async function parseResponseJson(res: Response) {
   const text = await res.text();
   return text ? (JSON.parse(text) as Record<string, unknown>) : {};
@@ -202,6 +192,7 @@ export default function DevicesPage() {
 }
 
 function AuthorizedDevicesPage() {
+  const locale = useLocale();
   const t = useTranslations('settings.devices');
   const [rows, setRows] = useState<DeviceRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1253,14 +1244,21 @@ cat cam-gw-01.csr`}
                     time: row.createdAt
                       ? new Date(row.createdAt).toLocaleString()
                       : t('attempts.timeUnknown'),
-                    connector: row.actorId || t('attempts.connectorUnknown'),
+                    connector: t('attempts.connectorUnknown'),
                   })}
                 </div>
                 <div className="text-muted-foreground mt-1 text-xs">
                   {t('attempts.reason', {
-                    reason: humanizeReason(row.reason) || t('attempts.reasonUnknown'),
+                    reason: deviceReasonMessage(row.reason, locale),
                   })}
                 </div>
+                <details className="text-muted-foreground mt-2 text-xs">
+                  <summary>{locale.startsWith('ar') ? 'تفاصيل استكشاف الأخطاء' : 'Troubleshooting details'}</summary>
+                  <dl className="mt-1 break-all">
+                    <dt>{locale.startsWith('ar') ? 'مرجع الموصل' : 'Connector reference'}</dt><dd>{row.actorId || '—'}</dd>
+                    <dt>{locale.startsWith('ar') ? 'رمز السبب' : 'Reason code'}</dt><dd>{row.reason || '—'}</dd>
+                  </dl>
+                </details>
               </div>
             ))
           )}

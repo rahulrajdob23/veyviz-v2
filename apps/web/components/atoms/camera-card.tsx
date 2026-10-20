@@ -1,5 +1,7 @@
 ﻿'use client';
 
+import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
+
 import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,7 +17,7 @@ import { useRouter } from 'next/navigation';
 import { useAlertsStream } from '@/store/alertsStream';
 import { normalizeId } from '@/lib/normalize-id';
 import { useStreamViewportDemand } from '@/hooks/use-stream-viewport-demand';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 function resolveSdCameraId(camera: Camera) {
   if (camera.cameraId) return camera.cameraId;
@@ -77,6 +79,7 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
     ref,
   ) => {
     const t = useTranslations('live.cameraCard');
+    const locale = useLocale();
     const cardRef = React.useRef<HTMLDivElement | null>(null);
     const onViewportDemandChangeRef = React.useRef(onViewportDemandChange);
     const [mode, setMode] = React.useState<'HD' | 'SD'>(quality === 'hd' ? 'HD' : 'SD');
@@ -177,7 +180,7 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
                 status={camera.status === 'error' ? 'error' : camera.status}
                 pulse={camera.status === 'online'}
               />
-              <CardTitle className="text-base font-semibold leading-tight">{camera.name}</CardTitle>
+              <CardTitle className="text-base font-semibold leading-tight">{displayResourceName(camera.name, 'camera', locale)}</CardTitle>
             </div>
             {/* Site badge removed as it is now a section header */}
           </div>
@@ -185,28 +188,12 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
             <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-semibold uppercase">
               {mode}
             </Badge>
-            <Badge
-              variant="outline"
-              className="border-border/60 bg-muted/30 text-muted-foreground px-1.5 py-0 font-mono text-[10px] uppercase"
-            >
-              {camera.cameraId ?? camera.id}
+            <Badge variant="outline" className="text-[10px]">
+              {displayResourceName(camera.floorLabel, 'floor', locale)}
             </Badge>
-            {(camera.floorLabel || camera.agentId) && (
-              <Badge
-                variant="outline"
-                className="border-border/60 bg-muted/50 text-muted-foreground px-1.5 py-0 text-[10px] uppercase"
-              >
-                {camera.floorLabel || camera.agentId}
-              </Badge>
-            )}
-            {(camera.zoneLabel || camera.zoneId) && (
-              <Badge
-                variant="outline"
-                className="border-primary/20 bg-primary/5 text-primary px-1.5 py-0 text-[10px] uppercase"
-              >
-                {(camera.zoneLabel || camera.zoneId)?.split(/[-_]/).pop()}
-              </Badge>
-            )}
+            <Badge variant="outline" className="text-[10px]">
+              {displayResourceName(camera.zoneLabel, 'zone', locale)}
+            </Badge>
             <span aria-hidden className="text-muted-foreground/40">
               ·
             </span>
@@ -293,7 +280,7 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
         </CardContent>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-muted-foreground text-xs">{hdError || healthLabel}</div>
+          <div className="text-muted-foreground text-xs">{hdError ? t('streamUnavailable') : healthLabel}</div>
           <div className="flex items-center gap-2 self-start sm:self-auto">{footer}</div>
         </div>
       </Card>

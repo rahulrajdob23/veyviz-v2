@@ -1,0 +1,269 @@
+{
+  "programme": "Operator labels L01-L26",
+  "date": "2026-10-20",
+  "target": "veyviz-staging",
+  "oracle": "../operator-label-audit-20261020.md and approved implementation plan in this chat",
+  "releaseOwner": "root",
+  "findings": [
+    {
+      "id": "L01",
+      "title": "WhatsApp taxonomy labels",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L02",
+      "title": "Email and text labels",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L03",
+      "title": "Notification locations",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L04",
+      "title": "Ingestion authoritative names",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L05",
+      "title": "TEST REPLAY preservation",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L06",
+      "title": "Exact alert navigation",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L07",
+      "title": "WhatsApp language",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L08",
+      "title": "Web alert system tags",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L09",
+      "title": "Dashboard taxonomy labels",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L10",
+      "title": "Mobile notification inbox",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L11",
+      "title": "Mobile custom alert labels",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L12",
+      "title": "Mobile analytics labels",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L13",
+      "title": "Forensics recordings and names",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L14",
+      "title": "Camera cards",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L15",
+      "title": "People-counting camera selector",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L16",
+      "title": "Camera analytics header",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L17",
+      "title": "Analytics camera and rule labels",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L18",
+      "title": "LPR resource labels",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L19",
+      "title": "Report screen labels",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L20",
+      "title": "Report email labels",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L21",
+      "title": "HTML and PDF labels",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L22",
+      "title": "Operations Ledger vocabulary",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L23",
+      "title": "Publisher reasons",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L24",
+      "title": "Drawing validation",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L25",
+      "title": "Safe user errors",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    },
+    {
+      "id": "L26",
+      "title": "Detection pluralization",
+      "sourceFixed": false,
+      "cloudTested": false,
+      "deployed": false,
+      "runtimeVerified": false,
+      "evidence": [],
+      "gaps": []
+    }
+  ]
+}
