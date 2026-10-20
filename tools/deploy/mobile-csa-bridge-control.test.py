@@ -1853,5 +1853,64 @@ class OperatorImageBridgeTests(unittest.TestCase):
                 control.validate_operator_checks(changed)
 
 
+class GatewayImageBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+
+    def reseal_member(self, name, value):
+        binding = self.bind(self.directory / name, value)
+        row = next(m for m in self.members if m['path'] == name)
+        row.update(sha256=binding['sha256'], bytes=(self.directory / name).stat().st_size)
+        return binding
+
+    def setUp(self):
+        OperatorImageBridgeTests.setUp(self)
+        self.admission.update(kind=control.GATEWAY_IMAGE_KIND, effectType=control.GATEWAY_IMAGE_EFFECT)
+        self.native['steps'] = [{'id': n, 'status': 'SUCCESS'} for n in ['verify-release-provenance', 'buildx', 'api-gateway']]
+        self.native['results']['images'] = [i for i in self.native['results']['images'] if '/api-gateway:' in i['name']]
+        provider = self.reseal_member('qualified-build.original.json', self.native)
+        self.proof['steps'] = [{'id': n, 'status': 'SUCCESS'} for n in ['dependencies', 'gateway']]
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        image = self.admission['imageUpdate']['images']['api-gateway']
+        image.update(qualifiedStepIds=['verify-release-provenance', 'buildx', 'api-gateway'], qualifiedImageServices=['api-gateway'], qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+        self.runtime.update(kind='gateway-image-update-v1', images={'api-gateway': {k: v for k, v in image.items() if k != 'providerNative'}}, slots=[{'part': 'manifest', 'kind': 'Deployment', 'name': n, 'container': n, 'service': 'api-gateway'} for n in ['api-gateway-core', 'api-gateway-alerts']] + [{'part': 'hooks', 'kind': 'Job', 'name': n, 'container': 'keycloak-prod-bootstrap', 'service': 'api-gateway'} for n in ['keycloak-prod-bootstrap', 'keycloak-prod-bootstrap-bhive-workspace', 'keycloak-prod-bootstrap-pukalakkatt-builders', 'keycloak-prod-bootstrap-sparemate']])
+        runtime_binding = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest.update(kind='qualified-gateway-image-only-live-source-v1', imageUpdate={'baselineRevision': 183, 'images': self.runtime['images']})
+        manifest_binding = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.admission['imageUpdate'].update(images={'api-gateway': image}, checksStepIds=['dependencies', 'gateway'], runtimeInput=runtime_binding, sourceManifest=manifest_binding)
+        self.seal()
+
+    def test_gateway_exact_preview_submission_and_no_retry(self):
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-gateway-image-only-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_gateway_forbids_qualification_failure_allowance(self):
+        self.proof['steps'][1]['allowFailure'] = True
+        self.seal_proof()
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'NATIVE_STEPS_CHANGED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_gateway_rejects_any_other_image_scope(self):
+        self.admission['imageUpdate']['images']['web'] = copy.deepcopy(self.admission['imageUpdate']['images']['api-gateway'])
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'CLOSED_FIVE'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+
 if __name__ == '__main__':
     unittest.main()
