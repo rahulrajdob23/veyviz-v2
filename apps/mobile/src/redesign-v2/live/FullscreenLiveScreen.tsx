@@ -156,10 +156,6 @@ function FullscreenLiveChrome({
     <View style={[styles.root, { backgroundColor: chrome.color.bg }]}>
       <View style={styles.videoArea}>
         {videoSurface}
-        <View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { backgroundColor: chrome.color.scrim }]}
-        />
 
         {/* left/right as well as top: this app does not lock the phone to
             portrait, and turned on its side a notch or a camera cutout moves to
@@ -226,6 +222,7 @@ function FullscreenLiveChrome({
                 fontSize: chrome.fontSize.section,
                 fontWeight: chrome.fontWeight.bold,
                 fontFamily: chrome.fontFamily.bold,
+                backgroundColor: chrome.color.surface2,
               }}
             >
               {liveData(camera.name)}
@@ -241,6 +238,7 @@ function FullscreenLiveChrome({
                 color: chrome.color.text,
                 fontSize: chrome.fontSize.label,
                 fontFamily: chrome.fontFamily.medium,
+                backgroundColor: chrome.color.surface2,
               }}
               testID="fullscreen-location"
             >
@@ -262,6 +260,7 @@ function FullscreenLiveChrome({
                 color: chrome.color.text,
                 fontFamily: chrome.fontFamily.mono,
                 fontSize: chrome.fontSize.label,
+                backgroundColor: chrome.color.surface2,
                 // Same left edge as the top row above it, cutout included, so the
                 // two never fall out of line when the phone is turned sideways.
                 start: 14 + (isRTL ? insets?.right ?? 0 : insets?.left ?? 0),
