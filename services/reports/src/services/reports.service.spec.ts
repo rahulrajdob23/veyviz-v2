@@ -42,6 +42,15 @@ it('shares same-run printer work while retaining each caller email choice', asyn
   let entered!: () => void;
   const held = new Promise<void>(resolve => { release = resolve; });
   const started = new Promise<void>(resolve => { entered = resolve; });
+  let prepared = 0;
+  let bothReady!: () => void;
+  const bothPrepared = new Promise<void>(resolve => { bothReady = resolve; });
+  const build = service.buildTemplateData.bind(service);
+  jest.spyOn(service, 'buildTemplateData').mockImplementation(async (...args: any[]) => {
+    const data = await build(...args);
+    if (++prepared === 2) bothReady();
+    return data;
+  });
   let printing = false;
   const render = jest.spyOn(service, 'renderBrandedPdf').mockImplementation(async () => {
     if (printing) throw new Error('Isolated report printer refused PDF (status 429)');
@@ -56,7 +65,8 @@ it('shares same-run printer work while retaining each caller email choice', asyn
   const context = { ...OWNER_DAY_CONTEXT, reportRunId: 'RPT-printer-concurrency' };
   const withoutEmail = fixture.service.run(OWNER_DAY_WINDOW_MS, 'site-a', false, 'tenant-1', undefined, undefined, context);
   const withEmail = fixture.service.run(OWNER_DAY_WINDOW_MS, 'site-a', true, 'tenant-1', ['ops@example.com'], undefined, context);
-  await started;
+  await Promise.all([started, bothPrepared]);
+  await Promise.resolve();
   release();
   const [first, second] = await Promise.all([withoutEmail, withEmail]);
   expect(render).toHaveBeenCalledTimes(1);
