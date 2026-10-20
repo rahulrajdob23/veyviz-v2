@@ -178,14 +178,17 @@
       "id": "L14",
       "title": "Camera cards",
       "sourceFixed": true,
-      "cloudTested": true,
+      "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Actual test-an UI baseline saved under artifacts/operator-label-fixes-20261020/browser/baseline185; current cards expose camera-code badges. New follow-up resolves exact scoped names and ambiguous codes, preserving registration inputs."
       ],
-      "gaps": []
+      "gaps": [
+        "Related Site Topology callers found in actual185; follow-up438e681fe needs focused Cloud qualification and Web deployment."
+      ]
     },
     {
       "id": "L15",
@@ -217,14 +220,17 @@
       "id": "L17",
       "title": "Analytics camera and rule labels",
       "sourceFixed": true,
-      "cloudTested": true,
+      "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
-        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
+        "Actual test-an UI baseline saved under artifacts/operator-label-fixes-20261020/browser/baseline185; current cards expose camera-code badges. New follow-up resolves exact scoped names and ambiguous codes, preserving registration inputs."
       ],
-      "gaps": []
+      "gaps": [
+        "Related Site Topology callers found in actual185; follow-up438e681fe needs focused Cloud qualification and Web deployment."
+      ]
     },
     {
       "id": "L18",
@@ -543,5 +549,23 @@
     ],
     "runtimeEffects": 0
   },
-  "runtimeAcceptanceCount": 0
+  "runtimeAcceptanceCount": 0,
+  "webInventoryFollowup": {
+    "sourceRevision": "438e681feadb1b7bd7d90085d1577394be212be6",
+    "mainCommit": "068ebb631",
+    "findings": [
+      "L14",
+      "L17"
+    ],
+    "files": [
+      "apps/web/app/[locale]/inventory/page.tsx",
+      "apps/web/app/[locale]/inventory/inventory-presentation.ts",
+      "apps/web/app/[locale]/inventory/inventory-presentation.spec.ts"
+    ],
+    "releaseChecksBuildId": "525f24d7-aa71-46f7-8539-00c8b155d92c",
+    "regressionsBuildId": "ae0f215b-51df-48a5-9ea9-10ab077330a2",
+    "cloudStatus": "QUEUED",
+    "deployed": false,
+    "runtimeVerified": false
+  }
 }
