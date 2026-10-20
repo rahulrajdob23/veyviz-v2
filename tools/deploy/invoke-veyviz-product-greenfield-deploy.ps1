@@ -2703,10 +2703,11 @@ function Get-ReviewedReleaseControlFiles {
 
 function Assert-ReportsComponentSourceResume {
   param($Component, $Control, $CurrentSource)
-  if ($Component.kind -cne 'reports-perl-security-component-reuse-v1' -or $Component.rootReviewed -ne $true -or
+  $application = $Component.kind -ceq 'reports-application-component-reuse-v1'
+  if (($Component.kind -cne 'reports-perl-security-component-reuse-v1' -and -not $application) -or $Component.rootReviewed -ne $true -or
       [DateTimeOffset]$Component.expiresAt -le [DateTimeOffset]::UtcNow -or
       $Component.baseSourceCommit -cne '400a92a6420b3aa30bbd863b5aca9210836048e7' -or
-      $Component.reportsSourceCommit -cne 'e5626dad2e816b6472c4824b217e11e905fed481' -or
+      (($application -and $Component.reportsSourceCommit -cnotmatch '^[a-f0-9]{40}$') -or (-not $application -and $Component.reportsSourceCommit -cne 'e5626dad2e816b6472c4824b217e11e905fed481')) -or
       $Component.executorCommit -cne $CurrentSource.commit -or $Control.imageSourceCommit -cne $Component.baseSourceCommit) {
     throw 'Reports component exact source binding refused.'
   }

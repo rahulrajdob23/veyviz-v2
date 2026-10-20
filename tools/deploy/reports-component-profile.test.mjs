@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { assertReviewedReleaseSource, RELEASE_APPLICATION_SOURCE, releaseIntegrationControlFiles } from './release-source-inventory.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOURCE400, REPORTS_SOURCE, componentControlFiles, proveReportsSourceDelta, resolveReportsComponentBuild } from './reports-component-reuse.mjs';
+import { SOURCE400, REPORTS_SOURCE, componentControlFiles, proveReportsSourceDelta, proveReportsApplicationDelta, resolveReportsComponentBuild } from './reports-component-reuse.mjs';
 import { withReportsProfileControls, QUALIFIED_REPORTS_IMAGE, QUALIFIED_REPORTS_PROFILE } from './reports-seccomp-custody.mjs';
 import { EXPECTED_IMAGES } from './validate-cloudbuild-images.mjs';
 import { mergeFirstPartyBuildEvidence, mergeSelectedFirstPartyBuildEvidence } from './merge-first-party-build-evidence.mjs';
@@ -115,7 +115,7 @@ function sameCaptureFixture(){
   f.pins.merged=merged.evidence;
   f.selection.reportsComponentReuse.mergeSelection=pin('merge-selection',selection);
   const resolve=()=>resolveReportsComponentBuild(f.selection,readPin,EXPECTED_IMAGES,mergeFirstPartyBuildEvidence,f.git);
-  return {...f,resolve,selection,images,readPin};
+  return {...f,resolve,selection,runtimeSelection:f.selection,images,readPin};
 }
 test('actual Reports resolver retains later successful live images through maintained same-capture merger',()=>{
   const f=sameCaptureFixture(),actual=f.resolve();
@@ -124,6 +124,62 @@ test('actual Reports resolver retains later successful live images through maint
     assert.equal(actual.imageOrigins[key].buildId,f.images[key].originBuildId);
     assert.equal(actual.results.images.find(row=>row.name.split(':')[0].endsWith('/'+key)).digest,f.images[key].digest);
   }
+});
+
+function applicationFixture() {
+  const f=sameCaptureFixture(),base='c'.repeat(40),source='b'.repeat(40),anchor='f'.repeat(40);
+  f.selection=f.runtimeSelection;
+  const file='services/reports/src/services/reports.service.ts';
+  const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+  const proof={kind:'reviewed-reports-application-source-delta-v1',rootReviewed:true,
+    baseSourceCommit:base,reportsSourceCommit:source,
+    files:[{path:file,beforeSHA256:digest('before'),afterSHA256:digest('after')}]};
+  const oldGit=f.git;
+  const git=args=>{
+    if(args[0]==='diff'&&args.includes(base+'..'+source))return Buffer.from(file);
+    if(args[0]==='diff'&&args.includes(source+'..'+anchor))return Buffer.from('');
+    if(args[0]==='diff'&&args.includes(anchor+'..'+f.selection.sourceControl.executorCommit))return Buffer.from(releaseIntegrationControlFiles.join('\n'));
+    if(args[0]==='show'&&args[1]===base+':'+file)return Buffer.from('before');
+    if(args[0]==='show'&&args[1]===source+':'+file)return Buffer.from('after');
+    return oldGit(args);
+  };
+  f.pins.proof=proof;
+  f.pins.reports.source.connectedRepository.revision=source;
+  f.pins.reports.substitutions._SOURCE_REVISION=source;
+  f.selection.reportsComponentReuse.reportsNative.sha256=digest(f.readPin(f.selection.reportsComponentReuse.reportsNative));
+  Object.assign(f.selection.reportsComponentReuse,{kind:'reports-application-component-reuse-v1',
+    reportsSourceCommit:source,maintenanceSourceAnchor:anchor,buildId:f.pins.reports.id,
+    digest:f.pins.reports.results.images[0].digest,
+    releaseConfigDigest:f.pins.reports.substitutions._RELEASE_CONFIG_DIGEST});
+  Object.assign(f.selection.reviewedSourceIntegration,{kind:'audited-reports-application-maintenance-source-v1',sourceAnchor:anchor});
+  delete f.selection.reportsSeccompProvisioning;
+  const result=mergeSelectedFirstPartyBuildEvidence({selection:f.selection.reportsComponentReuse.mergeSelection&&f.pins['merge-selection'],
+    nativeBytes:f.readPin(f.selection.reportsComponentReuse.reportsNative),
+    inventoryBytes:f.readPin(f.pins['merge-selection'].liveInventory),snapshotBytes:f.readPin(f.pins['merge-selection'].liveSnapshot)});
+  assert(result.valid);f.pins.merged=result.evidence;
+  return {...f,git,resolve:()=>resolveReportsComponentBuild(f.selection,f.readPin,EXPECTED_IMAGES,mergeFirstPartyBuildEvidence,git)};
+}
+
+test('reviewed Reports application delta uses actual native origin and preserves other current images',()=>{
+  const f=applicationFixture();assert.deepEqual(f.resolve(),f.pins.merged);
+  for(const key of EXPECTED_IMAGES.filter(key=>key!=='reports-service'))
+    assert.equal(f.resolve().imageOrigins[key].buildId,f.images[key].originBuildId);
+});
+for(const [name,mutate] of [
+  ['unreviewed application source',f=>f.pins.proof.rootReviewed=false],
+  ['changed application bytes',f=>f.pins.proof.files[0].afterSHA256='0'.repeat(64)],
+  ['different application source',f=>f.pins.proof.reportsSourceCommit='d'.repeat(40)],
+  ['extra application path',f=>f.pins.proof.files.push({path:'services/api-gateway/src/main.ts',beforeSHA256:null,afterSHA256:'0'.repeat(64)})],
+  ['missing same-capture merge',f=>delete f.selection.reportsComponentReuse.mergeSelection],
+  ['wrong actual image digest',f=>f.selection.reportsComponentReuse.digest='sha256:'+'0'.repeat(64)],
+  ['wrong native origin ID',f=>f.selection.reportsComponentReuse.buildId='00000000-0000-0000-0000-000000000099'],
+  ['wrong image source',f=>f.pins.reports.source.connectedRepository.revision='d'.repeat(40)],
+])test('Reports application resolver refuses '+name,()=>{const f=applicationFixture();mutate(f);assert.throws(()=>f.resolve());});
+
+test('Reports application review refuses non-Reports changes and post-image source changes',()=>{
+  const f=applicationFixture(),proof=f.pins.proof;
+  assert.throws(()=>proveReportsApplicationDelta(proof,args=>args[0]==='diff'?Buffer.from('services/api-gateway/src/main.ts'):f.git(args)),/reports-only/);
+  assert.throws(()=>assertReviewedReleaseSource(f.selection,args=>args[0]==='diff'&&args.includes(proof.reportsSourceCommit+'..'+f.selection.reportsComponentReuse.maintenanceSourceAnchor)?Buffer.from('services/reports/src/main.ts'):f.git(args)),/image inputs changed/);
 });
 for(const [name,mutate]of[
   ['stale capture',f=>f.pins.snapshot.capturedUtc='2000-01-01'],

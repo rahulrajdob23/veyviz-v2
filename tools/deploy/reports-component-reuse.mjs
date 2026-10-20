@@ -128,6 +128,31 @@ export function proveReportsSourceDelta(reportsCommit, git) {
   };
 }
 
+// A reviewed application delta is separate from the retained historical Perl-only release.
+export function proveReportsApplicationDelta(review, git) {
+  assert(review?.kind === 'reviewed-reports-application-source-delta-v1' &&
+    review.rootReviewed === true && /^[a-f0-9]{40}$/.test(review.baseSourceCommit ?? '') &&
+    /^[a-f0-9]{40}$/.test(review.reportsSourceCommit ?? '') &&
+    review.baseSourceCommit !== review.reportsSourceCommit,
+  'reports-application-source-review-required');
+  git(['merge-base', '--is-ancestor', review.baseSourceCommit, review.reportsSourceCommit]);
+  const changed = git(['diff', '--no-renames', '--name-only',
+    `${review.baseSourceCommit}..${review.reportsSourceCommit}`, '--']).toString().trim().split(/\r?\n/).filter(Boolean).sort();
+  assert(changed.length > 0 && changed.every(file =>
+    /^services\/reports\/[A-Za-z0-9_./-]+$/.test(file) && !file.split('/').includes('..')),
+  'reports-application-delta-must-be-reports-only');
+  equal(review.files.map(row => row.path).sort(), changed, 'reports-application-file-inventory-changed');
+  for (const row of review.files) {
+    for (const [field, revision] of [['beforeSHA256', review.baseSourceCommit], ['afterSHA256', review.reportsSourceCommit]]) {
+      let bytes;
+      try { bytes = git(['show', `${revision}:${row.path}`]); }
+      catch { bytes = null; }
+      assert(row[field] === (bytes === null ? null : hash(bytes)), 'reports-application-source-bytes-changed');
+    }
+  }
+  return review;
+}
+
 export function retainedBaseline(native, expectedKeys) {
   assert(
     expectedKeys.length === 27 && new Set(expectedKeys).size === 27,
@@ -273,20 +298,25 @@ export function resolveReportsComponentBuild(
   git,
 ) {
   const component = selection.reportsComponentReuse;
+  const application = component?.kind === 'reports-application-component-reuse-v1';
   assert(
-    component?.kind === 'reports-perl-security-component-reuse-v1' &&
+    (application || component?.kind === 'reports-perl-security-component-reuse-v1') &&
       component.rootReviewed === true &&
       Date.parse(component.expiresAt) > Date.now() &&
       component.baseSourceCommit === SOURCE400 &&
-      component.reportsSourceCommit === REPORTS_SOURCE &&
+      (application ? /^[a-f0-9]{40}$/.test(component.reportsSourceCommit ?? '') : component.reportsSourceCommit === REPORTS_SOURCE) &&
       component.executorCommit === selection.sourceControl.executorCommit,
     'component-root-source-or-expiry-refused',
   );
+  const sourceProof = JSON.parse(readPin(component.sourceDeltaProof));
   equal(
-    JSON.parse(readPin(component.sourceDeltaProof)),
-    proveReportsSourceDelta(REPORTS_SOURCE, git),
+    sourceProof,
+    application ? proveReportsApplicationDelta(sourceProof, git) : proveReportsSourceDelta(REPORTS_SOURCE, git),
     'component-source-proof-changed',
   );
+  if (application) assert(sourceProof.reportsSourceCommit === component.reportsSourceCommit &&
+    component.mergeSelection && selection.reviewedSourceIntegration?.rootReviewed === true,
+  'reports-application-requires-reviewed-same-capture-selection');
   assertReportsProfileSelection(selection);
   equal(
     selection.sourceControl.allowedFiles,
@@ -300,7 +330,7 @@ export function resolveReportsComponentBuild(
     selection.runtimeStageAdmission,
     'component-stage-authority-changed',
   );
-  let expected = bindReportsReplacement({
+  let expected = application ? null : bindReportsReplacement({
     originalNative: JSON.parse(readPin(component.originalNative)),
     reportsNative: JSON.parse(readPin(component.reportsNative)),
     reportsCommit: REPORTS_SOURCE,
@@ -311,6 +341,18 @@ export function resolveReportsComponentBuild(
     assert(selection.reviewedSourceIntegration?.rootReviewed === true,
       'component-same-capture-source-review-required');
     const mergeSelection = JSON.parse(readPin(component.mergeSelection));
+    if (application) {
+      const native = JSON.parse(readPin(component.reportsNative));
+      assert(native.status === 'SUCCESS' && native.projectId === 'veyviz-staging' &&
+        native.source?.connectedRepository?.revision === component.reportsSourceCommit &&
+        native.substitutions?._SOURCE_REVISION === component.reportsSourceCommit &&
+        native.results?.images?.length === 1 &&
+        native.results.images[0].name.split(':')[0] === 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service' &&
+        native.id === component.buildId &&
+        native.results.images[0].digest === component.digest &&
+        native.substitutions._RELEASE_CONFIG_DIGEST === component.releaseConfigDigest,
+      'reports-application-native-origin-changed');
+    }
     equal(mergeSelection.nativeBuild, component.reportsNative,
       'component-same-capture-native-pin-changed');
     equal(mergeSelection.selectedKeys, ['reports-service'],
@@ -611,11 +653,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(JSON.stringify(result));
     process.exit(0);
   } else if (mode === '--verify-source-proof') {
+    const proof = readPin({ path: c, sha256: d });
     equal(
-      readPin({ path: c, sha256: d }),
-      proveReportsSourceDelta(b, gitReader(a)),
+      proof,
+      proof.kind === 'reviewed-reports-application-source-delta-v1'
+        ? proveReportsApplicationDelta(proof, gitReader(a)) : proveReportsSourceDelta(b, gitReader(a)),
       'component-source-proof-does-not-match-Git',
     );
+    if (proof.kind === 'reviewed-reports-application-source-delta-v1') assert(proof.reportsSourceCommit === b, 'reports-application-source-argument-changed');
   } else {
     assert(mode === '--verify-signing-batch', 'component-verifier-argv-refused');
     const input = readPin({ path: a, sha256: b });

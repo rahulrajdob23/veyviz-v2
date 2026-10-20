@@ -63,16 +63,24 @@ const canonical=value=>JSON.stringify(value,(_,item)=>item&&!Array.isArray(item)
 const equal=(actual,expected,message)=>assert(canonical(actual)===canonical(expected),message);
 export function assertReviewedReleaseSource(selection,git){
   const authority=selection?.reviewedSourceIntegration,control=selection?.sourceControl;
-  assert(authority?.kind==='audited-release-maintenance-source-v1'&&authority.rootReviewed===true&&Date.parse(authority.expiresAt)>Date.now(),'Fresh exact release maintenance source review required');
-  assert(authority.sourceAnchor===RELEASE_APPLICATION_SOURCE&&/^[a-f0-9]{40}$/.test(RELEASE_APPLICATION_SOURCE),'Application source anchor changed');
+  const reports=selection?.reportsComponentReuse;
+  const application=authority?.kind==='audited-reports-application-maintenance-source-v1'&&reports?.kind==='reports-application-component-reuse-v1';
+  assert((application||authority?.kind==='audited-release-maintenance-source-v1')&&authority.rootReviewed===true&&Date.parse(authority.expiresAt)>Date.now(),'Fresh exact release maintenance source review required');
+  const anchor=application?reports.maintenanceSourceAnchor:RELEASE_APPLICATION_SOURCE;
+  assert(authority.sourceAnchor===anchor&&/^[a-f0-9]{40}$/.test(anchor??''),'Application source anchor changed');
+  if(application){
+    git(['merge-base','--is-ancestor',reports.reportsSourceCommit,anchor]);
+    const imageChanges=git(['diff','--no-renames','--name-only',reports.reportsSourceCommit+'..'+anchor,'--','services/reports','libs/contracts','libs/data-authority','libs/shared','patches','.dockerignore','docker','package.json','pnpm-lock.yaml','pnpm-workspace.yaml','tsconfig.base.json']).toString().trim();
+    assert(imageChanges==='','Reviewed Reports image inputs changed after image source');
+  }
   assert(/^[a-f0-9]{40}$/.test(control?.executorCommit??'')&&authority.executorCommit===control.executorCommit,'Release maintenance executor changed');
   equal(authority.sourceControl,control,'Reviewed source inventory binding changed');
   equal(control.allowedFiles,releaseIntegrationControlFiles,'Closed release maintenance source inventory changed');
   equal(Object.keys(control.fileHashes??{}).sort(),releaseIntegrationControlFiles,'Exact maintenance source hashes required');
   assert(git(['rev-parse','HEAD']).toString().trim()===control.executorCommit,'Actual release executor HEAD changed');
   assert(git(['status','--porcelain','--untracked-files=all']).toString().trim()==='','Release executor source must be clean');
-  git(['merge-base','--is-ancestor',RELEASE_APPLICATION_SOURCE,control.executorCommit]);
-  const changed=git(['diff','--no-renames','--name-only',RELEASE_APPLICATION_SOURCE+'..'+control.executorCommit,'--']).toString().trim().split(/\r?\n/).filter(Boolean).sort();
+  git(['merge-base','--is-ancestor',anchor,control.executorCommit]);
+  const changed=git(['diff','--no-renames','--name-only',anchor+'..'+control.executorCommit,'--']).toString().trim().split(/\r?\n/).filter(Boolean).sort();
   assert(changed.every(name=>releaseIntegrationControlFiles.includes(name)),'Release executor changed outside reviewed maintenance source');
   for(const name of releaseIntegrationControlFiles){
     assert(/^[a-f0-9]{64}$/.test(control.fileHashes[name]),'Maintenance source SHA256 missing');
