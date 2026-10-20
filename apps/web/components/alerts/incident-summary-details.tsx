@@ -5,9 +5,13 @@ import { ALERTS_NAV_ACCESS, hasAccess } from '@/lib/access-control';
 import { useLocale, useTranslations } from 'next-intl';
 import { isRtlLocale } from '@/lib/i18n';
 import { buildAiRuleAlertProvenance } from '@/lib/ai-rule-alert-summary';
+import { unavailableLabel } from '@veyviz/shared/dist/domain/operator-presentation';
 
 type IncidentSummaryDetailsProps = {
   summary?: string;
+  ruleName?: string;
+  drawingAreaName?: string;
+  drawingAreaReferenced?: boolean;
   detectionCount?: number;
   firstSeenAt?: number;
   lastSeenAt?: number;
@@ -29,6 +33,9 @@ function asRecord(value: unknown): Record<string, unknown> {
 
 export function IncidentSummaryDetails({
   summary,
+  ruleName,
+  drawingAreaName,
+  drawingAreaReferenced,
   detectionCount,
   firstSeenAt,
   lastSeenAt,
@@ -55,6 +62,18 @@ export function IncidentSummaryDetails({
 
   return (
     <>
+      {(ruleName || drawingAreaName || drawingAreaReferenced) && (
+        <dl className="mt-2 grid min-w-0 grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+          {ruleName && <>
+            <dt className="text-muted-foreground">{t('alertSheet.ruleName')}</dt>
+            <dd className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{ruleName}</dd>
+          </>}
+          {(drawingAreaName || drawingAreaReferenced) && <>
+            <dt className="text-muted-foreground">{t('alertSheet.detectionArea')}</dt>
+            <dd className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{drawingAreaName ?? unavailableLabel('area', locale)}</dd>
+          </>}
+        </dl>
+      )}
       {summary && (
         <p
           className={

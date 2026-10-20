@@ -146,6 +146,46 @@ describe('NotificationService provider secrets', () => {
     expect(text + html + JSON.stringify(meta)).not.toMatch(/geometry-token|producer spoof|cam-1/);
   });
 
+  it('captures current rule and drawn-area names separately from inventory zone in the existing delivery snapshot', async () => {
+    const outbox = { registerAdapter: jest.fn(), enqueueAndSend: jest.fn().mockResolvedValue({}) };
+    const service = new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: 'meta' }), outbox as never) as any;
+    const presentation = { ruleName: '  rule_code-like  ', drawingAreaName: 'Area-Name_With-Full-Hyphens',
+      zoneName: 'Inventory zone', cameraName: '  Camera-Code_Name  ', typeLabel: 'Configured restricted label', testReplay: true };
+    const event = alertEvent({ type: 'ai_rule_restricted_presence', presentation });
+    await service.notify(event);
+    const payload = outbox.enqueueAndSend.mock.calls[0][0].payload;
+    expect(payload.presentation).toMatchObject(presentation);
+    expect(payload.presentation.template.parameters).toHaveLength(5);
+    expect(payload.presentation.template.parameters[0]).toBe('TEST REPLAY — Configured restricted label');
+    expect(payload.presentation.template.parameters[2]).toBe(presentation.drawingAreaName);
+    // The retained English v2 sender reads these flat fields without re-rendering.
+    expect(payload.presentation.template).toMatchObject({ name: 'veyviz_critical_alert_v2', language: 'en' });
+    expect(payload.presentation.template.parameters).toEqual([
+      payload.eventType, payload.cameraName, payload.location, payload.siteName, payload.timestamp,
+    ]);
+    expect(payload.location).toBe(presentation.drawingAreaName);
+    const view = service.createAlertViewModel(event);
+    const email = service.buildEmailText(view, false);
+    expect(email).toContain('Rule:   rule_code-like  ');
+    expect(email).toContain('Detection area: Area-Name_With-Full-Hyphens');
+    expect(email).toContain('Zone: Inventory zone');
+    const original = JSON.stringify(payload);
+    presentation.ruleName = 'Renamed later'; presentation.drawingAreaName = 'Another area'; presentation.zoneName = 'Another inventory zone';
+    expect(JSON.stringify(payload)).toBe(original);
+  });
+
+  it('does not substitute inventory zone for a missing referenced detection area', async () => {
+    const outbox = { registerAdapter: jest.fn(), enqueueAndSend: jest.fn().mockResolvedValue({}) };
+    const service = new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: 'meta' }), outbox as never) as any;
+    const event = alertEvent({ presentation: { zoneName: 'Inventory zone', drawingAreaReferenced: true } });
+    await service.notify(event);
+    const payload = outbox.enqueueAndSend.mock.calls[0][0].payload;
+    expect(payload.location).toBe('Area name unavailable');
+    expect(payload.presentation.template.parameters[2]).toBe('Area name unavailable');
+    expect(payload.presentation.zoneName).toBe('Inventory zone');
+    expect(service.buildEmailText(service.createAlertViewModel(event), false)).toContain('Area name unavailable');
+  });
+
   it.each(['+919999999999', '919999999999', 'whatsapp:+919999999999', '+91 99999 99999'])('captures Operator English existing-template snapshot for address-book contact %s', async (contact) => {
     const outbox = { registerAdapter: jest.fn(), enqueueAndSend: jest.fn().mockResolvedValue({}) };
     const routing = { getSettings: jest.fn().mockResolvedValue({ recipients: [{ channel: 'whatsapp', contact, label: 'Operator', locale: 'en' }] }) };

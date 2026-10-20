@@ -69,6 +69,10 @@ type DeliveryPresentation = {
   location: string;
   siteName: string;
   alertUrl?: string;
+  ruleName?: string;
+  drawingAreaName?: string;
+  zoneName?: string;
+  floorName?: string;
   template?: { name: string; version: string; language: OperatorLocale; parameters: string[]; urlButtonIndex?: string };
   unavailableReason?: string;
 };
@@ -1386,6 +1390,8 @@ export class NotificationService {
       i18n.formatBodyLine(i18n.strings.camera, cameraName),
       zoneName ? i18n.formatBodyLine(i18n.strings.zone, zoneName) : null,
       floorName ? i18n.formatBodyLine(i18n.strings.floor, floorName) : null,
+      view.ruleName ? i18n.formatBodyLine(i18n.strings.rule, view.ruleName) : null,
+      view.drawingAreaReferenced ? i18n.formatBodyLine(i18n.strings.drawingArea, view.drawingAreaName ?? unavailableLabel('area', i18n.locale)) : null,
       formattedTs
         ? i18n.formatBodyLine(i18n.strings.dateTime, formattedTs)
         : null,
@@ -1429,6 +1435,8 @@ export class NotificationService {
         <p style="margin:0 0 6px 0;">${i18n.strings.camera}: ${this.escapeHtml(cameraName)}</p>
         ${zoneName ? `<p style="margin:0 0 6px 0;">${i18n.strings.zone}: ${this.escapeHtml(zoneName)}</p>` : ''}
         ${floorName ? `<p style="margin:0 0 6px 0;">${i18n.strings.floor}: ${this.escapeHtml(floorName)}</p>` : ''}
+        ${view.ruleName ? `<p style="margin:0 0 6px 0;">${i18n.strings.rule}: ${this.escapeHtml(view.ruleName)}</p>` : ''}
+        ${view.drawingAreaReferenced ? `<p style="margin:0 0 6px 0;">${i18n.strings.drawingArea}: ${this.escapeHtml(view.drawingAreaName ?? unavailableLabel('area', i18n.locale))}</p>` : ''}
         ${formattedTs ? `<p style="margin:0 0 6px 0;">${i18n.strings.dateTime}: ${this.escapeHtml(formattedTs)}</p>` : ''}
         ${infoMessage ? `<p>${i18n.strings.info}: ${this.escapeHtml(infoMessage)}</p>` : ''}
         ${view.alertUrl ? `<p><a href="${this.escapeHtml(view.alertUrl)}">${i18n.locale === 'ar' ? 'عرض التنبيه' : 'View alert'}</a></p>` : ''}
@@ -1455,6 +1463,11 @@ export class NotificationService {
     const cameraName = displayResourceName(alert.presentation?.cameraName, 'camera', i18n.locale);
     const zoneName = alert.presentation?.zoneName;
     const floorName = alert.presentation?.floorName;
+    const ruleName = alert.presentation?.ruleName;
+    const drawingAreaName = alert.presentation?.drawingAreaName;
+    const aiRule = alert.payload?.aiRule as { geometryId?: unknown } | undefined;
+    const drawingAreaReferenced = alert.presentation?.drawingAreaReferenced === true || Boolean(drawingAreaName) ||
+      [aiRule?.geometryId, alert.payload?.geometryId].some(value => typeof value === 'string' && Boolean(value.trim()));
     const siteName = displayResourceName(alert.presentation?.siteName, 'site', i18n.locale);
     const typeLabel = resolveAlertDisplayLabel({ key: alert.type, configuredLabel: alert.presentation?.typeLabel, locale: i18n.locale });
     const categoryLabel = operatorTerm(alert.category, i18n.locale);
@@ -1490,7 +1503,7 @@ export class NotificationService {
       severityLabel,
       snapshotUrl,
       subject: withTestReplay(subject, testReplay),
-      siteName, typeLabel, categoryLabel, testReplay, alertUrl,
+      siteName, typeLabel, categoryLabel, testReplay, alertUrl, ruleName, drawingAreaName, drawingAreaReferenced,
     };
   }
 
@@ -1508,8 +1521,11 @@ export class NotificationService {
     return {
       version: 'operator.v1', locale: view.i18n.locale, resolvedAt: new Date().toISOString(),
       testReplay: view.testReplay, typeLabel: view.typeLabel, cameraName: view.cameraName,
-      location: view.zoneName ?? view.floorName ?? unavailableLabel('location', view.i18n.locale),
+      location: view.drawingAreaReferenced
+        ? view.drawingAreaName ?? unavailableLabel('area', view.i18n.locale)
+        : view.zoneName ?? view.floorName ?? unavailableLabel('location', view.i18n.locale),
       siteName: view.siteName, alertUrl: view.alertUrl,
+      ruleName: view.ruleName, drawingAreaName: view.drawingAreaName, zoneName: view.zoneName, floorName: view.floorName,
     };
   }
 

@@ -5,6 +5,8 @@ export const alertAr = {
   camera: 'الكاميرا',
   zone: 'المنطقة',
   floor: 'الطابق',
+  rule: 'القاعدة',
+  drawingArea: 'منطقة الرصد',
   dateTime: 'التاريخ والوقت',
   info: 'المعلومات',
   snapshot: 'عرض اللقطة',

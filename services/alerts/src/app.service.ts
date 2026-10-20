@@ -33,6 +33,11 @@ import {
 import { displayResourceName, isTestReplay, resolveAlertDisplayLabel } from '@veyviz/shared/dist/domain/operator-presentation';
 import { selectAlertTypeForScope } from '@veyviz/shared/dist/domain/alert-type-scope';
 import {
+  DRAWING_PRESENTATION_BATCH_LIMIT, DRAWING_PRESENTATION_LIST,
+  DrawingPresentationRequestSchema, DrawingPresentationResponseSchema,
+  type DrawingPresentationResponse,
+} from '@veyviz/shared/dist/domain/drawing-presentation';
+import {
   DEFAULT_ALERT_TYPES,
   type AlertPolicySchedule,
   type AlertTypeNotifications,
@@ -477,6 +482,8 @@ const truncatePayload = (
 
 const stringField = (value: unknown) =>
   typeof value === 'string' && value.trim() ? value.trim() : undefined;
+const authoritativeName = (value: unknown) =>
+  typeof value === 'string' && value.trim() ? value : undefined;
 
 const objectField = (value: unknown) =>
   value && typeof value === 'object' && !Array.isArray(value)
@@ -1063,10 +1070,10 @@ export class AppService {
         watchlistPolicy.alertTypeKey;
     }
 
-    const cameraName = stringField(cameraDoc.name);
-    const floorName = stringField(agentDoc?.name);
+    const cameraName = authoritativeName(cameraDoc.name);
+    const floorName = authoritativeName(agentDoc?.name);
     // AI geometry is a rule reference, never an inventory zone name.
-    const zoneName = stringField(zoneDoc?.name);
+    const zoneName = authoritativeName(zoneDoc?.name);
     let alertType = await this.resolveAlertType(
       tenantId,
       normalizedType,
@@ -2217,7 +2224,7 @@ export class AppService {
 
   private async enrichAlertPresentation<T extends {
     cameraId: string; type: string; tenantId?: string; siteId?: string; floorId?: string;
-    agentId?: string; zoneId?: string; ruleName?: string; payload?: unknown;
+    agentId?: string; zoneId?: string; ruleId?: string; ruleName?: string; geometryId?: string; payload?: unknown;
   }>(rows: T[], tenantId: string) {
     if (!rows.length) return [];
     const read = async (command: string): Promise<Array<Record<string, unknown>>> => {
@@ -2244,29 +2251,67 @@ export class AppService {
     const index = (data: Array<Record<string, unknown>>) => new Map(data
       .filter((row) => typeof row.id === 'string').map((row) => [row.id as string, row]));
     const cameraById = index(cameras), siteById = index(sites), floorById = index(floors), zoneById = index(zones);
+    const authorizedCamera = (row: T) => {
+      const camera = row.tenantId && row.tenantId !== tenantId ? undefined : cameraById.get(row.cameraId);
+      const siteId = stringField(camera?.siteId) ?? stringField(camera?.site);
+      return row.siteId && siteId !== row.siteId ? undefined : camera;
+    };
+    const registryIds = [...new Set(rows.filter((row) => authorizedCamera(row)).map((row) => row.cameraId))];
+    const drawingById = new Map<string, DrawingPresentationResponse['items'][number]>();
+    for (let offset = 0; offset < registryIds.length; offset += DRAWING_PRESENTATION_BATCH_LIMIT) {
+      const batch = registryIds.slice(offset, offset + DRAWING_PRESENTATION_BATCH_LIMIT);
+      try {
+        const request = DrawingPresentationRequestSchema.parse({ tenantId, registryIds: batch });
+        const response = DrawingPresentationResponseSchema.parse(await firstValueFrom(this.topologyClient.send(
+          { cmd: DRAWING_PRESENTATION_LIST }, this.withInternalToken(request),
+        ).pipe(timeout(4000))));
+        const returned = new Set<string>();
+        if (response.tenantId !== tenantId || response.items.some((item) => {
+          const camera = cameraById.get(item.registryId);
+          const siteId = stringField(camera?.siteId) ?? stringField(camera?.site);
+          const invalid = !batch.includes(item.registryId) || returned.has(item.registryId) ||
+            item.siteId !== siteId ||
+            new Set(item.rules.map((rule) => rule.ruleId)).size !== item.rules.length ||
+            new Set(item.geometries.map((geometry) => geometry.geometryId)).size !== item.geometries.length;
+          returned.add(item.registryId);
+          return invalid;
+        })) throw new Error('Drawing presentation scope mismatch');
+        for (const item of response.items) drawingById.set(item.registryId, item);
+      } catch {
+        this.logger?.warn?.('Current Drawing presentation is unavailable');
+      }
+    }
     const resolvedAt = new Date().toISOString();
     return rows.map((row) => {
-      const candidate = row.tenantId && row.tenantId !== tenantId ? undefined : cameraById.get(row.cameraId);
-      const cameraSiteId = stringField(candidate?.siteId) ?? stringField(candidate?.site);
-      const camera = row.siteId && cameraSiteId !== row.siteId ? undefined : candidate;
-      const siteId = camera ? cameraSiteId : undefined;
+      const camera = authorizedCamera(row);
+      const siteId = stringField(camera?.siteId) ?? stringField(camera?.site);
       const floorId = camera ? stringField(camera.agentId) ?? row.floorId ?? row.agentId : undefined;
       const zoneId = camera ? stringField(camera.zoneId) : undefined;
       const floor = floorId ? floorById.get(floorId) : undefined;
       const zone = zoneId ? zoneById.get(zoneId) : undefined;
       const context = { cameraId: row.cameraId, siteId: row.siteId ?? siteId,
-        agentId: floorId, floorId: row.floorId ?? floorId, zoneId: row.zoneId ?? zoneId };
+        agentId: floorId, floorId: floorId ?? row.floorId, zoneId: zoneId ?? row.zoneId };
       const configured = selectAlertTypeForScope(taxonomy.filter((type) => type.key === row.type), context);
+      const payload = toPlainPayload(row.payload);
+      const aiRule = objectField(payload.aiRule) ?? objectField(payload.rule);
+      const drawing = camera ? drawingById.get(row.cameraId) : undefined;
+      const ruleId = row.ruleId ?? stringField(aiRule?.ruleId) ?? stringField(payload.ruleId);
+      const rule = drawing?.rules.find((candidate) => candidate.ruleId === ruleId);
+      const geometryId = row.geometryId ?? stringField(aiRule?.geometryId) ?? stringField(payload.geometryId) ?? rule?.geometryId;
+      const geometry = drawing?.geometries.find((candidate) => candidate.geometryId === geometryId);
       const presentation = {
         typeLabel: resolveAlertDisplayLabel({ key: row.type, configuredLabel: configured?.label }),
-        cameraName: stringField(camera?.name),
-        siteName: siteId ? stringField(siteById.get(siteId)?.name) : undefined,
-        floorName: floor && (!floor.siteId || floor.siteId === siteId) ? stringField(floor.name) : undefined,
-        zoneName: zone && (!zone.floorId || zone.floorId === floorId) && (!zone.siteId || zone.siteId === siteId) ? stringField(zone.name) : undefined,
-        ruleName: row.ruleName, resolvedAt, testReplay: isTestReplay(row),
+        cameraName: authoritativeName(camera?.name),
+        siteName: siteId ? authoritativeName(siteById.get(siteId)?.name) : undefined,
+        floorName: floor && (!floor.siteId || floor.siteId === siteId) ? authoritativeName(floor.name) : undefined,
+        zoneName: zone && (!zone.floorId || zone.floorId === floorId) && (!zone.siteId || zone.siteId === siteId) ? authoritativeName(zone.name) : undefined,
+        ruleName: authoritativeName(rule?.name), drawingAreaName: authoritativeName(geometry?.name),
+        drawingAreaReferenced: Boolean(geometryId),
+        resolvedAt, testReplay: isTestReplay(row),
       };
       return { ...row, cameraName: presentation.cameraName, floorName: presentation.floorName,
-        zoneName: presentation.zoneName, presentation };
+        zoneName: presentation.zoneName, ruleName: presentation.ruleName,
+        drawingAreaName: presentation.drawingAreaName, presentation };
     });
   }
 
@@ -2656,6 +2701,8 @@ export class AppService {
         typeLabel: alert.presentation.typeLabel,
         testReplay: alert.presentation.testReplay,
         siteName: alert.presentation.siteName,
+        ruleName: alert.presentation.ruleName,
+        drawingAreaName: alert.presentation.drawingAreaName,
         siteId: alert.siteId,
         agentId: alert.agentId,
         floorId: alert.floorId,
@@ -2934,6 +2981,7 @@ export class AppService {
           typeLabel: incident.presentation.typeLabel,
           testReplay: incident.presentation.testReplay,
           siteName: incident.presentation.siteName,
+          drawingAreaName: incident.presentation.drawingAreaName,
           siteId: incident.siteId,
           floorId: incident.floorId,
           floorName: incident.floorName,
@@ -3058,7 +3106,7 @@ export class AppService {
       category: incident.category,
       ruleId: incident.ruleId,
       ruleVersion: incident.ruleVersion,
-      ruleName: incident.ruleName,
+      ruleName: presented.presentation.ruleName,
       siteId: incident.siteId,
       cameraId: incident.cameraId,
       cameraName: displayResourceName(presented.presentation.cameraName, 'camera'),
@@ -3066,6 +3114,7 @@ export class AppService {
       typeLabel: presented.presentation.typeLabel,
       testReplay: presented.presentation.testReplay,
       siteName: presented.presentation.siteName,
+      drawingAreaName: presented.presentation.drawingAreaName,
       floorId: incident.floorId,
       floorName: presented.presentation.floorName,
       zoneId: incident.zoneId,
@@ -3269,6 +3318,8 @@ export class AppService {
       typeLabel: presented.presentation.typeLabel,
       testReplay: presented.presentation.testReplay,
       siteName: presented.presentation.siteName,
+      ruleName: presented.presentation.ruleName,
+      drawingAreaName: presented.presentation.drawingAreaName,
       siteId: alert.siteId,
       agentId: alert.agentId,
       floorId: alert.floorId,
@@ -5083,7 +5134,7 @@ export class AppService {
       cameraId: matchedCameraId,
       siteId: matchedSiteId,
       zoneId: this.toOptionalString(matched.zoneId),
-      name: this.toOptionalString(matched.name),
+      name: authoritativeName(matched.name),
       labels: Array.isArray(matched.labels)
         ? matched.labels.filter(
             (label): label is string => typeof label === 'string',

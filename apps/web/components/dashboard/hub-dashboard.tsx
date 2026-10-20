@@ -715,9 +715,6 @@ function FloorCard({
       <div className="mb-5 flex w-full items-start justify-between">
         <div>
           <div className="text-foreground text-lg font-bold">{item.name}</div>
-          <div className="text-muted-foreground mt-0.5 text-[10px] uppercase tracking-wider opacity-70">
-            {item.floorId}
-          </div>
         </div>
         <span
           className={cn(
@@ -2612,6 +2609,9 @@ function DashboardAlertSheet({
                 <div className="min-w-0 break-words [overflow-wrap:anywhere]">
                   <IncidentSummaryDetails
                     summary={alert.incidentSummary ?? alert.payloadShort}
+                    ruleName={alert.presentation?.ruleName}
+                    drawingAreaName={alert.presentation?.drawingAreaName}
+                    drawingAreaReferenced={alert.presentation?.drawingAreaReferenced}
                     detectionCount={alert.detectionCount}
                     firstSeenAt={alert.firstSeenAt ?? Date.parse(alert.ts)}
                     lastSeenAt={alert.lastSeenAt ?? Date.parse(alert.ts)}

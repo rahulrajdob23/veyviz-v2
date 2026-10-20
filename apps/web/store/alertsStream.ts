@@ -9,6 +9,7 @@ import { selectAlertEvidenceMedia } from '@/lib/media-proxy-url';
 import { isIncomingEvidenceNewer } from '@/lib/incident-evidence';
 
 export type AlertRow = {
+  presentation?: import('@veyviz/shared/dist/schemas/alert').AlertEvent['presentation'];
   id?: string;
   cameraId: string;
   ts: number;
@@ -156,6 +157,7 @@ export const useAlertsStream = create<State>((set) => {
                 type: incomingIsNewer ? msg.type : (existing?.type ?? msg.type),
                 severity: highestSeverity,
                 category: incomingIsNewer ? msg.category : (existing?.category ?? msg.category),
+                presentation: incomingIsNewer ? msg.presentation : existing?.presentation,
                 alertTags: [
                   ...new Set([
                     ...(existing?.alertTags ?? []),

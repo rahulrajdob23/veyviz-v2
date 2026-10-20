@@ -766,6 +766,15 @@ export class TopologyDomainService {
     );
   }
 
+  async drawingPresentationList(payload: InternalMessage & { registryIds?: unknown }) {
+    requireInternalServiceToken(payload);
+    this.requireTenant(payload);
+    const request = { ...payload };
+    delete request.internalToken;
+    delete request.requestId;
+    return this.drawingRevisions.listPresentation(request);
+  }
+
   async drawingRuleList(payload: DrawingRevisionMessage) {
     const { tenantId, registryId } = this.drawingScope(payload);
     return this.drawingRevisions.listRules(

@@ -45,6 +45,26 @@ describe('TopologyDomainService retained responsibilities', () => {
     tenantId: 'tenant-a',
   };
 
+  describe('Drawing presentation internal owner read', () => {
+    it('forwards the bounded request without credentials or unrelated envelope fields', async () => {
+      const result = { tenantId: 'tenant-a', items: [] };
+      const drawingRevisions = { listPresentation: jest.fn().mockResolvedValue(result) };
+      await expect(build({ drawingRevisions }).drawingPresentationList({ ...envelope,
+        requestId: 'request-a', registryIds: ['registry-a', 'registry-b'],
+      })).resolves.toEqual(result);
+      expect(drawingRevisions.listPresentation).toHaveBeenCalledWith({ tenantId: 'tenant-a', registryIds: ['registry-a', 'registry-b'] });
+    });
+
+    it.each([{ tenantId: 'tenant-a', registryIds: ['registry-a'] },
+      { ...envelope, internalToken: 'wrong', registryIds: ['registry-a'] },
+      { internalToken: envelope.internalToken, registryIds: ['registry-a'] },
+    ])('rejects unauthenticated or tenantless reads before invoking the Drawing owner', async input => {
+      const drawingRevisions = { listPresentation: jest.fn() };
+      await expect(build({ drawingRevisions }).drawingPresentationList(input)).rejects.toThrow();
+      expect(drawingRevisions.listPresentation).not.toHaveBeenCalled();
+    });
+  });
+
   describe('site archive authorization', () => {
     const actor = { id: 'admin-a', tenantId: 'tenant-a', principalType: 'user' as const };
     const payload = { ...envelope, id: 'site-a', actor, authContext: { principalType: 'user' as const, principalIds: ['admin-a'], permissionId: 'topology.sites.delete' } };

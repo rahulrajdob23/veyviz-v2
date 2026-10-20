@@ -511,6 +511,7 @@ export function useAlerts(filters?: AlertsFilter, options?: { enabled?: boolean 
   };
 
   type ApiAlert = {
+    presentation?: AlertListItem['presentation'];
     id: string;
     cameraId: string;
     cameraName?: string;
@@ -673,6 +674,7 @@ export function useAlerts(filters?: AlertsFilter, options?: { enabled?: boolean 
       ruleId: alert.ruleId,
       ruleVersion: alert.ruleVersion,
       ruleName: alert.ruleName,
+      presentation: alert.presentation,
       subjectId: alert.subjectId,
       sourceEventIds: alert.sourceEventIds,
       latestImage: alert.latestImage,

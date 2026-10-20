@@ -11,6 +11,8 @@ export const alertPresentationSchema = z.object({
   floorName: z.string().optional(),
   zoneName: z.string().optional(),
   ruleName: z.string().optional(),
+  drawingAreaName: z.string().optional(),
+  drawingAreaReferenced: z.boolean().optional(),
   resolvedAt: z.string().datetime().optional(),
   locale: z.enum(['en', 'ar']).optional(),
   testReplay: z.boolean().optional(),

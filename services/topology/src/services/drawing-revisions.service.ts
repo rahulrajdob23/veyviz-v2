@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -12,6 +13,11 @@ import { InjectModel } from '@nestjs/mongoose';
 import { TaxonomyFenceService } from './taxonomy-fence.service';
 import { createHash, randomUUID } from 'crypto';
 import { SitesService } from './sites.service';
+import { SiteEntity } from '../models/site.model';
+import {
+  DrawingPresentationRequestSchema,
+  type DrawingPresentationResponse,
+} from '@veyviz/shared/dist/domain/drawing-presentation';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules. Same reason as `ai-rule-criteria.service.ts`.
 import {
@@ -178,6 +184,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     @Optional() private readonly delivery?: MeasurementConfigDeliveryService,
     private readonly taxonomyFences: TaxonomyFenceService = undefined!,
     private readonly sites: SitesService = undefined!,
+    @InjectModel(SiteEntity.name) private readonly siteModel: Model<SiteEntity> = undefined!,
   ) {}
 
   readRuntimeCapabilities(tenantId: string) {
@@ -738,6 +745,70 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
   }
 
   // --- rules ----------------------------------------------------------------
+
+  /** A bounded owner read; names come only from current tenant-owned Drawing records. */
+  async listPresentation(input: unknown): Promise<DrawingPresentationResponse> {
+    const request = this.parse(DrawingPresentationRequestSchema, input, 'drawing presentation');
+    const { tenantId } = request;
+    if ([tenantId, ...request.registryIds].some(id => id !== id.trim() || !id.trim()))
+      throw new BadRequestException('Drawing presentation requires exact nonblank identifiers');
+    if (!this.siteModel) throw new ServiceUnavailableException('Drawing site authority unavailable');
+    const registryIds = [...new Set(request.registryIds)];
+    // Registry IDs are tenant-scoped. Unknown and foreign IDs are both omitted; probing
+    // other tenants would reveal existence and reject valid IDs shared by two tenants.
+    const cameras = await this.cameraModel.find({ tenantId, id: { $in: registryIds } })
+      .select('id tenantId siteId siteArchived').limit(registryIds.length + 1)
+      .lean<CameraEntity[]>().exec();
+    if (cameras.length > registryIds.length || cameras.some(camera =>
+      camera.tenantId !== tenantId || !camera.siteId || !registryIds.includes(camera.id)) ||
+      new Set(cameras.map(camera => camera.id)).size !== cameras.length)
+      throw new ForbiddenException('Drawing presentation scope is unavailable');
+    if (!cameras.length) return { tenantId, items: [] };
+    const siteIds = [...new Set(cameras.map(camera => camera.siteId))];
+    const sites = await this.siteModel.find({ tenantId, id: { $in: siteIds } })
+      .select('id tenantId status').lean<SiteEntity[]>().exec();
+    const siteById = new Map(sites.map(site => [site.id, site]));
+    if (cameras.some(camera => siteById.get(camera.siteId)?.tenantId !== tenantId))
+      throw new ForbiddenException('Drawing presentation scope is unavailable');
+    const currentCameras = cameras.filter(camera => !camera.siteArchived &&
+      siteById.get(camera.siteId)?.status !== 'archived');
+    const currentIds = currentCameras.map(camera => camera.id);
+    if (!currentIds.length) return { tenantId, items: [] };
+    const [calibrations, rules] = await Promise.all([
+      this.calibrationModel.find({ tenantId, registryId: { $in: currentIds }, calibrationVersion: { $exists: true } })
+        .select('tenantId registryId siteId status calibrationVersion entranceLines perimeterPolygons ignoreRegions')
+        .sort({ calibrationVersion: -1, _id: -1 }).lean<CameraCalibrationEntity[]>().exec(),
+      this.ruleModel.find({ tenantId, registryId: { $in: currentIds }, withdrawn: false })
+        .select('registryId ruleId rule createdAt').sort({ createdAt: -1, _id: -1 })
+        .lean<DrawingRuleRevisionEntity[]>().exec(),
+    ]);
+    const calibrationByRegistry = new Map<string, CameraCalibrationEntity>();
+    for (const calibration of calibrations)
+      if (!calibrationByRegistry.has(calibration.registryId))
+        calibrationByRegistry.set(calibration.registryId, calibration);
+    const rulesByRegistry = new Map<string, DrawingPresentationResponse['items'][number]['rules']>();
+    const seenRules = new Map<string, Set<string>>();
+    for (const row of rules) {
+      const seen = seenRules.get(row.registryId) ?? new Set<string>();
+      if (seen.has(row.ruleId)) continue;
+      seen.add(row.ruleId);
+      seenRules.set(row.registryId, seen);
+      const items = rulesByRegistry.get(row.registryId) ?? [];
+      items.push({ ruleId: row.ruleId, name: row.rule.name, geometryId: row.rule.geometryId });
+      rulesByRegistry.set(row.registryId, items);
+    }
+    return { tenantId, items: currentCameras.map(camera => {
+      const calibration = calibrationByRegistry.get(camera.id);
+      if (calibration && calibration.siteId !== camera.siteId)
+        throw new ForbiddenException('Drawing presentation scope is unavailable');
+      const geometries = calibration?.status === 'published'
+        ? [...(calibration.entranceLines ?? []), ...(calibration.perimeterPolygons ?? []), ...(calibration.ignoreRegions ?? [])]
+          .map(geometry => ({ geometryId: geometry.id, name: geometry.name }))
+        : [];
+      return { registryId: camera.id, siteId: camera.siteId,
+        rules: rulesByRegistry.get(camera.id) ?? [], geometries };
+    }) };
+  }
 
   /**
    * One row per rule, and it is the rule's CURRENT revision.

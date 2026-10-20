@@ -90,6 +90,7 @@ export type RecordingSegment = {
 export type AlertSeverity = 'low' | 'medium' | 'high' | 'critical';
 
 export type AlertListItem = {
+  presentation?: import('./schemas/alert').AlertEvent['presentation'];
   id: string;
   ts: string;
   cameraId: string;

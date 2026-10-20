@@ -10,6 +10,23 @@ jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ 
 jest.mock('next-intl', () => ({ useLocale: () => 'en', useTranslations: () => (key: string) => key }));
 
 describe('incident troubleshooting disclosure', () => {
+  it('shows current configured rule and detection area names to an operator without technical details', async () => {
+    mockAccess = { roles: ['viewer'], permissions: ['alerts.alerts.read'] };
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    const areaName = 'North-East <img src=x onerror=alert(1)>';
+    await act(async () => { root.render(<IncidentSummaryDetails ruleName="  rule_code-like  " drawingAreaName={areaName}
+      drawingAreaReferenced payload={{ aiRule: { ruleId: 'private-rule-code' } }} />); });
+    expect(host.textContent).toContain('  rule_code-like  ');
+    expect(host.textContent).toContain(areaName);
+    expect(host.querySelector('img')).toBeNull();
+    expect(host.querySelector('details')).toBeNull();
+    expect(host.textContent).not.toContain('private-rule-code');
+    await act(async () => { root.render(<IncidentSummaryDetails drawingAreaReferenced />); });
+    expect(host.textContent).toContain('Area name unavailable');
+    await act(async () => { root.unmount(); });
+  });
+
   it.each([
     [['viewer'], ['alerts.alerts.read'], false],
     [['admin'], [], false],

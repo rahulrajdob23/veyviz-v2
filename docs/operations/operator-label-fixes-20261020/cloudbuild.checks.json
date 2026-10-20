@@ -9,8 +9,20 @@
   },
   "steps": [
     {
+      "id": "stage-guard-fixtures",
+      "name": "gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae",
+      "entrypoint": "bash",
+      "args": [
+        "-ceu",
+        "gcloud storage cp 'gs://veyviz-staging_cloudbuild/source/reports-qualified-image-only-4c81d8a11c28976ab18f3be2ce24f39b2e5997110f59b457fe21b9a5ea1204e7.tar.gz#1792477223291405' /workspace/legacy-guard-fixtures.tar.gz --quiet\necho '4c81d8a11c28976ab18f3be2ce24f39b2e5997110f59b457fe21b9a5ea1204e7  /workspace/legacy-guard-fixtures.tar.gz' | sha256sum --check --strict\ntar -xzf /workspace/legacy-guard-fixtures.tar.gz -C /workspace --wildcards 'prospective-gate-policy.actual.json' 'prospective-policy-evidence/*' 'prospective-source/*'"
+      ]
+    },
+    {
       "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
       "id": "dependencies",
+      "waitFor": [
+        "stage-guard-fixtures"
+      ],
       "entrypoint": "bash",
       "env": [
         "CI=1",
@@ -25,10 +37,29 @@
     },
     {
       "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
-      "id": "alerts",
+      "id": "topology",
       "entrypoint": "bash",
       "waitFor": [
         "dependencies"
+      ],
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-cu",
+        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/topology build\npnpm --filter @veyviz/topology exec jest --runInBand --runTestsByPath src/services/drawing-presentation.service.spec.ts src/domains/topology/topology.service.spec.ts src/domains/topology/topology.controller.spec.ts --testNamePattern='Drawing presentation'\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/topology.exit\nexit \"$$rc\""
+      ],
+      "allowFailure": true
+    },
+    {
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "id": "alerts",
+      "entrypoint": "bash",
+      "waitFor": [
+        "topology"
       ],
       "env": [
         "CI=1",
@@ -114,7 +145,7 @@
       ],
       "args": [
         "-cu",
-        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/web exec tsc --noEmit\npnpm --filter @veyviz/web exec jest --runInBand --runTestsByPath lib/alert-taxonomy.spec.ts lib/location-label.spec.ts components/alerts/incident-summary-details.spec.tsx components/alerts/alert-replay-badge.spec.tsx hooks/use-mock-data-permissions.spec.ts --testNamePattern='^(?:alert taxonomy helpers (?:preserves code-like|maps only reserved|normalizes only explicit|uses the translated|maps watchlist_match|prefers configured|tracks whether|prefers the saved|keeps disabled|sorts banner|falls back cleanly|keeps built-in|preserves complete|keeps tenant)|configured resource names (?:preserves the configured name (?:Corridoor|cam-01|ai_rule_CUSTOM|full-screen-cinemas-ground-corridoor) exactly|uses truthful|does not assign)|incident troubleshooting disclosure requires admin role and alert read access:|sends exact registered camera scope|trusts complete registry metadata|maps owner recording milliseconds|retains archived sites|clears previous-site rows|requests site-scoped Watchlist matches|keeps permitted alert reads|requests the explicitly opted-in incident projection|English alert replay marker )'\npnpm --filter @veyviz/web exec jest --runInBand --runTestsByPath components/operations-ledger/ledger-presentation.spec.ts components/redis-publishers/runtime-reason.spec.ts components/drawing/DrawingRuleSetEditor.validation.spec.ts 'app/[locale]/devices/device-reason.spec.ts' 'app/[locale]/settings/taxonomy-draft-recovery.spec.tsx' 'app/[locale]/settings/email-accessibility.spec.ts'\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/web.exit\nexit \"$$rc\""
+        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/web exec tsc --noEmit\npnpm --filter @veyviz/web exec jest --runInBand --runTestsByPath lib/alert-taxonomy.spec.ts lib/location-label.spec.ts components/alerts/incident-summary-details.spec.tsx components/alerts/alert-replay-badge.spec.tsx hooks/use-mock-data-permissions.spec.ts --testNamePattern='^(?:alert taxonomy helpers (?:preserves code-like|maps only reserved|normalizes only explicit|uses the translated|maps watchlist_match|prefers configured|tracks whether|prefers the saved|keeps disabled|sorts banner|falls back cleanly|keeps built-in|preserves complete|keeps tenant)|configured resource names (?:preserves the configured name (?:Corridoor|cam-01|ai_rule_CUSTOM|full-screen-cinemas-ground-corridoor) exactly|uses truthful|does not assign)|incident troubleshooting disclosure (?:requires admin role and alert read access:|shows current configured rule)|sends exact registered camera scope|trusts complete registry metadata|maps owner recording milliseconds|retains archived sites|clears previous-site rows|requests site-scoped Watchlist matches|keeps permitted alert reads|requests the explicitly opted-in incident projection|English alert replay marker )'\npnpm --filter @veyviz/web exec jest --runInBand --runTestsByPath components/operations-ledger/ledger-presentation.spec.ts components/redis-publishers/runtime-reason.spec.ts components/drawing/DrawingRuleSetEditor.validation.spec.ts 'app/[locale]/devices/device-reason.spec.ts' 'app/[locale]/settings/taxonomy-draft-recovery.spec.tsx' 'app/[locale]/settings/email-accessibility.spec.ts'\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/web.exit\nexit \"$$rc\""
       ],
       "allowFailure": true
     },
@@ -158,6 +189,7 @@
       "id": "require-checks",
       "entrypoint": "node",
       "waitFor": [
+        "topology",
         "alerts",
         "gateway",
         "mobile-experience",
@@ -168,7 +200,7 @@
       ],
       "args": [
         "-e",
-        "const fs=require('fs');const ids=[\"alerts\",\"gateway\",\"mobile-experience\",\"reports\",\"web\",\"mobile\"];const results=ids.map(id=>({id,exit:fs.existsSync('/workspace/label-checks/'+id+'.exit')?fs.readFileSync('/workspace/label-checks/'+id+'.exit','utf8').trim():'missing'}));console.log(JSON.stringify(results));if(results.some(x=>x.exit!=='0'))process.exit(1);"
+        "const fs=require('fs');const ids=[\"topology\",\"alerts\",\"gateway\",\"mobile-experience\",\"reports\",\"web\",\"mobile\"];const results=ids.map(id=>({id,exit:fs.existsSync('/workspace/label-checks/'+id+'.exit')?fs.readFileSync('/workspace/label-checks/'+id+'.exit','utf8').trim():'missing'}));console.log(JSON.stringify(results));if(results.some(x=>x.exit!=='0'))process.exit(1);"
       ]
     }
   ]

@@ -1345,6 +1345,7 @@ export default function AlertsPage() {
         watchlistPersonId: typeof watchlistPersonId === 'string' ? watchlistPersonId : undefined,
         alertTags: isTestReplay(row) ? Array.from(new Set(['test-replay', ...(row.alertTags ?? [])])) : row.alertTags,
         incidentSummary: readableSummary,
+        presentation: row.presentation,
         payload: readableSummary ? { ...payload, summary: readableSummary } : payload,
         payloadShort: readableSummary ?? shortenPayload(payload, watchlistMatchSummary),
         incidentId: row.incidentId,
@@ -2417,6 +2418,9 @@ function AlertSheet({
                 ) : null}
                 <IncidentSummaryDetails
                   summary={alert.incidentSummary ?? alert.payloadShort}
+                  ruleName={alert.presentation?.ruleName}
+                  drawingAreaName={alert.presentation?.drawingAreaName}
+                  drawingAreaReferenced={alert.presentation?.drawingAreaReferenced}
                   detectionCount={alert.detectionCount}
                   firstSeenAt={alert.firstSeenAt ?? alert.tsValue}
                   lastSeenAt={alert.lastSeenAt ?? alert.tsValue}

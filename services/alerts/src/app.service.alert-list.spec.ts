@@ -1,7 +1,7 @@
 import { AppService } from './app.service';
 import { AlertSchema } from './models/alert.model';
 import { performance } from 'node:perf_hooks';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 it('batches current scoped labels once for 100 alerts and never substitutes producer or geometry names', async () => {
   const ownerRows: Record<string, unknown> = {
@@ -13,6 +13,9 @@ it('batches current scoped labels once for 100 alerts and never substitutes prod
     'sites.list': { data: [{ id: 'site-a', tenantId: 'tenant-a', name: 'Authorized site' }] },
     'agents.list': [{ id: 'floor-a', tenantId: 'tenant-a', siteId: 'site-a', name: 'Authorized floor' }],
     'zones.list': [{ id: 'zone-a', tenantId: 'tenant-a', floorId: 'floor-a', name: 'Authorized zone' }],
+    'drawing-presentation.list': { tenantId: 'tenant-a', items: [{ registryId: 'cam-a', siteId: 'site-a',
+      rules: [{ ruleId: 'rule-a', name: '  rule_code-like  ', geometryId: 'geometry-a' }],
+      geometries: [{ geometryId: 'geometry-a', name: 'Drawn-Area_Full-Name' }] }] },
   };
   const send = jest.fn(({ cmd }: { cmd: string }) => of(ownerRows[cmd]));
   const list = jest.fn(async () => [
@@ -23,16 +26,101 @@ it('batches current scoped labels once for 100 alerts and never substitutes prod
     topologyClient: { send }, alertTypes: { list }, withInternalToken: (input: unknown) => input,
   }) as any;
   const rows = Array.from({ length: 100 }, (_, index) => ({ tenantId: 'tenant-a', cameraId: index === 98 ? 'cam-b' : index === 99 ? 'cam-denied' : 'cam-a',
-    type: 'ai_rule_restricted_presence', cameraName: 'Producer spoof', zoneName: 'geometry-token', payload: { testReplay: true } }));
+    type: 'ai_rule_restricted_presence', cameraName: 'Producer spoof', zoneName: 'geometry-token', ruleName: 'Stored obsolete rule',
+    payload: { testReplay: true, aiRule: { ruleId: 'rule-a', geometryId: 'geometry-a', ruleName: 'Producer obsolete rule' } } }));
   const presented = await service.enrichAlertPresentation(rows, 'tenant-a');
-  expect(send).toHaveBeenCalledTimes(4);
+  expect(send).toHaveBeenCalledTimes(5);
   expect(list).toHaveBeenCalledTimes(1);
   for (const call of send.mock.calls) expect(call[0]).toEqual(expect.objectContaining({ cmd: expect.any(String) }));
   expect(presented[0].presentation).toMatchObject({ typeLabel: 'Tenant restricted label', cameraName: 'cam_registry_name',
-    siteName: 'Authorized site', floorName: 'Authorized floor', zoneName: 'Authorized zone', testReplay: true });
+    siteName: 'Authorized site', floorName: 'Authorized floor', zoneName: 'Authorized zone', testReplay: true,
+    ruleName: '  rule_code-like  ', drawingAreaName: 'Drawn-Area_Full-Name' });
+  expect(presented[0].ruleName).toBe('  rule_code-like  ');
   expect(presented[98].presentation.cameraName).toBeUndefined();
   expect(presented[99].presentation.cameraName).toBeUndefined();
   expect(JSON.stringify(presented.map((row: any) => row.presentation))).not.toMatch(/Foreign secret|Denied secret|Producer spoof|geometry-token/);
+});
+
+function drawingPresentationService(readDrawing: (request: { tenantId: string; registryIds: string[] }) => unknown, count = 1) {
+  const cameras = Array.from({ length: count }, (_, index) => ({ id: `cam-${index}`, tenantId: 'tenant-a', site: 'site-a',
+    agentId: 'floor-a', zoneId: 'zone-a', name: `Camera ${index}`, permitted: true }));
+  const send = jest.fn(({ cmd }: { cmd: string }, request: { tenantId: string; registryIds: string[] }) => {
+    if (cmd === 'drawing-presentation.list') {
+      const response = readDrawing(request);
+      return response instanceof Error ? throwError(() => response) : of(response);
+    }
+    return of(cmd === 'cameras.registry' ? { items: cameras } : cmd === 'zones.list'
+      ? [{ id: 'zone-a', tenantId: 'tenant-a', floorId: 'floor-a', name: 'Inventory zone' }] : []);
+  });
+  const service = Object.assign(Object.create(AppService.prototype), { topologyClient: { send }, logger: { warn: jest.fn() },
+    alertTypes: { list: jest.fn(async () => []) }, withInternalToken: (input: unknown) => input }) as any;
+  const row = { tenantId: 'tenant-a', cameraId: 'cam-0', siteId: 'site-a', type: 'ai_rule_restricted_presence', ruleName: 'Stale stored rule',
+    payload: { aiRule: { ruleId: 'rule-a', geometryId: 'geometry-a', ruleName: 'Stale producer rule', geometryName: 'Stale producer area' } } };
+  return { service, send, row };
+}
+
+it('resolves current rule and drawn-area renames while retaining independent inventory zone identity', async () => {
+  let ruleName = 'Original current rule', areaName = 'Original drawn area';
+  const { service, row } = drawingPresentationService(() => ({ tenantId: 'tenant-a', items: [{ registryId: 'cam-0', siteId: 'site-a',
+    rules: [{ ruleId: 'rule-a', name: ruleName, geometryId: 'geometry-a' }], geometries: [{ geometryId: 'geometry-a', name: areaName }] }] }));
+  const first = (await service.enrichAlertPresentation([row], 'tenant-a'))[0];
+  ruleName = '  rule_code-like  '; areaName = 'Area-Name_With-Full-Hyphens';
+  const renamed = (await service.enrichAlertPresentation([row], 'tenant-a'))[0];
+  expect(first.presentation).toMatchObject({ ruleName: 'Original current rule', drawingAreaName: 'Original drawn area', zoneName: 'Inventory zone' });
+  expect(renamed.presentation).toMatchObject({ ruleName, drawingAreaName: areaName, zoneName: 'Inventory zone' });
+  expect(row.ruleName).toBe('Stale stored rule');
+});
+
+it.each(['missing', 'deleted', 'lookup failure'])('does not reuse stale rule or area names after a %s owner result', async (result) => {
+  const { service, row } = drawingPresentationService(() => result === 'lookup failure' ? new Error('private owner failure')
+    : { tenantId: 'tenant-a', items: result === 'missing' ? [] : [{ registryId: 'cam-0', siteId: 'site-a', rules: [], geometries: [] }] });
+  const [projected] = await service.enrichAlertPresentation([row], 'tenant-a');
+  expect(projected.ruleName).toBeUndefined();
+  expect(projected.presentation.ruleName).toBeUndefined();
+  expect(projected.presentation.drawingAreaName).toBeUndefined();
+  expect(projected.presentation.zoneName).toBe('Inventory zone');
+});
+
+it('resolves a configured inventory-zone alert label independently of the drawn geometry identity', async () => {
+  const { service, row } = drawingPresentationService(() => ({ tenantId: 'tenant-a', items: [] }));
+  service.alertTypes.list.mockResolvedValue([{
+    key: 'ai_rule_restricted_presence', label: 'Configured restricted label', scope: { zones: ['zone-a'] },
+  }]);
+  const [projected] = await service.enrichAlertPresentation([{ ...row, zoneId: 'geometry-a' }], 'tenant-a');
+  expect(projected.presentation.typeLabel).toBe('Configured restricted label');
+});
+
+it.each(['foreign tenant', 'foreign registry', 'foreign site', 'duplicate registry', 'duplicate rule', 'duplicate geometry', 'invalid schema'])('rejects a %s Drawing response before projecting names', async (defect) => {
+  const item = { registryId: 'cam-0', siteId: 'site-a', rules: [{ ruleId: 'rule-a', name: 'Untrusted rule' }],
+    geometries: [{ geometryId: 'geometry-a', name: 'Untrusted area' }] };
+  const response: any = { tenantId: 'tenant-a', items: [item] };
+  if (defect === 'foreign tenant') response.tenantId = 'tenant-b';
+  if (defect === 'foreign registry') item.registryId = 'foreign-camera';
+  if (defect === 'foreign site') item.siteId = 'foreign-site';
+  if (defect === 'duplicate registry') response.items.push(item);
+  if (defect === 'duplicate rule') item.rules.push(item.rules[0]);
+  if (defect === 'duplicate geometry') item.geometries.push(item.geometries[0]);
+  if (defect === 'invalid schema') delete response.items[0].rules;
+  const { service, row } = drawingPresentationService(() => response);
+  const [projected] = await service.enrichAlertPresentation([row], 'tenant-a');
+  expect(projected.presentation.ruleName).toBeUndefined();
+  expect(projected.presentation.drawingAreaName).toBeUndefined();
+});
+
+it('reads Drawing once per 100 unique authorized cameras rather than once per alert', async () => {
+  const { service, send, row } = drawingPresentationService((request) => ({ tenantId: request.tenantId,
+    items: request.registryIds.map((registryId) => ({ registryId, siteId: 'site-a', rules: [{ ruleId: 'rule-a', name: 'Current rule' }],
+      geometries: [{ geometryId: 'geometry-a', name: 'Current area' }] })),
+  }), 205);
+  const rows = Array.from({ length: 410 }, (_, index) => ({ ...row, cameraId: `cam-${index % 205}` }));
+  rows.push({ ...row, tenantId: 'tenant-b' }, { ...row, cameraId: 'missing-camera' }, { ...row, siteId: 'foreign-site' });
+  const projected = await service.enrichAlertPresentation(rows, 'tenant-a');
+  const calls = send.mock.calls.filter(([pattern]) => pattern.cmd === 'drawing-presentation.list');
+  expect(calls).toHaveLength(Math.ceil(205 / 100));
+  expect(calls.map(([, request]) => request.registryIds.length)).toEqual([100, 100, 5]);
+  expect(new Set(calls.flatMap(([, request]) => request.registryIds)).size).toBe(205);
+  expect(calls.every(([, request]) => request.tenantId === 'tenant-a')).toBe(true);
+  expect(projected.slice(-3).every((value: any) => value.presentation.ruleName === undefined && value.presentation.drawingAreaName === undefined)).toBe(true);
 });
 
 it('limits internal alert ID recovery while preserving tenant, site and camera predicates', async () => {

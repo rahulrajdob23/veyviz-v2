@@ -98,21 +98,23 @@ def validate_web_checks(native):
     require(steps[0].get('entrypoint') == 'bash' and steps[0].get('args') == WEB_CHECK_ARGS and steps[-1].get('entrypoint') == 'bash' and steps[-1].get('args') == WEB_CHECK_GATE_ARGS, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED')
     retention = 'gcloud storage cp --recursive /workspace/results gs://veyviz-staging-release-evidence/release-evidence/web-scoped-live-20261020/checks/' + native['id'] + '/ --project=veyviz-staging --quiet'
     require(steps[1].get('entrypoint') == 'bash' and steps[1].get('args') == ['-ceu', retention] and all(s.get('waitFor', []) == [] for s in steps), 'WEB_FOCUSED_PROOF_RETENTION_OR_ORDER_CHANGED')
-OPERATOR_IMAGE_SERVICES = ['web', 'api-gateway', 'alerts-service', 'mobile-experience-service', 'reports-service']
+OPERATOR_IMAGE_SERVICES = ['web', 'api-gateway', 'alerts-service', 'mobile-experience-service', 'reports-service', 'topology-service']
 OPERATOR_IMAGE_BUILD_STEPS = ['verify-release-provenance', 'buildx'] + OPERATOR_IMAGE_SERVICES
-OPERATOR_PRODUCT_CHECKS = ['alerts', 'gateway', 'mobile-experience', 'reports', 'web', 'mobile']
-OPERATOR_CHECK_STEPS = ['dependencies'] + OPERATOR_PRODUCT_CHECKS + ['release-guards', 'require-checks']
-OPERATOR_CHECK_GATE_ARGS = ['-e', '''const fs=require('fs');const ids=["alerts","gateway","mobile-experience","reports","web","mobile"];const results=ids.map(id=>({id,exit:fs.existsSync('/workspace/label-checks/'+id+'.exit')?fs.readFileSync('/workspace/label-checks/'+id+'.exit','utf8').trim():'missing'}));console.log(JSON.stringify(results));if(results.some(x=>x.exit!=='0'))process.exit(1);''']
+OPERATOR_PRODUCT_CHECKS = ['topology', 'alerts', 'gateway', 'mobile-experience', 'reports', 'web', 'mobile']
+OPERATOR_CHECK_STEPS = ['stage-guard-fixtures', 'dependencies'] + OPERATOR_PRODUCT_CHECKS + ['release-guards', 'require-checks']
+OPERATOR_FIXTURE_STAGE = {'id': 'stage-guard-fixtures', 'name': 'gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae', 'entrypoint': 'bash', 'args': ['-ceu', "gcloud storage cp 'gs://veyviz-staging_cloudbuild/source/reports-qualified-image-only-4c81d8a11c28976ab18f3be2ce24f39b2e5997110f59b457fe21b9a5ea1204e7.tar.gz#1792477223291405' /workspace/legacy-guard-fixtures.tar.gz --quiet\necho '4c81d8a11c28976ab18f3be2ce24f39b2e5997110f59b457fe21b9a5ea1204e7  /workspace/legacy-guard-fixtures.tar.gz' | sha256sum --check --strict\ntar -xzf /workspace/legacy-guard-fixtures.tar.gz -C /workspace --wildcards 'prospective-gate-policy.actual.json' 'prospective-policy-evidence/*' 'prospective-source/*'"]}
+OPERATOR_CHECK_GATE_ARGS = ['-e', '''const fs=require('fs');const ids=["topology","alerts","gateway","mobile-experience","reports","web","mobile"];const results=ids.map(id=>({id,exit:fs.existsSync('/workspace/label-checks/'+id+'.exit')?fs.readFileSync('/workspace/label-checks/'+id+'.exit','utf8').trim():'missing'}));console.log(JSON.stringify(results));if(results.some(x=>x.exit!=='0'))process.exit(1);''']
 
 
 def validate_operator_checks(native):
     steps = native.get('steps')
-    require(type(steps) is list and [s.get('id') for s in steps] == OPERATOR_CHECK_STEPS, 'OPERATOR_CHECKS_EXACT_NINE_REQUIRED')
+    require(type(steps) is list and [s.get('id') for s in steps] == OPERATOR_CHECK_STEPS, 'OPERATOR_CHECKS_EXACT_ELEVEN_REQUIRED')
     for step in steps:
         allowance = step.get('allowFailure', False)
         require(step.get('status') == 'SUCCESS' and not step.get('allowExitCodes') and ('exitCode' not in step or step['exitCode'] == 0) and (allowance is False or (step['id'] in OPERATOR_PRODUCT_CHECKS and allowance is True)), 'OPERATOR_CHECKS_ACTUAL_SUCCESS_REQUIRED')
+    require({key: steps[0].get(key) for key in OPERATOR_FIXTURE_STAGE} == OPERATOR_FIXTURE_STAGE and steps[0].get('waitFor', []) == [] and steps[1].get('waitFor') == ['stage-guard-fixtures'], 'OPERATOR_CHECKS_PINNED_FIXTURE_STAGE_REQUIRED')
     gate = steps[-1]
-    require(gate.get('entrypoint') == 'node' and gate.get('args') == OPERATOR_CHECK_GATE_ARGS and gate.get('waitFor') == OPERATOR_PRODUCT_CHECKS + ['release-guards'] and gate.get('allowFailure', False) is False, 'OPERATOR_CHECKS_SIX_EXIT_FILE_GATE_REQUIRED')
+    require(gate.get('entrypoint') == 'node' and gate.get('args') == OPERATOR_CHECK_GATE_ARGS and gate.get('waitFor') == OPERATOR_PRODUCT_CHECKS + ['release-guards'] and gate.get('allowFailure', False) is False, 'OPERATOR_CHECKS_SEVEN_EXIT_FILE_GATE_REQUIRED')
 REPORTS_IMAGE_SOURCE = '09ec291c8c68ffe5c8ccf1eaa25f6dda3281fef6'
 REPORTS_IMAGE_FROM = 'sha256:172f83027c4ec09950ec83e452b010a4c84e729e011f94ad7c8d11d0044c3aeb'
 ME_IMAGE_SOURCE = 'f84f9f3db3c20b23565abe9837475a3b251ce0d3'
@@ -796,13 +798,13 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     update = admission.get('imageUpdate')
     require(type(update) is dict and set(update) == set('baselineRevision images checksStepIds runtimeInput runtimeGuard sourceManifest'.split()) and type(update.get('baselineRevision')) is int and update['baselineRevision'] > 0, 'OPERATOR_IMAGE_CLOSED_UPDATE_REQUIRED')
     images = update.get('images')
-    require(type(images) is dict and set(images) == set(services), 'OPERATOR_IMAGE_CLOSED_FIVE_REQUIRED')
+    require(type(images) is dict and set(images) == set(services), 'OPERATOR_IMAGE_CLOSED_SERVICES_REQUIRED')
     fields = set('fromDigest toDigest imageSourceRevision qualifiedBuildId qualifiedBuildSha256 qualifiedStepIds qualifiedImageServices providerNative'.split())
     for service, image in images.items():
         require(type(image) is dict and set(image) == fields and all(isinstance(image.get(k), str) and re.fullmatch(r'sha256:[a-f0-9]{64}', image[k]) for k in ['fromDigest', 'toDigest']) and image['fromDigest'] != image['toDigest'] and is_hash(image.get('imageSourceRevision'), 40) and is_hash(image.get('qualifiedBuildSha256')) and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', image.get('qualifiedBuildId', '')), 'OPERATOR_IMAGE_DESCRIPTOR_REFUSED')
         require(type(image['qualifiedStepIds']) is list and len(image['qualifiedStepIds']) > 0 and all(isinstance(s, str) and s for s in image['qualifiedStepIds']) and len(set(image['qualifiedStepIds'])) == len(image['qualifiedStepIds']), 'OPERATOR_IMAGE_NATIVE_STEPS_REQUIRED')
         require(type(image['qualifiedImageServices']) is list and service in image['qualifiedImageServices'] and set(image['qualifiedImageServices']) <= set(OPERATOR_IMAGE_SERVICES) and len(set(image['qualifiedImageServices'])) == len(image['qualifiedImageServices']), 'OPERATOR_IMAGE_NATIVE_INVENTORY_REQUIRED')
-        require(image['qualifiedStepIds'] == build_steps and sorted(image['qualifiedImageServices']) == sorted(services) and all(image[k] == images[services[0]][k] for k in ['imageSourceRevision', 'qualifiedBuildId', 'qualifiedBuildSha256']), 'OPERATOR_IMAGE_SINGLE_NATIVE_FIVE_BUILD_REQUIRED')
+        require(image['qualifiedStepIds'] == build_steps and sorted(image['qualifiedImageServices']) == sorted(services) and all(image[k] == images[services[0]][k] for k in ['imageSourceRevision', 'qualifiedBuildId', 'qualifiedBuildSha256']), 'OPERATOR_IMAGE_SINGLE_NATIVE_BUILD_REQUIRED')
     revisions = {i['imageSourceRevision'] for i in images.values()}
     require(len(revisions) == 1, 'OPERATOR_IMAGE_SHARED_SOURCE_REQUIRED')
     revision = next(iter(revisions))
@@ -839,6 +841,8 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     require(set(runtime) == set('kind baselineRevision images slots controllerUids baseline lease expiresAt providerEffectsAuthorized sendAuthorized'.split()) and runtime.get('kind') == ('gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'operator-label-image-update-v1') and runtime.get('baselineRevision') == update['baselineRevision'] and runtime.get('images') == expected_images and runtime.get('expiresAt') == admission['completeNotAfter'] and runtime.get('lease', {}).get('issuedAt') == admission['issuedAt'] and runtime['lease'].get('expiresAt') == admission['completeNotAfter'] and runtime['lease'].get('owner') == 'Root' and runtime['lease'].get('exclusive') is True and runtime.get('providerEffectsAuthorized') is False and runtime.get('sendAuthorized') is False, 'OPERATOR_IMAGE_RUNTIME_ADMISSION_CHANGED')
     if web:
         require(runtime['slots'] == [{'part': 'manifest', 'kind': 'Deployment', 'name': 'web', 'container': 'web', 'service': 'web'}], 'WEB_EXACT_SINGLE_SLOT_REQUIRED')
+    if not gateway and not web:
+        require([s for s in runtime['slots'] if s.get('service') == 'topology-service'] == [{'part': 'manifest', 'kind': 'Deployment', 'name': 'topology-service', 'container': 'topology-service', 'service': 'topology-service'}], 'OPERATOR_TOPOLOGY_SINGLE_SLOT_REQUIRED')
     if gateway:
         expected_slots = [('manifest', 'Deployment', name, name, 'api-gateway') for name in ['api-gateway-alerts', 'api-gateway-core']] + [('hooks', 'Job', name, 'keycloak-prod-bootstrap', 'api-gateway') for name in ['keycloak-prod-bootstrap', 'keycloak-prod-bootstrap-bhive-workspace', 'keycloak-prod-bootstrap-pukalakkatt-builders', 'keycloak-prod-bootstrap-sparemate']]
         require(type(runtime['slots']) is list and all(type(s) is dict and set(s) == {'part', 'kind', 'name', 'container', 'service'} for s in runtime['slots']) and sorted(tuple(s[k] for k in ['part', 'kind', 'name', 'container', 'service']) for s in runtime['slots']) == sorted(expected_slots), 'GATEWAY_EXACT_SIX_SLOTS_REQUIRED')

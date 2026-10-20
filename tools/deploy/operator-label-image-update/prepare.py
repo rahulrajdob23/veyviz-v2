@@ -12,7 +12,7 @@ import re
 import subprocess
 import tarfile
 
-SERVICES = ['web', 'api-gateway', 'alerts-service', 'mobile-experience-service', 'reports-service']
+SERVICES = ['web', 'api-gateway', 'alerts-service', 'mobile-experience-service', 'reports-service', 'topology-service']
 STEPS = ['verify-release-provenance', 'buildx'] + SERVICES
 CONTROL = 'tools/deploy/mobile-csa-bridge-control.py'
 TEST = 'tools/deploy/mobile-csa-bridge-control.test.py'

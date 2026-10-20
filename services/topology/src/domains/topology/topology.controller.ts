@@ -1,3 +1,4 @@
+import { DRAWING_PRESENTATION_LIST } from '@veyviz/shared/dist/domain/drawing-presentation';
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { TopologyDomainService } from './topology.service';
@@ -253,6 +254,11 @@ export class TopologyDomainController {
   @MessagePattern({ cmd: 'measurement-binding.deactivate' })
   measurementBindingDeactivate(@Payload() payload: DrawingRevisionPayload) {
     return this.topologyService.measurementBindingDeactivate(payload);
+  }
+
+  @MessagePattern({ cmd: DRAWING_PRESENTATION_LIST })
+  drawingPresentationList(@Payload() payload: TopologyPayload<'drawingPresentationList'>) {
+    return this.topologyService.drawingPresentationList(payload);
   }
 
   @MessagePattern({ cmd: 'drawing-rule.list' })

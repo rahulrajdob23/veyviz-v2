@@ -1739,12 +1739,14 @@ class OperatorImageBridgeTests(unittest.TestCase):
         self.proof = copy.deepcopy(self.native)
         self.proof['id'] = self.admission['qualification']['buildId']
         self.proof['steps'] = [{'id': step, 'status': 'SUCCESS', **({'allowFailure': True} if step in control.OPERATOR_PRODUCT_CHECKS else {})} for step in control.OPERATOR_CHECK_STEPS]
+        self.proof['steps'][0].update(copy.deepcopy(control.OPERATOR_FIXTURE_STAGE))
+        self.proof['steps'][1]['waitFor'] = ['stage-guard-fixtures']
         self.proof['steps'][-1].update(entrypoint='node', args=control.OPERATOR_CHECK_GATE_ARGS.copy(), waitFor=control.OPERATOR_PRODUCT_CHECKS + ['release-guards'])
         self.proof.pop('results')
         self.seal_proof()
         self.member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
         images = {s: {'fromDigest': 'sha256:' + '0' * 64, 'toDigest': 'sha256:' + str(i + 1) * 64, 'imageSourceRevision': 'b' * 40, 'qualifiedBuildId': self.native['id'], 'qualifiedBuildSha256': provider['sha256'], 'qualifiedStepIds': control.OPERATOR_IMAGE_BUILD_STEPS, 'qualifiedImageServices': control.OPERATOR_IMAGE_SERVICES, 'providerNative': copy.deepcopy(provider)} for i, s in enumerate(control.OPERATOR_IMAGE_SERVICES)}
-        self.runtime = {'kind': 'operator-label-image-update-v1', 'baselineRevision': 183, 'images': {s: {k: v for k, v in image.items() if k != 'providerNative'} for s, image in images.items()}, 'slots': [], 'controllerUids': {}, 'baseline': {}, 'expiresAt': self.admission['completeNotAfter'], 'lease': {'owner': 'Root', 'exclusive': True, 'issuedAt': self.admission['issuedAt'], 'expiresAt': self.admission['completeNotAfter']}, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
+        self.runtime = {'kind': 'operator-label-image-update-v1', 'baselineRevision': 183, 'images': {s: {k: v for k, v in image.items() if k != 'providerNative'} for s, image in images.items()}, 'slots': [{'part': 'manifest', 'kind': 'Deployment', 'name': 'topology-service', 'container': 'topology-service', 'service': 'topology-service'}], 'controllerUids': {}, 'baseline': {}, 'expiresAt': self.admission['completeNotAfter'], 'lease': {'owner': 'Root', 'exclusive': True, 'issuedAt': self.admission['issuedAt'], 'expiresAt': self.admission['completeNotAfter']}, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
         runtime_binding = self.member('operator-label-image-update.REQUIRED.json', self.runtime)
         guard = self.member('guard-operator-label-image-only.py', b'# Cloud-only fixture, never executed\n')
         for relative, original in [(control.CONTROL, control.CONTROL), ('tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/mobile-csa-bridge-control.test.py'), ('reports-image-update-runtime/reports-image-update.cjs', 'tools/deploy/reports-image-update.cjs'), ('reports-image-update-runtime/reports-image-update.test.cjs', 'tools/deploy/reports-image-update.test.cjs')]:
@@ -1787,11 +1789,11 @@ class OperatorImageBridgeTests(unittest.TestCase):
 
     def test_operator_closed_scope_native_receipt_and_reserve(self):
         original = copy.deepcopy(self.admission)
-        for field in ['web', 'api-gateway', 'alerts-service', 'mobile-experience-service', 'reports-service']:
+        for field in control.OPERATOR_IMAGE_SERVICES:
             self.admission = copy.deepcopy(original)
             del self.admission['imageUpdate']['images'][field]
             self.seal()
-            with self.assertRaisesRegex(ValueError, 'CLOSED_FIVE'):
+            with self.assertRaisesRegex(ValueError, 'CLOSED_SERVICES'):
                 self.submit()
         self.admission = original
         self.now += datetime.timedelta(minutes=16)
@@ -1839,7 +1841,7 @@ class OperatorImageBridgeTests(unittest.TestCase):
             changed['steps'][index]['status'] = 'FAILURE'
             with self.assertRaisesRegex(ValueError, 'ACTUAL_SUCCESS'):
                 control.validate_operator_checks(changed)
-        for index in [0, 7, 8]:
+        for index in [i for i, step in enumerate(self.proof['steps']) if step['id'] not in control.OPERATOR_PRODUCT_CHECKS]:
             changed = copy.deepcopy(self.proof)
             changed['steps'][index]['allowFailure'] = True
             with self.assertRaisesRegex(ValueError, 'ACTUAL_SUCCESS'):
@@ -1851,6 +1853,28 @@ class OperatorImageBridgeTests(unittest.TestCase):
             change(changed)
             with self.assertRaises(ValueError):
                 control.validate_operator_checks(changed)
+
+    def test_operator_fixture_staging_cannot_be_missing_ignored_or_bypassed(self):
+        for change in [lambda n: n['steps'].pop(0), lambda n: n['steps'][0].update(status='FAILURE'), lambda n: n['steps'][0].update(allowFailure=True), lambda n: n['steps'][0].update(args=['-ceu', 'true']), lambda n: n['steps'][0].update(name='unqualified-sdk:latest'), lambda n: n['steps'][1].update(waitFor=['-']), lambda n: n['steps'][1].pop('waitFor')]:
+            changed = copy.deepcopy(self.proof)
+            change(changed)
+            with self.assertRaises(ValueError):
+                control.validate_operator_checks(changed)
+
+    def test_operator_requires_topology_group_and_seven_exit_gate(self):
+        changed = copy.deepcopy(self.proof)
+        changed['steps'] = [s for s in changed['steps'] if s['id'] != 'topology']
+        with self.assertRaisesRegex(ValueError, 'EXACT_ELEVEN'):
+            control.validate_operator_checks(changed)
+        changed = copy.deepcopy(self.proof)
+        changed['steps'][-1]['args'][1] = changed['steps'][-1]['args'][1].replace('"topology",', '')
+        with self.assertRaisesRegex(ValueError, 'SEVEN_EXIT_FILE_GATE'):
+            control.validate_operator_checks(changed)
+        self.runtime['slots'] = []
+        self.admission['imageUpdate']['runtimeInput'] = self.bind(self.directory / 'operator-label-image-update.REQUIRED.json', self.runtime)
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'TOPOLOGY_SINGLE_SLOT'):
+            self.submit()
 
 
 class GatewayImageBridgeTests(unittest.TestCase):
@@ -1907,7 +1931,7 @@ class GatewayImageBridgeTests(unittest.TestCase):
     def test_gateway_rejects_any_other_image_scope(self):
         self.admission['imageUpdate']['images']['web'] = copy.deepcopy(self.admission['imageUpdate']['images']['api-gateway'])
         self.seal()
-        with self.assertRaisesRegex(ValueError, 'CLOSED_FIVE'):
+        with self.assertRaisesRegex(ValueError, 'CLOSED_SERVICES'):
             self.submit()
         self.assertEqual(self.posts, [])
 
@@ -1963,7 +1987,7 @@ class WebImageBridgeTests(unittest.TestCase):
     def test_web_refuses_gateway_image_scope(self):
         self.admission['imageUpdate']['images']['api-gateway'] = copy.deepcopy(self.admission['imageUpdate']['images']['web'])
         self.seal()
-        with self.assertRaisesRegex(ValueError, 'CLOSED_FIVE'):
+        with self.assertRaisesRegex(ValueError, 'CLOSED_SERVICES'):
             self.submit()
         self.assertEqual(self.posts, [])
 

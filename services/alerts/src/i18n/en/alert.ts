@@ -5,6 +5,8 @@ export const alertEn = {
   camera: 'Camera',
   zone: 'Zone',
   floor: 'Floor',
+  rule: 'Rule',
+  drawingArea: 'Detection area',
   dateTime: 'Date & Time',
   info: 'Info',
   snapshot: 'View snapshot',

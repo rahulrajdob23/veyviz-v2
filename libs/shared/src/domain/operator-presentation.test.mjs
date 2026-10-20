@@ -10,6 +10,8 @@ test('configured labels win, including code-like labels; unknown keys stay inter
   assert.equal(resolveAlertDisplayLabel({key:'custom', configuredLabel:'custom_key',locale:'en'}), 'custom_key');
   assert.equal(resolveAlertDisplayLabel({key:'unknown_internal_key'}), 'Alert type unavailable');
   assert.equal(displayResourceName('parking-north-1','zone'), 'parking-north-1');
+  assert.equal(displayResourceName('  Parking-North-1  ','zone'), '  Parking-North-1  ');
+  assert.equal(resolveAlertDisplayLabel({key:'custom', configuredLabel:'  rule_code-like  ',locale:'en'}), '  rule_code-like  ');
   assert.equal(displayResourceName(undefined,'camera'), 'Camera name unavailable');
   assert.equal(operatorTerm('unmapped_internal_status'), 'Status unavailable');
 });

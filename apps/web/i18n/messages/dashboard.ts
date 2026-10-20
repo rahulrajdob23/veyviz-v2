@@ -188,6 +188,8 @@ export const DASHBOARD_MESSAGES = {
         floor: 'Floor',
         detectionCount: '{count, plural, one {# detection} other {# detections}} · {from}–{to}',
         technicalDetails: 'Troubleshooting details',
+        ruleName: 'Rule',
+        detectionArea: 'Detection area',
         detectionHistory: 'Detection history · {count}',
         historyLoading: 'Loading source detections…',
         historyUnavailable: 'Detection history could not be loaded.',
@@ -541,6 +543,8 @@ export const DASHBOARD_MESSAGES = {
         detectionCount:
           '{count, plural, zero {لا توجد عمليات رصد} one {عملية رصد واحدة} two {عمليتا رصد} few {# عمليات رصد} many {# عملية رصد} other {# عملية رصد}} · {from}–{to}',
         technicalDetails: 'تفاصيل استكشاف الأخطاء وإصلاحها',
+        ruleName: 'القاعدة',
+        detectionArea: 'منطقة الرصد',
         detectionHistory:
           '\u0633\u062c\u0644 \u0627\u0644\u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a \u00b7 {count}',
         historyLoading:
