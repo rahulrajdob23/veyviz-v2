@@ -31,6 +31,7 @@ type Props = {
   showStatusOverlay?: boolean;
   streamVariant?: CapturedVideoFrame['streamVariant'];
   demandActive?: boolean;
+  admissionFailurePresentation?: 'standalone' | 'fallback';
 };
 
 const WS_BASE = resolveWebSocketUrl(process.env.NEXT_PUBLIC_SD_WS_BASE, '/');
@@ -135,6 +136,7 @@ export default function SDPreviewCanvas({
   showStatusOverlay = true,
   streamVariant = 'sd',
   demandActive = true,
+  admissionFailurePresentation = 'standalone',
 }: Props) {
   const t = useTranslations('live.media');
   const { access, loading: accessLoading } = useEffectiveAccess();
@@ -473,9 +475,11 @@ export default function SDPreviewCanvas({
           hasFrame ? 'bg-black' : fallbackImageUrl ? 'opacity-0' : 'bg-black',
         )}
       />
-      {admission === 'denied' || admission === 'unavailable' ? (
+      {demandActive && (admission === 'denied' || admission === 'unavailable') ? (
         <div role="status" className="absolute inset-0 flex items-center justify-center bg-black text-sm font-medium text-white">
-          {t(admission === 'denied' ? 'previewAccessDenied' : 'previewAccessUnavailable')}
+          {t(admissionFailurePresentation === 'fallback'
+            ? 'previewFallbackUnavailable'
+            : admission === 'denied' ? 'previewAccessDenied' : 'previewAccessUnavailable')}
         </div>
       ) : !hasFrame && !fallbackImageUrl ? (
         <div className="absolute inset-0 flex items-center justify-center bg-black text-sm font-medium text-white">

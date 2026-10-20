@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import SDPreviewCanvas from './SDPreviewCanvas';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { fetchWsTicket } from '@/lib/ws-ticket';
+import SdPlaybackSurface from './live/sd-playback-surface';
 
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
@@ -13,6 +14,17 @@ jest.mock('next-auth/react', () => ({ useSession: jest.fn() }));
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: jest.fn() }));
 jest.mock('@/lib/ws-ticket', () => ({ fetchWsTicket: jest.fn() }));
 jest.mock('@/components/webrtc/ConnectionModeBadge', () => ({ __esModule: true, default: () => null }));
+let mockPlaybackState: ((state: 'connected' | 'connecting') => void) | undefined;
+jest.mock('@/components/webrtc/WebRTCPlayer', () => ({
+  __esModule: true,
+  default: (props: { onPlaybackStateChange?: typeof mockPlaybackState }) => {
+    mockPlaybackState = props.onPlaybackStateChange;
+    return null;
+  },
+}));
+jest.mock('@/hooks/use-sd-h264-lease', () => ({
+  useSdH264Lease: () => ({ start: jest.fn(), stop: jest.fn() }),
+}));
 
 describe('SD preview exact camera admission', () => {
   let root: ReturnType<typeof createRoot>;
@@ -38,8 +50,8 @@ describe('SD preview exact camera admission', () => {
   const session = (tenant = 'tenant-a', sessionHandle = 'fixture-session') => {
     jest.mocked(useSession).mockReturnValue({ data: { tenant, sessionHandle, expires: '' }, status: 'authenticated', update: jest.fn() });
   };
-  const render = async (cameraId = 'camera-1', demandActive = true) => {
-    await act(async () => { root.render(React.createElement(SDPreviewCanvas, { cameraId, agentId: 'agent-1', demandActive, onFrameCaptureReady: captureReady })); });
+  const render = async (cameraId = 'camera-1', demandActive = true, admissionFailurePresentation: 'standalone' | 'fallback' = 'standalone') => {
+    await act(async () => { root.render(React.createElement(SDPreviewCanvas, { cameraId, agentId: 'agent-1', demandActive, admissionFailurePresentation, onFrameCaptureReady: captureReady })); });
   };
   const advance = async (ms: number) => { await act(async () => { jest.advanceTimersByTime(ms); }); };
   beforeEach(() => {
@@ -71,6 +83,32 @@ describe('SD preview exact camera admission', () => {
     await render(); expect(ticket).toHaveBeenCalledWith('sd', { agentId: 'agent-1', cameraId: 'camera-1' });
     expect(admissionFetch).toHaveBeenCalledWith('/web-api/iam/me?cameraId=camera-1', expect.objectContaining({ cache: 'no-store', signal: expect.any(AbortSignal) }));
     await advance(1500); expect(ticket).toHaveBeenCalledTimes(2); expect(admissionFetch).toHaveBeenCalledTimes(2);
+  });
+  it.each(['denied', 'unavailable'])('limits a %s backup-preview warning to that connection without requesting tickets', async failure => {
+    if (failure === 'denied') admissionFetch.mockResolvedValue(response(false));
+    else admissionFetch.mockRejectedValue(new Error('IAM unavailable'));
+    await render('camera-1', true, 'fallback'); await advance(60_000);
+    expect(container.textContent).toContain('previewFallbackUnavailable');
+    expect(container.textContent).not.toContain('previewAccessDenied');
+    expect(ticket).not.toHaveBeenCalled(); expect(socket).not.toHaveBeenCalled();
+  });
+  it('removes an old admission warning when preview demand stops', async () => {
+    admissionFetch.mockResolvedValue(response(false)); await render();
+    expect(container.textContent).toContain('previewAccessDenied');
+    await render('camera-1', false);
+    expect(container.querySelector('[role="status"]')).toBeNull();
+    expect(ticket).not.toHaveBeenCalled(); expect(socket).not.toHaveBeenCalled();
+  });
+  it('keeps fallback denial separate from live playback and hides it when live video connects', async () => {
+    admissionFetch.mockResolvedValue(response(false));
+    await act(async () => { root.render(React.createElement(SdPlaybackSurface, { cameraId: 'camera-1', agentId: 'agent-1' })); });
+    await advance(3000);
+    expect(container.textContent).toContain('previewFallbackUnavailable');
+    expect(container.textContent).not.toContain('previewAccessDenied');
+    expect(ticket).not.toHaveBeenCalled(); expect(socket).not.toHaveBeenCalled();
+    await act(async () => { mockPlaybackState?.('connected'); });
+    expect(container.querySelector('[data-testid="sd-jpeg-player"]')?.classList.contains('invisible')).toBe(true);
+    expect(container.querySelector('[role="status"]')).toBeNull();
   });
   it('preserves scoped camera A admission and does not ticket denied camera B', async () => {
     admissionFetch.mockImplementation(async (url: string) => response(url.endsWith('camera-1'), url.endsWith('camera-1') ? 'camera-1' : 'camera-2'));

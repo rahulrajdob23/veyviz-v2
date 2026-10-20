@@ -342,6 +342,7 @@ export default function SdPlaybackSurface({
           onFrameCaptureReady={onFrameCaptureReady}
           streamVariant="sd"
           demandActive={fallbackDemandActive}
+          admissionFailurePresentation="fallback"
         />
         <WebRTCPlayer
           onStartupTargetMiss={() => setStartupTargetMissed(true)}
