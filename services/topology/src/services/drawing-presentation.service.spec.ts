@@ -9,7 +9,7 @@ function model(rows: () => Row[]) {
   return { find: jest.fn((filter: Row) => {
     let sorting: Row = {};
     let maximum = Infinity;
-    const query = {
+    const query: Row = {
       select: jest.fn(() => query),
       sort: jest.fn((value: Row) => { sorting = value; return query; }),
       limit: jest.fn((value: number) => { maximum = value; return query; }),
