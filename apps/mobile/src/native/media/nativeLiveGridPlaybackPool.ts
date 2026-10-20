@@ -283,7 +283,7 @@ export class NativeLiveGridPlaybackPool {
       return;
     }
     this.active.delete(key);
-    const disposal = Promise.resolve(session.runtime?.dispose());
+    const disposal = Promise.resolve(session.runtime?.dispose()).then(() => undefined);
     this.disposing.set(key, disposal);
     try {
       await disposal;
@@ -294,7 +294,7 @@ export class NativeLiveGridPlaybackPool {
 
   async stopAll() {
     this.routeHistory.clear();
-    const keys = new Set([...this.active.keys(), ...this.disposing.keys()]);
+    const keys = new Set(Array.from(this.active.keys()).concat(Array.from(this.disposing.keys())));
     await Promise.allSettled(Array.from(keys, (key) => this.stopKey(key)));
   }
 
