@@ -350,6 +350,15 @@ export class PermissionsGuard implements CanActivate {
       return true;
     }
 
+    // Live owners resolve the lease/path and recheck the caller's camera access.
+    if (
+      (normalizedMethod === 'PATCH' || normalizedMethod === 'DELETE') &&
+      (/^\/api\/mobile\/v1\/live\/(?:sd-demand-leases|compatibility-leases)\/[A-Za-z0-9_-]{1,160}$/.test(path) ||
+        path.startsWith('/api/mobile/v1/live/whep/'))
+    ) {
+      return true;
+    }
+
     return (
       (normalizedMethod === 'PATCH' ||
         normalizedMethod === 'PUT' ||

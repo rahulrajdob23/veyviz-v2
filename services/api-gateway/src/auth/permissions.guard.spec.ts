@@ -18,6 +18,7 @@ import { AlertsDomainService } from '../../../alerts/src/domains/alerts/alerts.s
 import { IamService } from '../../../iam/src/domain/iam.service';
 import { RecordingsService as RecordingsOwner } from '../../../recordings/src/services/recordings.service';
 import { TopologyReferenceValidationService } from '../../../topology/src/services/topology-reference-validation.service';
+import { LiveSdTranscodeLeaseService } from '../api/live/live-sd-transcode-lease.service';
 
 jest.mock('../common/internal-tcp-client', () => ({
   createInternalTcpClient: jest.fn(() => ({ send: jest.fn() })),
@@ -1065,6 +1066,67 @@ describe('PermissionsGuard', () => {
       );
     },
   );
+
+  it.each([
+    ['PATCH', '/api/mobile/v1/live/sd-demand-leases/sdh_123'],
+    ['DELETE', '/api/mobile/v1/live/sd-demand-leases/sdh_123'],
+    ['PATCH', '/api/mobile/v1/live/compatibility-leases/sdh_123'],
+    ['DELETE', '/api/mobile/v1/live/compatibility-leases/sdh_123'],
+    ['PATCH', '/api/mobile/v1/live/whep/demo/agent/camera/sd/whep/session'],
+    ['DELETE', '/api/mobile/v1/live/whep/demo/agent/camera/sd/whep/session'],
+  ])('admits scoped live continuation only with a current stream grant: %s %s', async (method, url) => {
+    const { guard, resolver } = createGuard(['camera.streams.read']);
+    const request = { user: baseUser(), method, url };
+    await expect(guard.canActivate(createHttpContext(request))).rejects.toBeInstanceOf(ForbiddenException);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    await expect(guard.canActivate(createHttpContext(request))).resolves.toBe(true);
+    expect(resolver.hasAnyScopedPermission).toHaveBeenLastCalledWith(
+      'demo', 'user', 'user-sub', ['camera.streams.read'], undefined, expect.any(String),
+    );
+  });
+
+  it.each([
+    ['PUT', '/api/mobile/v1/live/sd-demand-leases/sdh_123', undefined],
+    ['PATCH', '/api/mobile/v1/live/sd-demand-leases', undefined],
+    ['PATCH', '/api/mobile/v1/live/sd-demand-leases/sdh_123/unrelated', undefined],
+    ['PATCH', '/api/mobile/v1/profile', undefined],
+    ['DELETE', '/api/mobile/v1/devices/device-a', undefined],
+    ['PATCH', '/api/mobile/v1/live/sd-demand-leases/sdh_123', { cameraId: 'forbidden-camera' }],
+  ])('keeps unrelated or explicitly denied mobile mutations closed: %s %s', async (method, url, body) => {
+    const { guard, resolver } = createGuard(['camera.streams.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method, url, body })))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['PATCH', 'foreign-lease'], ['DELETE', 'foreign-lease'],
+    ['PATCH', 'revoked-camera'], ['DELETE', 'revoked-camera'],
+  ])('preserves live owner denial after scoped route admission: %s %s', async (method, denial) => {
+    const { guard, resolver } = createGuard(['camera.streams.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    const user = baseUser();
+    await expect(guard.canActivate(createHttpContext({
+      user, method, url: '/api/mobile/v1/live/sd-demand-leases/sdh_123',
+    }))).resolves.toBe(true);
+    const owner = {
+      identity: jest.fn().mockReturnValue({ tenantId: 'demo', ownerSubject: user.sub }),
+      leaseContext: jest.fn().mockResolvedValue({ state: 'active', agentId: 'agent-a', cameraId: 'camera-a' }),
+      renewSd: jest.fn(), releaseSd: jest.fn(),
+    };
+    const authorizeStreamAccess = jest.fn().mockResolvedValue(undefined);
+    if (denial === 'foreign-lease') owner.leaseContext.mockRejectedValue(new ForbiddenException('lease access denied'));
+    else authorizeStreamAccess.mockRejectedValue(new ForbiddenException('camera access denied'));
+    const leases = new LiveSdTranscodeLeaseService({ authorizeStreamAccess } as never, owner as never);
+    await expect(method === 'PATCH'
+      ? leases.renewLease('sdh_123', {}, 'demo', user, undefined, true)
+      : leases.releaseLease('sdh_123', { reason: 'route_changed' }, 'demo', user, undefined, true))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    expect(owner.leaseContext).toHaveBeenCalledWith('sd_viewer', 'demo', 'sdh_123', user.sub);
+    expect(owner.renewSd).not.toHaveBeenCalled();
+    expect(owner.releaseSd).not.toHaveBeenCalled();
+  });
 
   it('treats live rtsp access as a scope-aware route', async () => {
     const reflector = {
