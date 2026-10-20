@@ -856,7 +856,10 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     for member in members:
         local = directory / member['path']
         require(local.is_file() and not local.is_symlink() and len(local.read_bytes()) == member['bytes'] and digest(local.read_bytes()) == member['sha256'], 'OPERATOR_IMAGE_LOCAL_SOURCE_MEMBER_CHANGED')
-    for relative, original in [(CONTROL, CONTROL), ('tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/mobile-csa-bridge-control.test.py'), ('reports-image-update-runtime/reports-image-update.cjs', 'tools/deploy/reports-image-update.cjs'), ('reports-image-update-runtime/reports-image-update.test.cjs', 'tools/deploy/reports-image-update.test.cjs')]:
+    helper_controls = [(CONTROL, CONTROL), ('tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/mobile-csa-bridge-control.test.py'), ('reports-image-update-runtime/reports-image-update.cjs', 'tools/deploy/reports-image-update.cjs'), ('reports-image-update-runtime/reports-image-update.test.cjs', 'tools/deploy/reports-image-update.test.cjs')]
+    if not (gateway or web):
+        helper_controls.append(('reports-image-update-runtime/drawing-capability.cjs', 'tools/deploy/operator-label-image-update/drawing-capability.cjs'))
+    for relative, original in helper_controls:
         matches = [m for m in members if m['path'] == relative]
         require(len(matches) == 1 and matches[0]['sha256'] == digest((repo / original).read_bytes()), 'OPERATOR_IMAGE_MANDATORY_CONTROL_MEMBER_REQUIRED')
     required_hashes = {qualification['proofSha256'], update['runtimeInput']['sha256']} | {i['qualifiedBuildSha256'] for i in images.values()}
@@ -909,7 +912,7 @@ def validate(inputs, admission, repo, now, run=command):
         require(isinstance(value, str) and value.endswith('Z'), 'BRIDGE_UTC_LEASE_REQUIRED')
         dates.append(datetime.datetime.fromisoformat(value.replace('Z', '+00:00')))
     issued, start, complete = dates
-    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=90 if me_image or reports_image or operator_image else 60) and complete - now >= datetime.timedelta(minutes=65 if gateway_image or web_image else 70 if operator_image else 40), 'BRIDGE_FINITE_LEASE_REFUSED')
+    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=180 if operator_image and not (gateway_image or web_image) else 90 if me_image or reports_image or operator_image else 60) and complete - now >= datetime.timedelta(minutes=65 if gateway_image or web_image else 160 if operator_image else 40), 'BRIDGE_FINITE_LEASE_REFUSED')
     qualification = admission.get('qualification', {})
     require(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', qualification.get('buildId', '')) and is_hash(qualification.get('proofSha256')), 'BRIDGE_QUALIFICATION_BINDING_REQUIRED')
     proof_bytes = Path(qualification['proofPath']).read_bytes()
@@ -988,7 +991,7 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     require(digest(request_bytes) == inputs['sha256'], 'BRIDGE_REQUEST_BYTES_CHANGED')
     request = json.loads(request_bytes)
     fresh_trial = admission['kind'] == FRESH_TRIAL_KIND
-    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('1800s' if fresh_trial else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('1800s' if fresh_trial else '9000s' if admission['kind'] == OPERATOR_IMAGE_KIND else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
     phase = fcm_phase(admission)
     if phase:
         validate_fcm_request(request, admission, phase)

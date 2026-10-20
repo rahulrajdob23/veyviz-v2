@@ -1733,7 +1733,7 @@ class OperatorImageBridgeTests(unittest.TestCase):
         self.admission.update(kind=control.OPERATOR_IMAGE_KIND, effectType=control.OPERATOR_IMAGE_EFFECT, qualificationMethod=None)
         self.admission.update(dict.fromkeys(['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry'], True))
         self.admission.update(dict.fromkeys(['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized'], False))
-        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=80)).isoformat().replace('+00:00', 'Z')
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=175)).isoformat().replace('+00:00', 'Z')
         self.native = {'id': '12345678-1234-1234-1234-123456789abc', 'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': {'connectedRepository': {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': 'b' * 40}}, 'substitutions': {'_SOURCE_REVISION': 'b' * 40}, 'steps': [{'id': s, 'status': 'SUCCESS'} for s in control.OPERATOR_IMAGE_BUILD_STEPS], 'results': {'images': [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + s + ':fixture', 'digest': 'sha256:' + str(i + 1) * 64} for i, s in enumerate(control.OPERATOR_IMAGE_SERVICES)]}}
         provider = self.member('qualified-build.original.json', self.native)
         self.proof = copy.deepcopy(self.native)
@@ -1749,14 +1749,14 @@ class OperatorImageBridgeTests(unittest.TestCase):
         self.runtime = {'kind': 'operator-label-image-update-v1', 'baselineRevision': 183, 'images': {s: {k: v for k, v in image.items() if k != 'providerNative'} for s, image in images.items()}, 'slots': [{'part': 'manifest', 'kind': 'Deployment', 'name': 'topology-service', 'container': 'topology-service', 'service': 'topology-service'}], 'controllerUids': {}, 'baseline': {}, 'expiresAt': self.admission['completeNotAfter'], 'lease': {'owner': 'Root', 'exclusive': True, 'issuedAt': self.admission['issuedAt'], 'expiresAt': self.admission['completeNotAfter']}, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
         runtime_binding = self.member('operator-label-image-update.REQUIRED.json', self.runtime)
         guard = self.member('guard-operator-label-image-only.py', b'# Cloud-only fixture, never executed\n')
-        for relative, original in [(control.CONTROL, control.CONTROL), ('tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/mobile-csa-bridge-control.test.py'), ('reports-image-update-runtime/reports-image-update.cjs', 'tools/deploy/reports-image-update.cjs'), ('reports-image-update-runtime/reports-image-update.test.cjs', 'tools/deploy/reports-image-update.test.cjs')]:
+        for relative, original in [(control.CONTROL, control.CONTROL), ('tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/mobile-csa-bridge-control.test.py'), ('reports-image-update-runtime/reports-image-update.cjs', 'tools/deploy/reports-image-update.cjs'), ('reports-image-update-runtime/reports-image-update.test.cjs', 'tools/deploy/reports-image-update.test.cjs'), ('reports-image-update-runtime/drawing-capability.cjs', 'tools/deploy/operator-label-image-update/drawing-capability.cjs')]:
             local = self.repo / original
             local.parent.mkdir(parents=True, exist_ok=True)
             if not local.exists():
                 local.write_bytes(original.encode())
             self.member(relative, local.read_bytes())
         request = json.loads(self.request)
-        request.update(timeout='4800s', steps=[{'id': 'guard-and-update-operator-label-images-only', 'name': 'fixture-never-executed', 'entrypoint': 'python3', 'args': ['/workspace/guard-operator-label-image-only.py']}])
+        request.update(timeout='9000s', steps=[{'id': 'guard-and-update-operator-label-images-only', 'name': 'fixture-never-executed', 'entrypoint': 'python3', 'args': ['/workspace/guard-operator-label-image-only.py']}])
         self.request = json.dumps(request, separators=(',', ':')).encode()
         self.inputs['sha256'] = control.digest(self.request)
         self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
@@ -1798,6 +1798,14 @@ class OperatorImageBridgeTests(unittest.TestCase):
         self.admission = original
         self.now += datetime.timedelta(minutes=16)
         with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_operator_capability_helper_is_mandatory_hash_bound_control(self):
+        self.members[:] = [m for m in self.members if m['path'] != 'reports-image-update-runtime/drawing-capability.cjs']
+        self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'MANDATORY_CONTROL_MEMBER'):
             self.submit()
         self.assertEqual(self.posts, [])
 
@@ -1895,6 +1903,14 @@ class GatewayImageBridgeTests(unittest.TestCase):
     def setUp(self):
         OperatorImageBridgeTests.setUp(self)
         self.admission.update(kind=control.GATEWAY_IMAGE_KIND, effectType=control.GATEWAY_IMAGE_EFFECT)
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=80)).isoformat().replace('+00:00', 'Z')
+        self.runtime['expiresAt'] = self.runtime['lease']['expiresAt'] = self.admission['completeNotAfter']
+        request = json.loads(self.request)
+        request['timeout'] = '4800s'
+        self.request = json.dumps(request, separators=(',', ':')).encode()
+        self.inputs['sha256'] = self.admission['cloudRequest']['sha256'] = control.digest(self.request)
+        self.manifest['requestStepSha256'] = [control.digest(json.dumps(step, sort_keys=True, separators=(',', ':')).encode()) for step in request['steps']]
+
         self.native['steps'] = [{'id': n, 'status': 'SUCCESS'} for n in ['verify-release-provenance', 'buildx', 'api-gateway']]
         self.native['results']['images'] = [i for i in self.native['results']['images'] if '/api-gateway:' in i['name']]
         provider = self.reseal_member('qualified-build.original.json', self.native)
@@ -1949,6 +1965,14 @@ class WebImageBridgeTests(unittest.TestCase):
     def setUp(self):
         OperatorImageBridgeTests.setUp(self)
         self.admission.update(kind=control.WEB_IMAGE_KIND, effectType=control.WEB_IMAGE_EFFECT)
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=80)).isoformat().replace('+00:00', 'Z')
+        self.runtime['expiresAt'] = self.runtime['lease']['expiresAt'] = self.admission['completeNotAfter']
+        request = json.loads(self.request)
+        request['timeout'] = '4800s'
+        self.request = json.dumps(request, separators=(',', ':')).encode()
+        self.inputs['sha256'] = self.admission['cloudRequest']['sha256'] = control.digest(self.request)
+        self.manifest['requestStepSha256'] = [control.digest(json.dumps(step, sort_keys=True, separators=(',', ':')).encode()) for step in request['steps']]
+
         self.native['steps'] = [{'id': n, 'status': 'SUCCESS'} for n in ['verify-release-provenance', 'buildx', 'web']]
         self.native['results']['images'] = [i for i in self.native['results']['images'] if '/web:' in i['name']]
         provider = self.reseal_member('qualified-build.original.json', self.native)

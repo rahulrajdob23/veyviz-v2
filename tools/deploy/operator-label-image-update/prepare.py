@@ -59,7 +59,7 @@ def main(config, output):
     assert config['rootReviewed'] is True and config['runtimeEffectsAuthorized'] is True
     head = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip()
     assert re.fullmatch('[a-f0-9]{40}', head) and config['expectedExecutorRevision'] == head
-    helpers = {name: (repo / name).read_bytes() for name in [CONTROL, TEST, WRAPPER, DISPATCHER, 'tools/deploy/reports-image-update.cjs', 'tools/deploy/reports-image-update.test.cjs', 'tools/deploy/operator-label-image-update/prepare.py']}
+    helpers = {name: (repo / name).read_bytes() for name in [CONTROL, TEST, WRAPPER, DISPATCHER, 'tools/deploy/reports-image-update.cjs', 'tools/deploy/reports-image-update.test.cjs', 'tools/deploy/operator-label-image-update/prepare.py', 'tools/deploy/operator-label-image-update/drawing-capability.cjs']}
     for name, raw in helpers.items():
         committed = subprocess.check_output(['git', '-C', str(repo), 'show', head + ':' + name])
         assert committed == raw or (name in [WRAPPER, DISPATCHER] and committed.replace(b'\r\n', b'\n') == raw.replace(b'\r\n', b'\n')), 'Executor controls must be committed.'
@@ -138,7 +138,7 @@ def main(config, output):
         if '@' in match[0]['name']:
             assert match[0]['name'].endswith('@' + image['toDigest'])
     issued, start, complete = [stamp(config[k]) for k in ['issuedAt', 'startNotAfter', 'completeNotAfter']]
-    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and complete - issued <= datetime.timedelta(minutes=90) and complete - issued >= datetime.timedelta(minutes=65 if gateway or web else 70)
+    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and complete - issued <= datetime.timedelta(minutes=90 if gateway or web else 180) and complete - issued >= datetime.timedelta(minutes=65 if gateway or web else 160)
     assert runtime['lease']['owner'] == 'Root' and runtime['lease']['exclusive'] is True and stamp(runtime['lease']['issuedAt']) == issued and stamp(runtime['lease']['expiresAt']) == stamp(runtime['expiresAt']) == complete
     assert runtime['providerEffectsAuthorized'] is False and runtime['sendAuthorized'] is False
     assert baseline['kind'] == 'actual-private-helm-baseline-read-v1' and baseline['revision'] == revision
@@ -182,6 +182,7 @@ def main(config, output):
         files['qualified-build.' + service + '.original.json'] = provider_raw
     for name in ['read-runtime.py', 'owner-read.cjs']:
         files['reports-image-update-runtime/' + name] = reuse('reports-image-update-runtime/' + name)
+    files['reports-image-update-runtime/drawing-capability.cjs'] = helpers['tools/deploy/operator-label-image-update/drawing-capability.cjs']
     for name in ['reports-image-update.cjs', 'reports-image-update.test.cjs']:
         files['reports-image-update-runtime/' + name] = helpers['tools/deploy/' + name]
     members = [{'path': name, 'sha256': sha(raw), 'bytes': len(raw)} for name, raw in sorted(files.items())]
@@ -204,7 +205,7 @@ def main(config, output):
         assert generation == 'ROOT_REQUIRED' or re.fullmatch('[0-9]+', generation)
     source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/' + ('gateway-image-only-' if gateway else 'web-image-only-' if web else 'operator-label-image-only-') + archive_sha + '.tar.gz', 'generation': source_generation}}
     request = json.loads(prior_request_raw)
-    request.update(source=source, timeout='4800s', tags=['gateway-image-only' if gateway else 'web-image-only' if web else 'operator-label-image-only'])
+    request.update(source=source, timeout='4800s' if gateway or web else '9000s', tags=['gateway-image-only' if gateway else 'web-image-only' if web else 'operator-label-image-only'])
     request['steps'][0]['id'] = 'verify-operator-label-image-source'
     request['steps'][0]['args'] = ['/workspace/verify-source.py', sha(capsule_raw), archive_sha]
     setup = request['steps'][2]
@@ -236,11 +237,11 @@ def main(config, output):
     ready = source_generation != 'ROOT_REQUIRED' and request_generation != 'ROOT_REQUIRED'
     phase = '.actual.json' if ready else ('.source-generation-ROOT_REQUIRED.json' if source_generation == 'ROOT_REQUIRED' else '.request-generation-ROOT_REQUIRED.json')
     immutable(output / ('admission' + phase), encoded(admission))
-    receipt = {'kind': 'operator-label-image-only-preparation-v1', 'executorRevision': head, 'sourceArchiveSha256': archive_sha, 'sourceManifestSha256': sha(manifest_raw), 'cloudRequestSha256': request_sha, 'source': source, 'requestUri': request_uri, 'rootReviewedMetadataBindingComplete': ready, 'cloudCalls': 0, 'runtimeEffects': 0, 'testsRunLocally': False, 'imageBuilds': 0, 'cloudBudgetSeconds': 4800, 'effectReserveMinutes': 70, 'consumerEffectReserveMinutes': 45, 'ownerRevision': revision + 1, 'consumerRevision': revision + 2, 'phaseHelmTimeoutMinutes': {'owners': 10, 'consumers': 20}}
+    receipt = {'kind': 'operator-label-image-only-preparation-v1', 'executorRevision': head, 'sourceArchiveSha256': archive_sha, 'sourceManifestSha256': sha(manifest_raw), 'cloudRequestSha256': request_sha, 'source': source, 'requestUri': request_uri, 'rootReviewedMetadataBindingComplete': ready, 'cloudCalls': 0, 'runtimeEffects': 0, 'testsRunLocally': False, 'imageBuilds': 0, 'cloudBudgetSeconds': 9000, 'effectReserveMinutes': 130, 'ownerEffectReserveMinutes': 100, 'consumerEffectReserveMinutes': 65, 'topologyRevision': revision + 1, 'ownerRevision': revision + 2, 'consumerRevision': revision + 3, 'phaseHelmTimeoutMinutes': {'topology': 30, 'owners': 30, 'consumers': 30}}
     if gateway or web:
-        for key in ['consumerEffectReserveMinutes', 'ownerRevision', 'consumerRevision']:
+        for key in ['topologyRevision', 'ownerEffectReserveMinutes', 'consumerEffectReserveMinutes', 'ownerRevision', 'consumerRevision']:
             receipt.pop(key)
-        receipt.update(kind='gateway-image-only-preparation-v1' if gateway else 'web-image-only-preparation-v1', effectReserveMinutes=65, targetRevision=revision + 1, phaseHelmTimeoutMinutes={'gateway' if gateway else 'web': 30})
+        receipt.update(kind='gateway-image-only-preparation-v1' if gateway else 'web-image-only-preparation-v1', cloudBudgetSeconds=4800, effectReserveMinutes=65, targetRevision=revision + 1, phaseHelmTimeoutMinutes={'gateway' if gateway else 'web': 30})
     immutable(output / ('preparation' + phase), encoded(receipt))
     print(json.dumps(receipt))
 
