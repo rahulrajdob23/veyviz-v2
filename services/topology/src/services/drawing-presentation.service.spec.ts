@@ -173,6 +173,6 @@ describe('Drawing presentation owner batch', () => {
       expect(collection.find).toHaveBeenCalledTimes(1);
     expect(f.sites.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: { $in: ['site-a'] } });
     expect(f.calibrations.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', registryId: { $in: f.request.registryIds }, calibrationVersion: { $exists: true } });
-    expect(f.rules.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', registryId: { $in: f.request.registryIds }, withdrawn: false });
+    expect(f.rules.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', registryId: { $in: f.request.registryIds } });
   });
 });
