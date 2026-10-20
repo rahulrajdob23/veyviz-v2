@@ -82,6 +82,7 @@ type AlertStatsMessage = InternalMessage & {
 };
 
 type InfrastructureAlertCategoryGroup = {
+  resourceId?: string;
   name: string;
   count: number;
   category: string;
@@ -1233,13 +1234,17 @@ export class AnalyticsService {
     return rows
       .map((row) => {
         const group = row as AlertStatsCategoryGroup;
-        const name = String(group[nameKey] ?? group[idKey] ?? '').trim();
+        const configuredName = group[nameKey];
+        const name = typeof configuredName === 'string' && configuredName.trim()
+          ? configuredName : String(group[idKey] ?? '');
         const category = String(group.category ?? '').trim();
         const count = Number(group.count ?? 0);
         if (!name || !category || !Number.isFinite(count) || count <= 0) {
           return null;
         }
-        return { name, category, count };
+        return { name, category, count,
+          ...(typeof group[idKey] === 'string' && group[idKey] ? { resourceId: group[idKey] } : {}),
+        };
       })
       .filter((row): row is InfrastructureAlertCategoryGroup => row !== null);
   }

@@ -52,6 +52,7 @@ describe('English Forensics source context names and request bindings', () => {
   };
 
   beforeEach(() => {
+    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     Array.from(mockParams.keys()).forEach((key) => mockParams.delete(key));
     mockParams.set('approvedUrl', 'https://evidence.example/clip.mp4');
     mockParams.set('approvedUrlLabel', 'Original evidence label');

@@ -1,4 +1,4 @@
-import { createTranslator } from 'next-intl';
+import { execFileSync } from 'node:child_process';
 import { INVENTORY_MESSAGES } from '@/i18n/messages/inventory';
 import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
 import { inventoryCameraName } from './inventory-presentation';
@@ -57,16 +57,14 @@ describe('inventory current resource names (English)', () => {
 });
 
 describe('inventory camera counts (English)', () => {
-  const translate = createTranslator({
-    locale: 'en',
-    messages: INVENTORY_MESSAGES.en,
-    namespace: 'inventory.cameras',
+  it('renders zero, singular and plural counts with the actual message translator', () => {
+    const rendered = JSON.parse(execFileSync(process.execPath, [
+      '--input-type=module', '-e',
+      `import { createTranslator } from 'next-intl';
+       const translate = createTranslator({locale: 'en', messages: JSON.parse(process.argv[1]), namespace: 'inventory.cameras'});
+       console.log(JSON.stringify([0, 1, 2, 50].map(count => translate('countLabel', {count}))));`,
+      JSON.stringify(INVENTORY_MESSAGES.en),
+    ], { encoding: 'utf8' }));
+    expect(rendered).toEqual(['0 cameras', '1 camera', '2 cameras', '50 cameras']);
   });
-
-  it.each([[0, '0 cameras'], [1, '1 camera'], [2, '2 cameras'], [50, '50 cameras']] as const)(
-    'labels %s registered cameras without a plural on one',
-    (count, expected) => {
-      expect(translate('countLabel', { count })).toBe(expected);
-    },
-  );
 });
