@@ -1513,6 +1513,7 @@ export class NotificationService {
       if (base.protocol !== 'https:' || base.username || base.password) return undefined;
       const url = new URL(`/${locale}/alerts`, base.origin);
       url.searchParams.set('alertId', alert.id);
+      url.searchParams.set('siteId', 'all');
       return url.toString();
     } catch { return undefined; }
   }

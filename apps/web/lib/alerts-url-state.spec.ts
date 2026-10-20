@@ -1,4 +1,5 @@
 import {
+  clearLinkedAlertSearch,
   clearPreviousTenantAlertsUrl,
   hasExplicitAlertsScope,
   readRememberedAlertsUrl,
@@ -39,6 +40,16 @@ describe('Alerts URL state', () => {
     expect(
       resolveAlertsSearch('siteId=site-b&page=1', 'siteId=site-a&category=operational&page=2'),
     ).toBe('siteId=site-b&page=1');
+  });
+
+  it('exits an exact alert without resetting list context or other navigation parameters', () => {
+    const original = new URLSearchParams('alertId=event-1&siteId=site-a&cameraId=cam-a&severity=high&from=100&to=200&query=Gate&page=2&sort=severity&tenant=tenant-a');
+    const listSearch = clearLinkedAlertSearch(original.toString());
+    const params = new URLSearchParams(listSearch);
+    expect(params.has('alertId')).toBe(false);
+    original.delete('alertId');
+    expect(Object.fromEntries(params)).toEqual(Object.fromEntries(original));
+    expect(clearLinkedAlertSearch(listSearch)).toBe(listSearch);
   });
 
   it('keeps remembered URLs tenant-scoped and deletes the prior tenant on a switch', () => {
