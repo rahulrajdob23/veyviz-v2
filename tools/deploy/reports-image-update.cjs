@@ -1,0 +1,179 @@
+'use strict';
+// Cloud-only finite image replacement; every command transcript remains private.
+const fs=require('node:fs'), path=require('node:path'), cp=require('node:child_process'), zlib=require('node:zlib'), crypto=require('node:crypto'), assert=require('node:assert/strict'), yaml=require('js-yaml');
+const SERVICE='reports-service',ME='mobile-experience-service',REPO='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/'+SERVICE;
+const clone=x=>JSON.parse(JSON.stringify(x));
+const canonical=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
+const same=(a,b,code)=>assert.equal(canonical(a),canonical(b),code);
+function admission(a,now=Date.now()) {
+ same(Object.keys(a).sort(),['kind','service','baselineRevision','fromDigest','toDigest','imageSourceRevision','qualifiedBuildId','qualifiedBuildSha256','baseline','lease','expiresAt','providerEffectsAuthorized','sendAuthorized'].sort(),'ADMISSION_FIELDS_REFUSED');
+ assert.equal(a.kind,'reports-image-update-v1','KIND_REFUSED');assert.equal(a.service,SERVICE,'SERVICE_REFUSED');assert(Number.isSafeInteger(a.baselineRevision)&&a.baselineRevision>=1&&a.baselineRevision<Number.MAX_SAFE_INTEGER,'BASELINE_REVISION_REFUSED');
+ assert.match(a.fromDigest,/^sha256:[a-f0-9]{64}$/,'FROM_DIGEST_REFUSED');assert.match(a.toDigest,/^sha256:[a-f0-9]{64}$/,'TO_DIGEST_REFUSED');assert.notEqual(a.fromDigest,a.toDigest,'NO_IMAGE_CHANGE');
+ assert.match(a.imageSourceRevision,/^[a-f0-9]{40}$/,'SOURCE_REVISION_REFUSED');assert.match(a.qualifiedBuildId,/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/,'QUALIFIED_BUILD_ID_REFUSED');
+ assert.match(a.qualifiedBuildSha256,/^[a-f0-9]{64}$/,'QUALIFIED_BUILD_HASH_REQUIRED');
+ assert.equal(a.providerEffectsAuthorized,false,'PROVIDER_EFFECTS_REFUSED'); assert.equal(a.sendAuthorized,false,'SEND_REFUSED');
+ clock(a.expiresAt);assert(Date.parse(a.expiresAt)>now,'ADMISSION_EXPIRED');
+ same(Object.keys(a.lease).sort(),['owner','leaseId','exclusive','issuedAt','expiresAt'].sort(),'LEASE_FIELDS_REFUSED');assert.equal(a.lease.owner,'Root','ROOT_OWNER_REQUIRED');assert.equal(a.lease.exclusive,true,'EXCLUSIVE_LEASE_REQUIRED');assert.match(a.lease.leaseId,/^[a-zA-Z0-9][a-zA-Z0-9._:-]{7,199}$/,'LEASE_ID_REQUIRED');clock(a.lease.issuedAt);clock(a.lease.expiresAt);assert.equal(a.lease.expiresAt,a.expiresAt,'LEASE_EXPIRY_MISMATCH');assert(Date.parse(a.lease.issuedAt)<=now&&Date.parse(a.expiresAt)-Date.parse(a.lease.issuedAt)>0&&Date.parse(a.expiresAt)-Date.parse(a.lease.issuedAt)<=7200000,'LEASE_WINDOW_REFUSED');
+ same(Object.keys(a.baseline).sort(),['valuesSha256','manifestSha256','hooksSha256','chartSha256'].sort(),'BASELINE_FIELDS_REFUSED');for(const k of Object.keys(a.baseline))assert.match(a.baseline[k],/^[a-f0-9]{64}$/,'BASELINE_HASH_REQUIRED');return a;
+}
+function candidate(values,a) {
+ assert.equal(values.images[SERVICE].digest,a.fromDigest,'ACTUAL_FROM_IMAGE_CHANGED');
+ const v=clone(values);v.images[SERVICE].digest=a.toDigest;return v;
+}
+function qualifiedBuild(raw,a) {
+ assert.equal(sha(raw),a.qualifiedBuildSha256,'QUALIFIED_BUILD_HASH_CHANGED');const b=JSON.parse(raw);
+ assert.equal(b.id,a.qualifiedBuildId,'QUALIFIED_BUILD_ID_CHANGED');assert.equal(b.projectId,'veyviz-staging','QUALIFIED_PROJECT_CHANGED');assert.equal(b.status,'SUCCESS','QUALIFIED_BUILD_NOT_SUCCESS');
+ for(const key of ['synthetic','syntheticMerged','merged','mergedFrom','mergedFromBuilds','reconstructed','reconstructedReceipt'])assert(!Object.hasOwn(b,key),'SYNTHETIC_PROVIDER_REFUSED');
+ assert(b.source?.connectedRepository,'QUALIFIED_CONNECTED_SOURCE_REQUIRED');assert.equal(b.source.connectedRepository.repository,'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2','QUALIFIED_REPOSITORY_CHANGED');assert.equal(b.source.connectedRepository.revision,a.imageSourceRevision,'QUALIFIED_CONNECTED_REVISION_CHANGED');
+ same((b.steps||[]).map(s=>s.id),['verify-release-provenance','reports-buildx','reports-service'],'QUALIFIED_NATIVE_STEPS_CHANGED');for(const s of b.steps){assert.equal(s.status,'SUCCESS','QUALIFIED_NATIVE_STEP_FAILED');assert(s.allowFailure!==true&&!s.allowExitCodes?.length,'QUALIFIED_FAILURE_ALLOWANCE_REFUSED');if(Object.hasOwn(s,'exitCode'))assert.equal(s.exitCode,0,'QUALIFIED_NATIVE_STEP_EXIT');}
+ assert.equal(b.substitutions?._SOURCE_REVISION,a.imageSourceRevision,'QUALIFIED_SOURCE_CHANGED');
+ assert.equal(b.results?.images?.length,1,'QUALIFIED_REPORTS_IMAGE_COUNT');const image=b.results.images[0];assert(image.name.split(':')[0]===REPO&&image.digest===a.toDigest,'QUALIFIED_IMAGE_DIGEST_CHANGED');return b;
+}
+function launchWindow(a,now=Date.now()){admission(a,now);assert(Date.parse(a.expiresAt)-now>=65*60000,'INSUFFICIENT_HELM_ROLLBACK_POSTPROOF_WINDOW');}
+function normalize(document,a,digest) {
+ const d=clone(document);
+ if(d.kind==='Deployment'&&d.metadata.name===SERVICE) {
+  const containers=d.spec.template.spec.containers;for(const name of [SERVICE,'reports-printer']) {const matches=containers.filter(c=>c.name===name);assert.equal(matches.length,1,'REPORTS_CONTAINER_INVENTORY');assert.equal(matches[0].image,REPO+'@'+digest,'REPORTS_RENDER_IMAGE_REFUSED');matches[0].image=REPO+'@IMAGE_ONLY';}
+ }
+ return d;
+}
+const documents=text=>yaml.loadAll(text).filter(x=>x!==null&&x!==undefined);
+const releaseDocs=r=>[...documents(r.manifest),...(r.hooks||[]).flatMap(h=>documents(h.manifest))];
+// Sorted document hashes retain multiplicity; a Map keyed by identity would lose duplicates.
+function compare(before,after,a,afterDigest=a.toDigest) {
+ slots(before,a.fromDigest);slots(after,afterDigest);
+ const multiset=(ds,digest)=>ds.map(d=>canonical(normalize(d,a,digest))).sort();
+ same(multiset(before,a.fromDigest),multiset(after,afterDigest),'FULL_DOCUMENT_MULTISET_CHANGED');
+}
+function compareParts(before,after,a,afterDigest=a.toDigest) {
+ compare(before.manifest,after.manifest,a,afterDigest);
+ const hasImage=v=>v&&typeof v==='object'&&(Array.isArray(v)?v.some(hasImage):(typeof v.image==='string'&&(v.image===REPO||v.image.startsWith(REPO+'@')||v.image.startsWith(REPO+':')))||Object.values(v).some(hasImage));
+ assert(!hasImage(before.hooks)&&!hasImage(after.hooks),'REPORTS_HOOK_IMAGE_SLOT');same(before.hooks.map(canonical).sort(),after.hooks.map(canonical).sort(),'HOOK_DOCUMENT_MULTISET_CHANGED');
+}
+function slots(ds,digest) {
+ const owners=ds.filter(d=>d.kind==='Deployment'&&d.metadata?.name===SERVICE);assert.equal(owners.length,1,'REPORTS_DEPLOYMENT_INVENTORY');let count=0;
+ const walk=(v,parts,d)=>{if(!v||typeof v!=='object')return;if(Array.isArray(v)){v.forEach((x,i)=>walk(x,[...parts,String(i)],d));return;}if(typeof v.image==='string'&&(v.image===REPO||v.image.startsWith(REPO+'@')||v.image.startsWith(REPO+':'))){assert(d===owners[0]&&parts.length===5&&parts.slice(0,4).join('/')==='spec/template/spec/containers'&&[SERVICE,'reports-printer'].includes(v.name),'EXTRA_REPORTS_IMAGE_SLOT');assert.equal(v.image,REPO+'@'+digest,'REPORTS_SLOT_DIGEST_CHANGED');count++;}for(const [k,x]of Object.entries(v))walk(x,[...parts,k],d);};
+ ds.forEach(d=>walk(d,[],d));assert.equal(count,2,'REPORTS_IMAGE_SLOT_COUNT');normalize(owners[0],{},digest);return owners[0];
+}
+function clock(value) {
+ assert(typeof value==='string','CHART_CLOCK_TYPE');const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:\d{2})$/.exec(value);assert(m,'CHART_CLOCK_FORMAT');const [year,month,day,hour,minute,second]=m.slice(1,7).map(Number);assert(year>=1&&month>=1&&month<=12&&day>=1&&day<=new Date(Date.UTC(year===1?2001:year,month,0)).getUTCDate()&&hour<=23&&minute<=59&&second<=59,'CHART_CLOCK_RANGE');if(m[8]!=='Z')assert(Number(m[8].slice(1,3))<=23&&Number(m[8].slice(4))<=59,'CHART_CLOCK_ZONE');assert(Number.isFinite(Date.parse(value)),'CHART_CLOCK_INVALID');
+}
+function chartContent(chart) {
+ const c=clone(chart);assert.equal(c.metadata?.name,'veyviz-hub','CHART_NAME_REFUSED');const strip=(o,k)=>{if(Object.hasOwn(o,k)){clock(o[k]);delete o[k];}};strip(c,'modtime');strip(c,'schemamodtime');
+ assert(Array.isArray(c.templates)&&Array.isArray(c.files)&&c.templates.length>0,'CHART_MEMBER_INVENTORY_CHANGED');const names=new Set();for(const key of ['templates','files']){for(const member of c[key]){assert(typeof member.name==='string'&&typeof member.data==='string'&&!names.has(member.name),'CHART_MEMBER_INVALID');names.add(member.name);strip(member,'modtime');}c[key].sort((a,b)=>canonical(a).localeCompare(canonical(b)));}return c;
+}
+function compareCharts(before,after){same(chartContent(before),chartContent(after),'CHART_SEMANTIC_CONTENT_CHANGED');}
+function writeChart(chart,root) {
+ chartContent(chart);assert.equal(chart.metadata.name,'veyviz-hub','CHART_NAME_REFUSED');assert(!chart.metadata.dependencies?.length&&!chart.lock,'CHART_DEPENDENCIES_REFUSED');
+ fs.mkdirSync(root,{recursive:true,mode:0o700});fs.writeFileSync(path.join(root,'Chart.yaml'),JSON.stringify(chart.metadata));fs.writeFileSync(path.join(root,'values.yaml'),JSON.stringify(chart.values));
+ const decode=s=>{assert(typeof s==='string'&&Buffer.from(s,'base64').toString('base64')===s,'CHART_BASE64_INVALID');return Buffer.from(s,'base64');};
+ if(chart.schema)fs.writeFileSync(path.join(root,'values.schema.json'),decode(chart.schema));
+ const seen=new Set(['Chart.yaml','values.yaml','values.schema.json']);
+ for(const item of [...chart.templates||[],...chart.files||[]]) {
+  assert(typeof item.name==='string'&&!item.name.includes('\\')&&!path.posix.isAbsolute(item.name)&&path.posix.normalize(item.name)===item.name&&!item.name.split('/').includes('..')&&!seen.has(item.name),'CHART_MEMBER_PATH');
+  seen.add(item.name);const dest=path.join(root,item.name);assert(dest.startsWith(root+path.sep),'CHART_MEMBER_PATH');fs.mkdirSync(path.dirname(dest),{recursive:true,mode:0o700});fs.writeFileSync(dest,decode(item.data),{mode:0o600});
+ }
+}
+function ownerFacts(f,revision,image) {
+ assert(f.complete&&f.helmRevisionBefore===revision&&f.helmRevisionAfter===revision,'OWNER_REVISION_CHANGED');
+ const me=f.owners['mobile-experience'];assert(me.runtimeIdentityStable&&f.owners.alerts.runtimeIdentityStable,'OWNER_IDENTITY_CHANGED');
+ assert.equal(me.before.image,image,'OWNER_IMAGE_CHANGED');assert(me.before.readyPods.length>=1,'READY_ME_REQUIRED');
+ same(me.facts.flags,{enabled:true,providerMode:'no-send',registrationAuthority:'mobile-experience',migrationEnabled:false},'OWNER_FLAGS_CHANGED');
+ same(me.facts.authorityMarker,{found:true,unique:true,state:'target_authoritative',currentAuthority:'mobile-experience',previousAuthority:'alerts',sourceRetained:true,switchEnabled:true,tenantProofPresent:true},'AUTHORITY_MARKER_CHANGED');
+ assert(Number.isSafeInteger(me.facts.registry.count)&&me.facts.registry.count>=0,'REGISTRY_UNAVAILABLE');assert.equal(f.owners.alerts.facts.registry.count,0,'ALERTS_REGISTRY_CHANGED');
+ for(const k of ['total','pending','due','sending','staleLease'])assert.equal(me.facts.expoJobs[k],0,'PROVIDER_JOBS_PRESENT');return me;
+}
+function controllers(items,names) {
+ return names.map(name=>{const ds=items.filter(d=>d.kind==='Deployment'&&d.metadata.name===name);assert.equal(ds.length,1,'CONTROLLER_INVENTORY_CHANGED');const d=ds[0];return {name,uid:d.metadata.uid,template:clone(d.spec.template)};});
+}
+function protectedObjects(snapshot) {
+ return snapshot.items.filter(o=>['HorizontalPodAutoscaler','ConfigMap','SecretProviderClass'].includes(o.kind)).map(o=>{
+  const data=clone(o.data||{});
+  if(o.kind==='ConfigMap'&&o.metadata.name==='runtime-config-status') {
+   const status=JSON.parse(data['status.json']);same(Object.keys(status.targets).sort(),['acl','processor','transcoder'],'RUNTIME_STATUS_TARGETS_CHANGED');
+   // The controller refreshes these four clocks every minute without changing configuration.
+   const clock=(parent,key)=>{assert(typeof parent[key]==='string'&&Number.isFinite(Date.parse(parent[key]))&&new Date(parent[key]).toISOString()===parent[key],'RUNTIME_STATUS_CLOCK_INVALID');parent[key]='CONTROLLER_CLOCK';};
+   clock(status,'lastReconcileAt');for(const target of ['acl','processor','transcoder'])clock(status.targets[target],'lastAppliedAt');
+   data['status.json']=canonical(status);
+  }
+  return {kind:o.kind,name:o.metadata.name,uid:o.metadata.uid,...(o.kind==='ConfigMap'?{data,binaryData:o.binaryData||{}}:{spec:o.spec})};
+ }).sort((a,b)=>(a.kind+'/'+a.name).localeCompare(b.kind+'/'+b.name));
+}
+function workloads(snapshot,names) {
+ for(const name of names) {
+  const d=snapshot.items.find(x=>x.kind==='Deployment'&&x.metadata.name===name);assert(d,'CONTROLLER_MISSING');
+  const status=d.status||{},desired=d.spec.replicas??1;assert(desired>0&&status.observedGeneration>=d.metadata.generation&&['readyReplicas','availableReplicas','updatedReplicas'].every(k=>status[k]>=desired),'CONTROLLER_NOT_READY');
+  const ownedRs=snapshot.items.filter(x=>x.kind==='ReplicaSet'&&x.metadata.ownerReferences?.some(r=>r.uid===d.metadata.uid)).map(x=>x.metadata.uid);
+  const pods=snapshot.items.filter(x=>x.kind==='Pod'&&!x.metadata.deletionTimestamp&&x.metadata.ownerReferences?.some(r=>ownedRs.includes(r.uid)));
+  assert(pods.length>=desired,'READY_PODS_MISSING');
+  for(const p of pods) {
+   assert(p.status.conditions?.some(c=>c.type==='Ready'&&c.status==='True'),'POD_NOT_READY');same(p.spec.containers.map(c=>[c.name,c.image]),d.spec.template.spec.containers.map(c=>[c.name,c.image]),'POD_IMAGE_CHANGED');
+   for(const c of p.spec.containers){const s=p.status.containerStatuses?.find(s=>s.name===c.name);assert(s?.ready&&s.imageID?.endsWith(c.image.split('@')[1]),'READY_IMAGE_DIGEST_UNPROVED');}
+  }
+ }
+}
+function main() {
+ const root='/workspace',out=root+'/reports-image-update-private';fs.mkdirSync(out,{recursive:true,mode:0o700});process.env.FCM_CAPTURE=out;
+ let index=0,stage='CLOUD_ONLY',mutated=false,success=false,receipt={kind:'reports-image-only-update-outcome-v1',complete:false,providerEffectsAuthorized:false,sendAuthorized:false,providerRequests:0,sendRequests:0,productAcceptance:false};
+ const save=(n,v)=>fs.writeFileSync(path.join(out,n),typeof v==='string'||Buffer.isBuffer(v)?v:JSON.stringify(v)+'\n',{mode:0o600});
+ function run(command,args,options={}) {
+  const n=String(++index).padStart(3,'0'),r=cp.spawnSync(command,args,{encoding:'utf8',timeout:options.timeout||150000,maxBuffer:64*1024*1024,input:options.input});
+  save(n+'.command.private.json',{command,args});save(n+'.stdout.private.txt',r.stdout||'');save(n+'.stderr.private.txt',r.stderr||'');if(r.error)save(n+'.error.private.txt',r.error.stack||String(r.error));
+  assert(r.status===0&&!r.error,'COMMAND_FAILED_'+n);return r.stdout;
+ }
+ const kube=(...args)=>run('kubectl',['--namespace=veyviz-staging','--request-timeout=25s',...args]);
+ const helm=(...args)=>run('helm',[...args,'--namespace=veyviz-staging']);
+ const chartHash=c=>run('python3',['-c',"import sys,json,hashlib;print(hashlib.sha256(json.dumps(json.load(sys.stdin),sort_keys=True).encode()).hexdigest())"],{input:JSON.stringify(c)}).trim();
+ const capture=suffix=>{
+  const s={};for(const [op,name,extra]of [['values','values',['--all','--output=json']],['manifest','manifest',[]],['hooks','hooks',[]],['metadata','metadata',['--output=json']]]) {s[name]=helm('get',op,'veyviz-staging',...extra);save(name+'.'+suffix+(name==='manifest'||name==='hooks'?'.yaml':'.json'),s[name]);}
+  s.history=JSON.parse(helm('history','veyviz-staging','--output=json'));save('history.'+suffix+'.json',s.history);
+  s.runtime=JSON.parse(kube('get','deployment,statefulset,replicaset,pod,hpa,configmap,secretproviderclasses.secrets-store.csi.x-k8s.io','--show-managed-fields=true','--output=json'));save('runtime.'+suffix+'.private.json',s.runtime);
+  const rev=JSON.parse(s.metadata).revision;const secret=JSON.parse(kube('get','secret','sh.helm.release.v1.veyviz-staging.v'+rev,'--output=json'));save('helm-secret.'+suffix+'.private.json',secret);
+  s.release=JSON.parse(zlib.gunzipSync(Buffer.from(Buffer.from(secret.data.release,'base64').toString(),'base64')));save('stored-release.'+suffix+'.private.json',s.release);return s;
+ };
+ let a;
+ const rebind=s=>{
+  admission(a);const md=JSON.parse(s.metadata);assert(Number(md.revision)===a.baselineRevision&&md.status==='deployed','BASELINE_NOT_DEPLOYED');assert([undefined,'','csa'].includes(md.applyMethod),'BASELINE_APPLY_METHOD_CHANGED');assert.equal(Math.max(...s.history.map(r=>Number(r.revision))),a.baselineRevision,'HISTORY_ADVANCED');assert.equal(s.history.filter(r=>r.status==='deployed').length,1,'HISTORY_AMBIGUOUS');
+  for(const k of ['values','manifest','hooks'])assert.equal(sha(s[k]),a.baseline[k+'Sha256'],'BASELINE_'+k.toUpperCase()+'_CHANGED');assert.equal(chartHash(s.release.chart),a.baseline.chartSha256,'BASELINE_CHART_CHANGED');assert.equal(s.release.version,a.baselineRevision,'STORED_REVISION_CHANGED');assert.equal(s.release.info.status,'deployed','STORED_STATUS_CHANGED');assert.equal(s.release.name,'veyviz-staging','STORED_RELEASE_CHANGED');assert.equal(s.release.namespace,'veyviz-staging','STORED_NAMESPACE_CHANGED');
+ };
+ const owner=(suffix,revision,image)=>{const text=run('python3',[path.join(__dirname,'read-runtime.py')]);save('prerequisites.'+suffix+'.json',text);const f=JSON.parse(text);ownerFacts(f,revision,image);return f;};
+ const envProof=(snapshot,suffix)=>{
+  const rows=[];
+  for(const p of snapshot.items.filter(p=>p.kind==='Pod'&&!p.metadata.deletionTimestamp&&p.spec.containers.some(c=>c.name===ME))) {
+   const code="const fs=require('node:fs');process.stdout.write(JSON.stringify({enabled:process.env.MOBILE_PUSH_ENABLED,mode:process.env.MOBILE_PUSH_PROVIDER_MODE,authority:process.env.MOBILE_PUSH_REGISTRATION_AUTHORITY,migration:process.env.MOBILE_PUSH_REGISTRATION_MIGRATION_ENABLED,key:fs.existsSync('/run/secrets/veyviz/MOBILE_PUSH_TOKEN_ENCRYPTION_KEY'),source:fs.existsSync('/run/secrets/veyviz/MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI')}))";
+   const facts=JSON.parse(kube('exec',p.metadata.name,'-c',ME,'--','node','-e',code));same(facts,{enabled:'true',mode:'no-send',authority:'mobile-experience',migration:'false',key:true,source:false},'ACTUAL_FLAGS_OR_SOURCE_CHANGED');rows.push({podUid:p.metadata.uid,...facts});
+  }
+  assert(rows.length>0,'ME_ENV_UNPROVED');save('target-env.'+suffix+'.json',{complete:true,rows});
+ };
+ try {
+  assert(process.env.BUILD_ID&&process.env.PROJECT_ID==='veyviz-staging','CLOUD_ONLY');assert(!process.argv[2],'FIXED_INPUT_PATH_REQUIRED');a=admission(JSON.parse(fs.readFileSync(root+'/reports-image-update.REQUIRED.json','utf8')));const targetRevision=a.baselineRevision+1;save('admission.private.json',a);qualifiedBuild(fs.readFileSync(root+'/qualified-build.original.json'),a);
+  assert.match(run('helm',['version','--short']),/^v4\.1\.4(?:\+|\s|$)/,'HELM_VERSION_REFUSED');
+  run('gcloud',['container','clusters','get-credentials','veyviz-staging-gke-asia-south1','--location=asia-south1-b','--project=veyviz-staging','--quiet']);
+  stage='CLOUD_FIXTURES';run('node',[path.join(__dirname,'reports-image-update.test.cjs')]);
+  stage='BASELINE_CAPTURE';const before=capture('before');rebind(before);
+  const expected=JSON.parse(fs.readFileSync(root+'/expected.original179.json')),names=Object.keys(expected.workloads);assert.equal(names.length,8,'EIGHT_CONTROLLERS_REQUIRED');
+  assert(!names.includes(SERVICE),'REPORTS_NOT_PROTECTED_EIGHT');const beforeControllers=controllers(before.runtime.items,names);for(const c of beforeControllers)assert.equal(c.uid,expected.workloads[c.name].uid,'ORIGINAL_CONTROLLER_UID_CHANGED');for(const [name,expect]of Object.entries(expected.configMaps)){const cm=before.runtime.items.find(x=>x.kind==='ConfigMap'&&x.metadata.name===name);assert(cm&&cm.metadata.uid===expect.uid,'ORIGINAL_CONFIGMAP_UID_CHANGED');}workloads(before.runtime,[...names,SERVICE]);envProof(before.runtime,'before');const values=JSON.parse(before.values),meImage='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/'+ME+'@'+values.images[ME].digest;const beforeFacts=owner('before',a.baselineRevision,meImage);const reportsBefore=controllers(before.runtime.items,[SERVICE]);slots(documents(before.manifest),a.fromDigest);
+  stage='EXACT_STORED_CHART';const chart=root+'/reports-image-stored-chart';writeChart(before.release.chart,chart);const next=candidate(values,a);const vf=path.join(out,'values.candidate.json');save('values.candidate.json',next);
+  const oldf=path.join(out,'values.before.json');const render=(file,label)=>{helm('lint',chart,'--values',file);const text=helm('upgrade','veyviz-staging',chart,'--values',file,'--no-hooks','--dry-run=server','--output=json');save(label+'.dry-run.private.json',text);const r=JSON.parse(text);return {manifest:documents(r.manifest),hooks:(r.hooks||[]).flatMap(h=>documents(h.manifest))};};
+  stage='FULL_SERVER_RENDER';const stored={manifest:documents(before.manifest),hooks:documents(before.hooks)};compareParts(stored,render(oldf,'baseline'),a,a.fromDigest);compareParts(stored,render(vf,'candidate'),a);
+  stage='IMMEDIATE_REBIND';const immediate=capture('immediate');rebind(immediate);same(controllers(immediate.runtime.items,names),beforeControllers,'IMMEDIATE_CONTROLLERS_CHANGED');same(controllers(immediate.runtime.items,[SERVICE]),reportsBefore,'IMMEDIATE_REPORTS_CONTROLLER_CHANGED');same(protectedObjects(immediate.runtime),protectedObjects(before.runtime),'IMMEDIATE_PROTECTED_OBJECTS_CHANGED');workloads(immediate.runtime,[...names,SERVICE]);envProof(immediate.runtime,'immediate');owner('immediate',a.baselineRevision,meImage);admission(a);
+  stage='ONE_REPORTS_IMAGE_UPGRADE';launchWindow(a);mutated=true;
+  run('helm',['upgrade','veyviz-staging',chart,'--namespace=veyviz-staging','--values',vf,'--no-hooks','--wait','--wait-for-jobs','--timeout','30m','--rollback-on-failure','--history-max','20'],{timeout:3700000});
+  stage='ACTUAL_POSTPROOF';const after=capture('after');assert.equal(Number(JSON.parse(after.metadata).revision),targetRevision,'POST_REVISION_UNEXPECTED');assert.equal(JSON.parse(after.metadata).status,'deployed','POST_RELEASE_NOT_DEPLOYED');assert([undefined,'','csa'].includes(JSON.parse(after.metadata).applyMethod),'POST_APPLY_METHOD_CHANGED');assert.equal(Math.max(...after.history.map(r=>Number(r.revision))),targetRevision,'POST_HISTORY_ADVANCED');assert.equal(after.history.filter(r=>r.status==='deployed').length,1,'POST_HISTORY_AMBIGUOUS');assert.equal(after.release.version,targetRevision,'POST_STORED_REVISION_CHANGED');assert.equal(after.release.info.status,'deployed','POST_STORED_STATUS_CHANGED');compareCharts(before.release.chart,after.release.chart);same(JSON.parse(after.values),next,'POST_VALUES_CHANGED');compareParts(stored,{manifest:documents(after.manifest),hooks:documents(after.hooks)},a);
+  const afterControllers=controllers(after.runtime.items,names);same(afterControllers,beforeControllers,'PROTECTED_CONTROLLER_CHANGED');const reportsAfter=controllers(after.runtime.items,[SERVICE]);for(const c of reportsAfter[0].template.spec.containers)if([SERVICE,'reports-printer'].includes(c.name)){assert.equal(c.image,REPO+'@'+a.toDigest,'ACTUAL_REPORTS_IMAGE_CHANGED');c.image=REPO+'@'+a.fromDigest;}same(reportsAfter,reportsBefore,'REPORTS_CONTROLLER_CHANGED_BEYOND_IMAGES');same(protectedObjects(after.runtime),protectedObjects(before.runtime),'PROTECTED_OBJECTS_CHANGED');workloads(after.runtime,[...names,SERVICE]);envProof(after.runtime,'after');const afterFacts=owner('after',targetRevision,meImage);
+  for(const role of ['mobile-experience','alerts'])same(beforeFacts.owners[role].facts.registry,afterFacts.owners[role].facts.registry,'REGISTRY_METADATA_CHANGED');same(beforeFacts.owners['mobile-experience'].facts.authorityMarker,afterFacts.owners['mobile-experience'].facts.authorityMarker,'MARKER_CHANGED');
+  const keyBefore=beforeFacts.owners['mobile-experience'].facts.keyConfigurationMetadata,keyAfter=afterFacts.owners['mobile-experience'].facts.keyConfigurationMetadata;assert(keyBefore.cipherVersion&&keyBefore.keyFileConfigured,'KEY_VERSION_UNPROVED');same(keyBefore,keyAfter,'KEY_VERSION_CHANGED');
+  const proof={status:'reports-only-image-update-proved',helmRevision:targetRevision,reportsImage:REPO+'@'+a.toDigest,reportsSourceRevision:a.imageSourceRevision,qualifiedBuildId:a.qualifiedBuildId,reportsSlots:['Deployment/reports-service/reports-service','Deployment/reports-service/reports-printer'],fullCurrentRenderBound:true,currentEightWorkloadsBound:true,protectedImagesAndHpaBound:true,chartSemanticContentPreserved:true,meImage,markerRetained:true,pushEnabled:true,providerMode:'no-send',providerRequests:0,sendRequests:0,providerDeliveryProved:false,productAcceptance:false};
+  save('runtime-proof.json',proof);save('first-use-prerequisites.after.json',afterFacts);
+  success=true;stage='REPORTS_IMAGE_AND_NO_SEND_STATE_PROVED';
+ } catch(e) {save('error.private.txt',e.stack||String(e));receipt.failureCode=/^[A-Z0-9_]+$/.test(e.message)?e.message:'REPORTS_IMAGE_UPDATE_REFUSED';}
+ finally {
+  receipt={...receipt,complete:success,stage,mutationStarted:mutated,helmUpgradesDispatched:mutated?1:0,exitCode:success?0:2};save('outcome.json',receipt);
+  try{assert(process.env.BUILD_ID&&/^[a-f0-9-]{36}$/.test(process.env.BUILD_ID),'BUILD_ID_REQUIRED_FOR_RETENTION');run('gcloud',['storage','cp','--recursive',out,'gs://veyviz-staging-release-evidence/release-evidence/reports-image-update/'+process.env.BUILD_ID+'/','--project=veyviz-staging','--quiet']);}
+  catch(e){success=false;receipt.complete=false;receipt.exitCode=2;receipt.retentionFailed=true;save('retention-error.private.txt',e.stack||String(e));save('outcome.json',receipt);}
+  console.log(JSON.stringify(receipt));process.exitCode=success?0:2;
+ }
+}
+module.exports={admission,launchWindow,qualifiedBuild,candidate,compare,compareParts,normalize,documents,writeChart,ownerFacts,controllers,protectedObjects,workloads,canonical,slots,clock,chartContent,compareCharts};
+if(require.main===module)main();

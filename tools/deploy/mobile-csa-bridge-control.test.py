@@ -205,6 +205,97 @@ class BridgeControlTests(unittest.TestCase):
             self.submit()
         self.assertEqual(len(self.posts), 1)
 
+    def as_reports_image_only(self):
+        self.as_me_image_only()
+        self.admission.update(kind=control.REPORTS_IMAGE_KIND, effectType=control.REPORTS_IMAGE_EFFECT)
+        self.proof['source']['connectedRepository']['revision'] = control.REPORTS_IMAGE_SOURCE
+        self.proof['substitutions']['_SOURCE_REVISION'] = control.REPORTS_IMAGE_SOURCE
+        self.proof['steps'] = [{'id': name, 'status': 'SUCCESS'} for name in ['verify-release-provenance', 'reports-buildx', 'reports-service']]
+        self.proof['results']['images'][0]['name'] = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service:fixture'
+        self.seal_proof()
+        checks = copy.deepcopy(self.proof)
+        checks['id'] = 'aceb2148-4c38-4a29-a57b-18ca6243e696'
+        checks['steps'] = [{'id': name, 'status': 'SUCCESS'} for name in ['reports-printer-concurrency-regression', 'retain-reports-printer-owner-checks', 'enforce-reports-printer-owner-checks']]
+        checks.pop('results')
+        update = self.admission['imageUpdate']
+        del update['meJUnit'], update['meSuiteInventory']
+        update.update(baselineRevision=182, service='reports-service', fromDigest=control.REPORTS_IMAGE_FROM,
+                      imageSourceRevision=control.REPORTS_IMAGE_SOURCE,
+                      checksNative=self.current_metadata_repair_file('reports-checks.json', checks))
+        runtime_input = {k: update[k] for k in ['baselineRevision', 'service', 'fromDigest', 'toDigest', 'imageSourceRevision']}
+        runtime_input.update(qualifiedBuildId=self.admission['qualification']['buildId'], qualifiedBuildSha256=self.admission['qualification']['proofSha256'],
+                             expiresAt=self.admission['completeNotAfter'], providerEffectsAuthorized=False, sendAuthorized=False,
+                             lease={'owner': 'Root', 'exclusive': True, 'issuedAt': self.admission['issuedAt'], 'expiresAt': self.admission['completeNotAfter']})
+        update['runtimeInput'] = self.current_metadata_repair_file('reports-runtime.json', runtime_input)
+        self.me_manifest.update(kind='qualified-reports-image-only-live-source-v1',
+                                imageUpdate={k: update[k] for k in ['baselineRevision', 'service', 'fromDigest', 'toDigest', 'imageSourceRevision']})
+        self.me_manifest['controlFiles'] = [m for m in self.me_manifest['controlFiles'] if m['path'] != 'me-provider.json']
+        self.me_manifest['controlFiles'].extend([
+            {'path': 'reports-provider.json', 'sha256': self.admission['qualification']['proofSha256'], 'bytes': len(Path(self.admission['qualification']['proofPath']).read_bytes())},
+            {'path': 'reports-checks.json', 'sha256': update['checksNative']['sha256'], 'bytes': len(Path(update['checksNative']['path']).read_bytes())},
+            {'path': 'reports-runtime.json', 'sha256': update['runtimeInput']['sha256'], 'bytes': len(Path(update['runtimeInput']['path']).read_bytes())}])
+        update['sourceManifest'] = self.current_metadata_repair_file('reports-live-source.json', self.me_manifest)
+        self.seal()
+
+    def test_reports_image_only_preview_and_one_exact_cloud_request(self):
+        self.as_reports_image_only()
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-qualified-reports-image-only-submission.intent.actual.json').is_file())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_reports_image_only_rejects_other_scope_or_failed_native(self):
+        for field, value in [('baselineRevision', 181), ('service', 'mobile-experience-service'), ('fromDigest', control.ME_IMAGE_FROM), ('imageSourceRevision', control.ME_IMAGE_SOURCE)]:
+            self.as_reports_image_only()
+            self.admission['imageUpdate'][field] = value
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.as_reports_image_only()
+        self.proof['status'] = 'FAILURE'
+        self.seal_proof()
+        self.seal()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_reports_image_only_rejects_missing_checks_or_unguarded_request(self):
+        self.as_reports_image_only()
+        self.admission['imageUpdate']['checksNative']['sha256'] = '0' * 64
+        self.seal()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.assertEqual(self.posts, [])
+        self.as_reports_image_only()
+        request = json.loads(self.request)
+        request['steps'][0]['allowFailure'] = True
+        self.request = json.dumps(request, separators=(',', ':')).encode()
+        self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        self.me_manifest['requestStepSha256'] = [control.digest(json.dumps(s, sort_keys=True, separators=(',', ':')).encode()) for s in request['steps']]
+        self.admission['imageUpdate']['sourceManifest'] = self.current_metadata_repair_file('reports-live-source.json', self.me_manifest)
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'MANDATORY_CLOUD_GUARD'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_reports_image_only_rejects_different_runtime_or_deadline(self):
+        for field, value in [('baselineRevision', 183), ('toDigest', 'sha256:' + '9' * 64), ('expiresAt', '2099-01-01T00:00:00Z')]:
+            self.as_reports_image_only()
+            update = self.admission['imageUpdate']
+            runtime = json.loads(Path(update['runtimeInput']['path']).read_bytes())
+            runtime[field] = value
+            update['runtimeInput'] = self.current_metadata_repair_file('reports-runtime.json', runtime)
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'RUNTIME_ADMISSION'):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
     def test_me_image_only_deadline_contains_upgrade_and_rollback(self):
         self.as_me_image_only()
         self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=89)).isoformat().replace('+00:00', 'Z')
