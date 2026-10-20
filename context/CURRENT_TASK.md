@@ -1,3 +1,10 @@
+# Reports execution stopped at agreed budget -20October2026
+
+- User authorized Reports R01-R18 only, Root+3Sol6.1MEDIUM, full completion subject to stop-new-work47/hard48; baseline44. Meter reached47; preserving results, no new dispatch. **0/18 whole families complete**;143original leaves retained in docs/operations/reports-acceptance-20261020/checklist.json; actual results and exact missing proof in RESULTS.md.
+- ActualR02 concurrent browser calls one201/one500 due isolated printer429. Fix46b5555ae/09ec291c8 pushed; Cloudaceb2148 SUCCESS Reportsbuild+124tests/3suites/0pending; earlier7ac3dcd9 SUCCESS231tests/10suites. Fix NOTdeployed, no restart; Reports remains172f83027c4ec09950ec83e452b010a4c84e729e011f94ad7c8d11d0044c3aeb. No ready canonical Reports-only182runtime custody found in bounded lookup; do not reuse service-specificmobile updater or redesign controller.
+- Actual originalPDF/data/HTML immutable after3to4disabled Watchlist inventory; RefreshnewIDwith4;104metric envelopes checked;13PDF pages/glyph/tags/keyboard/narrow layout. Full original detection chronologies, source matrices, isolatedrawMIME, acceptedAI/timeout, epochhistory, expiredlocator/foreign and actualspeech/200percent remain open, exactperleafledger. No sends/configchanges/machineingest/deploy occurred. Disabled syntheticprofile3607c0e0-9fc9-432d-9cd7-83cf884eec70 retained; responseinterceptioncleared/viewportrestored.
+- Evidence manifest tracks hashes/privateGCS retention. Source authoritative E:/vw/veyviz-mobile-app-v2 branchcodex/staging-acceptance-20261011. Mobile no-send/stopped instruction below unchanged.
+
 # STOPPED at human instruction — 17 October 2026
 
 - Human directed stop unless FCM was nearly complete, and forbade another1percent token spend. Root STOPPED new execution. No restricted trial Cloud job/Helm/provider send or N100 event was executed. Current182 is no-send; normal alert delivery and correct-incident tap remain UNPROVED. Worker current180_recovery_entry interrupted while source-only restore preparation; no effects.
