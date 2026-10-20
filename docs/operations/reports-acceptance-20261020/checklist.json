@@ -166,7 +166,7 @@
       "owner": "root",
       "oracle": "Authorized owner refresh and safe error; generated history still readable; no raw storage URL exposure.",
       "approvedProcedure": "Reuse expired real artifact locator or supported test-owned short signer option, owner refresh same hash; actual foreign/missing/older artifact states. Otherwise Cloud TTL contract plus live refresh is revised scope, not natural-long-expiry proof.",
-      "status": "COMPLETE",
+      "status": "COMPLETE_APPROVED_SHORT_SCOPE",
       "currentDisposition": "COMPLETE approved scope: retained expiry/foreign/older proof plus new disposable backing-object-missing fixture. Guarded removal ae66fee1, authenticated Download/Refresh404/noPDF/historyretained, independent post-read b2b898c7 unchanged fullrun/binding and no replacement. See R14-COMPLETE.md.",
       "evidenceIndex": "R14-COMPLETE.md; RESULTS.md; approved-scope-results.md",
       "historicalMethodsAreAdditionalGates": false
