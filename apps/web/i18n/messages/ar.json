@@ -915,6 +915,16 @@
           "allowedHosts": "المضيفون المسموح بهم",
           "noHosts": "لم تُضبط قائمة المضيفين المسموح بهم"
         },
+        "context": {
+          "camera": "الكاميرا",
+          "inventoryZone": "منطقة المخزون (اختياري)",
+          "loading": "جارٍ تحميل الأسماء…",
+          "selectCamera": "اختر كاميرا",
+          "selectZone": "اختر منطقة مخزون",
+          "emptyCameras": "لا توجد كاميرات متاحة",
+          "emptyZones": "لا توجد مناطق مخزون متاحة",
+          "allSites": "كل المواقع المصرح بها"
+        },
         "approvedUrlFallback": "رابط معتمد",
         "noSourceContext": "لم يُذكر سياق المصدر",
         "metadataOnly": "بيانات وصفية فقط",

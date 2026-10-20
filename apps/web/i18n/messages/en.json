@@ -1000,6 +1000,16 @@
           "allowedHosts": "Allowed hosts",
           "noHosts": "No host allowlist configured"
         },
+        "context": {
+          "camera": "Camera",
+          "inventoryZone": "Inventory zone (optional)",
+          "loading": "Loading names…",
+          "selectCamera": "Select a camera",
+          "selectZone": "Select an inventory zone",
+          "emptyCameras": "No cameras available",
+          "emptyZones": "No inventory zones available",
+          "allSites": "All authorized sites"
+        },
         "approvedUrlFallback": "approved URL",
         "noSourceContext": "No source context provided",
         "metadataOnly": "Metadata only",

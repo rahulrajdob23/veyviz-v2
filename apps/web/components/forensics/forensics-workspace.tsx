@@ -43,6 +43,7 @@ import { useRecordings, useInventoryCameras } from '@/hooks/use-mock-data';
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { PersonFacePhoto } from '@/components/watchlist/person-face-photo';
 import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
+import { SourceContextSelectors } from './source-context-selectors';
 import { fetchWsTicket } from '@/lib/ws-ticket';
 import { resolveWebSocketUrl } from '@/lib/ws-url';
 import { Link } from '@/i18n/navigation';
@@ -786,32 +787,8 @@ function SearchSetupCard({
               </div>
             )}
 
-            <div className="grid gap-3 md:grid-cols-3">
-              <div className="space-y-2">
-                <Label htmlFor="forensics-camera-id">{t('fields.cameraId')}</Label>
-                <Input
-                  id="forensics-camera-id"
-                  value={cameraId}
-                  onChange={(event) => setCameraId(event.target.value)}
-                  placeholder={
-                    sourceMode === 'approvedUrl' ? t('defaults.required') : t('defaults.optional')
-                  }
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="forensics-zone-id">{t('fields.zoneId')}</Label>
-                <Input
-                  id="forensics-zone-id"
-                  value={zoneId}
-                  onChange={(event) => setZoneId(event.target.value)}
-                  placeholder={t('defaults.optional')}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="forensics-site-id">{t('fields.siteId')}</Label>
-                <p id="forensics-site-id" className="text-sm">{siteId || t('defaults.optional')}</p>
-              </div>
-            </div>
+            <SourceContextSelectors cameraId={cameraId} setCameraId={setCameraId}
+              zoneId={zoneId} setZoneId={setZoneId} siteId={siteId} />
 
             {(timeFrom || timeTo) && sourceMode === 'recording' ? (
               <div
