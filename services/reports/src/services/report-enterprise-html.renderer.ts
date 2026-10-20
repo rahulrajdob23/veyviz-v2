@@ -25,6 +25,25 @@ function siteFactsSection(report: Report, i18n: I18n) {
   const facts = (report as Report & { siteFacts?: SiteReportFacts }).siteFacts;
   if (!facts) return '';
   const ar = i18n.locale === 'ar';
+  const sourceBasis: Record<string, readonly [string, string]> = {
+    current_tenant_profile_inventory: ['Current tenant-wide Watchlist profile inventory at capture time', 'مخزون ملفات قائمة المراقبة الحالي على مستوى المستأجر وقت الالتقاط'],
+    current_tenant_policy_inventory: ['Current tenant-wide vehicle policy inventory at capture time', 'مخزون سياسات المركبات الحالي على مستوى المستأجر وقت الالتقاط'],
+    retained_owner_records: ['Retained source records', 'السجلات المحتفظ بها لدى المصدر'],
+    entry_time_retained_visits: ['Retained vehicle visits by entry time', 'زيارات المركبات المحتفظ بها حسب وقت الدخول'],
+    decision_time_retained_operator_actions: ['Retained operator actions by decision time', 'إجراءات المشغل المحتفظ بها حسب وقت القرار'],
+    decision_time_retained_principals: ['Retained operator identities by decision time', 'هويات المشغلين المحتفظ بها حسب وقت القرار'],
+    historical_policy_evaluations_not_retained: ['Historical policy evaluations are not retained', 'تقييمات السياسات التاريخية غير محتفظ بها'],
+    first_commit_retained_policy_observations: ['Retained policy observations at first processing', 'ملاحظات السياسات المحتفظ بها عند المعالجة الأولى'],
+    retained_profile_sync_events: ['Retained Watchlist profile synchronization events', 'أحداث مزامنة ملفات قائمة المراقبة المحتفظ بها'],
+    retained_indexed_intervals: ['Retained indexed recording intervals', 'فترات التسجيل المفهرسة المحتفظ بها'],
+    current_owner_object_metadata_checks: ['Current source checks of recording object metadata', 'فحوص المصدر الحالية للبيانات الوصفية لملفات التسجيل'],
+    decoded_playback: ['Decoded recording playback evidence', 'دليل تشغيل التسجيل بعد فك الترميز'],
+    retained_search_rows: ['Retained Forensics search records', 'سجلات البحث الجنائي المحتفظ بها'],
+    retained_live_state_observations: ['Retained camera status observations', 'ملاحظات حالة الكاميرات المحتفظ بها'],
+  };
+  const basisLabel = (basis?: string) => sourceBasis[basis ?? '']?.[ar ? 1 : 0]
+    ?? (ar ? 'تفاصيل أساس المصدر غير متاحة' : 'Source basis details unavailable');
+  const siteName = displayResourceName(report.meta.siteName, 'site', i18n.locale);
   const timezone = report.meta.runContext?.timezone ?? 'UTC';
   const dateTime = new Intl.DateTimeFormat(i18n.localeTag, {
     timeZone: timezone, year: 'numeric', month: 'short', day: '2-digit',
@@ -115,7 +134,7 @@ function siteFactsSection(report: Report, i18n: I18n) {
   const notes = new Map<string, string[]>();
   for (const [name, item] of Object.entries(facts.sources)) {
     for (const raw of [item.reason, item.timeBasis].filter(Boolean)) {
-      const text = sourceText(raw, item.capturedAt);
+      const text = sourceText(raw === item.basis ? basisLabel(item.basis) : raw, item.capturedAt);
       const owners = notes.get(text) ?? [];
       if (!owners.includes(name)) owners.push(name);
       notes.set(text, owners);
@@ -139,7 +158,7 @@ function siteFactsSection(report: Report, i18n: I18n) {
   );
   return panel(
     ar ? 'حقائق المصادر ونطاقها' : 'Site-wide source facts',
-    `<p>${ar ? `الموقع ${ltr(facts.scope.siteId)}؛ مخزون الكاميرات: ${escapeHtml(cameras)}. الفترة ${ltr(window)}. وقت الالتقاط ${ltr(timestamp(facts.capturedAt))}.` : escapeHtml(`Site ${facts.scope.siteId}; camera inventory: ${cameras}. Window ${window}. Captured ${timestamp(facts.capturedAt)}.`)}</p>` +
+    `<p dir="auto" style="white-space:pre-wrap">${ar ? `الموقع ${escapeHtml(siteName)}؛ مخزون الكاميرات: ${escapeHtml(cameras)}. الفترة ${ltr(window)}. وقت الالتقاط ${ltr(timestamp(facts.capturedAt))}.` : escapeHtml(`Site ${siteName}; camera inventory: ${cameras}. Window ${window}. Captured ${timestamp(facts.capturedAt)}.`)}</p>` +
       (unavailable.length
         ? `<p>${escapeHtml(status('unavailable') + ': ' + unavailable.map(([name]) => label(name)).join(', '))}.</p>`
         : '') +
@@ -156,7 +175,7 @@ function siteFactsSection(report: Report, i18n: I18n) {
               ? `<p dir="auto">سجلات القراءة حسب وقت الحدوث في الفترة المحددة؛ رُصدت السياسة عند المعالجة الأولى ${source.evaluatedFrom != null ? ltr(source.evaluatedFrom) : 'غير معروف'} حتى ${source.evaluatedThrough != null ? ltr(source.evaluatedThrough) : 'غير معروف'}، وليس بالضرورة عند وقت حدوث القراءة. التغطية جزئية والسجلات القديمة أو غير الصالحة تبقى غير معروفة؛ مخزون السياسات وقرارات المشغل حقائق منفصلة.</p>`
               : '') +
             (source.capturedAt
-              ? `<p>${ar ? `وقت الالتقاط ${ltr(timestamp(source.capturedAt))}؛ البيانات حتى ${source.dataThrough != null ? ltr(timestamp(source.dataThrough)) : 'غير مثبت'}؛ أساس الحساب ${ltr(human(source.basis))}.` : escapeHtml(`Captured ${timestamp(source.capturedAt)}; data through ${source.dataThrough != null ? timestamp(source.dataThrough) : 'not established'}; basis ${human(source.basis)}.`)}</p>`
+              ? `<p>${ar ? `وقت الالتقاط ${ltr(timestamp(source.capturedAt))}؛ البيانات حتى ${source.dataThrough != null ? ltr(timestamp(source.dataThrough)) : 'غير مثبت'}؛ أساس الحساب ${escapeHtml(basisLabel(source.basis))}.` : escapeHtml(`Captured ${timestamp(source.capturedAt)}; data through ${source.dataThrough != null ? timestamp(source.dataThrough) : 'not established'}; basis ${basisLabel(source.basis)}.`)}</p>`
               : '') +
             (source.metrics
               ? renderTable(
@@ -732,11 +751,19 @@ function evidenceAppendix(report: Report, i18n: I18n) {
     }
   }
 
+  const sourceKinds: Record<string, readonly [string, string]> = {
+    'mongo-query': ['Source database query', 'استعلام قاعدة بيانات المصدر'],
+    aggregate: ['Aggregated source records', 'سجلات المصدر المجمعة'],
+    derived: ['Calculated from source records', 'محسوب من سجلات المصدر'],
+    'llm-summary': ['AI-generated report summary', 'ملخص التقرير الذي أنشأه الذكاء الاصطناعي'],
+    chart: ['Report chart', 'مخطط التقرير'],
+    'runtime-context': ['Report execution context', 'سياق تنفيذ التقرير'],
+  };
   const sourceRows = evidence.sources.map(
     (source: NonNullable<Report['evidence']>['sources'][number]) => [
       source.id,
       source.label,
-      human(source.kind),
+      sourceKinds[source.kind]?.[i18n.locale === 'ar' ? 1 : 0] ?? (i18n.locale === 'ar' ? 'تفاصيل المصدر غير متاحة' : 'Source details unavailable'),
       source.recordCount === undefined ? '-' : String(source.recordCount),
       claimByEvidence.get(source.id)?.join('\n') ?? '-',
     ],
