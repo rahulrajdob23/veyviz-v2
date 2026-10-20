@@ -72,7 +72,9 @@
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Exact email alertId navigation corrected in d2f6bd11b; final Cloud and runtime proof pending; WhatsApp link-template gap remains open."
+      ],
       "gaps": [
         "Legacy WhatsAppv2 has no alert-link field; provider/template administration prohibited by latest human instruction"
       ]
@@ -318,12 +320,13 @@
       "gaps": []
     }
   ],
-  "currentSource": "0631fe42550b4ba66ec0f69a9a56799b2b157ae9",
+  "currentSource": "7577eaada9b55f432e1fbe2114b4e67029611d03",
   "latestQualification": {
-    "buildId": "ff43d93f-5bf3-418c-a176-63e46b3d6adf",
-    "status": "FAILURE",
-    "productChecks": "all six SUCCESS",
-    "releaseGuardFailure": "nine unchanged legacy tests lacked pinned fixture files",
+    "buildId": "468a2b91-d0a0-4881-ac23-1324fca32d00",
+    "sourceRevision": "7577eaada9b55f432e1fbe2114b4e67029611d03",
+    "status": "WORKING",
+    "productGroups": 7,
+    "checkSteps": 11,
     "runtimeEffects": 0
   },
   "testingScope": "English only by latest human instruction; Arabic tests excluded, support retained",
@@ -366,7 +369,7 @@
     "postchecksGap": "Admin and viewer login callback bootstrap failed before protected route traversal; runtime5/5 and auth-entry10 eventual passes with one retry; no unchanged retry"
   },
   "nextLabelQualification": {
-    "sourceFrozen": false,
+    "sourceFrozen": true,
     "images": [
       "web",
       "api-gateway",
@@ -377,7 +380,133 @@
     ],
     "groups": 7,
     "checkSteps": 11,
-    "status": "source frozen for Cloud; bounded Topology tests and seven product groups configured",
+    "status": "corrected immutable isolated source; seven-group Cloud qualification running",
     "runtimeClosedFindings": 0
+  },
+  "priorQualification": {
+    "buildId": "521ed97a-8d6d-4720-b438-cfc47bc85274",
+    "sourceRevision": "524e74276ed177eae8cb97529a1fff16015ed220",
+    "status": "SUCCESS",
+    "passedProductGroups": [
+      "topology",
+      "alerts",
+      "gateway",
+      "mobile-experience",
+      "reports",
+      "web",
+      "mobile"
+    ],
+    "allElevenStepsPassed": true,
+    "runtimeEffects": 0
+  },
+  "sourceComposition": {
+    "base": "9eec954a270443ee5de483f8ad8c9ccc70de1231",
+    "mobileOwnerCorrection": "2a8c63da0",
+    "labelCorrection": "0708f744a",
+    "heldArchiveExclusion": "e46d57273f4a517257f23f3e678348b81d9e78a4",
+    "deploymentBaselineProof": "28710771-1aef-4f10-a1c1-b7a78855da0c",
+    "branch": "codex/operator-label-qualified-20261020",
+    "executorCheckout": "C:/Users/rahul/.codex/worktrees/gateway-scoped-live/veyviz-mobile-app-v2",
+    "fluentMockCorrection": "713d6c031",
+    "relatedDrawingAndRecoveryCorrections": "5948c3b84",
+    "exactNotificationNavigation": "d2f6bd11b",
+    "applicationCheckout": "C:/Users/rahul/.codex/worktrees/web-scoped-live/veyviz-mobile-app-v2"
+  },
+  "qualificationHistory": [
+    {
+      "buildId": "7a90a766-97cc-48dc-9ff9-2b54fb585b92",
+      "sourceRevision": "9eec954a270443ee5de483f8ad8c9ccc70de1231",
+      "status": "FAILURE",
+      "passedSteps": [
+        "stage-guard-fixtures",
+        "dependencies",
+        "alerts",
+        "gateway",
+        "mobile-experience",
+        "reports",
+        "release-guards"
+      ],
+      "failedSteps": [
+        "topology",
+        "web",
+        "mobile",
+        "require-checks"
+      ],
+      "runtimeEffects": 0
+    },
+    {
+      "buildId": "220d74c8-8c7d-422c-a6a8-4136a8f3737d",
+      "sourceRevision": "240e8a2d34ef8ee0b33d5010659aefdf4685a975",
+      "status": "FAILURE",
+      "passedProductGroups": [
+        "alerts",
+        "gateway",
+        "mobile-experience",
+        "reports",
+        "web",
+        "mobile"
+      ],
+      "failedProductGroups": [
+        "topology"
+      ],
+      "cause": "Topology compiled; new fluent mock required explicit type. Corrected713d6c031.",
+      "guards": "SUCCESS",
+      "runtimeEffects": 0
+    },
+    {
+      "buildId": "39e98c4b-5351-4e95-a8ab-8ad82a97a420",
+      "sourceRevision": "e612b99053d1d36b7734bee2edc9bd1cd200ea63",
+      "status": "FAILURE",
+      "passedProductGroups": [
+        "alerts",
+        "gateway",
+        "mobile-experience",
+        "reports",
+        "web",
+        "mobile"
+      ],
+      "failedProductGroups": [
+        "topology"
+      ],
+      "cause": "Two batch lookup expectations retained withdrawn:false after the latest-tombstone correction.23 Topology assertions passed; two obsolete expectations corrected9825e8df3/524e74276.",
+      "guards": "SUCCESS",
+      "runtimeEffects": 0
+    }
+  ],
+  "releaseOrdering": {
+    "status": "Cloud qualified; not deployed",
+    "requiredPhases": [
+      [
+        "topology-service"
+      ],
+      [
+        "alerts-service",
+        "reports-service"
+      ],
+      [
+        "api-gateway",
+        "mobile-experience-service",
+        "web"
+      ]
+    ],
+    "reason": "New Alerts snapshots depend on the new Topology Drawing presentation RPC; readiness precedes capture.",
+    "runtimeEffects": 0,
+    "executorRevision": "81f3469e39185c200a29484f2db57f8c75efc589",
+    "checksBuildId": "b94a9745-f76f-450d-a94b-69dd02ba476b",
+    "checksStatus": "SUCCESS",
+    "phaseTimeoutMinutes": 30,
+    "topologyGate": "qualified serving EndpointSlice pods and bounded authenticated typed-empty Drawing RPC before Alerts dispatch"
+  },
+  "mobileEffectOwnership": {
+    "owner": "separate APK30 chat through authorized orchestrator",
+    "handback": false,
+    "labelsInstallationPerformed": false
+  },
+  "imageBuild": {
+    "status": "prepared-not-submitted",
+    "sourceRevision": "7577eaada9b55f432e1fbe2114b4e67029611d03",
+    "imageCount": 6,
+    "requestPath": "artifacts/operator-label-fixes-20261020/images-7577eaada/request.prepared.json",
+    "requires": "final source qualification468a2b91 SUCCESS"
   }
 }

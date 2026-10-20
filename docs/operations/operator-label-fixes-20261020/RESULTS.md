@@ -73,3 +73,43 @@ Label source review found a missing authoritative batch contract for current rul
 Reports source review confirmed rule/geometry fields are not rendered by current email, HTML, PDF or template paths; no unnecessary drawing lookup was added. Existing generation-time name freezing remains. The full release now has six affected images, adding Topology as an owner before consumers, and eleven Cloud check steps with seven product groups. These latest changes still require Cloud qualification and deployment; **0/26 findings have full runtime acceptance**.
 
 Rollback for the active English Meta v2 path retains identical flat five-parameter payload fields alongside the snapshot; the previous sender reads those fields without re-rendering. SMTP subject/text/HTML are also captured flat. Added explicit legacy-wire parity regression. A previous sender must not be assumed compatible with future language/template/link contracts; retain the qualified snapshot sender if such jobs exist. No provider configuration or template administration changed.
+
+
+## Corrected seven-group qualification   source240e8a2d3
+
+Cloud7a90a766 FAILURE: Alerts243 tests, Gateway231, selected Mobile Experience6 and selected Reports assertions passed; release guard fixtures and guards passed. Topology could not compile the reintroduced held Recordings barrier imports; Web Dashboard lacked presentation typing; Mobile separately owned pool had strict baseline type errors. This is not a seven-group pass. Originals retained under artifacts/operator-label-fixes-20261020/checks-9eec954a2/.
+
+Root corrected Dashboard typing and the historical tombstoned-rule name case in0708f744a. Mobile owner supplied2a8c63da0 (included as an ancestor). In the isolated label checkout only, e46d57273 reapplies the existing held-feature exclusion65c7868e, without Contracts/Recordings changes or loss of Drawing code. Read-only actual staging proof28710771 confirms the deployed Topology compiled site service has no Recordings barrier and retains runtime camera withdrawal and applied-generation checks. Removed barrier tests are not described as equivalent coverage. Main checkout's held feature remains untouched.
+
+Final source240e8a2d34ef8ee0b33d5010659aefdf4685a975 is pushed on codex/operator-label-qualified-20261020. Cloud220d74c8-8c7d-422c-a6a8-4136a8f3737d is running the full11steps/7productgroups plus existing SitesService unit contracts. No images are built from failed9eec. Build only the six affected images from the same corrected source after qualification passes. No label deployment or provider send occurred;0/26 runtime acceptance. Existing Operator WhatsApp pipeline only, no Arabic testing or Meta administration; L06 link and L07 language gaps remain explicit.
+
+
+## Superseding source and release order
+
+Cloud220d74c8 completed FAILURE with six product groups passing (Alerts, Gateway, Mobile Experience, Reports, Web, Mobile) and guards passing. Topology implementation compiled; its new fluent-query mock required an explicit type. That test-only fix713d6c031 and related L24/L25 Drawing/Dashboard/Forensics bypass corrections5948c3b84 are retained in final application sourcee612b99053d1d36b7734bee2edc9bd1cd200ea63. Full Cloud39e98c4b-5351-4e95-a8ab-8ad82a97a420 is queued. Its Web group adds two English-only Drawing suites. Earlier failures remain failed; no images built yet.
+
+Actual read-only baseline635faa78 SUCCESS captured revision185, full35 controllers, exact12 affected image slots and all six prior digests. Fresh entire stored-chart SHA1e2c1fa482cfbb388d9bb45aea5dcc4e018b551921c996836f32e38540e3f951 and chart archive SHA bd5036a651d6bf9c0142a1663f15b63269fbd79bdfab6bcce8b73dce4a7a391d come from that same actual capture. Originals: artifacts/operator-label-fixes-20261020/baseline185-capture/.
+
+Astra independently identified the simultaneous Topology+Alerts owner phase as unsafe for immutable notification presentation: an old Topology pod lacks the new RPC and an unavailable result would be frozen even after recovery. Root is correcting only the closed release ordering: Topology convergence and capability first; Alerts+Reports next; Gateway+ME+Web last. Preserve all existing image-only/settings/chart/controller/no-send guards, with30-minute waited Helm timeout for each phase. Executor-only correction will have its applicable Cloud qualification; application images/checks remain bound to immutablee612 source.
+
+The APK30 owner explicitly still holds all phone/artifact effects. No mobile handback, label install or downgrade is authorized by that coordination state. Root did not touch the phone. Browser preflight remains unproved after a stalled secure sign-in; no protected-route or label UI acceptance is awarded.
+
+
+## Latest application and executor qualification
+
+Cloud39e98c4b terminal FAILURE: six product groups and release guards passed, including both added Drawing presentation/recovery suites. Topology ran23 passing assertions; two batch-query expectations retained the obsolete withdrawn:false filter. Correction9825e8df3 (isolated524e74276) updates only those expectations; latest-tombstone behavior and tenant/batch requirements remain tested. Final application source524e74276ed177eae8cb97529a1fff16015ed220 is pushed; full Cloud521ed97a-8d6d-4720-b438-cfc47bc85274 WORKING. No application images built yet.
+
+Executor-only source81f3469e39185c200a29484f2db57f8c75efc589 is separately frozen at C:/Users/rahul/.codex/worktrees/gateway-scoped-live/veyviz-mobile-app-v2. Three closed phases use30-minute Helm timeouts; fresh EndpointSlice UID/image joins and a bounded authenticated empty Drawing RPC precede new Alerts. Expected endpoint lag has a fixed120-second convergence deadline; other failures stop. Existing image/chart/settings/controller/no-send proofs remain. Applicable Cloudb94a9745-f76f-450d-a94b-69dd02ba476b QUEUED. Application/check/image source stays524; executor controls do not require rebuilding unchanged application inputs.
+
+No label runtime effect, message send or phone action.0/26 runtime-closed. Latest browser response explicitly reports Browser Use resolving a paused document response; attempts stopped, authentication and protected routes unproved. Existing APK30 owner retains phone/artifacts; no handback.
+
+
+## Current checkpoint   final navigation source
+
+Cloud521ed97a SUCCESS at application source524e74276: all seven product groups and all eleven steps passed. Executor81f3469e Cloudb94a9745 SUCCESS: ordered phases, endpoint convergence/capability and existing preservation/no-send controls qualified. Original provider receipts are retained separately; neither proves staging acceptance.
+
+Root found the notification alertId journey still combined an exact target with unrelated saved site/date/camera filters. Correctionfe487e4e3 (isolatedd2f6bd11b) makes exact requests page1/limit1/events, preserving server authorization and removing only incidental UI predicates. Exact results reject stale/denied/cache/realtime substitutions; new links select siteId=all and old links remain supported. Explicit close or user filter navigation clears only alertId, preserving other context. English regressions cover a successful row followed by same-ID403 and foreign empty result, parameter variants and exiting the exact view.
+
+Final application source7577eaada9b55f432e1fbe2114b4e67029611d03 is pushed. FullCloud468a2b91-d0a0-4881-ac23-1324fca32d00 WORKING. Exact six-image request is prepared under artifacts/operator-label-fixes-20261020/images-7577eaada/ but NOT submitted until this final qualification succeeds. Executor remains independently frozen81f3469e. Coordinator received the three-phase plan and ownership handoff; phone/artifact effects remain held by APK30 owner.
+
+No label image deployment, controlled provider message or mobile install yet;0/26 runtime acceptance. L06 WhatsApp alert link and L07 language evidence remain open under existing-template/English-only constraints. Rollback keeps previous six digests from actual185; reverse dependency order is consumers, then Alerts/Reports, then Topology. For a successful186/187/188 rollout, stored187 then186 then185 are the reverse image states; use the canonical Cloud/Helm path with waited convergence and full preservation proof, never blindly apply the forward phase order to a downgrade. Existing accepted/indeterminate deliveries remain immutable and unsent legacy jobs keep their compatible captured English-v2/SMTP wire fields.
