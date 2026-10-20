@@ -1,0 +1,16 @@
+{
+  "sourceRevision": "dccc3fe07c397bc5c8100b991ab92ec6c6e6fb98",
+  "actualInputReadBuild": "e3e54cc9-2143-4a7e-9608-e17084cc529e",
+  "inputs": {
+    "en": {
+      "captureSHA256": "1dedc65dee4dcf245412aadb2dd9b011e8c0297477c5b07cddeef4bb883de7d8",
+      "rowSHA256": "0cc96cd648f4e7257e8dd0a20a6ff8231c3af34d2ebec49f1c2466fef372f8ac"
+    },
+    "ar": {
+      "captureSHA256": "e3f4e261f1370feed1e1bf22815048a48ec309c441300dfcdc9a77af99a48a6d",
+      "rowSHA256": "758e10f925fc29a621f99cd79f97fd417d4a96a3cdaeef35f092e47c78725191"
+    }
+  },
+  "sourceArchiveSha256": "2b9422de3ffeb812b388795b253c1f10a6a7e4b224d63d8db4fc96eb742335dd",
+  "bytes": 1797303
+}

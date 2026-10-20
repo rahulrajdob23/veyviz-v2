@@ -1,44 +1,42 @@
-# Reports R01-R18 execution result - 20 October 2026
+# Reports R01–R18 current results — 20 October 2026
 
-**0 of18 families complete.** No family is awarded from partial results. New work stopped at47percent, as authorized (baseline44, hard ceiling48).
+**6/18 complete under the approved shortened procedures: R01, R02, R03, R05, R09, R15.** Earlier results are preserved in RESULTS-initial-budget-stop.md; their counts/deployment statements are historical. The historical checklist rows retain provenance, not additional requirements. Evidence mapping: approved-scope-results.md.
 
-## Confirmed product defect and source correction
+## Deployment completed
 
-Actual simultaneous same-key requests returned201 and500. Reports logs identify printer429. Both callers reached a capacity-one per-pod printer before durable artifact creation. Existing GCS create-only storage already prevents replacement. Source commits46b5555ae and09ec291c8 coordinate per-pod printing and same-run work after authorization, retaining independent caller email intent. Cloud aceb2148-4c38-4a29-a57b-18ca6243e696 passed Reports build and124 tests across3 suites,0pending. Earlier Cloud7ac3dcd9-22d8-4a39-9057-ba4fc5fbdf20 passed231 tests across10 suites. These are contract checks, not staging acceptance.
+Cloud c6ac0696-b48f-4541-bb3b-361d762f4430/global SUCCESS at06:33:18Z. Actual staging Helm183. Both Reports containers use sha256:e0b98e28d091f9cf2a96ea7b8b2010a9e4702bc83fcf73be6fcec91d3014e17a. Complete stored chart/settings,37otherimagevalues/eightprotectedcontrollers preserved. Mobile no-send unchanged; no provider sends. Image a458b0a1 and124-test qualification aceb2148 retained. Source committed/pushed dccc3fe07c397bc5c8100b991ab92ec6c6e6fb98. No deployment is pending.
 
-**Not deployed.** No services restarted. Live Reports remains digest172f83027c4ec09950ec83e452b010a4c84e729e011f94ad7c8d11d0044c3aeb. Bounded release lookup found no ready Reports-only release182 runtime packet. Canonical wrapper supports focused Builds, but existing mobile updater is service/baseline-specific and ordinary reuse explicitly excludes Reports. No deployment-controller redesign or unsafe reuse occurred. Next actual release assertion: canonical Reports-only digest update preserving complete182 chart/settings/all other images, then simultaneous browser generation and recovery variants.
+## Actual R02 closure
 
-## Actual saved report evidence
+Normal gated-community Admin, site stg133-20261010-r01-a1, key reports-r02-pair-20261020-0643. Concurrent requests both201, same report RPT-gatedcommu-IDEM-8a67629d031674d6bfc7d73e, window, object and generation1792478589253123. Deliberately discarded committed201 response; ordinary retry201 preserves same object/generation. Same key with sitea2 returns409 scope conflict. All emailfalse; interception cleared. Earlier interrupted observation is separately recorded, not paired proof.
 
-Normal Admin, tenant gated-community, site stg133-20261010-r01-a1,60minutes, America/New_York. Original RPT-gatedcommu-IDEM-d9260afaab3babdae3b08f97,04:28:43.867Z. Its952293-byte PDF SHA256 is e990f3ea3f90fa08c46952cdba553f72453a2674759a26fb30aa8cf9e5c99aee. After ordinary disabled Watchlist fixture creation changed inventory3to4, original data/HTML hashes and downloaded PDF bytes remained identical. Explicit Refresh generated RPT-gatedcommu-IDEM-938dc66589bd06237c24109e at04:34:25.904Z with inventory4. This does not replace the retained original detection1to2 variant.
+Receipts: artifacts/reports-acceptance-20261020/root/resume/r02-{concurrent-deployed,loss-recovery-deployed,scope-conflict-deployed}.actual.json, lost-response control/DOM, r02-success.png and r02-conflict.png. Runtime proof: gs://veyviz-staging-release-evidence/release-evidence/reports-image-update/c6ac0696-b48f-4541-bb3b-361d762f4430/reports-image-update-private/runtime-proof.json.
 
-104 metric audit entries matched frozen metric pointers and required metadata or explicit unsupported reasons.60unknown-unit entries have reasons. Independent upstream truth and owner-rename/BSON variants remain open.13PDF pages visually reviewed; current banner intact, tags/glyph/bounds checked. Keyboard and narrow layout checked; actual speech and200percent zoom not proved. Actual forecast reason is history_coverage_unavailable, not sufficient certified history or a proven insufficient-certified-history case.
+## Current family disposition
 
-## Exact remaining family gaps
+| Family | Result / exact remaining assertion |
+|---|---|
+| R01 | COMPLETE: paired frozen preview/save; source inventory3→4 leaves original data/HTML/PDF identical; explicit Refresh newrun with4. Historical detection-specific method is not an added gate. |
+| R02 | COMPLETE: actual concurrent/lost-response recovery/one artifact/changed-scope conflict above. |
+| R03 | COMPLETE approved sandbox MIME scope: original/authdownload/actual native TCP captured attachment same E990 hash; HTML/PDF agree. Not staging outbox/external provider/mailbox delivery; omitted variants remain unverified. |
+| R04 | OPEN: scoped LPR six decisions/visits/exact end boundary. Allowed replay ingest500/reset commit unknown; do not resend unchanged. Fixture-site machine permission absent. |
+| R05 | OPEN: current Forensics read-only census174de2f7 and actual7-day preview agree3searches/2complete/1failed,1hit/1empty. Internal cancelled job is not processor-failure proof. Watchlist lifecycle/match independent oracle and count-only media exclusion remain. Reuse existing jobs. |
+| R06 | OPEN: clipped overlap/playable unions/missing objects/foreign controls. Existing decoded playback alone insufficient. |
+| R07 | OPEN: controlled current/stale/partial/missing health inputs. Snapshot honesty is not historical uptime. |
+| R08 | OPEN: genuine complete-zero authority plus missing/partial/stale matrix; empty result alone insufficient. |
+| R09 | COMPLETE:104 frozen numeric/null envelopes/metadata/reasons match; owner change and reopen preserve data/HTML/PDF. Rename/BSON are possible methods, not added gates. |
+| R10 | OPEN: actual ordered/duplicate/late/corrected events against independent raw oracle, gauge/coverage semantics. |
+| R11 | OPEN: supported staging source-selection transition/restoration or qualified equivalent receipt; local historical monitoring insufficient. |
+| R12 | OPEN: actual scheduled/manual logical runs/claims/short recovery with one artifact/effect; SMTP fixture does not exercise scheduler/outbox. Long variants explicitly skipped, never original passes. |
+| R13 | OPEN: missing/wrongsite recipient/queued permission withdrawal/retry; actual isolated source/settings control not delivered. No external sends. |
+| R14 | OPEN only for committed-run/backing-object-missing. Actual expired token, owner refresh same original/hash, existing foreign test-an Admin403 without PDF, later owner download same283305d4 hash, older artifact and unknown report404 pass. Read-only census6a15f503 SUCCESS found10committedobjects allpresent; no available missing-object fixture. |
+| R15 | COMPLETE approved Cloud adversarial/timeout plus staging fallback: actual HTTP26 EN/AR, real timeout, disabled no request, product deterministic fallback. Genuine external accepted provider remains explicitly unverified. |
+| R16 | OPEN: full AI-on/off numeric/null graph comparison. Genuine current Gate ENba396f/ARcdabbf snapshots have available operatorFacts; actual native row export e3e54cc9 SUCCESS, genuine summaryInput present/no violations; Cloud43096c8c SUCCESS6cases/current-image PDFs; final PDF facts comparison pending. Client-only immutable input remains insufficient. |
+| R17 | OPEN: actual staging insufficient-history explanation/PDF. Current history_coverage_unavailable means unknown authority, not insufficient history. Synthetic backtests retained; sufficient-history variant conditional. No new certification project. |
+| R18 | OPEN: true200% browserzoom, actual screen-reader speech and Arabic warning/evidence body localization. EN/AR13-page PDFs/RTL/narrow/keyboard/longnames proved. AX/tags/resize do not replace speech/zoom; no APK dependency. |
 
-- **R01**: Actual old preview data and HTML hashes and original PDF SHA remain identical after disabled Watchlist inventory changes3 to4; explicit Refresh creates new ID/window with4. Original detection1-to2 chronology and independent owner snapshot/cold graph not established.
-- **R02**: Actual concurrent same-key browser POSTs: one201 and one500; Reports log identifies printer429. Fix09ec291c8 Cloud124 tests passed, NOT deployed. Successful lost committed response, changed-scope conflict and controlled frozen-before-artifact recovery not executed.
-- **R03**: Saved original PDF downloaded before/after source change has SHA e990f3ea3f90fa08c46952cdba553f72453a2674759a26fb30aa8cf9e5c99aee. Actual HTML/PDF inspected. No isolated owned raw-MIME capture recipient or fixture-scoped durable delivery graph delivered; no send occurred.
-- **R04**: Normal authorized Admin/site and policy inventory2 available; visits0. Required recognition machine actor, six decision events and fixed exact-boundary owner scope transport not delivered. Existing contract/historical proof retained only in original scope.
-- **R05**: Ordinary Admin created disabled synthetic non-person profile3607c0e0-9fc9-432d-9cd7-83cf884eec70; inventory3-to4 observed. No match callback principal or hit/empty/failed Forensics outcomes delivered. Lifecycle replay/delete/boundary/outage variants unexecuted. Fixture intentionally retained disabled; no irreversible delete.
-- **R06**: Actual synthetic recording v01-current-1791950618310 decoded1280x720 with progressing playback. Required original O2 overlapping interval fixture, missing/failed objects, fixed-scope transport and foreign controls not delivered; playback alone is not duration-union proof.
-- **R07**: Current report labels camera snapshot separately and does not invent historical uptime; missing state is unreported rather than confirmed offline. Six controlled current/stale/partial/undated input variants and seven captures not supplied/executed.
-- **R08**: Actual PDF/HTML displays unavailable/partial reasons and zero-valued source fields. Complete-zero owner authority and complete stale/partial/missing controlled state matrix not delivered; observed empty records alone never establish complete zero.
-- **R09**: 104 frozen metric audit entries checked: no mismatched values or missing required fields without explicit reason;60 unknown units carry unsupported reasons. Independent upstream raw truth/BSON normalization/actual owner rename and full cold owner graph unproved.
-- **R10**: No authorized ordered/duplicate/late/corrected event fixture, independent raw-event oracle, or controlled restart/recovery source delivered. Current projection readback is diagnostic only, not event ingestion acceptance.
-- **R11**: Source supports incident-family selection only. No actual controlled staging selection/restoration or currently qualified equivalent runtime receipt. No demonstrated product choice requiring human semantic decision.
-- **R12**: Cloud contracts include outbox/claim cases, not actual SMTP/scheduler effects. No isolated owned recipient/raw-MIME readback and supported isolated short claim/fault controls. No scheduler/config/SMTP mutation. Approved long natural-duration omissions remain explicit skips, not original passes.
-- **R13**: Existing masked recipient covers both fixture sites and is not owned isolated capture. No sends/settings changes. Missing/wrong-site/queued revocation/replacement/retry variants and independent cold settings/effect proof remain unexecuted.
-- **R14**: Actual authorized saved original download readable and same bytes after source change. No approved expired locator fixture, foreign actor or absent object exercised. Approved long natural expiry omitted; original old-version identity must be retained.
-- **R15**: Actual staging LLM disabled and usable deterministic EN summary observed. Current231-test Cloud run covers checked-fact/adversarial contracts; no genuine accepted provider request or actual nonresponding transport timeout executed. Disabled configuration does not satisfy accepted AI.
-- **R16**: Actual EN disabled fallback observed; Cloud source contracts cover locale/numeric safety. No matched staging AI-on/off/refused EN/AR graphs or real accepted transport. Preserve exact equality oracle, no tolerance.
-- **R17**: Current saved report says history_coverage_unavailable, forecast/calibration empty, acceptedfalse.231-test Cloud run includes synthetic-series/backtest suites. Current epoch/abort/retry/correction/gap lifecycle has no qualified Cloud recipe found; retired local driver not run. Do not call history authority absent merely insufficient certified history. Approved long-history omissions remain skips; no certification project started.
-- **R18**: Actual13-page saved PDF reviewed with tags/glyph/bounds and banner intact. Actual EN keyboard/tab focus and narrow layout observed with scrollable nested tables. Fresh AR, long-name variants, true200percent zoom and actual screen-reader spoken output unproved; Narrator installed but native UI disabled. AX/PDF tags cannot replace speech.
+## Budget and restoration
 
-## Restoration and custody
+Old authorized59/checkpoint52; meter unexpectedly reset after51, without redeeming credit. Preserve8 remaining points: NEW hard8, reserve from7. Latest new5 approximately old56; late checkpoint disclosed. No new allowance inferred.
 
-No SMTP messages, recipient changes, AI/provider settings, scheduler changes, deployment or machine ingestion effects occurred. Disabled synthetic Watchlist profile3607c0e0-9fc9-432d-9cd7-83cf884eec70 remains visibly labelled and disabled; irreversible hard deletion was not performed. Response interception cleared; presentation viewport restored. All original assertions and approved omission distinctions remain in checklist.json. See evidence-manifest.json for hashes and private GCS custody; ignored local artifacts alone are not claimed preserved in Git.
-
-No mobile/MQTT/FCM work resumed. Existing mobile no-send state remains unchanged. Historical local evidence remains qualified only for its actual original scope.
-
-The early worker READINESS notes are chronological inputs, superseded by currentObservation in checklist.json and this result. No new human product decision was identified; missing execution inputs and deployment custody are engineering prerequisites, not requests to redefine completion.
+Root sole effects/release/ledger owner. Browser interception cleared, emailfalse, mobile/MQTT/FCM/no-send unchanged. LPR fixtureA restored disabled/log_only/no alerts/no gate automation, notes preserved201; fixtureB remains disabled; disabled synthetic Watchlist fixture stays disabled. Test recipient has no sites; no sends. Fixture flags restored; selected60files/8.27MB private evidence upload succeeded. Final result Git push is pending.

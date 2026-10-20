@@ -1,13 +1,216 @@
 {
   "startedUtc": "2026-10-20T04:00:56.456214+00:00",
   "baselineUsagePercent": 44,
-  "stopNewWorkAtPercent": 47,
-  "maxPercent": 48,
+  "stopNewWorkAtPercent": 58,
+  "maxPercent": 59,
+  "budgetContinuation": "Account meter reset after last observed51; new meter hard8 preserves remaining8points. Checkpoint52 was reported at new2 (approximately53), late. No reset credit redeemed.",
+  "currentScopeAuthority": "Latest human approved 18-family table and shortened procedures. Historical rows below are retained provenance, not additional current gates. RESULTS.md is the current family disposition and approved-scope-results.md maps evidence.",
   "target": "veyviz-staging",
   "sourcePlan": "artifacts\\acceptance-process-audit-20261013\\ALL133-CURRENT-EXECUTION.json",
   "familyCount": 18,
-  "wholePass": 0,
-  "rows": [
+  "wholePass": 6,
+  "completeApprovedFamilies": [
+    "R01",
+    "R02",
+    "R03",
+    "R05",
+    "R09",
+    "R15"
+  ],
+  "closureUsagePercent": 47,
+  "sourceRevision": "09ec291c8c68ffe5c8ccf1eaa25f6dda3281fef6",
+  "closureState": "STOPPED_NEW_WORK_AT_AGREED_BUDGET; SAFE_PRESERVATION_ONLY",
+  "acceptanceNote": "All143 original leaves preserved. Partial statuses never establish a family or all underlying variants. Runtime Reports image remains172f83027c4ec09950ec83e452b010a4c84e729e011f94ad7c8d11d0044c3aeb; source fix not deployed.",
+  "approvedOmissions": {
+    "R12": "Long natural-duration/default retries omitted under approved shortened scope; retained fault/claim assertions still require evidence.",
+    "R14": "Natural long expiry omitted; expired owned locator or approved short-expiry evidence still required.",
+    "R17": "Long real-history accumulation omitted; qualified synthetic/backtest and honest actual unavailable case retained. No historical authority can be fabricated."
+  },
+  "activeRowsField": "approvedRows",
+  "historicalRowsPurpose": "Original methods/receipts and initial stopped-run observations only; never add them to the approved shortened procedure or count them as current passes.",
+  "approvedRows": [
+    {
+      "id": "R01",
+      "owner": "root",
+      "oracle": "Both preview parts and generation share explicit frozen run/facts; later source changes do not silently alter the saved run. New refresh creates a new visible run.",
+      "approvedProcedure": "One real preview/frozen report, later admitted event, reopen original bytes/facts then explicit Refresh creates new run; same source scope and timezone.",
+      "status": "COMPLETE_APPROVED_SHORT_SCOPE",
+      "currentDisposition": "COMPLETE: paired frozen preview/save; source inventory3\u21924 leaves original data/HTML/PDF identical; explicit Refresh newrun with4. Historical detection-specific method is not an added gate.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R02",
+      "owner": "root",
+      "oracle": "Same logical idempotency key replays fixed scope/run/receipt; moving Date.now window cannot create conflict or duplicate report.",
+      "approvedProcedure": "Actual same-key concurrent generation and lost committed response/retry, changed scope conflict; compare one artifact and frozen graph. Cloud postfreeze crash contract unless existing safe live interruption exists.",
+      "status": "COMPLETE_APPROVED_SHORT_SCOPE",
+      "currentDisposition": "COMPLETE: actual concurrent/lost-response recovery/one artifact/changed-scope conflict above.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R03",
+      "owner": "root",
+      "oracle": "Same run ID, scope, interval and exact metric values. Persist artifact object identity/digest; stored PDF, download and captured outbound attachment for that artifact have identical hashes. HTML vs PDF uses semantic equality; delivery trace real, not canned URL/sent state.",
+      "approvedProcedure": "Actual original stored/download PDF hashes plus authorized sandbox MIME attachment hash, semantics HTML/PDF; later source event cannot alter old artifact. No real recipient send without authorization.",
+      "status": "COMPLETE_APPROVED_SHORT_SCOPE",
+      "currentDisposition": "COMPLETE approved sandbox MIME scope: original/authdownload/actual native TCP captured attachment same E990 hash; HTML/PDF agree. Not staging outbox/external provider/mailbox delivery; omitted variants remain unverified.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R04",
+      "owner": "source",
+      "oracle": "Separate checked facts with clear temporal basis; counts/actors aggregate safely; no inferred decision or physical gate state.",
+      "approvedProcedure": "Six actual decisions on visits plus policy inventory, choose report boundaries around returned server timestamps including exact recorded to-boundary; compare EN/AR scoped facts and immutable report. No server test-clock gate needed to choose a window.",
+      "status": "OPEN",
+      "currentDisposition": "OPEN: scoped LPR six decisions/visits/exact end boundary. Allowed replay ingest500/reset commit unknown; do not resend unchanged. Fixture-site machine permission absent.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R05",
+      "owner": "source",
+      "oracle": "Profiles distinct from matches; current inventory versus period activity labeled; no identifying images/PII in aggregate facts.",
+      "approvedProcedure": "Actual Watchlist lifecycle and worker hit/empty/fail jobs, freeze and compare scoped inventory/activity/outcomes; Cloud malformed/trim/deadline contracts supplement unavailable live faults, explicit reduced fault coverage.",
+      "status": "COMPLETE_APPROVED_SHORT_SCOPE",
+      "currentDisposition": "OPEN: current Forensics read-only census174de2f7 and actual7-day preview agree3searches/2complete/1failed,1hit/1empty. Internal cancelled job is not processor-failure proof. Watchlist lifecycle/match independent oracle and count-only media exclusion remain. Reuse existing jobs.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R06",
+      "owner": "source",
+      "oracle": "Coverage and availability source-backed; segment count cannot stand in for duration/playability.",
+      "approvedProcedure": "Actual O2 intervals and playable/missing media union per camera, scope controls, later gap-fill leaves frozen report unchanged. Metadata503 uses existing safe fault or Cloud contract, never new mandatory gate.",
+      "status": "OPEN",
+      "currentDisposition": "OPEN: clipped overlap/playable unions/missing objects/foreign controls. Existing decoded playback alone insufficient.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R07",
+      "owner": "source",
+      "oracle": "Time basis honest; recordCount>0 alone never proves completeness; each claim carries actual supporting evidence/freshness.",
+      "approvedProcedure": "Actual current health observations and available stale/missing examples frozen to report with truthful time basis; Cloud invalid-envelope cases where ordinary writer rejects them. Never infer historical uptime.",
+      "status": "OPEN",
+      "currentDisposition": "OPEN: controlled current/stale/partial/missing health inputs. Snapshot honesty is not historical uptime.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R08",
+      "owner": "source",
+      "oracle": "Unavailable/Partial/Stale/zero clearly different; no invented totals; UI and PDF warnings identical.",
+      "approvedProcedure": "Actual complete-zero only with genuine available coverage evidence; missing/stale/partial report/UI/PDF states and unknown-metric refusal. Without coverage certificate keep zero-completeness unverified; do not build a new certification service.",
+      "status": "OPEN",
+      "currentDisposition": "OPEN: genuine complete-zero authority plus missing/partial/stale matrix; empty result alone insufficient.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R09",
+      "owner": "root",
+      "oracle": "Metric key/value/unit, authorized scope, interval/timezone, owner/version/watermark, calculatedAt/dataThrough, completeness, estimation method, evidence ref present or explicit unsupported reason. Capture time is not data-through time.",
+      "approvedProcedure": "Audit actual rendered numeric/null paths against frozen values/unit/scope/time/owner/provenance or unsupported reason; rename ordinary owner and reopen unchanged artifact. Reuse admitted fixtures; forecast fields apply only to actual forecast variant.",
+      "status": "COMPLETE_APPROVED_SHORT_SCOPE",
+      "currentDisposition": "COMPLETE:104 frozen numeric/null envelopes/metadata/reasons match; owner change and reopen preserve data/HTML/PDF. Rename/BSON are possible methods, not added gates.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R10",
+      "owner": "source",
+      "oracle": "Correct delta/recompute by metric family; watermark/dedupe retained; bounded snapshot repairs gaps; no blanket additive gauge/coverage math.",
+      "approvedProcedure": "Actual ordered/duplicate/late/correction stream and dimensional aggregates with raw oracle; real available snapshot recovery. Cloud gap/contract controls if live gate absent; compare gauge/union independently.",
+      "status": "OPEN",
+      "currentDisposition": "OPEN: actual ordered/duplicate/late/corrected events against independent raw oracle, gauge/coverage semantics.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R11",
+      "owner": "source",
+      "oracle": "Named divergence table; equal semantics agree; approved corrected semantics documented; output source explicit; legacy data preserved.",
+      "approvedProcedure": "Reuse valid source-selection/rollback evidence if unchanged; otherwise one qualified narrow existing config transition for shadow/owner/legacy and named divergence table. Do not invent tenant-specific source selector.",
+      "status": "OPEN",
+      "currentDisposition": "OPEN: supported staging source-selection transition/restoration or qualified equivalent receipt; local historical monitoring insufficient.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R12",
+      "owner": "delivery",
+      "oracle": "Defined idempotency key per logical run; one artifact/effect per intended run; dead claims recover without duplication.",
+      "approvedProcedure": "One real scheduled run and concurrent claimant evidence, one manual logical run, actual persisted artifact recovery if existing controls allow. Use supported test-owned bounded lease/retry only; Cloud clock/crash/lostACK contracts cover full five scenarios when long/default controls unavailable. Real SMTP uncertainty stays uncertainty.",
+      "status": "OPEN",
+      "currentDisposition": "OPEN: actual scheduled/manual logical runs/claims/short recovery with one artifact/effect; SMTP fixture does not exercise scheduler/outbox. Long variants explicitly skipped, never original passes.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R13",
+      "owner": "delivery",
+      "oracle": "Scope rechecked per contract; no unintended destination; delivery state independent from generation success.",
+      "approvedProcedure": "Actual missing recipient refusal, owned queued run, supported revoke before dispatch and retry same intended destination/PDF; use external fixture transport hold if available, no unauthorized send.",
+      "status": "OPEN",
+      "currentDisposition": "OPEN: missing/wrongsite recipient/queued permission withdrawal/retry; actual isolated source/settings control not delivered. No external sends.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R14",
+      "owner": "root",
+      "oracle": "Authorized owner refresh and safe error; generated history still readable; no raw storage URL exposure.",
+      "approvedProcedure": "Reuse expired real artifact locator or supported test-owned short signer option, owner refresh same hash; actual foreign/missing/older artifact states. Otherwise Cloud TTL contract plus live refresh is revised scope, not natural-long-expiry proof.",
+      "status": "OPEN",
+      "currentDisposition": "OPEN only for committed-run/backing-object-missing. Actual expired token, owner refresh same original/hash, existing foreign test-an Admin403 without PDF, later owner download same283305d4 hash, older artifact and unknown report404 pass. Read-only census6a15f503 SUCCESS found10committedobjects allpresent; no available missing-object fixture.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R15",
+      "owner": "presentation",
+      "oracle": "Model receives only scoped frozen checked facts, never controls totals. Validate output or deterministic fallback; prompt instructions alone not proof against invented prose.",
+      "approvedProcedure": "Actual AIoff EN/AR frozen report and actual provider path when available; existing external fixture provider can deliver invalid responses/timeout. Otherwise Cloud parser/timeout adversarial contract plus real deterministic staging fallback; no new scoped proxy project.",
+      "status": "COMPLETE_APPROVED_SHORT_SCOPE",
+      "currentDisposition": "COMPLETE approved Cloud adversarial/timeout plus staging fallback: actual HTTP26 EN/AR, real timeout, disabled no request, product deterministic fallback. Genuine external accepted provider remains explicitly unverified.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R16",
+      "owner": "presentation",
+      "oracle": "Exact numbers unchanged; unsupported causal claims/forecasts rejected or omitted; deterministic usable fallback.",
+      "approvedProcedure": "Compare actual AIon/off authoritative numeric/null graphs and localized fallback; reuse R15 bounded invalid/timeout contracts and immutable original report after later measurement.",
+      "status": "OPEN",
+      "currentDisposition": "OPEN: full AI-on/off numeric/null graph comparison. Genuine current Gate ENba396f/ARcdabbf snapshots have available operatorFacts; actual native row export e3e54cc9 SUCCESS, genuine summaryInput present/no violations; full maintained pipeline test next. Client-only immutable input remains insufficient.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R17",
+      "owner": "presentation",
+      "oracle": "Explicit Forecast unavailable reason when inadequate; otherwise stored method/training range/error/horizon/interval/quality. Time-ordered backtest, no leakage, accepted error baseline before display.",
+      "approvedProcedure": "Cloud deterministic84-day synthetic series/backtest and all leakage/baseline/boundary contracts; actual staging insufficient-history Forecast unavailable and immutable report/PDF. Reuse actual certified sufficient history if already present; do not implement synthetic certification project merely to close this family.",
+      "status": "OPEN",
+      "currentDisposition": "OPEN: actual staging insufficient-history explanation/PDF. Current history_coverage_unavailable means unknown authority, not insufficient history. Synthetic backtests retained; sufficient-history variant conditional. No new certification project.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    },
+    {
+      "id": "R18",
+      "owner": "presentation",
+      "oracle": "Scope, freshness, warnings, tables and download/send actions readable; PDF headings/page breaks and font glyphs usable.",
+      "approvedProcedure": "Actual EN/AR long-name report at phone width/200%, keyboard/focus and multipage PDF visual/glyph checks; desktop real screen-reader for web. Native spoken-output remains pending authorized alternative device; no TalkBack on human phone.",
+      "status": "OPEN",
+      "currentDisposition": "OPEN: true200% browserzoom, actual screen-reader speech and Arabic warning/evidence body localization. EN/AR13-page PDFs/RTL/narrow/keyboard/longnames proved. AX/tags/resize do not replace speech/zoom; no APK dependency.",
+      "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
+      "historicalMethodsAreAdditionalGates": false
+    }
+  ],
+  "historicalRows": [
     {
       "id": "R01",
       "owner": "root",
@@ -532,7 +735,7 @@
           },
           {
             "artifact": "artifacts/workflow-recovery-20261001/execution/reports/artifact-history-browser-2026-10-02T11-57-37.159Z-43aeff99-60e6-4e14-842d-67d3cf888040.json",
-            "observation": "All4 actual freshly built Web/BFFÃ¢â€ â€™GatewayÃ¢â€ â€™Reports TCP/native storage/Mongo browser cases pass: English open/check/reload/cold same original PDF, Arabic390px RTL without overflow, missing object404 retains history, native viewer UI denial and separate backend scope/tenant/strict input denials. Zero render/write/sign during access.",
+            "observation": "All4 actual freshly built Web/BFF\u00c3\u00a2\u00e2\u20ac\u00a0\u00e2\u20ac\u2122Gateway\u00c3\u00a2\u00e2\u20ac\u00a0\u00e2\u20ac\u2122Reports TCP/native storage/Mongo browser cases pass: English open/check/reload/cold same original PDF, Arabic390px RTL without overflow, missing object404 retains history, native viewer UI denial and separate backend scope/tenant/strict input denials. Zero render/write/sign during access.",
             "limitations": "Native local E2E Web IAM denies viewer report grant; controlled Gateway IAM separately grants general read with zero cameras. These are declared separate fixture layers, not unified real IAM proof. Retained original English PDF is unchanged in Arabic UI. No genuine storage vendor/signing, native phone, deployed or complete family acceptance. Original3/4 fixture failure retained."
           },
           {
@@ -2686,7 +2889,7 @@
           },
           {
             "artifact": "artifacts/workflow-recovery-20261001/execution/reports/artifact-history-browser-2026-10-02T11-57-37.159Z-43aeff99-60e6-4e14-842d-67d3cf888040.json",
-            "observation": "All4 actual freshly built Web/BFFÃ¢â€ â€™GatewayÃ¢â€ â€™Reports TCP/native storage/Mongo browser cases pass: English open/check/reload/cold same original PDF, Arabic390px RTL without overflow, missing object404 retains history, native viewer UI denial and separate backend scope/tenant/strict input denials. Zero render/write/sign during access.",
+            "observation": "All4 actual freshly built Web/BFF\u00c3\u00a2\u00e2\u20ac\u00a0\u00e2\u20ac\u2122Gateway\u00c3\u00a2\u00e2\u20ac\u00a0\u00e2\u20ac\u2122Reports TCP/native storage/Mongo browser cases pass: English open/check/reload/cold same original PDF, Arabic390px RTL without overflow, missing object404 retains history, native viewer UI denial and separate backend scope/tenant/strict input denials. Zero render/write/sign during access.",
             "limitations": "Native local E2E Web IAM denies viewer report grant; controlled Gateway IAM separately grants general read with zero cameras. These are declared separate fixture layers, not unified real IAM proof. Retained original English PDF is unchanged in Arabic UI. No genuine storage vendor/signing, native phone, deployed or complete family acceptance. Original3/4 fixture failure retained."
           },
           {
@@ -3170,7 +3373,7 @@
         },
         {
           "number": 9,
-          "required": "Exact admitted synthetic fixture executes through actual staging AlertsÃ¢â€ â€™ReportsÃ¢â€ â€™UI/PDF; manifest certificate never changes ordinary historical authority.",
+          "required": "Exact admitted synthetic fixture executes through actual staging Alerts\u00c3\u00a2\u00e2\u20ac\u00a0\u00e2\u20ac\u2122Reports\u00c3\u00a2\u00e2\u20ac\u00a0\u00e2\u20ac\u2122UI/PDF; manifest certificate never changes ordinary historical authority.",
           "status": "BLOCKED_NOT_EXECUTED",
           "evidence": [
             "artifacts/reports-acceptance-20261020/presentation/R17-OWNER-LOOKUP.md",
@@ -3426,14 +3629,5 @@
       "completionOwner": "presentation",
       "executionState": "STOPPED_AT_AGREED_47_PERCENT"
     }
-  ],
-  "closureUsagePercent": 47,
-  "sourceRevision": "09ec291c8c68ffe5c8ccf1eaa25f6dda3281fef6",
-  "closureState": "STOPPED_NEW_WORK_AT_AGREED_BUDGET; SAFE_PRESERVATION_ONLY",
-  "acceptanceNote": "All143 original leaves preserved. Partial statuses never establish a family or all underlying variants. Runtime Reports image remains172f83027c4ec09950ec83e452b010a4c84e729e011f94ad7c8d11d0044c3aeb; source fix not deployed.",
-  "approvedOmissions": {
-    "R12": "Long natural-duration/default retries omitted under approved shortened scope; retained fault/claim assertions still require evidence.",
-    "R14": "Natural long expiry omitted; expired owned locator or approved short-expiry evidence still required.",
-    "R17": "Long real-history accumulation omitted; qualified synthetic/backtest and honest actual unavailable case retained. No historical authority can be fabricated."
-  }
+  ]
 }

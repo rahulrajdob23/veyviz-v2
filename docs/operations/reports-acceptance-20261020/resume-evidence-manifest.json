@@ -1,0 +1,370 @@
+{
+  "state": "UPLOAD_SUCCEEDED",
+  "target": "veyviz-staging",
+  "files": [
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/delivery/resume/r14-missing-census.corrected.actual.json",
+      "bytes": 7503,
+      "sha256": "f2dc557e1514529d9c088b1f8ac7e367bb6567e4c42a6b0da461b0789eb59478",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/delivery/resume/r14-missing-census.corrected.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/delivery/resume/r14-missing-census/cloudbuild.r14-missing-census.yaml",
+      "bytes": 1196,
+      "sha256": "fa2a4e950c53bcc8ccc8df312da822076954ffadcfa2498b28822477254c44f0",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/delivery/resume/r14-missing-census/cloudbuild.r14-missing-census.yaml"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/delivery/resume/r14-missing-census/read-reports-missing-census.cjs",
+      "bytes": 4245,
+      "sha256": "a88aede400aebcd628b62235434021729eb5f54527cdeb4838baf6e89ce7fe9c",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/delivery/resume/r14-missing-census/read-reports-missing-census.cjs"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/delivery/resume/r14-missing-census/read-reports-missing-census.py",
+      "bytes": 2526,
+      "sha256": "405b59b213429ea545d1dc58dcd72850530323d5f69edfc79d38cdf7f2d56512",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/delivery/resume/r14-missing-census/read-reports-missing-census.py"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/delivery/resume/r16-snapshot-read/cloudbuild.r16-snapshot-read.yaml",
+      "bytes": 1190,
+      "sha256": "e141b6335b3513299ac44ab4a16b8a62e2e134a51710d86e5e30b91856edca02",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/delivery/resume/r16-snapshot-read/cloudbuild.r16-snapshot-read.yaml"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/delivery/resume/r16-snapshot-read/read-r16-snapshots.cjs",
+      "bytes": 4756,
+      "sha256": "c5ba6b9684205e66e62c1b3849f275b67fb443cba73e931f3352030f42e4534c",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/delivery/resume/r16-snapshot-read/read-r16-snapshots.cjs"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/delivery/resume/r16-snapshot-read/read-r16-snapshots.py",
+      "bytes": 3593,
+      "sha256": "99126332e84f0ad0f8aeab4784f5b98879891ce1b2de01270130a4ec23654c18",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/delivery/resume/r16-snapshot-read/read-r16-snapshots.py"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/delivery/resume/r16-snapshot-read/snapshot_frame.py",
+      "bytes": 4228,
+      "sha256": "f92edca3b9ad0094fa765f358f01b1d00e4d5a2d2dbdf8b2aadf69821d4aa044",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/delivery/resume/r16-snapshot-read/snapshot_frame.py"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/presentation/resume/AR-ACTUAL-RESULT.json",
+      "bytes": 5329,
+      "sha256": "be1aee48135543aedbb50b8f44ede7825d3859e719820171d5dd45320d1bba2f",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/presentation/resume/AR-ACTUAL-RESULT.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/presentation/resume/ar-owned-report.pdf",
+      "bytes": 984501,
+      "sha256": "c89f9f3887db6f7f0b8545396a2d71fd99f0610a3ff4df0a2357620ba077e185",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/presentation/resume/ar-owned-report.pdf"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/presentation/resume/ar-pages-contact.png",
+      "bytes": 944450,
+      "sha256": "73b1b6aa3b95c66a0ebcbbb1079a34554b1ad9c431a1f8ab0963b876fab022dd",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/presentation/resume/ar-pages-contact.png"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/presentation/resume/ar-pdf-inspection.json",
+      "bytes": 14893,
+      "sha256": "d41c4776ab5f0712fe5fe59751e0d013ee5e1c9e5eec618bab2b790fbc501a84",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/presentation/resume/ar-pdf-inspection.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/presentation/resume/ar-pdf-tags.json",
+      "bytes": 669,
+      "sha256": "706f3882fdb02030683eab56621c1f4565d4921db9ab47251c95a49c9db15766",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/presentation/resume/ar-pdf-tags.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/http-client.actual.json",
+      "bytes": 373,
+      "sha256": "4712b2752b3a8bc26cb71b623c2c27d9b18427acac20391319f8a072782fd037",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/http-client.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/lpr-fixture-restored.actual.json",
+      "bytes": 246,
+      "sha256": "0be7770898db2b66b7ecf2d13aebb13067b9b36d87eaa09b2f4ff4dba31f6013",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/lpr-fixture-restored.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/lpr-fixture-restored.png",
+      "bytes": 39795,
+      "sha256": "57a7d43a6fd521f29fe32783015e20542f97626f009d8123c71b7251a1a87ae2",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/lpr-fixture-restored.png"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/original-artifact-refresh.actual.json",
+      "bytes": 660,
+      "sha256": "a2505f73f2a2d670fdabfb9bb5027c1a6e32d6dcd92f0a3ec2f2cd44005f12ea",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/original-artifact-refresh.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r02-concurrent-deployed.actual.json",
+      "bytes": 440,
+      "sha256": "6234aa53873cf684cca43291f13e1ea41799b877152ac9769eb53756eceb82c8",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r02-concurrent-deployed.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r02-conflict.png",
+      "bytes": 60035,
+      "sha256": "2879bfbdc7733bcff20c67d57563ffea7a0eeeb69b8e0933b86ca5154f4d4fd1",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r02-conflict.png"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r02-interrupted-artifact-before-retry.actual.json",
+      "bytes": 413,
+      "sha256": "84a1930da151797be7fb268d6cd0c5948fccbf63243f41f6c50f8ca15e3dd1af",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r02-interrupted-artifact-before-retry.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r02-interrupted-browser-attempt.actual.json",
+      "bytes": 193,
+      "sha256": "7c86eb4321687a3a93a430a62e6f23eee531e762069e2e63eb17b3594f291533",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r02-interrupted-browser-attempt.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r02-loss-recovery-deployed.actual.json",
+      "bytes": 263,
+      "sha256": "582678f1549641a41c4de49c691afa0beb1f4b3a114c8a178ffb0fd555fc3c50",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r02-loss-recovery-deployed.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r02-lost-response-control.actual.json",
+      "bytes": 254,
+      "sha256": "a889f9b67669258fc4ca84143b21b94be0a6ddaadba5b2a46b56905ddde6972f",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r02-lost-response-control.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r02-scope-conflict-deployed.actual.json",
+      "bytes": 363,
+      "sha256": "c3bf18793a4919fe85bce70295ccdad06312366a18ab4c7821b2d4a8a0a217d7",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r02-scope-conflict-deployed.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r02-success.png",
+      "bytes": 73736,
+      "sha256": "fa7ee7e895a427928b37f55d1c46fb4c11f744c5578772221c882441b3149187",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r02-success.png"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r05-forensics-original-contact.png",
+      "bytes": 369200,
+      "sha256": "9c4dc94c1fd3b57144ef459594450bd021d038cc3f98bb9d905258695ed1900f",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r05-forensics-original-contact.png"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r05-forensics-original.pdf",
+      "bytes": 996898,
+      "sha256": "7e2ccbe4ce80abe74b033b31b5b8204d4724b385da96c470b904feefe427a51d",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r05-forensics-original.pdf"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r05-forensics-saved.actual.json",
+      "bytes": 144,
+      "sha256": "3fc22ca63b9b7c1bf5e27f752fea062cef65d554afa14049c8563540704344c7",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r05-forensics-saved.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r05-gate-ar-saved.actual.json",
+      "bytes": 234,
+      "sha256": "d3a56fa272469c48256b0f8a3f02b124dcae1e5283b80bf1ad8d8f636f21c826",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r05-gate-ar-saved.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r05-gate-reused-preview.private.json",
+      "bytes": 1325097,
+      "sha256": "1dedc65dee4dcf245412aadb2dd9b011e8c0297477c5b07cddeef4bb883de7d8",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r05-gate-reused-preview.private.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r05-pdf-inspection.actual.json",
+      "bytes": 782,
+      "sha256": "29dbefcb1621162926f9d8fb395a7c6012e66e3b474077a6aab043136b92ff29",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r05-pdf-inspection.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r05-watchlist-ar-original-contact.png",
+      "bytes": 411109,
+      "sha256": "389de273267e5b1cfa5e5a41e575bcd20cd0d7780f64b43cd9081a4b22235548",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r05-watchlist-ar-original-contact.png"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r05-watchlist-ar-original.pdf",
+      "bytes": 1581744,
+      "sha256": "81789d72b544c9a06834a02d0eee9a66633df7a35bbea81badd657196e483875",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r05-watchlist-ar-original.pdf"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r14-expired-owned-locator.actual.json",
+      "bytes": 311,
+      "sha256": "6b7aa6fa20f1aafefa4210c7f11844a925753283cccf38330c405c11f8e918d4",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r14-expired-owned-locator.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r14-foreign-actor.actual.json",
+      "bytes": 665,
+      "sha256": "86d4cca1488459c3da60b7883847e56e4bb99a91f8012a8ae49867d9e7e3b590",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r14-foreign-actor.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r14-foreign-denial.browser.txt",
+      "bytes": 218,
+      "sha256": "727fd590d691231bd971a9232ff6b7bb18ffa27ff26adbde590d0c4eae0d5a39",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r14-foreign-denial.browser.txt"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r14-foreign-denial.png",
+      "bytes": 22288,
+      "sha256": "97ecfd323410b4026a9e1d4ab131814c40c2ed3487893d0ba9a6e858a0005e27",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r14-foreign-denial.png"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r14-foreign-identity.actual.json",
+      "bytes": 276,
+      "sha256": "a9adeb5de5ab37842f0b53d982221b02b7ddd57cc6bc3acb86214bf3532c99c7",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r14-foreign-identity.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r14-missing-report.actual.json",
+      "bytes": 519,
+      "sha256": "a448fcbf3f15500769530e84c4e6802ecaa3740335bc513997cae518fe8fbe4f",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r14-missing-report.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r14-older-artifact.actual.json",
+      "bytes": 616,
+      "sha256": "58c8bda8139faf3ad926fbe57d36f124c6affaf2ba59db65b1141ffb2dd5cf73",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r14-older-artifact.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r14-owner-after-foreign.actual.json",
+      "bytes": 210,
+      "sha256": "544be3b890ca73f912f1d3d1e17348078ccd9ecd2334d4728d4f5de5359abb97",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r14-owner-after-foreign.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r14-refresh-after-expiry.actual.json",
+      "bytes": 627,
+      "sha256": "3de87b26c7707142004b9492ac410b2f48d82f82f79f415fd2c33d5a6013d444",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r14-refresh-after-expiry.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r14-refreshed-original.png",
+      "bytes": 5683,
+      "sha256": "ac00b8182ced1d182d103d1b1c4ace8f11d47574c2087674f8068431d2527119",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r14-refreshed-original.png"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/r16-gate-ar-preview.private.json",
+      "bytes": 1340923,
+      "sha256": "e3f4e261f1370feed1e1bf22815048a48ec309c441300dfcdc9a77af99a48a6d",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/r16-gate-ar-preview.private.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/reports-checks.native.json",
+      "bytes": 5732,
+      "sha256": "4efc1a1f2a7cea8c6e53f1ecc8f366fcad3331e8b53a71570e39527c46013260",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/reports-checks.native.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/reports-image.native.json",
+      "bytes": 6022,
+      "sha256": "99ab7dde8665424944d6464779db155d0ee2c030db20bfd15e8e129be9defaae",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/reports-image.native.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/reports-rollout-proof.actual.json",
+      "bytes": 906,
+      "sha256": "b0e23088e46db18ca49c5175721143f8abdf7a9090643ac86d1de93372cc70f7",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/reports-rollout-proof.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/reports-rollout.native.json",
+      "bytes": 7789,
+      "sha256": "4a7d65de435ee291aea3e8f3789280f8dbebdcf54a7c5ef3f455dae92b54e6ad",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/reports-rollout.native.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/root/resume/smtp-capture.actual.json",
+      "bytes": 888,
+      "sha256": "aea590f00f8dd95141509a76cd399c5465f2b43148901a24dc78111d7cb796b5",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/root/resume/smtp-capture.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/source/resume/r05-current-census.actual.json",
+      "bytes": 5834,
+      "sha256": "bea76ef3627d1ce907835fe3e254aeaa4de6c685b1f17f1a7012b37fe93f0945",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/source/resume/r05-current-census.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/source/resume/r05-match-reuse.actual.json",
+      "bytes": 1264,
+      "sha256": "c7433903bfd3bf9a7ff5a1ae39b2f6504a69f2bcf24f9f460989446f9124e2ea",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/source/resume/r05-match-reuse.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/source/resume/r05-match-reuse/cloudbuild.r05-match-reuse.yaml",
+      "bytes": 1186,
+      "sha256": "e700e06daa349830e04efaa9072c2e8e802edda20ea9e4d7b3cad3ec3920d83d",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/source/resume/r05-match-reuse/cloudbuild.r05-match-reuse.yaml"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/source/resume/r05-match-reuse/read-match-reuse.cjs",
+      "bytes": 6032,
+      "sha256": "bb94c71edda20da03b5d88db1b117fe85fb1d90f565829879e7bb57d2f8d78c9",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/source/resume/r05-match-reuse/read-match-reuse.cjs"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/source/resume/r05-match-reuse/read-match-reuse.py",
+      "bytes": 2494,
+      "sha256": "910befab77c94cf0d4a69bb475e0857c732b6c62327b84293e7e3f90edb1e3cc",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/source/resume/r05-match-reuse/read-match-reuse.py"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/source/resume/r05-recording-admission-defect.json",
+      "bytes": 2856,
+      "sha256": "62b9096217336963992787a0d269cda4fb89fb9db04cc74667686e89a3235f54",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/source/resume/r05-recording-admission-defect.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/source/resume/r05-search-create.actual.json",
+      "bytes": 454,
+      "sha256": "e21a7363370c698c387a0bd4b61a2058efa478e018115a997b5ac94c2101a60f",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/source/resume/r05-search-create.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/source/resume/r05-watchlist-census.actual.json",
+      "bytes": 2950,
+      "sha256": "6f76a3f31cadd2cc0a16fe4c1f495e9ebc0a51d45dbfecfc889bcdd568cc85bf",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/source/resume/r05-watchlist-census.actual.json"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/source/resume/r05-watchlist-census/cloudbuild.r05-watchlist-census.yaml",
+      "bytes": 1197,
+      "sha256": "5cb573d17ae3f6298103e0450a3a62dffd42e5a15b8bc9511ca2520345e32d0f",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/source/resume/r05-watchlist-census/cloudbuild.r05-watchlist-census.yaml"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/source/resume/r05-watchlist-census/read-watchlist-census.cjs",
+      "bytes": 9173,
+      "sha256": "4e29dfc02641f9c41d1e7b9e3509b4d41f8cc06b42cfde25cfdf4d22a3de4c9f",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/source/resume/r05-watchlist-census/read-watchlist-census.cjs"
+    },
+    {
+      "localRelative": "artifacts/reports-acceptance-20261020/source/resume/r05-watchlist-census/read-watchlist-census.py",
+      "bytes": 2505,
+      "sha256": "4aab9960187e6ef494387c6d88949c7d5c7b6f9937534a5e89cadf17ad37aa07",
+      "privateGcs": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-resume/source/resume/r05-watchlist-census/read-watchlist-census.py"
+    }
+  ],
+  "fileCount": 60,
+  "bytes": 8270676,
+  "excluded": "raw signed URLs/authentication responses/credentials; no source archives or duplicate original E990 PDF",
+  "uploadVerification": "gcloud storage cp --recursive --if-generation-match=0 completed exit0 for all60 selected files; original individual Cloud evidence remains at its recorded native build prefix"
+}
