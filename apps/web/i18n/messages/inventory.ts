@@ -215,7 +215,7 @@ const INVENTORY_COPY = {
       saveError: 'Failed to save agent. Check console for details.',
     },
     cameras: {
-      countLabel: '{count} cameras',
+      countLabel: '{count, plural, one {# camera} other {# cameras}}',
       add: 'Add camera',
       titleCreate: 'Register camera',
       titleEdit: 'Edit camera',

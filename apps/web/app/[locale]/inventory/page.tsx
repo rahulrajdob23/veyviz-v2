@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
-import { useLocale, useMessages } from 'next-intl';
+import { useLocale, useMessages, useTranslations } from 'next-intl';
 import type { Route } from 'next';
 import { useSession } from 'next-auth/react';
 import { z } from 'zod';
@@ -61,7 +61,6 @@ import {
   resolveInventoryTab,
   type InventoryTabId,
 } from '@/lib/menu-config';
-import { CalibrationCorrelationLine } from '@/components/analytics/calibration-correlation-line';
 import {
   Trash2,
   Pencil,
@@ -209,6 +208,7 @@ function AuthorizedInventoryPage({
 }) {
   const copy = useInventoryCopy();
   const locale = useLocale();
+  const tCameras = useTranslations('inventory.cameras');
   const { siteId, requestSiteId } = useGlobalSiteScope();
   const menuConfig = useMenuConfig();
   const { data: session } = useSession();
@@ -810,7 +810,7 @@ function AuthorizedInventoryPage({
           <TabsContent value="cameras" className="mt-4 flex-1">
             <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <Badge variant="outline">
-                {formatInventoryText(copy.cameras.countLabel, { count: cameras.length })}
+                {tCameras('countLabel', { count: cameras.length })}
               </Badge>
               <Button
                 type="button"
@@ -912,7 +912,7 @@ function AuthorizedInventoryPage({
                             variant="secondary"
                             className="ml-0 h-5 px-1.5 font-mono text-[10px] sm:ml-2"
                           >
-                            {cameraCount} CAMERAS
+                            {tCameras('countLabel', { count: cameraCount })}
                           </Badge>
                         </div>
                       </button>
@@ -1333,7 +1333,6 @@ function AuthorizedInventoryPage({
                           >
                             <td className="px-4 py-3">
                               <div className="text-foreground font-medium">{item.label}</div>
-                              <CalibrationCorrelationLine source={item} />
                             </td>
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-1.5">

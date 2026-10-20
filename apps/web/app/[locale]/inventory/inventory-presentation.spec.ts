@@ -1,3 +1,5 @@
+import { createTranslator } from 'next-intl';
+import { INVENTORY_MESSAGES } from '@/i18n/messages/inventory';
 import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
 import { inventoryCameraName } from './inventory-presentation';
 
@@ -50,6 +52,21 @@ describe('inventory current resource names (English)', () => {
       expect(displayResourceName(undefined, kind, 'en')).toBe(missing);
       expect(displayResourceName('', kind, 'en')).toBe(missing);
       expect(displayResourceName('   ', kind, 'en')).toBe(missing);
+    },
+  );
+});
+
+describe('inventory camera counts (English)', () => {
+  const translate = createTranslator({
+    locale: 'en',
+    messages: INVENTORY_MESSAGES.en,
+    namespace: 'inventory.cameras',
+  });
+
+  it.each([[0, '0 cameras'], [1, '1 camera'], [2, '2 cameras'], [50, '50 cameras']] as const)(
+    'labels %s registered cameras without a plural on one',
+    (count, expected) => {
+      expect(translate('countLabel', { count })).toBe(expected);
     },
   );
 });
