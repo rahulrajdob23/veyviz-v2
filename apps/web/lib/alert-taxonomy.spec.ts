@@ -24,6 +24,8 @@ describe('alert taxonomy helpers', () => {
     const map = buildAlertTaxonomyMap([{ key: 'custom_type', label: 'R_1198-custom', category: 'operational', enabled: true, isDefault: false }]);
     expect(resolveAlertTypeDisplayLabel('custom_type', map, (key) => key, 'en')).toBe('R_1198-custom');
     expect(resolveAlertTypeDisplayLabel('unknown_token', new Map(), (key) => key)).toBe('Alert type unavailable');
+    const renamedBuiltin = buildAlertTaxonomyMap([{ key: 'watchlist_match', label: '  Watchlist match  ', category: 'suspicious', enabled: true, isDefault: true }]);
+    expect(resolveAlertTypeDisplayLabel('watchlist_match', renamedBuiltin, translate, 'en')).toBe('  Watchlist match  ');
   });
 
   it('maps only reserved system tags and preserves custom tags exactly', () => {

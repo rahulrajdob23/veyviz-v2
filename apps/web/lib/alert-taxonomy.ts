@@ -168,7 +168,7 @@ export function resolveAlertTypeDisplayLabel(
   const configuredLabel = taxonomyByKey.get(key)?.label;
   const defaultLabel = DEFAULT_ALERT_TYPE_LABELS.get(key);
   const label = resolveAlertDisplayLabel({ key, configuredLabel, defaultLabel, locale });
-  if (defaultLabel && (!configuredLabel?.trim() || configuredLabel.trim() === defaultLabel)) {
+  if (defaultLabel && (!configuredLabel?.trim() || configuredLabel === defaultLabel)) {
     const translated = translate(key)?.trim();
     if (translated && translated !== key) return translated;
   }
