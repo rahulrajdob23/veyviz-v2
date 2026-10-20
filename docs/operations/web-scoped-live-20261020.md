@@ -74,9 +74,29 @@ Fresh normal Kapil POST /web-api/live/connector-access for unassigned
 n100-edge/replay-package returned 403 Forbidden, insufficient permission, with no
 credential issued. This is web scope-denial proof, not Samsung proof.
 
-Web image/deployment and post-release two-user checks remain pending. This source
-change fixes the proven misleading failure presentation; it does not establish
-the cause of every intermittent media startup failure. The sole release owner
-must deploy Gateway independently, then the qualified isolated web patch. The
-APK owner has a connected unlocked Samsung on existing APK28 and owns sustained
-five-camera and detail-to-grid verification after actual Gateway convergence.
+Gateway deployed independently at revision 184, digest
+sha256:0867dff01e7a60a4fa9e7f3998d7d7412385ba47738f288abeeffa617a6220ee.
+Web deployed at revision 185, digest
+sha256:f38345cf9b00460f843c52b06e1a9eb3c21b75ece4b3e6c133839e1ad6c803e9,
+through successful canonical Cloud 6e849bee-405a-4609-98ae-3578cc969a0d.
+Its actual baseline replaced the rejected stale chart fingerprint; the earlier
+attempt made no Helm change. All 35 controller bindings and protected settings
+were preserved. Gateway remained deployed.
+
+Post-185 actual scoped Kapil session: five connected 960-pixel streams showed
+decoded frame counts 48/48/31/51/39 increasing to 401/387/377/393/382.
+The unassigned replay request still returned 403 and issued no credential.
+Local originals: artifacts/web-scoped-live-20261020/post185-browser-proof.json
+and post185-scoped.png. The controlled optional-backup browser assertion was
+NOT observed: the session redirected to workspace login. Browser networking
+blocks were restored to empty before further login work. A subsequent browser
+document-response pause prevented the second-user Admin check; neither assertion
+is marked passed. The mounted Cloud regression above remains valid.
+
+The source change fixes misleading failure presentation; it does not establish
+the cause of every intermittent startup failure. Samsung APK28 passed all five
+cameras individually, but that does not close the simultaneous-grid variant.
+The mobile owner retains that open defect and owns qualification/delivery of
+the isolated bounded-recovery and teardown fix, followed by actual phone proof.
+No new APK is claimed delivered here. Root handed the server release window back
+after revision 185; no further server effect is held for mobile work.
