@@ -20,10 +20,9 @@ import {
 describe('alert taxonomy helpers', () => {
   const translate = (key: string) => `translated:${key}`;
 
-  it('preserves code-like configured taxonomy names and localizes missing labels', () => {
+  it('preserves code-like configured taxonomy names and safe English missing labels', () => {
     const map = buildAlertTaxonomyMap([{ key: 'custom_type', label: 'R_1198-custom', category: 'operational', enabled: true, isDefault: false }]);
-    expect(resolveAlertTypeDisplayLabel('custom_type', map, (key) => key, 'ar')).toBe('R_1198-custom');
-    expect(resolveAlertTypeDisplayLabel('watchlist_match', new Map(), (key) => key, 'ar')).not.toBe('Watchlist match');
+    expect(resolveAlertTypeDisplayLabel('custom_type', map, (key) => key, 'en')).toBe('R_1198-custom');
     expect(resolveAlertTypeDisplayLabel('unknown_token', new Map(), (key) => key)).toBe('Alert type unavailable');
   });
 
@@ -31,8 +30,14 @@ describe('alert taxonomy helpers', () => {
     expect(alertTagDisplayLabel('restricted_zone')).toBe('Restricted area');
     expect(alertTagDisplayLabel('edge-ai')).toBe('On-site detection');
     expect(alertTagDisplayLabel('test-replay')).toBe('TEST REPLAY');
-    expect(alertTagDisplayLabel('dwell_zone', 'ar')).not.toBe('dwell_zone');
     expect(alertTagDisplayLabel('Operator_Custom-Area')).toBe('Operator_Custom-Area');
+  });
+
+  it('retains Arabic alert labels and system tag localization', () => {
+    const map = buildAlertTaxonomyMap([{ key: 'custom_type', label: 'R_1198-custom', category: 'operational', enabled: true, isDefault: false }]);
+    expect(resolveAlertTypeDisplayLabel('custom_type', map, (key) => key, 'ar')).toBe('R_1198-custom');
+    expect(resolveAlertTypeDisplayLabel('watchlist_match', new Map(), (key) => key, 'ar')).not.toBe('Watchlist match');
+    expect(alertTagDisplayLabel('dwell_zone', 'ar')).not.toBe('dwell_zone');
   });
 
   it('normalizes only explicit owner-supported notification severities', () => {

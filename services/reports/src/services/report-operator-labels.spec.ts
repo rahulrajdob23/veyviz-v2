@@ -3,16 +3,20 @@ import { createReportsServiceFixture, DEFAULT_REPORT_FIXTURE_DOCS, FIXED_FROM, F
 import type { ReportRunContext } from './report-run-context';
 
 describe('report operator presentation', () => {
-  it.each(['en', 'ar'])('keeps exact frozen custom and renamed labels in %s', locale => {
+  it.each(['en'])('keeps exact frozen custom and renamed labels in %s', locale => {
     expect(reportAlertTypeLabel({type: 'ai_rule_restricted_presence', label: 'north_gate_v2'}, locale)).toBe('north_gate_v2');
-    expect(reportAlertTypeLabel({type: 'custom_internal_key', label: 'مراجعة البوابة_A-01'}, locale)).toBe('مراجعة البوابة_A-01');
+    expect(reportAlertTypeLabel({type: 'custom_internal_key', label: 'gate_review_A-01'}, locale)).toBe('gate_review_A-01');
     expect(reportAlertTypeLabel({type: 'custom_internal_key', label: 'north_gate_v2', testReplay: true}, locale)).toBe('TEST REPLAY — north_gate_v2');
   });
 
   it('translates built-ins and refuses to invent a label from unknown keys', () => {
     expect(reportAlertTypeLabel({type: 'ai_rule_restricted_presence'}, 'en')).toBe('Restricted zone presence');
-    expect(reportAlertTypeLabel({type: 'ai_rule_restricted_presence'}, 'ar')).toBe('وجود في منطقة محظورة');
     expect(reportAlertTypeLabel({type: 'missing_custom_type'}, 'en')).toBe('Alert type unavailable');
+  });
+
+  // Human instruction defers Arabic testing; implementation support remains available.
+  it.skip('translates built-in and unavailable alert labels in Arabic', () => {
+    expect(reportAlertTypeLabel({type: 'ai_rule_restricted_presence'}, 'ar')).toBe('وجود في منطقة محظورة');
     expect(reportAlertTypeLabel({type: 'missing_custom_type'}, 'ar')).toBe('نوع التنبيه غير متاح');
   });
 
@@ -80,10 +84,10 @@ describe('report operator presentation', () => {
         journalCursor: {fromRevision: 0, throughRevision: 2, baselineComplete: true},
         reportSnapshot: {source: 'alerts.incidents.changes.page.v2', schemaVersion: 'reports.incident-summary.v2', scope: {tenantId: 'tenant-1', siteId: 'site-a', cameraIds: ['cam-a-1'], from: FIXED_FROM, to: FIXED_NOW}, metric: 'grouped_incidents', timeBasis: 'detection_event_time', timezone: 'UTC', dimensions: [], buckets: {hourly: 'unavailable', daily: 'unavailable'}, journalCursor: {fromRevision: 0, throughRevision: 2, baselineComplete: true}, completeness: 'complete'},
       }));
-      const context: ReportRunContext = {tenantId: 'tenant-1', site: 'site-a', reportRunId: 'owner-replay-label-run', locale: 'ar', timezone: 'UTC', from: new Date(FIXED_FROM).toISOString(), to: new Date(FIXED_NOW).toISOString(), generatedAt: new Date(FIXED_NOW).toISOString()};
+      const context: ReportRunContext = {tenantId: 'tenant-1', site: 'site-a', reportRunId: 'owner-replay-label-run', locale: 'en', timezone: 'UTC', from: new Date(FIXED_FROM).toISOString(), to: new Date(FIXED_NOW).toISOString(), generatedAt: new Date(FIXED_NOW).toISOString()};
       const report = await fixture.service.buildTemplateData(FIXED_NOW - FIXED_FROM, 'site-a', 'tenant-1', undefined, context);
       expect(report.meta.testReplay).toBe(true);
-      expect(report.alerts.byType[0].label).toBe('TEST REPLAY — وجود في منطقة محظورة');
+      expect(report.alerts.byType[0].label).toBe('TEST REPLAY — Restricted zone presence');
       expect(report.summary.text).toMatch(/^TEST REPLAY/);
     } finally {
       if (priorMode === undefined) delete process.env.REPORTS_INCIDENT_SOURCE_MODE;

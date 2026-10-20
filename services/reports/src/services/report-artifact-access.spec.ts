@@ -3,12 +3,12 @@ import { authorizeReportArtifact } from './report-artifact-access';
 import { reportArtifactBinding, reportArtifactObjectKey, REPORT_ARTIFACT_RENDERER_VERSION } from './report-artifact';
 import { ReportsService } from './reports.service';
 
-function frozenRun() {
+function frozenRun(locale: 'en' | 'ar' = 'ar') {
   const from = Date.parse('2026-10-01T00:00:00.000Z');
   const to = from + 60_000;
   const buffer = Buffer.from('%PDF-1.7\noriginal committed bytes');
   const row: any = {tenantId: 'tenant-a', reportRunId: 'RPT-original', frozenAt: new Date(to),
-    scope: JSON.stringify({site: 'site-a', windowMs: 60_000, locale: 'ar', timezone: 'UTC', mode: 'relative'}),
+    scope: JSON.stringify({site: 'site-a', windowMs: 60_000, locale, timezone: 'UTC', mode: 'relative'}),
     summary: 'Saved summary', snapshot: {summaryValidation: 'fact-id-v1',
       accessScope: {basis: 'topology_owner_v1', tenantId: 'tenant-a', siteId: 'site-a', cameraIds: ['registry-a']},
       template: {meta: {dateFrom: new Date(from).toISOString(), dateTo: new Date(to).toISOString(),
@@ -50,7 +50,7 @@ describe('frozen report artifact access', () => {
   });
 
   it('cold access reads the saved generation and old renderer binding without signing or regeneration', async () => {
-    const {row, buffer} = frozenRun();
+    const {row, buffer} = frozenRun('en');
     expect(REPORT_ARTIFACT_RENDERER_VERSION).toBe('enterprise-pdf-v2-labels');
     row.artifact.rendererVersion = 'enterprise-pdf-v1:html_playwright';
     row.artifact.reportBinding = reportArtifactBinding(row, row.artifact.rendererVersion);

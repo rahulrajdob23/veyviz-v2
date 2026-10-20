@@ -1,3 +1,4 @@
+import { getAppLanguage } from '../i18n/translate';
 import { isTestReplay, withTestReplay, resolveAlertDisplayLabel } from '../../services/operatorPresentation';
 import type { TFunction } from 'i18next';
 import { readString, readNumber, readRecord, resolveLocation, type NameMaps } from '../state/records';
@@ -24,7 +25,7 @@ export function projectIncident(row: unknown, names: NameMaps, t?: TFunction, lo
   const configured = readString(row, 'typeLabel');
   const replay = isTestReplay(row);
   const titleKey = configured || replay ? undefined : type ? alertTitleKey(type) : undefined;
-  const heading = withTestReplay(configured ? resolveAlertDisplayLabel({ key: type, configuredLabel: configured, locale }) : humanizeAlertTitle(type ?? title ?? null, t), replay);
+  const heading = withTestReplay(configured ? resolveAlertDisplayLabel({ key: type, configuredLabel: configured, locale: locale ?? (t as (TFunction & { lng?: string }) | undefined)?.lng ?? getAppLanguage() }) : humanizeAlertTitle(type ?? title ?? null, t), replay);
   // Classification is app vocabulary; source summaries and rule names remain original text.
   const originalDetails = type ? Array.from(new Set(['summary', 'ruleName']
     .map(key => readString(row, key))

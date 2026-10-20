@@ -151,3 +151,10 @@ test('the actual open workflow enum localizes without changing its wire value', 
   assert.ok(projection.formatAlertStatusLine(row, ar).startsWith('مفتوح · '));
   assert.equal(row.status, 'open');
 });
+
+test('configured labels preserve exact tenant text and unchanged built-ins retain the English display name', () => {
+  const en = i18n.getFixedT('en', 'alerts');
+  const row = { title: 'ai_rule_restricted_presence', typeKey: 'ai_rule_restricted_presence', typeLabel: 'Restricted zone presence' };
+  assert.equal(projection.alertRowTitle(row, en), 'Restricted zone presence');
+  for (const typeLabel of ['Custom Zone', 'zone_custom_1', 'fire']) assert.equal(projection.alertRowTitle({ ...row, typeLabel }, en), typeLabel);
+});

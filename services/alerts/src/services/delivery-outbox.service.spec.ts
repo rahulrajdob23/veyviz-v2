@@ -475,9 +475,9 @@ describe('DeliveryOutboxService durable worker', () => {
 
   it.each(['queued', 'retry_scheduled', 'sent', 'retry_dead'])('keeps captured presentation and idempotency unchanged for retained %s jobs', async (status) => {
     const { service, jobModel } = createHarness();
-    const snapshot = { version: 'operator.v1', locale: 'ar', testReplay: true, typeLabel: 'Original label',
-      alertUrl: 'https://staging.veyviz.com/ar/alerts?alertId=alert-1',
-      template: { name: 'approved_ar_v3', version: '3', language: 'ar', parameters: ['TEST REPLAY — Original label', 'Original camera'] } };
+    const snapshot = { version: 'operator.v1', locale: 'en', testReplay: true, typeLabel: 'Original label',
+      alertUrl: 'https://staging.veyviz.com/en/alerts?alertId=alert-1',
+      template: { name: 'veyviz_critical_alert_v2', version: 'v2', language: 'en', parameters: ['TEST REPLAY — Original label', 'Original camera', 'Original zone', 'Original site', 'Original time'] } };
     const retained = claimedJob({ channel: 'whatsapp', provider: 'meta', status, recipientHash: hashDeliveryRecipient('10000000000'),
       payload: { destination: '10000000000', presentation: snapshot },
       providerAcceptanceState: status === 'sent' ? 'accepted' : status === 'retry_dead' ? 'indeterminate' : 'not_started' });

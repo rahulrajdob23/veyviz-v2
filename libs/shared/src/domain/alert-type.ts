@@ -54,6 +54,7 @@ export const AlertTagsSchema = z
 
 export const AlertTypeDefinitionSchema = z.object({
   id: IdSchema.optional(),
+  tenantId: IdSchema.optional(),
   key: AlertTypeSchema,
   alertTypeKey: AlertTypeSchema.optional(),
   label: z.string().min(1),
@@ -71,6 +72,7 @@ export const AlertTypeDefinitionSchema = z.object({
 
 export const AlertTaxonomyEntrySchema = AlertTypeDefinitionSchema.pick({
   key: true,
+  tenantId: true,
   label: true,
   category: true,
   enabled: true,

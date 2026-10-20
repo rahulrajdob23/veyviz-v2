@@ -96,7 +96,7 @@ import type {DailyDetectionForecast} from './report-forecast';
 type SiteScope = {
   agents: AgentEntity[];
   agentIds: string[];
-  cameras: Array<Pick<CameraEntity, 'cameraId' | 'agentId' | 'siteId' | 'name'>>;
+  cameras: Array<Pick<CameraEntity, 'cameraId' | 'agentId' | 'siteId'> & {name?: string}>;
   cameraIds: string[];
   perimeters: PerimeterEntity[];
   perimeterIds: string[];

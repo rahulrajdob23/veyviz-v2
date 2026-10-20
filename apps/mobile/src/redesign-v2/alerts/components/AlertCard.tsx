@@ -1,3 +1,4 @@
+import { isTestReplay, withTestReplay } from '../../../services/operatorPresentation';
 import { useTranslation } from 'react-i18next';
 import { useAppLanguage } from '../../i18n';
 import { alertText, type AlertTextKey } from '../../i18n/catalogs/alerts';
@@ -77,6 +78,7 @@ export function AlertCard({
   const { t } = useTranslation('alerts');
   const { locale } = useAppLanguage();
   const theme = useTheme();
+  const replay = isTestReplay(alert);
   const severity = presentSeverity(alert.severity, t);
   const evidence = incident?.evidenceUnknown ? { icon: 'launch', labelKey: 'incidentEvidenceHint' as const } : EVIDENCE_PRESENTATION[resolveAlertEvidenceState(alert)];
   // Two forms of the same instant, on purpose. The eye gets the compact age the
@@ -94,7 +96,7 @@ export function AlertCard({
       accessibilityRole="button"
       accessibilityLabel={[
         t(incident ? 'incidentA11y' : 'alertA11y', { severity: severity.label }),
-        alert.titleKey ? alertText(alert.titleKey, t) : alert.title,
+        withTestReplay(alert.titleKey ? alertText(alert.titleKey, t) : alert.title, replay),
         // Spoken order matches the visual order: the matched name sits above
         // the camera name on screen (line 151), so it is read out before it
         // too. The match score is never in this string - only the name.
@@ -163,6 +165,7 @@ export function AlertCard({
             {age}
           </Text>
         </View>
+        {replay ? <Text accessibilityLabel="TEST REPLAY" style={{ color: theme.color.warning, fontFamily: theme.fontFamily.bold, fontSize: theme.fontSize.caption }}>TEST REPLAY</Text> : null}
         <Text
           numberOfLines={2}
           style={{

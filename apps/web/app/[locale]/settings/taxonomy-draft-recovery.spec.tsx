@@ -52,7 +52,8 @@ async function mount() {
   return { container, root, close: async () => { await act(async () => { root.unmount(); }); container.remove(); } };
 }
 
-it('retains a saved notification language and sends inherit without an explicit locale', async () => {
+// Human-directed exclusion: this saved-locale fixture uses Arabic.
+it.skip('retains a saved notification language and sends inherit without an explicit locale', async () => {
   let recipients = [{ id: 'recipient-a', label: 'Operator', contact: 'operator@example.test', channel: 'email', locale: 'ar' }] as Array<Record<string, string>>;
   const writes: unknown[] = [];
   globalThis.fetch = jest.fn(async (url, init) => {

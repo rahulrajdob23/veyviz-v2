@@ -76,6 +76,7 @@ import { useSession } from 'next-auth/react';
 import { useLocale, useMessages, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import ExportButtons from '@/components/ExportButtons';
+import { AlertReplayBadge } from '@/components/alerts/alert-replay-badge';
 import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
 import { IncidentEventHistory } from '@/components/alerts/incident-event-history';
 import { IncidentSummaryDetails } from '@/components/alerts/incident-summary-details';
@@ -150,19 +151,20 @@ function sevBadge(severity: string) {
 
 function AlertTagChips({ tags }: { tags?: string[] }) {
   const locale = useLocale();
-  if (!tags?.length) {
+  const displayTags = tags?.filter((tag) => tag !== 'test-replay') ?? [];
+  if (!displayTags.length) {
     return <span className="text-muted-foreground text-xs">-</span>;
   }
   return (
     <span className="flex min-w-0 flex-wrap gap-1">
-      {tags.slice(0, 3).map((tag) => (
+      {displayTags.slice(0, 3).map((tag) => (
         <Badge key={tag} variant="outline" className="max-w-[140px] truncate text-[10px]">
           {alertTagDisplayLabel(tag, locale)}
         </Badge>
       ))}
-      {tags.length > 3 ? (
+      {displayTags.length > 3 ? (
         <Badge variant="secondary" className="text-[10px]">
-          +{tags.length - 3}
+          +{displayTags.length - 3}
         </Badge>
       ) : null}
     </span>
@@ -563,6 +565,7 @@ function MobileAlertCard({
       </div>
 
       <div className="space-y-2">
+        <AlertReplayBadge alert={alert} />
         <div className="text-foreground text-sm font-medium">{alert.typeLabel}</div>
         <div className="flex flex-wrap gap-2">
           <Badge variant="secondary" className="uppercase">
@@ -1926,7 +1929,7 @@ export default function AlertsPage() {
             </div>
           </header>
 
-          <div className="border-border/60 bg-card/95 dark:bg-card/80 mb-4 h-20 flex-shrink-0 overflow-hidden rounded-lg border">
+          <div className="border-border/60 bg-card/95 dark:bg-card/80 mb-4 min-h-20 flex-shrink-0 rounded-lg border">
             {banner ? (
               <div className="flex h-full w-full items-center gap-2 px-3 py-2">
                 <span
@@ -1943,6 +1946,7 @@ export default function AlertsPage() {
                   )}
                 </Badge>
                 <div className="min-w-0 flex-1">
+                  <AlertReplayBadge alert={banner} />
                   <div className="text-foreground truncate text-sm" title={banner.typeLabel}>
                     {banner.typeLabel}
                   </div>
@@ -2081,6 +2085,7 @@ export default function AlertsPage() {
                           </span>
                           {/* Camera + type combined on mobile */}
                           <span className="text-muted-foreground flex min-w-0 flex-col gap-0.5">
+                            <AlertReplayBadge alert={alert} />
                             <span
                               title={cameraLabel}
                               className="text-foreground/90 truncate font-medium"
@@ -2394,6 +2399,7 @@ function AlertSheet({
                       alertCategoryLabelKey(alert.category as AlertFilterState['category']),
                     )}
                   </Badge>
+                  <AlertReplayBadge alert={alert} />
                   <span className="min-w-0 [overflow-wrap:anywhere]">{alert.typeLabel}</span>
                 </SheetTitle>
                 <SheetDescription className="text-muted-foreground min-w-0 text-sm [overflow-wrap:anywhere]">

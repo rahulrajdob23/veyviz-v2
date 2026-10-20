@@ -3,7 +3,7 @@ import { renderEnterpriseReportHtml } from './report-html.renderer';
 import type { ReportOperatorFacts } from './report-metrics';
 import { buildReportEvidence } from './report-evidence';
 
-it.each(['en', 'ar'])('uses frozen exact labels and replay markers in enterprise HTML/PDF input in %s', locale => {
+it.each(['en'])('uses frozen exact labels and replay markers in enterprise HTML/PDF input in %s', locale => {
   const data = createReportFixture();
   data.meta.locale = locale as 'en' | 'ar';
   data.meta.runContext = undefined;

@@ -31,7 +31,7 @@ beforeEach(() => {
   createPrinterMock();
 });
 
-it.each(['en', 'ar'])('sends frozen report labels and replay status to the isolated PDF printer in %s', async locale => {
+it.each(['en'])('sends frozen report labels and replay status to the isolated PDF printer in %s', async locale => {
   const data = createReportData();
   data.meta.locale = locale as 'en' | 'ar';
   data.meta.testReplay = true;

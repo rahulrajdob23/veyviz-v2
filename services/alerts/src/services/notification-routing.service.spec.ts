@@ -202,15 +202,23 @@ describe('NotificationRoutingService', () => {
     );
   });
 
-  it('stores only explicit English/Arabic recipient locale and normalizes inheritance', async () => {
+  it('stores explicit English recipient locale and normalizes inheritance', async () => {
     const model = { findOneAndUpdate: jest.fn((_filter, update) => ({ lean: async () => update.$set })) };
     const service = createService(model);
     const recipient = { id: 'soc', label: 'SOC', contact: 'soc@example.com', channel: 'email' };
-    for (const locale of ['en', 'ar', 'inherit', undefined]) {
+    for (const locale of ['en', 'inherit', undefined]) {
       const result = await service.setSettings('tenant-a', { recipients: [{ ...recipient, locale }] });
-      expect(result.recipients[0].locale).toBe(locale === 'en' || locale === 'ar' ? locale : undefined);
+      expect(result.recipients[0].locale).toBe(locale === 'en' ? locale : undefined);
     }
     await expect(service.setSettings('tenant-a', { recipients: [{ ...recipient, locale: 'fr' }] })).rejects.toThrow('Notification language');
-    expect(model.findOneAndUpdate).toHaveBeenCalledTimes(4);
+    expect(model.findOneAndUpdate).toHaveBeenCalledTimes(3);
+  });
+
+  // Human instruction: retain Arabic support but do not execute Arabic verification.
+  it.skip('stores explicit Arabic recipient locale', async () => {
+    const model = { findOneAndUpdate: jest.fn((_filter, update) => ({ lean: async () => update.$set })) };
+    const service = createService(model);
+    const result = await service.setSettings('tenant-a', { recipients: [{ id: 'operator', label: 'Operator', contact: 'operator@example.test', channel: 'email', locale: 'ar' }] });
+    expect(result.recipients[0].locale).toBe('ar');
   });
 });

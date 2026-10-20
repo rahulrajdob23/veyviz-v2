@@ -113,6 +113,46 @@ describe('AlertTypesService.resolve', () => {
 });
 
 describe('AlertTypesService public definitions', () => {
+  it('retains the exact owner tenant through scoped list serialization and schema parsing', async () => {
+    const rows = [
+      { ...row('Current tenant label'), tenantId: 'tenant-a', id: 'type-a' },
+      { ...row('Foreign override'), tenantId: 'tenant-b', id: 'type-b' },
+    ];
+    const model = { find: jest.fn((filter: { tenantId: string }) => ({ sort: () => ({
+      lean: async () => rows.filter((entry) => entry.tenantId === filter.tenantId),
+    }) })) };
+    const service = new AlertTypesService(model as never);
+    const definitions = await service.list('tenant-a');
+    expect(model.find).toHaveBeenCalledWith({ tenantId: 'tenant-a' });
+    expect(definitions).toHaveLength(1);
+    expect(AlertTypeDefinitionSchema.parse(definitions[0])).toMatchObject({ tenantId: 'tenant-a', label: 'Current tenant label' });
+    expect((service as any).serialize(rows[1]).tenantId).toBe('tenant-b');
+    expect(rows[1].tenantId).toBe('tenant-b');
+  });
+
+  it('rejects a cross-tenant label update before any owner read or write', async () => {
+    const model = { findOne: jest.fn(), findOneAndUpdate: jest.fn() };
+    const service = new AlertTypesService(model as never);
+    await expect(service.update('type-a', { tenantId: 'tenant-b', label: 'Foreign override' }, 'tenant-a'))
+      .rejects.toThrow('Alert type tenant cannot be changed');
+    expect(model.findOne).not.toHaveBeenCalled();
+    expect(model.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('rejects a foreign create tenant and preserves the authenticated tenant on a valid round trip', async () => {
+    const model = Object.assign(jest.fn((input: Record<string, unknown>) => ({ save: async () => undefined, toObject: () => input })), {
+      findOne: jest.fn(() => ({ lean: () => ({ exec: async () => null }) })),
+    });
+    const service = new AlertTypesService(model as never);
+    await expect(service.create({ ...row('Foreign override'), tenantId: 'tenant-b' }, 'tenant-a'))
+      .rejects.toThrow('Alert type tenant does not match the authenticated tenant');
+    expect(model).not.toHaveBeenCalled();
+    expect(model.findOne).not.toHaveBeenCalled();
+    const created = await service.create({ ...row('Current label'), tenantId: 'tenant-a' }, 'tenant-a');
+    expect(created).toMatchObject({ tenantId: 'tenant-a', label: 'Current label' });
+    expect(model.mock.calls[0][0].tenantId).toBe('tenant-a');
+  });
+
   function serviceWithDefinitions(rows: Record<string, unknown>[]) {
     const lean = jest.fn().mockResolvedValue(rows);
     const sort = jest.fn().mockReturnValue({ lean });

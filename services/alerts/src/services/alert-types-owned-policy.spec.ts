@@ -10,6 +10,19 @@ function query(result: unknown) {
 }
 
 describe('AlertTypesService owned policy projection', () => {
+  it('binds an owner upsert to its authenticated tenant after policy fields are spread', async () => {
+    const model = {
+      findOne: jest.fn(() => query(null)),
+      findOneAndUpdate: jest.fn((_filter: unknown, update: { $set: Record<string, unknown> }) => query(update.$set)),
+    };
+    const service = new AlertTypesService(model as never);
+    const result = await service.upsertOwnedPolicy({ tenantId: 'tenant-a', owner: 'watchlist', revision: 1, idempotencyKey: 'first',
+      policy: { tenantId: 'tenant-b', key: 'watchlist_match', label: 'Scoped owner label', category: 'suspicious' } });
+    expect(model.findOne).toHaveBeenCalledWith({ tenantId: 'tenant-a', key: 'watchlist_match' });
+    expect(model.findOneAndUpdate.mock.calls[0][1].$set.tenantId).toBe('tenant-a');
+    expect(result.tenantId).toBe('tenant-a');
+  });
+
   it('treats a replayed owner revision as an idempotent success', async () => {
     const existing = {
       tenantId: 'tenant-a',

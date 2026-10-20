@@ -12,6 +12,7 @@ jest.mock('react', () =>
 jest.mock('react/jsx-runtime', () =>
   jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })),
 );
+jest.mock('next-intl', () => ({ useLocale: () => 'en' }));
 let mockLoading = false;
 let mockPermissions: string[] = [];
 let mockScopedPermissions: string[] = [];

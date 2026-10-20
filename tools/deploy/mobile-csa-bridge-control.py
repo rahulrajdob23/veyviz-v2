@@ -66,6 +66,10 @@ ME_IMAGE_KIND = 'qualified-me-image-only-cloud-submission-v1'
 ME_IMAGE_EFFECT = 'qualified-me-image-only'
 REPORTS_IMAGE_KIND = 'qualified-reports-image-only-cloud-submission-v1'
 REPORTS_IMAGE_EFFECT = 'qualified-reports-image-only'
+OPERATOR_IMAGE_KIND = 'qualified-operator-label-image-only-cloud-submission-v1'
+OPERATOR_IMAGE_EFFECT = 'operator-label-image-only'
+OPERATOR_IMAGE_SERVICES = ['web', 'api-gateway', 'alerts-service', 'mobile-experience-service', 'reports-service']
+OPERATOR_IMAGE_BUILD_STEPS = ['verify-release-provenance', 'buildx'] + OPERATOR_IMAGE_SERVICES
 REPORTS_IMAGE_SOURCE = '09ec291c8c68ffe5c8ccf1eaa25f6dda3281fef6'
 REPORTS_IMAGE_FROM = 'sha256:172f83027c4ec09950ec83e452b010a4c84e729e011f94ad7c8d11d0044c3aeb'
 ME_IMAGE_SOURCE = 'f84f9f3db3c20b23565abe9837475a3b251ce0d3'
@@ -738,6 +742,67 @@ def validate_reports_image_only(admission, qualification, provider):
     require(type(runtime) is dict and set(runtime) == {'path', 'sha256'} and runtime.get('sha256') == update['runtimeGuard']['sha256'] and {'path': runtime.get('path'), 'sha256': runtime.get('sha256'), 'bytes': len(guard)} in members and type(manifest.get('requestStepSha256')) is list and len(manifest['requestStepSha256']) > 0 and all(is_hash(h) for h in manifest['requestStepSha256']), 'REPORTS_IMAGE_GUARD_MEMBER_REQUIRED')
 
 
+def validate_operator_image_only(admission, qualification, checks, repo):
+    common = set('kind effectType qualificationMethod project region canonicalEntryPoint cloudRequest executorSourceRevision expectedOperatorAccount rootReviewed runtimeEffectsAuthorized wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter qualification source sourceArchiveSha256 buildServiceAccount soleHelmEffectOwner noParallelBootstrapOrManualWriter noAutomaticRetry providerEffectsAuthorized phoneEffectsAuthorized sendAuthorized imageUpdate'.split())
+    require(set(admission) == common and admission.get('qualificationMethod') is None and set(qualification) == {'buildId', 'proofPath', 'proofSha256'}, 'OPERATOR_IMAGE_CLOSED_ADMISSION_REQUIRED')
+    require(all(admission.get(k) is True for k in ['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry']) and all(admission.get(k) is False for k in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']), 'OPERATOR_IMAGE_EFFECT_SCOPE_REFUSED')
+    update = admission.get('imageUpdate')
+    require(type(update) is dict and set(update) == set('baselineRevision images checksStepIds runtimeInput runtimeGuard sourceManifest'.split()) and type(update.get('baselineRevision')) is int and update['baselineRevision'] > 0, 'OPERATOR_IMAGE_CLOSED_UPDATE_REQUIRED')
+    images = update.get('images')
+    require(type(images) is dict and set(images) == set(OPERATOR_IMAGE_SERVICES), 'OPERATOR_IMAGE_CLOSED_FIVE_REQUIRED')
+    fields = set('fromDigest toDigest imageSourceRevision qualifiedBuildId qualifiedBuildSha256 qualifiedStepIds qualifiedImageServices providerNative'.split())
+    for service, image in images.items():
+        require(type(image) is dict and set(image) == fields and all(isinstance(image.get(k), str) and re.fullmatch(r'sha256:[a-f0-9]{64}', image[k]) for k in ['fromDigest', 'toDigest']) and image['fromDigest'] != image['toDigest'] and is_hash(image.get('imageSourceRevision'), 40) and is_hash(image.get('qualifiedBuildSha256')) and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', image.get('qualifiedBuildId', '')), 'OPERATOR_IMAGE_DESCRIPTOR_REFUSED')
+        require(type(image['qualifiedStepIds']) is list and len(image['qualifiedStepIds']) > 0 and all(isinstance(s, str) and s for s in image['qualifiedStepIds']) and len(set(image['qualifiedStepIds'])) == len(image['qualifiedStepIds']), 'OPERATOR_IMAGE_NATIVE_STEPS_REQUIRED')
+        require(type(image['qualifiedImageServices']) is list and service in image['qualifiedImageServices'] and set(image['qualifiedImageServices']) <= set(OPERATOR_IMAGE_SERVICES) and len(set(image['qualifiedImageServices'])) == len(image['qualifiedImageServices']), 'OPERATOR_IMAGE_NATIVE_INVENTORY_REQUIRED')
+        require(image['qualifiedStepIds'] == OPERATOR_IMAGE_BUILD_STEPS and sorted(image['qualifiedImageServices']) == sorted(OPERATOR_IMAGE_SERVICES) and all(image[k] == images['web'][k] for k in ['imageSourceRevision', 'qualifiedBuildId', 'qualifiedBuildSha256']), 'OPERATOR_IMAGE_SINGLE_NATIVE_FIVE_BUILD_REQUIRED')
+    revisions = {i['imageSourceRevision'] for i in images.values()}
+    require(len(revisions) == 1, 'OPERATOR_IMAGE_SHARED_SOURCE_REQUIRED')
+    revision = next(iter(revisions))
+    repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
+
+    def native_build(native, build_id, step_ids):
+        require(not any(k in native for k in ['synthetic', 'syntheticMerged', 'merged', 'mergedFrom', 'mergedFromBuilds', 'reconstructed', 'reconstructedReceipt']), 'OPERATOR_IMAGE_SYNTHETIC_NATIVE_REFUSED')
+        require(native.get('id') == build_id and native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and native.get('source', {}).get('connectedRepository', {}).get('repository') == repository and native['source']['connectedRepository'].get('revision') == revision and native.get('substitutions', {}).get('_SOURCE_REVISION') == revision, 'OPERATOR_IMAGE_ACTUAL_NATIVE_SOURCE_REQUIRED')
+        steps = native.get('steps')
+        require(type(steps) is list and len(steps) > 0 and [s.get('id') for s in steps] == step_ids and all(s.get('status') == 'SUCCESS' and s.get('allowFailure', False) is False and not s.get('allowExitCodes') and ('exitCode' not in s or s['exitCode'] == 0) for s in steps), 'OPERATOR_IMAGE_NATIVE_STEPS_CHANGED')
+
+    require(type(update['checksStepIds']) is list and len(update['checksStepIds']) > 0 and all(isinstance(s, str) and s for s in update['checksStepIds']) and len(set(update['checksStepIds'])) == len(update['checksStepIds']), 'OPERATOR_IMAGE_CHECKS_STEPS_REQUIRED')
+    native_build(checks, qualification['buildId'], update['checksStepIds'])
+    for service, image in images.items():
+        raw = fresh_bytes(image['providerNative'])
+        require(digest(raw) == image['qualifiedBuildSha256'], 'OPERATOR_IMAGE_NATIVE_HASH_JOIN_REQUIRED')
+        native = fresh_json(raw)
+        native_build(native, image['qualifiedBuildId'], image['qualifiedStepIds'])
+        native_images = native.get('results', {}).get('images')
+        prefix = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/'
+        require(type(native_images) is list and sorted(i.get('name', '').split('@')[0].split(':')[0] for i in native_images) == sorted(prefix + s for s in image['qualifiedImageServices']), 'OPERATOR_IMAGE_NATIVE_RESULTS_INVENTORY_CHANGED')
+        for sibling in image['qualifiedImageServices']:
+            matches = [i for i in native_images if i.get('name', '').split('@')[0].split(':')[0] == prefix + sibling]
+            require(len(matches) == 1 and matches[0].get('digest') == images[sibling]['toDigest'] and ('@' not in matches[0].get('name', '') or matches[0]['name'] == prefix + sibling + '@' + matches[0]['digest']), 'OPERATOR_IMAGE_NATIVE_RESULT_DIGEST_CHANGED')
+    runtime_raw = fresh_bytes(update['runtimeInput'])
+    runtime = fresh_json(runtime_raw)
+    expected_images = {s: {k: v for k, v in i.items() if k != 'providerNative'} for s, i in images.items()}
+    require(set(runtime) == set('kind baselineRevision images slots controllerUids baseline lease expiresAt providerEffectsAuthorized sendAuthorized'.split()) and runtime.get('kind') == 'operator-label-image-update-v1' and runtime.get('baselineRevision') == update['baselineRevision'] and runtime.get('images') == expected_images and runtime.get('expiresAt') == admission['completeNotAfter'] and runtime.get('lease', {}).get('issuedAt') == admission['issuedAt'] and runtime['lease'].get('expiresAt') == admission['completeNotAfter'] and runtime['lease'].get('owner') == 'Root' and runtime['lease'].get('exclusive') is True and runtime.get('providerEffectsAuthorized') is False and runtime.get('sendAuthorized') is False, 'OPERATOR_IMAGE_RUNTIME_ADMISSION_CHANGED')
+    guard = fresh_bytes(update['runtimeGuard'])
+    manifest = fresh_json(fresh_bytes(update['sourceManifest']))
+    image_update = {'baselineRevision': update['baselineRevision'], 'images': expected_images}
+    require(set(manifest) == set('kind liveSource liveSourceArchiveSha256 imageUpdate runtimeGuard controlFiles requestStepSha256 mandatoryImageOnlyFullRenderGuard providerEffectsAuthorized sendAuthorized'.split()) and manifest.get('kind') == 'qualified-operator-label-image-only-live-source-v1' and manifest.get('liveSource') == admission['source'] and manifest.get('liveSourceArchiveSha256') == admission['sourceArchiveSha256'] and manifest.get('imageUpdate') == image_update and manifest.get('mandatoryImageOnlyFullRenderGuard') is True and manifest.get('providerEffectsAuthorized') is False and manifest.get('sendAuthorized') is False, 'OPERATOR_IMAGE_SOURCE_MANIFEST_REQUIRED')
+    members = manifest.get('controlFiles')
+    require(type(members) is list and len(members) > 0 and all(type(m) is dict and set(m) == {'path', 'sha256', 'bytes'} and isinstance(m.get('path'), str) and m['path'] and not m['path'].startswith(('/', '\\')) and ':' not in m['path'] and '\\' not in m['path'] and '..' not in m['path'].split('/') and is_hash(m.get('sha256')) and type(m.get('bytes')) is int and m['bytes'] >= 0 for m in members) and len({m['path'] for m in members}) == len(members), 'OPERATOR_IMAGE_CONTROL_MEMBERS_REQUIRED')
+    directory = Path(update['runtimeInput']['path']).resolve().parent
+    for member in members:
+        local = directory / member['path']
+        require(local.is_file() and not local.is_symlink() and len(local.read_bytes()) == member['bytes'] and digest(local.read_bytes()) == member['sha256'], 'OPERATOR_IMAGE_LOCAL_SOURCE_MEMBER_CHANGED')
+    for relative, original in [(CONTROL, CONTROL), ('tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/mobile-csa-bridge-control.test.py'), ('reports-image-update-runtime/reports-image-update.cjs', 'tools/deploy/reports-image-update.cjs'), ('reports-image-update-runtime/reports-image-update.test.cjs', 'tools/deploy/reports-image-update.test.cjs')]:
+        matches = [m for m in members if m['path'] == relative]
+        require(len(matches) == 1 and matches[0]['sha256'] == digest((repo / original).read_bytes()), 'OPERATOR_IMAGE_MANDATORY_CONTROL_MEMBER_REQUIRED')
+    required_hashes = {qualification['proofSha256'], update['runtimeInput']['sha256']} | {i['qualifiedBuildSha256'] for i in images.values()}
+    require(all(any(m['sha256'] == h for m in members) for h in required_hashes), 'OPERATOR_IMAGE_NATIVE_MEMBERS_REQUIRED')
+    runtime_guard = manifest.get('runtimeGuard', {})
+    require(type(runtime_guard) is dict and set(runtime_guard) == {'path', 'sha256'} and runtime_guard.get('sha256') == update['runtimeGuard']['sha256'] and {'path': runtime_guard.get('path'), 'sha256': runtime_guard.get('sha256'), 'bytes': len(guard)} in members and type(manifest.get('requestStepSha256')) is list and len(manifest['requestStepSha256']) > 0 and all(is_hash(h) for h in manifest['requestStepSha256']), 'OPERATOR_IMAGE_GUARD_MEMBER_REQUIRED')
+
+
 def validate_me_image_only_request(request, admission):
     manifest = fresh_json(fresh_bytes(admission['imageUpdate']['sourceManifest']))
     steps = request.get('steps', [])
@@ -758,7 +823,8 @@ def validate(inputs, admission, repo, now, run=command):
     metadata_repair = admission.get('kind') == METADATA_REPAIR_KIND and admission.get('effectType') == METADATA_REPAIR_EFFECT
     me_image = admission.get('kind') == ME_IMAGE_KIND and admission.get('effectType') == ME_IMAGE_EFFECT
     reports_image = admission.get('kind') == REPORTS_IMAGE_KIND and admission.get('effectType') == REPORTS_IMAGE_EFFECT
-    require(bridge or correction or phase or metadata_repair or me_image or reports_image, 'BRIDGE_EFFECT_KIND_REFUSED')
+    operator_image = admission.get('kind') == OPERATOR_IMAGE_KIND and admission.get('effectType') == OPERATOR_IMAGE_EFFECT
+    require(bridge or correction or phase or metadata_repair or me_image or reports_image or operator_image, 'BRIDGE_EFFECT_KIND_REFUSED')
     method = admission.get('qualificationMethod')
     require((not phase and not metadata_repair and method is None) or (correction and method == FRESH_CORRECTION) or (integrated and method == DIAGNOSTIC_CORRECTION) or (phase and method in [FCM_PHASE_METHOD, FCM_CONDITIONAL_METHOD, FCM_CURRENT179_METHOD, FCM_CURRENT_CLEANUP_METHOD, FCM_CURRENT_RECOVERY_METHOD]) or (metadata_repair and method == METADATA_REPAIR_METHOD), 'CORRECTION_QUALIFICATION_METHOD_REFUSED')
     require(not integrated or (method in [FRESH_CORRECTION, DIAGNOSTIC_CORRECTION] and admission.get('effectScope') in [INTEGRATED_SCOPE, GATE_SCOPE]), 'CORRECTION_INTEGRATED_METHOD_REQUIRED')
@@ -778,13 +844,15 @@ def validate(inputs, admission, repo, now, run=command):
         require(isinstance(value, str) and value.endswith('Z'), 'BRIDGE_UTC_LEASE_REQUIRED')
         dates.append(datetime.datetime.fromisoformat(value.replace('Z', '+00:00')))
     issued, start, complete = dates
-    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=90 if me_image or reports_image else 60) and complete - now >= datetime.timedelta(minutes=40), 'BRIDGE_FINITE_LEASE_REFUSED')
+    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=90 if me_image or reports_image or operator_image else 60) and complete - now >= datetime.timedelta(minutes=70 if operator_image else 40), 'BRIDGE_FINITE_LEASE_REFUSED')
     qualification = admission.get('qualification', {})
     require(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', qualification.get('buildId', '')) and is_hash(qualification.get('proofSha256')), 'BRIDGE_QUALIFICATION_BINDING_REQUIRED')
     proof_bytes = Path(qualification['proofPath']).read_bytes()
     require(digest(proof_bytes) == qualification['proofSha256'], 'BRIDGE_QUALIFICATION_BYTES_CHANGED')
-    proof = fresh_json(proof_bytes) if me_image or reports_image else json.loads(proof_bytes)
-    if reports_image:
+    proof = fresh_json(proof_bytes) if me_image or reports_image or operator_image else json.loads(proof_bytes)
+    if operator_image:
+        validate_operator_image_only(admission, qualification, proof, repo)
+    elif reports_image:
         validate_reports_image_only(admission, qualification, proof)
     elif me_image:
         validate_me_image_only(admission, qualification, proof)
@@ -855,13 +923,13 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     require(digest(request_bytes) == inputs['sha256'], 'BRIDGE_REQUEST_BYTES_CHANGED')
     request = json.loads(request_bytes)
     fresh_trial = admission['kind'] == FRESH_TRIAL_KIND
-    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('1800s' if fresh_trial else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('1800s' if fresh_trial else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
     phase = fcm_phase(admission)
     if phase:
         validate_fcm_request(request, admission, phase)
     if fresh_trial:
         validate_fresh_trial_request(request, admission)
-    if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND]:
+    if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND]:
         validate_me_image_only_request(request, admission)
     if admission['kind'] == METADATA_REPAIR_KIND:
         require(not request.get('images') and not request.get('secrets') and not request.get('availableSecrets') and type(request.get('steps')) is list and len(request['steps']) > 0 and all(type(step) is dict and not step.get('secretEnv') for step in request['steps']), 'METADATA_REPAIR_BUILD_OR_SECRET_SCOPE_REFUSED')
@@ -879,6 +947,8 @@ def submit(inputs, repo, run=command, send=post, now=clock):
         stem = 'canonical-qualified-me-image-only-submission'
     if admission['kind'] == REPORTS_IMAGE_KIND:
         stem = 'canonical-qualified-reports-image-only-submission'
+    if admission['kind'] == OPERATOR_IMAGE_KIND:
+        stem = 'canonical-operator-label-image-only-submission'
     intent = admission_path.parent / (stem + '.intent.actual.json')
     receipt = admission_path.parent / (stem + '.operation.actual.json')
     require(not intent.exists() and not receipt.exists(), 'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION')

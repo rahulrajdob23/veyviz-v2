@@ -221,10 +221,10 @@ test('the card names the workflow state in the words the design uses, never a cl
     m.formatAlertStatusLine({ status: 'closed', acknowledgedAt: null, ...evidence }),
     'Closed · no evidence available',
   );
-  // A status this build has never met still reaches the owner in its own word.
+  // An unknown workflow code has no inferred display meaning.
   assert.equal(
     m.formatAlertStatusLine({ status: 'under_review', acknowledgedAt: null, ...evidence }),
-    'Under review · no evidence available',
+    'Status unavailable · no evidence available',
   );
   // An acknowledgement that has actually happened outranks whatever status says.
   assert.equal(

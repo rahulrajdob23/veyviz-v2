@@ -1,3 +1,4 @@
+import { isTestReplay, withTestReplay } from '../../../services/operatorPresentation';
 import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -19,6 +20,7 @@ export function NotificationRow({
   const { t } = useTranslation('notifications');
   const { isRTL } = useAppLanguage();
   const theme = useTheme();
+  const replay = isTestReplay(notification);
   const disabled = !onPress;
   // The dot is filled while unread and hollow once read (prototype 1364), so a
   // read row keeps its severity colour instead of losing the dot altogether.
@@ -63,7 +65,7 @@ export function NotificationRow({
   const spokenLabel = [
     notification.read ? null : t('unread'),
     marked ? t('critical') : null,
-    (notification.isReportDelivery ? t('reportUnknownTitle') : notification.title),
+    withTestReplay(notification.isReportDelivery ? t('reportUnknownTitle') : notification.title, replay),
     secondLine,
     whenExact(notification.occurredAt),
   ]
@@ -123,6 +125,7 @@ export function NotificationRow({
         )}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
+        {replay ? <Text accessibilityLabel="TEST REPLAY" style={{ color: theme.color.warning, fontFamily: theme.fontFamily.bold, fontSize: theme.fontSize.caption }}>TEST REPLAY</Text> : null}
         <Text
           numberOfLines={1}
           style={{

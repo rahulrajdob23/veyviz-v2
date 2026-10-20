@@ -1,7 +1,7 @@
 module.exports = {
   moduleFileExtensions: ['js', 'json', 'ts', 'tsx'],
   roots: ['<rootDir>'],
-  testMatch: ['**/*.spec.ts'],
+  testMatch: ['**/*.spec.ts', '**/*.spec.tsx'],
   testPathIgnorePatterns: ['[/\\\\]tests[/\\\\]e2e[/\\\\]', '[/\\\\]e2e[/\\\\]'],
   testEnvironment: 'node',
   transform: {

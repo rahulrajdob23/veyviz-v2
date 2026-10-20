@@ -98,7 +98,7 @@ function createReportFixture(): CanonicalReportEmailData {
   } as unknown as CanonicalReportEmailData;
 }
 
-it.each(['en', 'ar'])('shows exact frozen labels and TEST REPLAY across email surfaces in %s', locale => {
+it.each(['en'])('shows exact frozen labels and TEST REPLAY across email surfaces in %s', locale => {
   const report = createReportFixture();
   report.meta.locale = locale as 'en' | 'ar';
   if (report.meta.runContext) report.meta.runContext.locale = locale as 'en' | 'ar';
@@ -118,12 +118,12 @@ it.each(['en', 'ar'])('shows exact frozen labels and TEST REPLAY across email su
 });
 
 it('does not use a context site identifier as an attachment email name', () => {
-  const rendered = renderReportAttachmentEmail({locale: 'ar', testReplay: true, context: {
-    tenantId: 'tenant-1', locale: 'ar', site: 'private_site_key', timezone: 'UTC',
+  const rendered = renderReportAttachmentEmail({locale: 'en', testReplay: true, context: {
+    tenantId: 'tenant-1', locale: 'en', site: 'private_site_key', timezone: 'UTC',
   }});
   expect(rendered.subject).toMatch(/^TEST REPLAY/);
   expect(rendered.text).toMatch(/^TEST REPLAY/);
-  expect(rendered.text).toContain('اسم الموقع غير متاح');
+  expect(rendered.text).toContain('Site name unavailable');
   expect(rendered.html).not.toContain('private_site_key');
 });
 

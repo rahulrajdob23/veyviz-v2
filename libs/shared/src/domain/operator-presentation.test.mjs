@@ -5,10 +5,9 @@ const require = createRequire(import.meta.url);
 const { resolveAlertDisplayLabel, displayResourceName, operatorTerm, isTestReplay,
   withTestReplay, detectionCountLabel } = require('../../dist/domain/operator-presentation.js');
 
-test('configured labels win, including code-like labels; defaults translate and unknown keys stay internal', () => {
+test('configured labels win, including code-like labels; unknown keys stay internal', () => {
   assert.equal(resolveAlertDisplayLabel({key:'ai_rule_restricted_presence'}), 'Restricted zone presence');
-  assert.equal(resolveAlertDisplayLabel({key:'ai_rule_restricted_presence', configuredLabel:'Restricted zone presence',locale:'ar'}), 'وجود في منطقة محظورة');
-  assert.equal(resolveAlertDisplayLabel({key:'custom', configuredLabel:'custom_key',locale:'ar'}), 'custom_key');
+  assert.equal(resolveAlertDisplayLabel({key:'custom', configuredLabel:'custom_key',locale:'en'}), 'custom_key');
   assert.equal(resolveAlertDisplayLabel({key:'unknown_internal_key'}), 'Alert type unavailable');
   assert.equal(displayResourceName('parking-north-1','zone'), 'parking-north-1');
   assert.equal(displayResourceName(undefined,'camera'), 'Camera name unavailable');
@@ -25,9 +24,14 @@ test('positive replay provenance is retained without interpreting camera names o
   assert.equal(withTestReplay('TEST REPLAY — Alert',true),'TEST REPLAY — Alert');
 });
 
-test('detection counts use English and Arabic plural rules', () => {
+test('detection counts use English plural rules', () => {
   assert.equal(detectionCountLabel(1),'1 detection');
   assert.equal(detectionCountLabel(2),'2 detections');
+});
+
+// Human-directed exclusion: Arabic verification is outside this execution.
+test.skip('Arabic built-in labels and plural rules remain unverified', () => {
+  assert.equal(resolveAlertDisplayLabel({key:'ai_rule_restricted_presence', configuredLabel:'Restricted zone presence',locale:'ar'}), 'وجود في منطقة محظورة');
   assert.equal(detectionCountLabel(0,'ar'),'لا توجد عمليات رصد');
   assert.equal(detectionCountLabel(1,'ar'),'عملية رصد واحدة');
   assert.equal(detectionCountLabel(2,'ar'),'عمليتا رصد');

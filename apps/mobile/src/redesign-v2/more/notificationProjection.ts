@@ -28,6 +28,7 @@ export type NotificationListItem = {
   occurredAt: string | null;
   read: boolean;
   isReportDelivery: boolean;
+  testReplay?: boolean;
   destination: NotificationDestination | null;
 };
 
@@ -85,6 +86,7 @@ export function projectNotification(
     occurredAt: notification.occurredAt ?? null,
     read: notification.read,
     isReportDelivery,
+    testReplay: replay,
     // report-delivery has no NOTIFICATION_ROUTES entry, so this resolves to
     // null for it - there is nowhere for a report-delivery tap to go, only
     // the lifecycle copy above.

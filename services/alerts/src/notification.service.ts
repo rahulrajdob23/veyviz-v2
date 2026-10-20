@@ -10,6 +10,7 @@ import {
   type DeliveryProviderAdapter,
 } from '@veyviz/shared/dist/domain/delivery-outbox';
 import type { AlertEvent } from '@veyviz/shared/dist/schemas/alert';
+import { normalizeRecipientContact } from '@veyviz/shared/dist/domain/notification-recipient';
 import {
   displayResourceName, isTestReplay, operatorTerm, resolveAlertDisplayLabel,
   unavailableLabel, withTestReplay, type OperatorLocale,
@@ -363,11 +364,8 @@ export class NotificationService {
     channel: 'email' | 'whatsapp',
     destination: string,
   ) {
-    const normalized = destination
-      .trim()
-      .toLowerCase()
-      .replace(/^whatsapp:/, '');
-    return `${channel}:${normalized}`;
+    const normalized = normalizeRecipientContact(channel, destination);
+    return `${channel}:${channel === 'whatsapp' ? normalized.replace(/^\+/, '') : normalized}`;
   }
 
   private resolveWhatsappProvider(

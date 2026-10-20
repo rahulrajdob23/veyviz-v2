@@ -243,10 +243,13 @@ test('an unknown status counts as still needing someone, never as finished', () 
 
 test('a breakdown that carries no facet at all still renders rather than vanishing', () => {
   const projected = m.projectAlertAnalytics(
-    section({ buckets: [{ key: 'tailgating', value: 2 }] }),
+    section({ buckets: [{ key: 'tailgating', label: 'Tailgating', value: 2 }] }),
   );
   assert.deepEqual(plain(projected.groups.map((group) => group.label)), ['Breakdown']);
   assert.equal(projected.groups[0].rows[0].label, 'Tailgating');
+  const unnamed = m.projectAlertAnalytics(section({ buckets: [{ key: 'tailgating', value: 2 }] }));
+  assert.equal(unnamed.groups[0].rows[0].label, 'Status unavailable');
+  assert.equal(unnamed.groups[0].rows[0].count, 2);
 });
 
 test('a section the server could not build shows nothing rather than an empty card', () => {
@@ -429,12 +432,12 @@ test("the plates figures use the design's own wording, not a de-slugged key", ()
   assert.deepEqual(plain(metrics.map((metric) => metric.emphasis)), [false, false, true]);
 });
 
-test('a key the label table has never seen is still shown, de-slugged', () => {
+test('an unknown metric retains its value with an unavailable name', () => {
   const metrics = m.projectVehicleActivity(
     section({ metrics: [{ key: 'peakHourReads', value: 9 }] }),
   );
   assert.deepEqual(plain(metrics), [
-    { key: 'peakHourReads', label: 'peak hour reads', value: '9', emphasis: false },
+    { key: 'peakHourReads', label: 'Metric name unavailable', value: '9', emphasis: false },
   ]);
 });
 

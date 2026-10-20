@@ -104,6 +104,9 @@ export class AlertTypesService {
   }
 
   async create(input: Partial<AlertTypeDefinition>, tenantId: string) {
+    if (input.tenantId !== undefined && input.tenantId !== tenantId) {
+      throw new BadRequestException('Alert type tenant does not match the authenticated tenant');
+    }
     if (input.key) {
       await this.assertTaxonomyMutationAllowed({ tenantId, key: input.key });
     }
@@ -120,17 +123,21 @@ export class AlertTypesService {
     patch: Partial<AlertTypeDefinition>,
     tenantId: string,
   ) {
+    const { tenantId: requestedTenantId, ...changes } = patch;
+    if (requestedTenantId !== undefined && requestedTenantId !== tenantId) {
+      throw new BadRequestException('Alert type tenant cannot be changed');
+    }
     const query = this.buildIdQuery(id, tenantId);
     await this.assertTaxonomyMutationAllowed(query);
-    if (patch.enabled === false || patch.key !== undefined || patch.scope !== undefined) {
+    if (changes.enabled === false || changes.key !== undefined || changes.scope !== undefined) {
       const existing = await this.model.findOne(query).lean().exec();
       if (!existing) throw new NotFoundException(`Alert type ${id} not found`);
       if (!this.taxonomyOperations) throw new ServiceUnavailableException('Taxonomy mutation authority unavailable');
-      const result = await this.taxonomyOperations.mutate(tenantId, existing, 'update', patch as Record<string, unknown>);
+      const result = await this.taxonomyOperations.mutate(tenantId, existing, 'update', changes as Record<string, unknown>);
       return this.serialize(result as unknown as AlertTypeEntity);
     }
     const updated = await this.model
-      .findOneAndUpdate(query, { $set: patch }, { new: true })
+      .findOneAndUpdate(query, { $set: changes }, { new: true })
       .lean();
     if (!updated) {
       throw new NotFoundException(`Alert type ${id} not found`);
@@ -309,6 +316,7 @@ export class AlertTypesService {
       Object.keys(thresholds).length === 3;
     return {
       id: id ?? _id?.toString?.(),
+      tenantId: rest.tenantId,
       key: rest.key,
       alertTypeKey: rest.alertTypeKey ?? undefined,
       label: rest.label,

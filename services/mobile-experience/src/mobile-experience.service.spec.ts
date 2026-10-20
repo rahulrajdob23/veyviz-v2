@@ -2304,9 +2304,9 @@ async function expectRpcError(action: () => Promise<void>, statusCode: number) {
 describe('current scoped alert labels', () => {
   it('selects a current scoped tenant label once for an authorized batch and removes stale labels on failure', async () => {
     const send = jest.fn().mockResolvedValue([
-      { key: 'custom', label: 'Other site', scope: { siteIds: ['site-b'] } },
-      { key: 'custom', label: 'site_a_custom', scope: { siteIds: ['site-a'] } },
-      { key: 'custom', label: 'Tenant default' },
+      { tenantId: 'tenant-a', key: 'custom', label: 'Other site', scope: { siteIds: ['site-b'] } },
+      { tenantId: 'tenant-a', key: 'custom', label: 'site_a_custom', scope: { siteIds: ['site-a'] } },
+      { tenantId: 'tenant-a', key: 'custom', label: 'Tenant default' },
     ]);
     const service = new MobileExperienceService({ send } as never, {} as never, {} as never, {} as never);
     const resolve = (service as unknown as { withConfiguredAlertLabels: (tenant: string, rows: Array<{ typeKey: string; siteId: string; typeLabel?: string }>) => Promise<Array<{ typeLabel?: string }>> }).withConfiguredAlertLabels.bind(service);
@@ -2314,6 +2314,10 @@ describe('current scoped alert labels', () => {
     expect(rows.map(row => row.typeLabel)).toEqual(['site_a_custom', 'Tenant default']);
     expect(send).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledWith('alerts', 'alert-types.list', { tenantId: 'tenant-a' });
+    send.mockResolvedValueOnce([{ tenantId: 'tenant-b', key: 'custom', label: 'Other tenant' }]);
+    expect(await resolve('tenant-a', [{ typeKey: 'custom', siteId: 'site-a', typeLabel: 'Stale label' }])).toEqual([{ typeKey: 'custom', siteId: 'site-a', typeLabel: undefined }]);
+    send.mockResolvedValueOnce([{ key: 'custom', label: 'Unidentified tenant' }]);
+    expect(await resolve('tenant-a', [{ typeKey: 'custom', siteId: 'site-a', typeLabel: 'Stale label' }])).toEqual([{ typeKey: 'custom', siteId: 'site-a', typeLabel: undefined }]);
     send.mockRejectedValueOnce(new Error('unavailable'));
     expect(await resolve('tenant-a', [{ typeKey: 'custom', siteId: 'site-a', typeLabel: 'Stale label' }])).toEqual([{ typeKey: 'custom', siteId: 'site-a', typeLabel: undefined }]);
   });
@@ -2329,7 +2333,7 @@ describe('legacy inbox presentation recovery', () => {
     const send = jest.fn().mockImplementation((_owner, command) => Promise.resolve(command === 'alerts.list' ? [
       { id: 'a-1', tenantId: 'tenant-a', cameraId: 'camera-a', type: 'custom', title: 'TEST REPLAY - validation' },
       { id: 'a-2', tenantId: 'tenant-a', cameraId: 'camera-other', type: 'custom', testReplay: true },
-    ] : [{ key: 'custom', label: 'tenant_custom_1' }]));
+    ] : [{ tenantId: 'tenant-a', key: 'custom', label: 'tenant_custom_1' }]));
     const service = new MobileExperienceService({ send } as never, { assertAvailable: jest.fn().mockResolvedValue(undefined) } as never,
       { list: jest.fn().mockResolvedValue({ rows, nextCursor: null }) } as never, {} as never);
     const result = await service.listNotifications({ tenantId: 'tenant-a', internalToken: 'test',

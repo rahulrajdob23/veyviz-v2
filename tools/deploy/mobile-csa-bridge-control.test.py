@@ -1719,5 +1719,114 @@ class BridgeControlTests(unittest.TestCase):
             control.fresh_json(b'{"tenantId":"one","tenantId":"two"}')
 
 
+class OperatorImageBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+
+    def setUp(self):
+        BridgeControlTests.setUp(self)
+        self.directory = self.repo / 'capsule'
+        self.members = []
+        self.admission.update(kind=control.OPERATOR_IMAGE_KIND, effectType=control.OPERATOR_IMAGE_EFFECT, qualificationMethod=None)
+        self.admission.update(dict.fromkeys(['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry'], True))
+        self.admission.update(dict.fromkeys(['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized'], False))
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=80)).isoformat().replace('+00:00', 'Z')
+        self.native = {'id': '12345678-1234-1234-1234-123456789abc', 'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': {'connectedRepository': {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': 'b' * 40}}, 'substitutions': {'_SOURCE_REVISION': 'b' * 40}, 'steps': [{'id': s, 'status': 'SUCCESS'} for s in control.OPERATOR_IMAGE_BUILD_STEPS], 'results': {'images': [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + s + ':fixture', 'digest': 'sha256:' + str(i + 1) * 64} for i, s in enumerate(control.OPERATOR_IMAGE_SERVICES)]}}
+        provider = self.member('qualified-build.original.json', self.native)
+        self.proof = copy.deepcopy(self.native)
+        self.proof['id'] = self.admission['qualification']['buildId']
+        self.proof['steps'] = [{'id': 'operator-checks', 'status': 'SUCCESS'}, {'id': 'require-checks', 'status': 'SUCCESS'}]
+        self.proof.pop('results')
+        self.seal_proof()
+        self.member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        images = {s: {'fromDigest': 'sha256:' + '0' * 64, 'toDigest': 'sha256:' + str(i + 1) * 64, 'imageSourceRevision': 'b' * 40, 'qualifiedBuildId': self.native['id'], 'qualifiedBuildSha256': provider['sha256'], 'qualifiedStepIds': control.OPERATOR_IMAGE_BUILD_STEPS, 'qualifiedImageServices': control.OPERATOR_IMAGE_SERVICES, 'providerNative': copy.deepcopy(provider)} for i, s in enumerate(control.OPERATOR_IMAGE_SERVICES)}
+        self.runtime = {'kind': 'operator-label-image-update-v1', 'baselineRevision': 183, 'images': {s: {k: v for k, v in image.items() if k != 'providerNative'} for s, image in images.items()}, 'slots': [], 'controllerUids': {}, 'baseline': {}, 'expiresAt': self.admission['completeNotAfter'], 'lease': {'owner': 'Root', 'exclusive': True, 'issuedAt': self.admission['issuedAt'], 'expiresAt': self.admission['completeNotAfter']}, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
+        runtime_binding = self.member('operator-label-image-update.REQUIRED.json', self.runtime)
+        guard = self.member('guard-operator-label-image-only.py', b'# Cloud-only fixture, never executed\n')
+        for relative, original in [(control.CONTROL, control.CONTROL), ('tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/mobile-csa-bridge-control.test.py'), ('reports-image-update-runtime/reports-image-update.cjs', 'tools/deploy/reports-image-update.cjs'), ('reports-image-update-runtime/reports-image-update.test.cjs', 'tools/deploy/reports-image-update.test.cjs')]:
+            local = self.repo / original
+            local.parent.mkdir(parents=True, exist_ok=True)
+            if not local.exists():
+                local.write_bytes(original.encode())
+            self.member(relative, local.read_bytes())
+        request = json.loads(self.request)
+        request.update(timeout='4800s', steps=[{'id': 'guard-and-update-operator-label-images-only', 'name': 'fixture-never-executed', 'entrypoint': 'python3', 'args': ['/workspace/guard-operator-label-image-only.py']}])
+        self.request = json.dumps(request, separators=(',', ':')).encode()
+        self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        self.manifest = {'kind': 'qualified-operator-label-image-only-live-source-v1', 'liveSource': copy.deepcopy(self.admission['source']), 'liveSourceArchiveSha256': self.admission['sourceArchiveSha256'], 'imageUpdate': {'baselineRevision': 183, 'images': self.runtime['images']}, 'runtimeGuard': {'path': 'guard-operator-label-image-only.py', 'sha256': guard['sha256']}, 'controlFiles': self.members, 'requestStepSha256': [control.digest(json.dumps(s, sort_keys=True, separators=(',', ':')).encode()) for s in request['steps']], 'mandatoryImageOnlyFullRenderGuard': True, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
+        manifest_binding = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.admission['imageUpdate'] = {'baselineRevision': 183, 'images': images, 'checksStepIds': ['operator-checks', 'require-checks'], 'runtimeInput': runtime_binding, 'runtimeGuard': guard, 'sourceManifest': manifest_binding}
+        self.seal()
+
+    def bind(self, target, value):
+        raw = value if isinstance(value, bytes) else json.dumps(value).encode()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(raw)
+        return {'path': str(target), 'sha256': control.digest(raw)}
+
+    def member(self, relative, value):
+        binding = self.bind(self.directory / relative, value)
+        self.members.append({'path': relative, 'sha256': binding['sha256'], 'bytes': (self.directory / relative).stat().st_size})
+        return binding
+
+    def test_operator_preview_exact_post_and_no_retry(self):
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-operator-label-image-only-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_operator_closed_scope_native_receipt_and_reserve(self):
+        original = copy.deepcopy(self.admission)
+        for field in ['web', 'api-gateway', 'alerts-service', 'mobile-experience-service', 'reports-service']:
+            self.admission = copy.deepcopy(original)
+            del self.admission['imageUpdate']['images'][field]
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'CLOSED_FIVE'):
+                self.submit()
+        self.admission = original
+        self.now += datetime.timedelta(minutes=16)
+        with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_operator_resealed_failed_native_is_refused(self):
+        self.native['steps'][2]['status'] = 'FAILURE'
+        binding = self.bind(self.directory / 'qualified-build.original.json', self.native)
+        for image in self.admission['imageUpdate']['images'].values():
+            image['qualifiedBuildSha256'] = binding['sha256']
+            image['providerNative'] = binding
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'NATIVE_STEPS_CHANGED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_operator_changed_source_member_and_runtime_lease_refused(self):
+        target = self.directory / 'reports-image-update-runtime/reports-image-update.cjs'
+        target.write_bytes(target.read_bytes() + b' altered')
+        with self.assertRaisesRegex(ValueError, 'LOCAL_SOURCE_MEMBER_CHANGED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_operator_exact_request_guard_and_cloud_budget_refused(self):
+        request = json.loads(self.request)
+        request['timeout'] = '3600s'
+        self.request = json.dumps(request).encode()
+        self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'FIXED_CLOUD_REQUEST_CHANGED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+
 if __name__ == '__main__':
     unittest.main()

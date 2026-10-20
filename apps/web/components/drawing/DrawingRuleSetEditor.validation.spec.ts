@@ -9,6 +9,5 @@ it('uses visible field names and numeric corrections instead of schema text', ()
 });
 it('gives an actionable correction for binding mismatches and safe unknown errors', () => {
   expect(drawingValidationMessage({ path: ['rules', 0, 'measurementBindingIds', 0], code: 'custom', message: 'Rule requires a compatible binding on its geometry' }, labels)).toMatch(/Measurement binding: Select a measurement kind/);
-  expect(drawingValidationMessage({ path: ['private_field'], message: 'private server details' }, labels, 'ar')).toMatch(/راجع/);
   expect(drawingValidationMessage({ path: ['private_field'], message: 'private server details' }, labels)).not.toContain('private');
 });

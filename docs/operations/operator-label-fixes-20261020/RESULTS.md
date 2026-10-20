@@ -12,7 +12,12 @@ All L01–L26 from [the audit](../operator-label-audit-20261020.md) remain requi
 
 ## Current state
 
-Implementation in progress. No checks, deployment or runtime acceptance claimed.
+Implementation snapshot `03c86d4f4edd0719c92107a5b9147c871b9eac57` is pushed. Cloud qualification `36457dc1-cb63-4088-9f71-ff4c029c9200` failed; original receipt and full log are retained under `artifacts/operator-label-fixes-20261020/checks-36457dc1/`. Corrections are being qualified. No deployment or runtime acceptance is claimed.
+
+- Latest human direction: verify English only. Retain Arabic implementation support, but Arabic tests and actual delivery verification are excluded and must not be reported as passes.
+- Use the existing registered **Operator** WhatsApp route and current template pipeline. Do not access WhatsApp Manager or Meta administration, or change provider/template configuration. The current five-parameter v2 template has no alert-link field; L06 stays open pending an allowed way to deliver the required link. L07 remains unverified under the English-only scope.
+- Before deployment, coordinate with orchestrator chat `01a135f9-7b5e-7112-99ff-beba6389f179`. Coordination message sent; release held until source and runtime ownership/timing agree. Preserve concurrent Reports and live Gateway edits.
+- Actual read-only Cloud baseline `a093474c-17ba-46a5-b1d3-4233c31c1b96` captured Helm revision 183 and 35 controllers. No release occurred.
 
 | Source owner | Findings |
 |---|---|
