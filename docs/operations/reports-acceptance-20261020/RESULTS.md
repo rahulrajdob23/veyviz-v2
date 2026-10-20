@@ -25,15 +25,15 @@ Receipts: artifacts/reports-acceptance-20261020/root/resume/r02-{concurrent-depl
 | R07 | OPEN: controlled current/stale/partial/missing health inputs. Snapshot honesty is not historical uptime. |
 | R08 | OPEN: genuine complete-zero authority plus missing/partial/stale matrix; empty result alone insufficient. |
 | R09 | COMPLETE:104 frozen numeric/null envelopes/metadata/reasons match; owner change and reopen preserve data/HTML/PDF. Rename/BSON are possible methods, not added gates. |
-| R10 | OPEN: actual ordered/duplicate/late/corrected events against independent raw oracle, gauge/coverage semantics. |
-| R11 | OPEN: supported staging source-selection transition/restoration or qualified equivalent receipt; local historical monitoring insufficient. |
-| R12 | OPEN: actual scheduled/manual logical runs/claims/short recovery with one artifact/effect; SMTP fixture does not exercise scheduler/outbox. Long variants explicitly skipped, never original passes. |
-| R13 | OPEN: missing/wrongsite recipient/queued permission withdrawal/retry; actual isolated source/settings control not delivered. No external sends. |
+| R10 | OPEN: approved isolated public-correction candidate170763a3 failed TypeScript before business cases; staging ordered/duplicate/late chronology remains. See EXECUTION-STOP.md. |
+| R11 | OPEN: qualified real-owner selector/divergence/restoration case did not run because its suite failed compilation. No transition proof claimed. |
+| R12 | OPEN: approved isolated native scheduler/artifact/SMTP candidates retained but not executed; not a deployed timer claim. |
+| R13 | OPEN: approved isolated saved-queue/current-recipient-authority candidates retained but not executed; no staging SMTP changes. |
 | R14 | COMPLETE approved scope: new disposable report generation removed conditionally after verified private backup; authenticated Download/Refresh404, safe visible error/history retained, independent unchanged saved run/binding and no replacement. Full proof: R14-COMPLETE.md. Prior expiry/foreign/older proofs reused. |
 | R15 | COMPLETE approved Cloud adversarial/timeout plus staging fallback: actual HTTP26 EN/AR, real timeout, disabled no request, product deterministic fallback. Genuine external accepted provider remains explicitly unverified. |
 | R16 | COMPLETE approved controlled-Cloud pipeline scope: genuine staging frozen EN/AR rows and checked summaryInputs; Cloud43096c8c passes6 off/accepted/refused cases with exact authoritative graphs and non-summary HTML. Current deployed-image printer produces6 actual20-page PDFs; exact semantic body/numeric/null/order comparisons and Root visual review pass. Legitimate repeated-header pagination differences retained; no accepted external-provider or live-host AI configuration claim. |
-| R17 | OPEN: actual staging insufficient-history explanation/PDF. Current history_coverage_unavailable means unknown authority, not insufficient history. Synthetic backtests retained; sufficient-history variant conditional. No new certification project. |
-| R18 | OPEN: true200% browserzoom, actual screen-reader speech and Arabic warning/evidence body localization. EN/AR13-page PDFs/RTL/narrow/keyboard/longnames proved. AX/tags/resize do not replace speech/zoom; no APK dependency. |
+| R17 | OPEN: real temporary-owner short-history first transaction and native EN/AR history/forecast/HTML passed2of2 in170763a3. Printer EACCES prevented PDFs; actual PDF/text/visual proof remains. No84-day/new-tenant prerequisite. |
+| R18 | OPEN: generated Arabic quality-copy source fix passed2of2, not deployed. Remaining evidence localization, actual200percent zoom, guided real speech and release/browser retest remain. |
 
 ## Budget and restoration
 

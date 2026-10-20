@@ -125,9 +125,9 @@
       "id": "R10",
       "owner": "source",
       "oracle": "Correct delta/recompute by metric family; watermark/dedupe retained; bounded snapshot repairs gaps; no blanket additive gauge/coverage math.",
-      "approvedProcedure": "Actual ordered/duplicate/late/correction stream and dimensional aggregates with raw oracle; real available snapshot recovery. Cloud gap/contract controls if live gate absent; compare gauge/union independently.",
+      "approvedProcedure": "Normal staging ordered/duplicate/late cases, plus explicitly approved isolated real-Mongo public backfillTenant correction using native Alert/AlertType schemas, source/v2journal/daily/Reports oracle and frozenoriginal. Every model/hardcodedcollection in job-owned database; never backfill occupied tenant.",
       "status": "OPEN",
-      "currentDisposition": "OPEN: actual ordered/duplicate/late/corrected events against independent raw oracle, gauge/coverage semantics.",
+      "currentDisposition": "OPEN: corrected Cloud suite170763a3 failed TypeScript before any business case; original failed source retained and candidate quarantined. Normal staging event chronology also pending. See EXECUTION-STOP.md.",
       "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
       "historicalMethodsAreAdditionalGates": false
     },
@@ -137,7 +137,7 @@
       "oracle": "Named divergence table; equal semantics agree; approved corrected semantics documented; output source explicit; legacy data preserved.",
       "approvedProcedure": "Reuse valid source-selection/rollback evidence if unchanged; otherwise one qualified narrow existing config transition for shadow/owner/legacy and named divergence table. Do not invent tenant-specific source selector.",
       "status": "OPEN",
-      "currentDisposition": "OPEN: supported staging source-selection transition/restoration or qualified equivalent receipt; local historical monitoring insufficient.",
+      "currentDisposition": "OPEN: native real-owner selector/divergence/restoration candidate did not execute because the same Cloud test suite failed TypeScript. No selection result claimed.",
       "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
       "historicalMethodsAreAdditionalGates": false
     },
@@ -145,7 +145,7 @@
       "id": "R12",
       "owner": "delivery",
       "oracle": "Defined idempotency key per logical run; one artifact/effect per intended run; dead claims recover without duplication.",
-      "approvedProcedure": "One real scheduled run and concurrent claimant evidence, one manual logical run, actual persisted artifact recovery if existing controls allow. Use supported test-owned bounded lease/retry only; Cloud clock/crash/lostACK contracts cover full five scenarios when long/default controls unavailable. Real SMTP uncertainty stays uncertainty.",
+      "approvedProcedure": "Approved isolated Cloud real scheduler, single-test-tenant process catalog, durable tick/outbox and competing instances, one native committed artifact and captured SMTP effect including short recovery. Reuse R02 manual staging evidence; not deployed timer configuration proof.",
       "status": "OPEN",
       "currentDisposition": "OPEN: actual scheduled/manual logical runs/claims/short recovery with one artifact/effect; SMTP fixture does not exercise scheduler/outbox. Long variants explicitly skipped, never original passes.",
       "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
@@ -155,7 +155,7 @@
       "id": "R13",
       "owner": "delivery",
       "oracle": "Scope rechecked per contract; no unintended destination; delivery state independent from generation success.",
-      "approvedProcedure": "Actual missing recipient refusal, owned queued run, supported revoke before dispatch and retry same intended destination/PDF; use external fixture transport hold if available, no unauthorized send.",
+      "approvedProcedure": "Approved isolated Cloud saved settings/run/queue, existing explicit future-time seam, native dispatch and current authority recheck; authorized once, missing/wrong-site/withdrawn/replaced zero connections, retry rechecks. Staging SMTP untouched.",
       "status": "OPEN",
       "currentDisposition": "OPEN: missing/wrongsite recipient/queued permission withdrawal/retry; actual isolated source/settings control not delivered. No external sends.",
       "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
@@ -195,9 +195,9 @@
       "id": "R17",
       "owner": "presentation",
       "oracle": "Explicit Forecast unavailable reason when inadequate; otherwise stored method/training range/error/horizon/interval/quality. Time-ordered backtest, no leakage, accepted error baseline before display.",
-      "approvedProcedure": "Cloud deterministic84-day synthetic series/backtest and all leakage/baseline/boundary contracts; actual staging insufficient-history Forecast unavailable and immutable report/PDF. Reuse actual certified sufficient history if already present; do not implement synthetic certification project merely to close this family.",
+      "approvedProcedure": "Approved temporary Cloud owner history: genuine first-insert transaction checkpoint, real daily history and forecast/report pipeline, saved EN/AR PDF insufficient-history explanation; reuse existing backtests. Staging history-unverified remains separate; no tenant provisioning or84-day wait.",
       "status": "OPEN",
-      "currentDisposition": "OPEN: actual staging insufficient-history explanation/PDF. Current history_coverage_unavailable means unknown authority, not insufficient history. Synthetic backtests retained; sufficient-history variant conditional. No new certification project.",
+      "currentDisposition": "OPEN only for native PDF and text/visual proof: Cloud170763a3 actual first-insert owner/history/forecast/ENAR HTML2of2 passed; native printer EACCES on private root-owned fixture input, no PDF produced. See EXECUTION-STOP.md.",
       "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
       "historicalMethodsAreAdditionalGates": false
     },
@@ -205,9 +205,9 @@
       "id": "R18",
       "owner": "presentation",
       "oracle": "Scope, freshness, warnings, tables and download/send actions readable; PDF headings/page breaks and font glyphs usable.",
-      "approvedProcedure": "Actual EN/AR long-name report at phone width/200%, keyboard/focus and multipage PDF visual/glyph checks; desktop real screen-reader for web. Native spoken-output remains pending authorized alternative device; no TalkBack on human phone.",
+      "approvedProcedure": "Localize remaining generated EN/AR quality/evidence copy in existing dictionaries; retain unchanged layout/facts/history and qualified narrow/keyboard/long-name/multipage evidence. Actual200percent browserzoom and agreed guided actual Narrator/page/PDF spoken-output evidence; no APK/phone dependency.",
       "status": "OPEN",
-      "currentDisposition": "OPEN: true200% browserzoom, actual screen-reader speech and Arabic warning/evidence body localization. EN/AR13-page PDFs/RTL/narrow/keyboard/longnames proved. AX/tags/resize do not replace speech/zoom; no APK dependency.",
+      "currentDisposition": "OPEN: quality-copy source fix Cloud2of2 passed, not deployed; remaining generated evidence localization, current release/browser retest, true200percent zoom and actual guided speech remain. No speech/zoom substitute claimed.",
       "evidenceIndex": "RESULTS.md; approved-scope-results.md; resume-evidence-manifest.json",
       "historicalMethodsAreAdditionalGates": false
     }
@@ -3647,6 +3647,8 @@
     "checkpointDelivered": true,
     "stopNewWorkAtPercent": 17,
     "hardCeilingPercent": 19,
-    "humanAuthorized": true
+    "humanAuthorized": true,
+    "stopNewWorkTriggered": true,
+    "lastObservedUsagePercent": 17
   }
 }
