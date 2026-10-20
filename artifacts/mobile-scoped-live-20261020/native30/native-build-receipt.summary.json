@@ -1,0 +1,43 @@
+{
+  "sourceRevision": "2a8c63da0485bec3da5da56f6043061c795eba28",
+  "cloudBuildId": "25f47099-e42c-4fac-81ba-3aa7b0f3a2ef",
+  "versionCode": 30,
+  "package": "ai.veyviz.mobile.v1",
+  "certificateSHA256": "7e137dec183946c830aaafe8f214a24cf58dd861ff9d8e025c0ad6cfb45a1000",
+  "protectedActivityUnchanged": true,
+  "packagedFlagSecureVerified": true,
+  "packagedABIs": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+  ],
+  "files": [
+    {
+      "name": "Veyviz-Mobile-live-fixed-v30.apk",
+      "sha256": "181afc6769b98a288684a634c9749cd96cf49ffcc063f155ac544f0994e7ba75",
+      "bytes": 111465372
+    }
+  ],
+  "qualificationBuildId": "1cdcda8b-9435-41e9-a445-e293ed0f14de",
+  "archiveSHA256": "5cfaa5a67f1750c0db871db3733fa98d9dea0127472a7c9388d75570b71e0e71",
+  "sourceGeneration": "1792500250438645",
+  "helperSHA256": "ac5c2987a8763dab33bc6810a3b027e261fb50f9c2f5f2e292bb9fd066a4a9d2",
+  "compositeSource": {
+    "baseline": "d6d1ccc2b4569783ab1146c6ce74dc4cb011a8da",
+    "patches": [
+      "377df8eb2",
+      "cbb67028b",
+      "2a8c63da0"
+    ],
+    "sourceRevision": "2a8c63da0485bec3da5da56f6043061c795eba28",
+    "versionCode": 30,
+    "changed": [
+      "apps/mobile/src/native/media/nativeLiveGridPlaybackPool.ts",
+      "apps/mobile/src/redesign-v2/live/FullscreenLiveScreen.tsx",
+      "apps/mobile/src/redesign-v2/live/useLiveVideoSession.ts",
+      "apps/mobile/tests/render/v2/use-live-video-session.render.test.tsx"
+    ],
+    "fullGitArchive": true
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\mobile-scoped-live-20261020\\native30\\Veyviz-Mobile-live-fixed-v30.apk",
+  "sha256": "181afc6769b98a288684a634c9749cd96cf49ffcc063f155ac544f0994e7ba75",
+  "version": 30,
+  "build": "25f47099-e42c-4fac-81ba-3aa7b0f3a2ef",
+  "certificate": "7e137dec183946c830aaafe8f214a24cf58dd861ff9d8e025c0ad6cfb45a1000",
+  "packagedFlagSecure": true,
+  "abis": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+  ]
+}
