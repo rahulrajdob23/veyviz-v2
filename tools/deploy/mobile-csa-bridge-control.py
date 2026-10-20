@@ -70,6 +70,34 @@ OPERATOR_IMAGE_KIND = 'qualified-operator-label-image-only-cloud-submission-v1'
 OPERATOR_IMAGE_EFFECT = 'operator-label-image-only'
 GATEWAY_IMAGE_KIND = 'qualified-gateway-image-only-cloud-submission-v1'
 GATEWAY_IMAGE_EFFECT = 'gateway-image-only'
+WEB_IMAGE_KIND = 'qualified-web-image-only-cloud-submission-v1'
+WEB_IMAGE_EFFECT = 'web-image-only'
+WEB_CHECK_STEPS = ['focused-web-checks', 'retain-focused-proof', 'require-focused-proof']
+WEB_CHECK_ARGS = ['-cu', '''mkdir -p /workspace/results
+( set -e
+corepack enable pnpm
+pnpm install --frozen-lockfile --filter veyviz-hub --filter @veyviz/web...
+pnpm --filter @veyviz/contracts build
+pnpm --filter @veyviz/shared build
+pnpm --filter @veyviz/web exec tsc --noEmit
+pnpm --filter @veyviz/web exec jest --runInBand --runTestsByPath components/sd-preview-ticket-access.spec.ts components/live/sd-playback-surface.spec.ts components/webrtc/WebRTCPlayer.spec.ts --json --outputFile=/workspace/results/web.json
+node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("/workspace/results/web.json"));if(r.numTotalTestSuites!==3||r.numFailedTestSuites||r.numFailedTests||r.numPendingTests||r.numTodoTests||!r.success||r.numPassedTests<20)process.exit(1)'
+)
+rc=$?
+printf '%s' "$rc" > /workspace/results/web-status
+exit "$rc"''']
+WEB_CHECK_GATE_ARGS = ['-ceu', 'test "$(cat /workspace/results/web-status)" = 0']
+
+
+def validate_web_checks(native):
+    steps = native.get('steps')
+    require(type(steps) is list and [s.get('id') for s in steps] == WEB_CHECK_STEPS, 'WEB_EXACT_FOCUSED_CHECKS_REQUIRED')
+    for step in steps:
+        allowance = step.get('allowFailure', False)
+        require(step.get('status') == 'SUCCESS' and not step.get('allowExitCodes') and ('exitCode' not in step or step['exitCode'] == 0) and (allowance is False or (step['id'] == 'focused-web-checks' and allowance is True)), 'WEB_CHECKS_ACTUAL_SUCCESS_REQUIRED')
+    require(steps[0].get('entrypoint') == 'bash' and steps[0].get('args') == WEB_CHECK_ARGS and steps[-1].get('entrypoint') == 'bash' and steps[-1].get('args') == WEB_CHECK_GATE_ARGS, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED')
+    retention = 'gcloud storage cp --recursive /workspace/results gs://veyviz-staging-release-evidence/release-evidence/web-scoped-live-20261020/checks/' + native['id'] + '/ --project=veyviz-staging --quiet'
+    require(steps[1].get('entrypoint') == 'bash' and steps[1].get('args') == ['-ceu', retention] and all(s.get('waitFor', []) == [] for s in steps), 'WEB_FOCUSED_PROOF_RETENTION_OR_ORDER_CHANGED')
 OPERATOR_IMAGE_SERVICES = ['web', 'api-gateway', 'alerts-service', 'mobile-experience-service', 'reports-service']
 OPERATOR_IMAGE_BUILD_STEPS = ['verify-release-provenance', 'buildx'] + OPERATOR_IMAGE_SERVICES
 OPERATOR_PRODUCT_CHECKS = ['alerts', 'gateway', 'mobile-experience', 'reports', 'web', 'mobile']
@@ -759,8 +787,9 @@ def validate_reports_image_only(admission, qualification, provider):
 
 def validate_operator_image_only(admission, qualification, checks, repo):
     gateway = admission.get('kind') == GATEWAY_IMAGE_KIND
-    services = ['api-gateway'] if gateway else OPERATOR_IMAGE_SERVICES
-    build_steps = ['verify-release-provenance', 'buildx', 'api-gateway'] if gateway else OPERATOR_IMAGE_BUILD_STEPS
+    web = admission.get('kind') == WEB_IMAGE_KIND
+    services = ['api-gateway'] if gateway else ['web'] if web else OPERATOR_IMAGE_SERVICES
+    build_steps = ['verify-release-provenance', 'buildx', 'api-gateway'] if gateway else ['verify-release-provenance', 'buildx', 'web'] if web else OPERATOR_IMAGE_BUILD_STEPS
     common = set('kind effectType qualificationMethod project region canonicalEntryPoint cloudRequest executorSourceRevision expectedOperatorAccount rootReviewed runtimeEffectsAuthorized wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter qualification source sourceArchiveSha256 buildServiceAccount soleHelmEffectOwner noParallelBootstrapOrManualWriter noAutomaticRetry providerEffectsAuthorized phoneEffectsAuthorized sendAuthorized imageUpdate'.split())
     require(set(admission) == common and admission.get('qualificationMethod') is None and set(qualification) == {'buildId', 'proofPath', 'proofSha256'}, 'OPERATOR_IMAGE_CLOSED_ADMISSION_REQUIRED')
     require(all(admission.get(k) is True for k in ['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry']) and all(admission.get(k) is False for k in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']), 'OPERATOR_IMAGE_EFFECT_SCOPE_REFUSED')
@@ -779,16 +808,19 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     revision = next(iter(revisions))
     repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
 
-    def native_build(native, build_id, step_ids, product_checks=False):
+    def native_build(native, build_id, step_ids, product_checks=False, focused_web=False):
         require(not any(k in native for k in ['synthetic', 'syntheticMerged', 'merged', 'mergedFrom', 'mergedFromBuilds', 'reconstructed', 'reconstructedReceipt']), 'OPERATOR_IMAGE_SYNTHETIC_NATIVE_REFUSED')
-        require(native.get('id') == build_id and native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and native.get('source', {}).get('connectedRepository', {}).get('repository') == repository and native['source']['connectedRepository'].get('revision') == revision and native.get('substitutions', {}).get('_SOURCE_REVISION') == revision, 'OPERATOR_IMAGE_ACTUAL_NATIVE_SOURCE_REQUIRED')
+        substitutions = native.get('substitutions') or {}
+        require(native.get('id') == build_id and native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and native.get('source', {}).get('connectedRepository', {}).get('repository') == repository and native['source']['connectedRepository'].get('revision') == revision and (substitutions.get('_SOURCE_REVISION') == revision or (focused_web and '_SOURCE_REVISION' not in substitutions)), 'OPERATOR_IMAGE_ACTUAL_NATIVE_SOURCE_REQUIRED')
         steps = native.get('steps')
-        require(type(steps) is list and len(steps) > 0 and [s.get('id') for s in steps] == step_ids and all(s.get('status') == 'SUCCESS' and (s.get('allowFailure', False) is False or (product_checks and s.get('id') in OPERATOR_PRODUCT_CHECKS and s.get('allowFailure') is True)) and not s.get('allowExitCodes') and ('exitCode' not in s or s['exitCode'] == 0) for s in steps), 'OPERATOR_IMAGE_NATIVE_STEPS_CHANGED')
+        require(type(steps) is list and len(steps) > 0 and [s.get('id') for s in steps] == step_ids and all(s.get('status') == 'SUCCESS' and (s.get('allowFailure', False) is False or ((product_checks and s.get('id') in OPERATOR_PRODUCT_CHECKS or focused_web and s.get('id') == 'focused-web-checks') and s.get('allowFailure') is True)) and not s.get('allowExitCodes') and ('exitCode' not in s or s['exitCode'] == 0) for s in steps), 'OPERATOR_IMAGE_NATIVE_STEPS_CHANGED')
 
     require(type(update['checksStepIds']) is list and len(update['checksStepIds']) > 0 and all(isinstance(s, str) and s for s in update['checksStepIds']) and len(set(update['checksStepIds'])) == len(update['checksStepIds']), 'OPERATOR_IMAGE_CHECKS_STEPS_REQUIRED')
-    require(update['checksStepIds'] == (['dependencies', 'gateway'] if gateway else OPERATOR_CHECK_STEPS), 'OPERATOR_CHECKS_EXACT_STEPS_REQUIRED')
-    native_build(checks, qualification['buildId'], update['checksStepIds'], product_checks=not gateway)
-    if not gateway:
+    require(update['checksStepIds'] == (['dependencies', 'gateway'] if gateway else WEB_CHECK_STEPS if web else OPERATOR_CHECK_STEPS), 'OPERATOR_CHECKS_EXACT_STEPS_REQUIRED')
+    native_build(checks, qualification['buildId'], update['checksStepIds'], product_checks=not (gateway or web), focused_web=web)
+    if web:
+        validate_web_checks(checks)
+    elif not gateway:
         validate_operator_checks(checks)
     for service, image in images.items():
         raw = fresh_bytes(image['providerNative'])
@@ -804,14 +836,16 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     runtime_raw = fresh_bytes(update['runtimeInput'])
     runtime = fresh_json(runtime_raw)
     expected_images = {s: {k: v for k, v in i.items() if k != 'providerNative'} for s, i in images.items()}
-    require(set(runtime) == set('kind baselineRevision images slots controllerUids baseline lease expiresAt providerEffectsAuthorized sendAuthorized'.split()) and runtime.get('kind') == ('gateway-image-update-v1' if gateway else 'operator-label-image-update-v1') and runtime.get('baselineRevision') == update['baselineRevision'] and runtime.get('images') == expected_images and runtime.get('expiresAt') == admission['completeNotAfter'] and runtime.get('lease', {}).get('issuedAt') == admission['issuedAt'] and runtime['lease'].get('expiresAt') == admission['completeNotAfter'] and runtime['lease'].get('owner') == 'Root' and runtime['lease'].get('exclusive') is True and runtime.get('providerEffectsAuthorized') is False and runtime.get('sendAuthorized') is False, 'OPERATOR_IMAGE_RUNTIME_ADMISSION_CHANGED')
+    require(set(runtime) == set('kind baselineRevision images slots controllerUids baseline lease expiresAt providerEffectsAuthorized sendAuthorized'.split()) and runtime.get('kind') == ('gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'operator-label-image-update-v1') and runtime.get('baselineRevision') == update['baselineRevision'] and runtime.get('images') == expected_images and runtime.get('expiresAt') == admission['completeNotAfter'] and runtime.get('lease', {}).get('issuedAt') == admission['issuedAt'] and runtime['lease'].get('expiresAt') == admission['completeNotAfter'] and runtime['lease'].get('owner') == 'Root' and runtime['lease'].get('exclusive') is True and runtime.get('providerEffectsAuthorized') is False and runtime.get('sendAuthorized') is False, 'OPERATOR_IMAGE_RUNTIME_ADMISSION_CHANGED')
+    if web:
+        require(runtime['slots'] == [{'part': 'manifest', 'kind': 'Deployment', 'name': 'web', 'container': 'web', 'service': 'web'}], 'WEB_EXACT_SINGLE_SLOT_REQUIRED')
     if gateway:
         expected_slots = [('manifest', 'Deployment', name, name, 'api-gateway') for name in ['api-gateway-alerts', 'api-gateway-core']] + [('hooks', 'Job', name, 'keycloak-prod-bootstrap', 'api-gateway') for name in ['keycloak-prod-bootstrap', 'keycloak-prod-bootstrap-bhive-workspace', 'keycloak-prod-bootstrap-pukalakkatt-builders', 'keycloak-prod-bootstrap-sparemate']]
         require(type(runtime['slots']) is list and all(type(s) is dict and set(s) == {'part', 'kind', 'name', 'container', 'service'} for s in runtime['slots']) and sorted(tuple(s[k] for k in ['part', 'kind', 'name', 'container', 'service']) for s in runtime['slots']) == sorted(expected_slots), 'GATEWAY_EXACT_SIX_SLOTS_REQUIRED')
     guard = fresh_bytes(update['runtimeGuard'])
     manifest = fresh_json(fresh_bytes(update['sourceManifest']))
     image_update = {'baselineRevision': update['baselineRevision'], 'images': expected_images}
-    require(set(manifest) == set('kind liveSource liveSourceArchiveSha256 imageUpdate runtimeGuard controlFiles requestStepSha256 mandatoryImageOnlyFullRenderGuard providerEffectsAuthorized sendAuthorized'.split()) and manifest.get('kind') == ('qualified-gateway-image-only-live-source-v1' if gateway else 'qualified-operator-label-image-only-live-source-v1') and manifest.get('liveSource') == admission['source'] and manifest.get('liveSourceArchiveSha256') == admission['sourceArchiveSha256'] and manifest.get('imageUpdate') == image_update and manifest.get('mandatoryImageOnlyFullRenderGuard') is True and manifest.get('providerEffectsAuthorized') is False and manifest.get('sendAuthorized') is False, 'OPERATOR_IMAGE_SOURCE_MANIFEST_REQUIRED')
+    require(set(manifest) == set('kind liveSource liveSourceArchiveSha256 imageUpdate runtimeGuard controlFiles requestStepSha256 mandatoryImageOnlyFullRenderGuard providerEffectsAuthorized sendAuthorized'.split()) and manifest.get('kind') == ('qualified-gateway-image-only-live-source-v1' if gateway else 'qualified-web-image-only-live-source-v1' if web else 'qualified-operator-label-image-only-live-source-v1') and manifest.get('liveSource') == admission['source'] and manifest.get('liveSourceArchiveSha256') == admission['sourceArchiveSha256'] and manifest.get('imageUpdate') == image_update and manifest.get('mandatoryImageOnlyFullRenderGuard') is True and manifest.get('providerEffectsAuthorized') is False and manifest.get('sendAuthorized') is False, 'OPERATOR_IMAGE_SOURCE_MANIFEST_REQUIRED')
     members = manifest.get('controlFiles')
     require(type(members) is list and len(members) > 0 and all(type(m) is dict and set(m) == {'path', 'sha256', 'bytes'} and isinstance(m.get('path'), str) and m['path'] and not m['path'].startswith(('/', '\\')) and ':' not in m['path'] and '\\' not in m['path'] and '..' not in m['path'].split('/') and is_hash(m.get('sha256')) and type(m.get('bytes')) is int and m['bytes'] >= 0 for m in members) and len({m['path'] for m in members}) == len(members), 'OPERATOR_IMAGE_CONTROL_MEMBERS_REQUIRED')
     directory = Path(update['runtimeInput']['path']).resolve().parent
@@ -849,7 +883,8 @@ def validate(inputs, admission, repo, now, run=command):
     reports_image = admission.get('kind') == REPORTS_IMAGE_KIND and admission.get('effectType') == REPORTS_IMAGE_EFFECT
     operator_image = admission.get('kind') == OPERATOR_IMAGE_KIND and admission.get('effectType') == OPERATOR_IMAGE_EFFECT
     gateway_image = admission.get('kind') == GATEWAY_IMAGE_KIND and admission.get('effectType') == GATEWAY_IMAGE_EFFECT
-    operator_image = operator_image or gateway_image
+    web_image = admission.get('kind') == WEB_IMAGE_KIND and admission.get('effectType') == WEB_IMAGE_EFFECT
+    operator_image = operator_image or gateway_image or web_image
     require(bridge or correction or phase or metadata_repair or me_image or reports_image or operator_image, 'BRIDGE_EFFECT_KIND_REFUSED')
     method = admission.get('qualificationMethod')
     require((not phase and not metadata_repair and method is None) or (correction and method == FRESH_CORRECTION) or (integrated and method == DIAGNOSTIC_CORRECTION) or (phase and method in [FCM_PHASE_METHOD, FCM_CONDITIONAL_METHOD, FCM_CURRENT179_METHOD, FCM_CURRENT_CLEANUP_METHOD, FCM_CURRENT_RECOVERY_METHOD]) or (metadata_repair and method == METADATA_REPAIR_METHOD), 'CORRECTION_QUALIFICATION_METHOD_REFUSED')
@@ -870,7 +905,7 @@ def validate(inputs, admission, repo, now, run=command):
         require(isinstance(value, str) and value.endswith('Z'), 'BRIDGE_UTC_LEASE_REQUIRED')
         dates.append(datetime.datetime.fromisoformat(value.replace('Z', '+00:00')))
     issued, start, complete = dates
-    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=90 if me_image or reports_image or operator_image else 60) and complete - now >= datetime.timedelta(minutes=65 if gateway_image else 70 if operator_image else 40), 'BRIDGE_FINITE_LEASE_REFUSED')
+    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=90 if me_image or reports_image or operator_image else 60) and complete - now >= datetime.timedelta(minutes=65 if gateway_image or web_image else 70 if operator_image else 40), 'BRIDGE_FINITE_LEASE_REFUSED')
     qualification = admission.get('qualification', {})
     require(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', qualification.get('buildId', '')) and is_hash(qualification.get('proofSha256')), 'BRIDGE_QUALIFICATION_BINDING_REQUIRED')
     proof_bytes = Path(qualification['proofPath']).read_bytes()
@@ -949,13 +984,13 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     require(digest(request_bytes) == inputs['sha256'], 'BRIDGE_REQUEST_BYTES_CHANGED')
     request = json.loads(request_bytes)
     fresh_trial = admission['kind'] == FRESH_TRIAL_KIND
-    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('1800s' if fresh_trial else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('1800s' if fresh_trial else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
     phase = fcm_phase(admission)
     if phase:
         validate_fcm_request(request, admission, phase)
     if fresh_trial:
         validate_fresh_trial_request(request, admission)
-    if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND]:
+    if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND]:
         validate_me_image_only_request(request, admission)
     if admission['kind'] == METADATA_REPAIR_KIND:
         require(not request.get('images') and not request.get('secrets') and not request.get('availableSecrets') and type(request.get('steps')) is list and len(request['steps']) > 0 and all(type(step) is dict and not step.get('secretEnv') for step in request['steps']), 'METADATA_REPAIR_BUILD_OR_SECRET_SCOPE_REFUSED')
@@ -977,6 +1012,8 @@ def submit(inputs, repo, run=command, send=post, now=clock):
         stem = 'canonical-operator-label-image-only-submission'
     if admission['kind'] == GATEWAY_IMAGE_KIND:
         stem = 'canonical-gateway-image-only-submission'
+    if admission['kind'] == WEB_IMAGE_KIND:
+        stem = 'canonical-web-image-only-submission'
     intent = admission_path.parent / (stem + '.intent.actual.json')
     receipt = admission_path.parent / (stem + '.operation.actual.json')
     require(not intent.exists() and not receipt.exists(), 'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION')

@@ -12,11 +12,11 @@ All L01–L26 from [the audit](../operator-label-audit-20261020.md) remain requi
 
 ## Current state
 
-Implementation snapshot `03c86d4f4edd0719c92107a5b9147c871b9eac57` is pushed. Cloud qualification `36457dc1-cb63-4088-9f71-ff4c029c9200` failed; original receipt and full log are retained under `artifacts/operator-label-fixes-20261020/checks-36457dc1/`. Corrections are being qualified. No deployment or runtime acceptance is claimed.
+Implementation snapshot `03c86d4f4edd0719c92107a5b9147c871b9eac57` is pushed. Cloud qualification `36457dc1-cb63-4088-9f71-ff4c029c9200` failed; original receipt and full log are retained under `artifacts/operator-label-fixes-20261020/checks-36457dc1/`. All six corrected product groups passed in Cloud `ff43d93f-5bf3-418c-a176-63e46b3d6adf`; that overall build failed release-fixture setup. Complete guard checks passed separately in `a9325d67-0924-4386-afb8-778a1889e18f`. No label deployment or runtime acceptance is claimed.
 
 - Latest human direction: verify English only. Retain Arabic implementation support, but Arabic tests and actual delivery verification are excluded and must not be reported as passes.
 - Use the existing registered **Operator** WhatsApp route and current template pipeline. Do not access WhatsApp Manager or Meta administration, or change provider/template configuration. The current five-parameter v2 template has no alert-link field; L06 stays open pending an allowed way to deliver the required link. L07 remains unverified under the English-only scope.
-- Before deployment, coordinate with orchestrator chat `01a135f9-7b5e-7112-99ff-beba6389f179`. Coordination acknowledged by the Reports orchestrator: no Reports release/live mutation is pending; this root remains sole release operator. Gateway/consumer rollout is held for that orchestrator’s scoped-user Live preview diagnosis/source decision. Preserve concurrent Reports and live Gateway edits.
+- Before deployment, coordinate with orchestrator chat `01a135f9-7b5e-7112-99ff-beba6389f179`. Coordination acknowledged: this root remains sole release operator. The human-directed Gateway hold was released. Prioritize the isolated scoped-Live Gateway fix, then the isolated Web preview-warning fix, before the label release. Preserve concurrent Reports and live Gateway edits.
 - Actual read-only Cloud baseline `a093474c-17ba-46a5-b1d3-4233c31c1b96` captured Helm revision 183 and 35 controllers. No release occurred.
 
 | Source owner | Findings |
@@ -47,3 +47,9 @@ Owner: alert_web_labels. Root retains all Cloud Build, staging, browser and rele
 - Cross-owner caller search: recordings had ID-as-name arguments; root delegated those to the resource-surface owner. Root owns shared isTestReplay legacy incidentSummary support and ICU troubleshooting/count labels.
 
 Web handoff final source review: removed the Alerts primary-summary fallback to formatAiRuleAlertSummary because it concatenated technical rule IDs/hash into operator copy; readable owner summary or taxonomy type now supplies primary copy. Snapshot fallback also no longer invents workspace/site identities from dashboard config.
+
+## Coordinated isolated Live fixes — 20 October, 11:10 UTC
+
+Gateway canonical Cloud job `0922c616-bc39-45ea-980a-cef9816d2fd4` was submitted from frozen controller `6dd07d87d088f73ca4a2ef2b253f152879f7407e`, targeting Helm183 to184 and only Gateway digest `0867dff01e7a60a4fa9e7f3998d7d7412385ba47738f288abeeffa617a6220ee`. Isolated application source `ac5489cfee761947067db6dde1de274de3ce0957` excludes label changes. Image95ba5adb, strict Gateway checksff0ccdf4 and guardchecksa9325d67 passed; runtime job is WORKING, convergence is not yet claimed. Original receipts and capsule: artifacts/operator-label-fixes-20261020/gateway-priority/. The orchestrator received the actual job ID.
+
+Isolated Web source `db09d37fd506d50c9a21dceea7dc45d005062be3` applies only b7e0bd5 behavior and 2f6bb93 locked test dependency over that base. Web image Cloud `53752273-2aa9-435d-ac69-6c146a3fe135` and exact focused checks `0b4256a2-b2c5-4ab3-ab55-e92836670aec` were submitted concurrently. Web Helm requires a fresh post-Gateway baseline and the same single effect owner. APK28 owner retains the phone through the orchestrator. Native29 build215edacf was canceled to prioritize these fixes and remains deferred. These Live releases do not close L01–L26 findings.

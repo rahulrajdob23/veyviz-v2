@@ -8,51 +8,61 @@
     {
       "id": "L01",
       "title": "WhatsApp taxonomy labels",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L02",
       "title": "Email and text labels",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L03",
       "title": "Notification locations",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L04",
       "title": "Ingestion authoritative names",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L05",
       "title": "TEST REPLAY preservation",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
@@ -63,7 +73,9 @@
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [],
-      "gaps": []
+      "gaps": [
+        "Legacy WhatsAppv2 has no alert-link field; provider/template administration prohibited by latest human instruction"
+      ]
     },
     {
       "id": "L07",
@@ -73,197 +85,258 @@
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [],
-      "gaps": []
+      "gaps": [
+        "Arabic verification explicitly excluded by latest human instruction; no language-delivery pass claimed"
+      ]
     },
     {
       "id": "L08",
       "title": "Web alert system tags",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L09",
       "title": "Dashboard taxonomy labels",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L10",
       "title": "Mobile notification inbox",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L11",
       "title": "Mobile custom alert labels",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L12",
       "title": "Mobile analytics labels",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L13",
       "title": "Forensics recordings and names",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L14",
       "title": "Camera cards",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L15",
       "title": "People-counting camera selector",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L16",
       "title": "Camera analytics header",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L17",
       "title": "Analytics camera and rule labels",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L18",
       "title": "LPR resource labels",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L19",
       "title": "Report screen labels",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L20",
       "title": "Report email labels",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L21",
       "title": "HTML and PDF labels",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L22",
       "title": "Operations Ledger vocabulary",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L23",
       "title": "Publisher reasons",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L24",
       "title": "Drawing validation",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L25",
       "title": "Safe user errors",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     },
     {
       "id": "L26",
       "title": "Detection pluralization",
-      "sourceFixed": false,
+      "sourceFixed": true,
       "cloudTested": false,
       "deployed": false,
       "runtimeVerified": false,
-      "evidence": [],
+      "evidence": [
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+      ],
       "gaps": []
     }
-  ]
+  ],
+  "currentSource": "0631fe42550b4ba66ec0f69a9a56799b2b157ae9",
+  "latestQualification": {
+    "buildId": "ff43d93f-5bf3-418c-a176-63e46b3d6adf",
+    "status": "FAILURE",
+    "productChecks": "all six SUCCESS",
+    "releaseGuardFailure": "nine unchanged legacy tests lacked pinned fixture files",
+    "runtimeEffects": 0
+  },
+  "testingScope": "English only by latest human instruction; Arabic tests excluded, support retained",
+  "priorityRelease": {
+    "familyId": "MOBILE-SCOPED-LIVE-20261020",
+    "sourceRevision": "ac5489cfee761947067db6dde1de274de3ce0957",
+    "imageBuildId": "95ba5adb-331c-4697-97a1-8bdee1c77870",
+    "checksBuildId": "ff0ccdf4-3d53-4a3e-8207-1b3317d231ac",
+    "guardChecksBuildId": "a9325d67-0924-4386-afb8-778a1889e18f",
+    "runtimeBuildId": "0922c616-bc39-45ea-980a-cef9816d2fd4",
+    "runtimeStatus": "WORKING",
+    "targetRevision": 184,
+    "deployed": false,
+    "digest": "sha256:0867dff01e7a60a4fa9e7f3998d7d7412385ba47738f288abeeffa617a6220ee"
+  }
 }

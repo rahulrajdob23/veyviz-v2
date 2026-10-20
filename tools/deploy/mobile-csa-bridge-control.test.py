@@ -1912,5 +1912,69 @@ class GatewayImageBridgeTests(unittest.TestCase):
         self.assertEqual(self.posts, [])
 
 
+class WebImageBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+
+    def setUp(self):
+        OperatorImageBridgeTests.setUp(self)
+        self.admission.update(kind=control.WEB_IMAGE_KIND, effectType=control.WEB_IMAGE_EFFECT)
+        self.native['steps'] = [{'id': n, 'status': 'SUCCESS'} for n in ['verify-release-provenance', 'buildx', 'web']]
+        self.native['results']['images'] = [i for i in self.native['results']['images'] if '/web:' in i['name']]
+        provider = self.reseal_member('qualified-build.original.json', self.native)
+        self.proof.pop('substitutions')
+        retention = 'gcloud storage cp --recursive /workspace/results gs://veyviz-staging-release-evidence/release-evidence/web-scoped-live-20261020/checks/' + self.proof['id'] + '/ --project=veyviz-staging --quiet'
+        self.proof['steps'] = [{'id': 'focused-web-checks', 'status': 'SUCCESS', 'allowFailure': True, 'entrypoint': 'bash', 'args': control.WEB_CHECK_ARGS.copy()}, {'id': 'retain-focused-proof', 'status': 'SUCCESS', 'entrypoint': 'bash', 'args': ['-ceu', retention]}, {'id': 'require-focused-proof', 'status': 'SUCCESS', 'entrypoint': 'bash', 'args': control.WEB_CHECK_GATE_ARGS.copy()}]
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        image = self.admission['imageUpdate']['images']['web']
+        image.update(qualifiedStepIds=['verify-release-provenance', 'buildx', 'web'], qualifiedImageServices=['web'], qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+        self.runtime.update(kind='web-image-update-v1', images={'web': {k: v for k, v in image.items() if k != 'providerNative'}}, slots=[{'part': 'manifest', 'kind': 'Deployment', 'name': 'web', 'container': 'web', 'service': 'web'}])
+        runtime_binding = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest.update(kind='qualified-web-image-only-live-source-v1', imageUpdate={'baselineRevision': 183, 'images': self.runtime['images']})
+        manifest_binding = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.admission['imageUpdate'].update(images={'web': image}, checksStepIds=control.WEB_CHECK_STEPS.copy(), runtimeInput=runtime_binding, sourceManifest=manifest_binding)
+        self.seal()
+
+    def test_web_exact_preview_submission_and_no_retry(self):
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-web-image-only-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_web_rejects_other_images_and_wrong_focused_source_substitution(self):
+        self.proof['substitutions'] = {'_SOURCE_REVISION': 'c' * 40}
+        self.seal_proof()
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'ACTUAL_NATIVE_SOURCE'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_web_refuses_gateway_image_scope(self):
+        self.admission['imageUpdate']['images']['api-gateway'] = copy.deepcopy(self.admission['imageUpdate']['images']['web'])
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'CLOSED_FIVE'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_web_focused_checks_do_not_waive_actual_failure_or_final_gate(self):
+        control.validate_web_checks(self.proof)
+        for change in [lambda n: n['steps'][0].update(status='FAILURE'), lambda n: n['steps'][0].update(allowExitCodes=[0]), lambda n: n['steps'][1].update(allowFailure=True), lambda n: n['steps'][2].update(allowFailure=True), lambda n: n['steps'][2].update(args=['-ceu', 'true']), lambda n: n['steps'][0].update(args=['-cu', 'true']), lambda n: n['steps'][1].update(args=['-ceu', 'true']), lambda n: n['steps'][2].update(waitFor=['-']), lambda n: n['steps'].pop()]:
+            changed = copy.deepcopy(self.proof)
+            change(changed)
+            with self.assertRaises(ValueError):
+                control.validate_web_checks(changed)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -1,0 +1,37 @@
+{
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "timeout": "1800s",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY"
+  },
+  "substitutions": {
+    "_SOURCE_REVISION": "REQUIRED_SOURCE_REVISION"
+  },
+  "steps": [
+    {
+      "id": "stage-guard-fixtures",
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli:stable",
+      "entrypoint": "bash",
+      "args": [
+        "-ceu",
+        "gcloud storage cp 'gs://veyviz-staging_cloudbuild/source/reports-qualified-image-only-4c81d8a11c28976ab18f3be2ce24f39b2e5997110f59b457fe21b9a5ea1204e7.tar.gz#1792477223291405' /workspace/legacy-guard-fixtures.tar.gz --quiet\necho '4c81d8a11c28976ab18f3be2ce24f39b2e5997110f59b457fe21b9a5ea1204e7  /workspace/legacy-guard-fixtures.tar.gz' | sha256sum --check --strict\ntar -xzf /workspace/legacy-guard-fixtures.tar.gz -C /workspace --wildcards 'prospective-gate-policy.actual.json' 'prospective-policy-evidence/*' 'prospective-source/*'"
+      ]
+    },
+    {
+      "id": "release-guards",
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "entrypoint": "bash",
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "BUILD_ID=$BUILD_ID",
+        "PROJECT_ID=veyviz-staging"
+      ],
+      "args": [
+        "-ceu",
+        "if test -d .git; then test \"$$(git rev-parse HEAD)\" = '${_SOURCE_REVISION}'; fi\ncommand -v python3 >/dev/null || { apt-get update -qq; apt-get install -y -qq python3 >/dev/null; }\ncorepack enable pnpm\npnpm install --frozen-lockfile --filter veyviz-hub\npython3 tools/deploy/mobile-csa-bridge-control.test.py\nnode tools/deploy/reports-image-update.test.cjs"
+      ]
+    }
+  ]
+}
