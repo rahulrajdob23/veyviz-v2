@@ -356,6 +356,9 @@ importers:
       jest:
         specifier: ^29.7.0
         version: 29.7.0(@types/node@20.19.20)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@20.19.20)(typescript@5.9.3))
+      jest-environment-jsdom:
+        specifier: 29.7.0
+        version: 29.7.0
       msw:
         specifier: ^2.6.8
         version: 2.11.5(@types/node@20.19.20)(typescript@5.9.3)
