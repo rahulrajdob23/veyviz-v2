@@ -28,6 +28,27 @@ const env = { ...process.env, ...profile.env, GOOGLE_SERVICES_JSON: firebase,
   NODE_ENV: 'production', CI: '1', EXPO_NO_TELEMETRY: '1', NODE_OPTIONS: '--max-old-space-size=1536',
   VEYVIZ_LOCAL_KEYSTORE: keyFile, VEYVIZ_LOCAL_STORE_PASSWORD: signing.keystorePassword,
   VEYVIZ_LOCAL_KEY_ALIAS: signing.keyAlias, VEYVIZ_LOCAL_KEY_PASSWORD: signing.keyPassword };
+// Historical local init scripts also remap Windows drives and native build paths.
+const cloudSigningInit = path.join(privateRoot, 'cloud-mobile-signing.init.gradle');
+fs.writeFileSync(cloudSigningInit, `gradle.beforeProject { project ->
+    project.afterEvaluate {
+        if (project.path == ':app' && project.plugins.hasPlugin('com.android.application')) {
+            def android = project.extensions.getByName('android')
+            project.extensions.getByName('react').extraPackagerArgs = ['--max-workers', '2']
+            ['VEYVIZ_LOCAL_KEYSTORE', 'VEYVIZ_LOCAL_STORE_PASSWORD', 'VEYVIZ_LOCAL_KEY_ALIAS', 'VEYVIZ_LOCAL_KEY_PASSWORD'].each {
+                if (!System.getenv(it)) throw new GradleException('Missing private signing input: ' + it)
+            }
+            def signing = android.signingConfigs.create('approvedCloud')
+            signing.storeFile = new File(System.getenv('VEYVIZ_LOCAL_KEYSTORE'))
+            signing.storePassword = System.getenv('VEYVIZ_LOCAL_STORE_PASSWORD')
+            signing.keyAlias = System.getenv('VEYVIZ_LOCAL_KEY_ALIAS')
+            signing.keyPassword = System.getenv('VEYVIZ_LOCAL_KEY_PASSWORD')
+            android.buildTypes.debug.signingConfig = signing
+            android.buildTypes.release.signingConfig = signing
+        }
+    }
+}
+`, { mode: 0o600 });
 function run(command, args, cwd, log) {
   const fd = fs.openSync(path.join(privateRoot, log), 'w', 0o600);
   try {
@@ -46,7 +67,7 @@ const activity = path.join(android, 'app/src/main/java/ai/veyviz/mobile/v1/MainA
 if ((fs.readFileSync(activity, 'utf8').match(/window\.setFlags\(WindowManager\.LayoutParams\.FLAG_SECURE, WindowManager\.LayoutParams\.FLAG_SECURE\)/g) ?? []).length !== 1) throw new Error('Generated screen protection missing');
 const activityHash = sha(activity);
 run('bash', ['./gradlew', ':expo-video:compileReleaseKotlin', ':app:assembleRelease', ':app:bundleRelease',
-  '-PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86,x86_64', '--init-script', path.join(privateRoot, 'local-mobile-signing.init.gradle'),
+  '-PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86,x86_64', '--init-script', cloudSigningInit,
   '--no-daemon', '--console=plain', '--max-workers=2', '-Dorg.gradle.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m'], android, 'gradle.log');
 if (sha(activity) !== activityHash) throw new Error('Protected activity changed during compilation');
 fs.mkdirSync(output, { recursive: true });
