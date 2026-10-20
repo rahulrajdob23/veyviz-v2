@@ -1,10 +1,13 @@
 'use client';
 
 import * as React from 'react';
+import { useLocale } from 'next-intl';
+import { unavailableLabel } from '@veyviz/shared/dist/domain/operator-presentation';
 import { useInventoryCameras, useSites } from '@/hooks/use-mock-data';
 import { useFiltersStore, type SiteOption } from '@/store/filters';
 
 export function useGlobalSiteOptionsSync(options?: { enabled?: boolean; resetKey?: string }) {
+  const locale = useLocale();
   const enabled = options?.enabled ?? true;
   const { sites } = useSites({ enabled });
   const { cameras } = useInventoryCameras({ enabled });
@@ -31,13 +34,13 @@ export function useGlobalSiteOptionsSync(options?: { enabled?: boolean; resetKey
     });
     cameras.forEach((camera) => {
       const siteId = camera.site?.trim();
-      if (!siteId || map.has(siteId)) {
+      if (camera.permitted === false || !siteId || map.has(siteId)) {
         return;
       }
-      map.set(siteId, { id: siteId, name: siteId, registered: false });
+      map.set(siteId, { id: siteId, name: unavailableLabel('site', locale), registered: false });
     });
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
-  }, [cameras, sites]);
+  }, [cameras, sites, locale]);
 
   React.useEffect(() => {
     if (!enabled) {

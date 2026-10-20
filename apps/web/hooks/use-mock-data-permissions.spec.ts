@@ -148,6 +148,9 @@ it('retains archived sites and their pending runtime state in the historical sel
   const originalFetch = global.fetch;
   global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ data: [
     { id: 'legacy-active', name: 'Legacy' },
+    { id: 'unnamed-site' },
+    { id: 'code-like-site', name: 'code-like-site' },
+    { id: 'spaced-site', name: '  West-wing_01  ' },
     { id: 'archived-site', name: 'History', status: 'archived', archivedAt: '2026-10-11T06:00:00Z',
       archivedBy: 'site-manager', archiveRuntime: { state: 'pending', generation: 2 } },
   ] }) } as Response));
@@ -158,9 +161,12 @@ it('retains archived sites and their pending runtime state in the historical sel
     mockSearch = 'siteId=archived-site';
     await act(async () => { root.render(React.createElement(Probe)); });
     expect((global.fetch as jest.Mock).mock.calls[0][0]).toBe('/web-api/sites');
-    expect(result!.sites).toHaveLength(2);
+    expect(result!.sites).toHaveLength(5);
+    expect(result!.sites.slice(1, 4).map(site => site.name)).toEqual([
+      'Site name unavailable', 'code-like-site', '  West-wing_01  ',
+    ]);
     expect(result!.sites[0].status).toBeUndefined();
-    expect(result!.sites[1]).toMatchObject({ status: 'archived', archivedBy: 'site-manager',
+    expect(result!.sites[4]).toMatchObject({ status: 'archived', archivedBy: 'site-manager',
       archivedAt: '2026-10-11T06:00:00Z', archiveRuntime: { state: 'pending', generation: 2 } });
   } finally { await act(async () => { root.unmount(); }); global.fetch = originalFetch; }
 });

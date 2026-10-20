@@ -4,10 +4,10 @@ import { unavailableLabel } from '@veyviz/shared/dist/domain/operator-presentati
 export const humanizeLocationLabel = (
   value?: string | null,
   fallback = unavailableLabel('location'),
-) => value?.trim() || fallback;
+) => value?.trim() ? value : fallback;
 
 export const humanizeCameraLabel = (
   value?: string | null,
   _context?: { siteName?: string | null; floorName?: string | null; zoneName?: string | null },
   fallback = unavailableLabel('camera'),
-) => value?.trim() || fallback;
+) => value?.trim() ? value : fallback;
