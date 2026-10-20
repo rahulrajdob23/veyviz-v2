@@ -3,6 +3,7 @@
 import { displayResourceName, operatorTerm, isTestReplay, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 
 import * as React from 'react';
+import { createCurrentLprResourceResolver } from './current-resource-labels';
 import {
   ArrowDown,
   ArrowUp,
@@ -827,11 +828,21 @@ export default function LnprPage() {
     any: ['watchlist.matches.read', 'watchlist.people.read'],
   });
   const canAuthorities = hasAccess(access, { any: ['lpr.authorities.notify'] });
-  const { cameras: allCameras, loading: camerasLoading } = useInventoryCameras();
-  const { agents: allAgents } = useAgents();
+  const { cameras: allCameras, loading: camerasLoading, stale: camerasStale, error: camerasError } = useInventoryCameras();
+  const { agents: allAgents, loading: agentsLoading, stale: agentsStale, error: agentsError } = useAgents();
   const agents = React.useMemo(() => allAgents.filter((agent) => !requestSiteId || agent.siteId === requestSiteId), [allAgents, requestSiteId]);
   const cameras = React.useMemo(() => allCameras.filter((camera) => !requestSiteId || camera.site === requestSiteId), [allCameras, requestSiteId]);
-  const { zones } = useZonesRegistry();
+  const { zones, loading: zonesLoading, stale: zonesStale, error: zonesError } = useZonesRegistry();
+  const resolveCurrentResources = React.useMemo(() => createCurrentLprResourceResolver({
+    cameras,
+    agents,
+    zones,
+    camerasCurrent: sessionStatus === 'authenticated' && !camerasLoading && !camerasStale && !camerasError,
+    agentsCurrent: !agentsLoading && !agentsStale && !agentsError,
+    zonesCurrent: !zonesLoading && !zonesStale && !zonesError,
+    tenantId: typeof session?.tenant === 'string' ? session.tenant : undefined,
+    locale,
+  }), [cameras, agents, zones, sessionStatus, session?.tenant, camerasLoading, camerasStale, camerasError, agentsLoading, agentsStale, agentsError, zonesLoading, zonesStale, zonesError, locale]);
   const { taxonomyByKey, isTaxonomyTrusted } = useAlertTaxonomy();
   const liveAlertRows = useAlertsStream((state) => state.rows);
   const connectAlertsStream = useAlertsStream((state) => state.connect);
@@ -945,8 +956,11 @@ export default function LnprPage() {
   });
 
   const lprCameras = React.useMemo(
-    () => cameras.filter((camera) => camera.permitted !== false && isLnprCameraEnabled(camera)),
-    [cameras],
+    () => cameras.filter((camera) => camera.permitted !== false && isLnprCameraEnabled(camera)).map((camera) => {
+      const labels = resolveCurrentResources({ cameraId: camera.id || camera.cameraId, agentId: camera.agentId, siteId: camera.site });
+      return { ...camera, name: labels.cameraName, floorLabel: labels.floorName, zoneLabel: labels.zoneName };
+    }),
+    [cameras, resolveCurrentResources],
   );
 
   React.useEffect(() => {
@@ -1013,10 +1027,11 @@ export default function LnprPage() {
   );
   const eventsWithCurrentPolicy = React.useMemo(
     () =>
-      ledger.events.map((entry) =>
-        applyCurrentPolicyToVisit(entry, policyMap.get(normalizePlateSearchText(entry.plateText))),
-      ),
-    [ledger.events, policyMap],
+      ledger.events.map((entry) => ({
+        ...applyCurrentPolicyToVisit(entry, policyMap.get(normalizePlateSearchText(entry.plateText))),
+        ...resolveCurrentResources(entry),
+      })),
+    [ledger.events, policyMap, resolveCurrentResources],
   );
 
   const visibleEvents = React.useMemo(
@@ -1094,11 +1109,11 @@ export default function LnprPage() {
     if (!rawVisit) {
       return null;
     }
-    return applyCurrentPolicyToVisit(
-      rawVisit,
-      policyMap.get(normalizePlateSearchText(rawVisit.plateText)),
-    );
-  }, [inspector.inspector, policyMap, principalReadbackVisit, selectedVisitId, visibleEvents]);
+    return {
+      ...applyCurrentPolicyToVisit(rawVisit, policyMap.get(normalizePlateSearchText(rawVisit.plateText))),
+      ...resolveCurrentResources(rawVisit),
+    };
+  }, [inspector.inspector, policyMap, principalReadbackVisit, selectedVisitId, visibleEvents, resolveCurrentResources]);
   const pendingEscalation =
     selectedVisit?.latestVisitDecision?.decision === 'escalated' &&
     ['pending', 'processing'].includes(selectedVisit.latestVisitDecision.notificationStatus ?? '')
@@ -1196,32 +1211,18 @@ export default function LnprPage() {
     }
     return policyMap.get(normalizePlateSearchText(selectedVisit.plateText));
   }, [policyMap, selectedVisit]);
-  const registryCameraMap = React.useMemo(() => {
-    const map = new Map<string, { label: string; floorName?: string; zoneName?: string }>();
-    const agentMap = new Map(agents.map((agent) => [agent.id, agent.name]));
-    const zoneMap = new Map(zones.map((zone) => [zone.id, zone.name]));
-
-    cameras.forEach((camera) => {
-      const key = normalizeId(camera.cameraId) || camera.cameraId;
-      if (!key) {
-        return;
-      }
-      map.set(key, {
-        label: displayResourceName(camera.name, 'camera', locale),
-        floorName: camera.agentId ? agentMap.get(camera.agentId) : undefined,
-        zoneName: camera.zoneId ? zoneMap.get(camera.zoneId) : undefined,
-      });
-    });
-
-    return map;
-  }, [agents, cameras, locale, zones]);
   const historyAlerts = React.useMemo<DisplayAlert[]>(() => {
     return alertHistory.map((alert) => {
       const tsValue = new Date(alert.ts).getTime();
       const cameraKey = normalizeId(alert.cameraId) || alert.cameraId;
-      const registryMeta = registryCameraMap.get(cameraKey);
       const typeKey = normalizeAlertTypeKey(alert.type) || alert.type;
       const payload = normalizeAlertPayload(alert.payload);
+      const resourceLabels = resolveCurrentResources({
+        cameraId: alert.cameraId,
+        agentId: alert.floorId ?? (typeof payload.agentId === 'string' ? payload.agentId : undefined),
+        siteId: alert.siteId ?? (typeof payload.siteId === 'string' ? payload.siteId : undefined),
+        tenantId: typeof payload.tenantId === 'string' ? payload.tenantId : undefined,
+      });
       const snapshotRecord =
         payload.snapshot && typeof payload.snapshot === 'object'
           ? (payload.snapshot as Record<string, unknown>)
@@ -1243,9 +1244,7 @@ export default function LnprPage() {
       return {
         ...alert,
         cameraId: cameraKey,
-        cameraName: registryMeta?.label ?? displayResourceName(alert.cameraName, 'camera', locale),
-        floorName: registryMeta?.floorName ?? alert.floorName,
-        zoneName: registryMeta?.zoneName ?? alert.zoneName,
+        ...resourceLabels,
         type: typeKey,
         typeLabel: withTestReplay(typeLabel, isTestReplay(alert)),
         category,
@@ -1254,21 +1253,23 @@ export default function LnprPage() {
         payloadShort: typeof alert.payloadShort === 'string' ? alert.payloadShort : '',
         snapshotUrl: typeof snapshotUrl === 'string' ? snapshotUrl : undefined,
         alertRecordingUrl: typeof alertRecordingUrl === 'string' ? alertRecordingUrl : undefined,
-        isCameraRegistered: Boolean(registryMeta),
-        isFloorRegistered: Boolean(registryMeta?.floorName ?? true),
-        isZoneRegistered: Boolean(registryMeta?.zoneName ?? true),
         isTypeInTaxonomy: isAlertTypeInTaxonomy(typeKey, taxonomyByKey, isTaxonomyTrusted),
       };
     });
-  }, [alertHistory, isTaxonomyTrusted, registryCameraMap, t, taxonomyByKey, locale]);
+  }, [alertHistory, isTaxonomyTrusted, resolveCurrentResources, t, taxonomyByKey, locale]);
   const liveAlerts = React.useMemo<DisplayAlert[]>(() => {
     return liveAlertRows.map((alert) => {
       const tsValue = new Date(alert.ts).getTime();
       const ts = new Date(alert.ts).toISOString();
       const cameraKey = normalizeId(alert.cameraId) || alert.cameraId;
-      const registryMeta = registryCameraMap.get(cameraKey);
       const typeKey = normalizeAlertTypeKey(alert.type) || alert.type;
       const payload = normalizeAlertPayload(alert.payload);
+      const resourceLabels = resolveCurrentResources({
+        cameraId: alert.cameraId,
+        agentId: typeof payload.agentId === 'string' ? payload.agentId : undefined,
+        siteId: typeof payload.siteId === 'string' ? payload.siteId : undefined,
+        tenantId: typeof payload.tenantId === 'string' ? payload.tenantId : undefined,
+      });
       const snapshotRecord =
         payload.snapshot && typeof payload.snapshot === 'object'
           ? (payload.snapshot as Record<string, unknown>)
@@ -1300,15 +1301,7 @@ export default function LnprPage() {
             : `${cameraKey}-${typeKey}-${alert.ts}`,
         ts,
         cameraId: cameraKey,
-        cameraName:
-          registryMeta?.label ??
-          displayResourceName(payload.cameraName, 'camera', locale),
-        floorName:
-          registryMeta?.floorName ??
-          (typeof payload.floorName === 'string' ? payload.floorName : undefined),
-        zoneName:
-          registryMeta?.zoneName ??
-          (typeof payload.zoneName === 'string' ? payload.zoneName : undefined),
+        ...resourceLabels,
         type: typeKey,
         severity,
         typeLabel: withTestReplay(typeLabel, isTestReplay(alert)),
@@ -1320,16 +1313,13 @@ export default function LnprPage() {
         alertRecordingUrl: typeof alertRecordingUrl === 'string' ? alertRecordingUrl : undefined,
         watchlistPersonId: alert.watchlistPersonId,
         payload,
-        isCameraRegistered: Boolean(registryMeta),
-        isFloorRegistered: Boolean(registryMeta?.floorName ?? true),
-        isZoneRegistered: Boolean(registryMeta?.zoneName ?? true),
         isTypeInTaxonomy: isAlertTypeInTaxonomy(typeKey, taxonomyByKey, isTaxonomyTrusted),
       };
     });
-  }, [isTaxonomyTrusted, liveAlertRows, registryCameraMap, t, taxonomyByKey, locale]);
+  }, [isTaxonomyTrusted, liveAlertRows, resolveCurrentResources, t, taxonomyByKey, locale]);
   const combinedAlerts = React.useMemo(
-    () => [...liveAlerts, ...historyAlerts].filter((alert) => isLprMonitoringAlertType(alert.type) && (!requestSiteId || registryCameraMap.has(alert.cameraId))),
-    [historyAlerts, liveAlerts, registryCameraMap, requestSiteId],
+    () => [...liveAlerts, ...historyAlerts].filter((alert) => isLprMonitoringAlertType(alert.type) && (!requestSiteId || alert.isCameraRegistered)),
+    [historyAlerts, liveAlerts, requestSiteId],
   );
   const bannerAlert = React.useMemo(() => {
     const sorted = combinedAlerts
@@ -1887,7 +1877,10 @@ export default function LnprPage() {
   const liveDetectionKey = liveCamera ? cameraKey(liveCamera) : selectedCameraId;
   const liveDetections =
     liveDetectionKey && liveDetectionKey !== 'all'
-      ? (realtime.latestByCamera[liveDetectionKey]?.detections ?? [])
+      ? (realtime.latestByCamera[liveDetectionKey]?.detections ?? []).map((entry) => ({
+          ...entry,
+          ...resolveCurrentResources(entry),
+        }))
       : [];
 
   const player = (
