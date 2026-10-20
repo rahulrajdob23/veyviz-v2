@@ -43,3 +43,40 @@ the APK thread; actual deployment and sustained Samsung proof are still required
 
 Reports remains stopped at 8/18 under its prior budget decision. This web recovery
 does not award any Reports family or prove mobile playback.
+
+## Authorized continuation
+
+Human approved a separate Gateway rollout, Samsung APK28 retest and general web
+repair, with usage ceiling 23% and checkpoint 21% (baseline 19%).
+
+Web commits b7e0bd5df and 2f6bb937c make only the optional backup preview report
+its own unavailability, instead of suggesting the whole camera is forbidden.
+Inactive previews stop showing an obsolete admission warning. Standalone preview
+denial, ticket admission, socket suppression, actor/camera isolation and all
+server permission checks remain intact. No user/tenant/camera exceptions exist.
+
+Cloud 38ac9a80-2d28-44a7-87a8-c8fb2188d0b9 failed: web typecheck and two suites
+(19 tests) passed, but the existing mounted preview suite could not load its
+undeclared jsdom environment. Astra reviewed the permanent package declaration;
+the already-locked 29.7.0 package/snapshot was reused, without a local install or
+test. The original failure remains retained.
+
+Corrected Cloud c9b7f30a-607f-4f2a-94d8-68ce7afa266d, asia-south1, source
+2f6bb937c5f060a7b943aa6de4ef48b4d356ed82: SUCCESS. Frozen filtered install,
+whole-web typecheck and 42/42 tests in all three selected suites passed, with no
+pending or skipped cases. The mounted regression exercises actual Surface plus
+preview: denied optional backup, live connection then hiding that layer, inactive
+warning removal, standalone denial and retained actor/camera negative cases.
+Private original Jest output is retained at:
+gs://veyviz-staging-release-evidence/release-evidence/web-scoped-live-20261020/checks/c9b7f30a-607f-4f2a-94d8-68ce7afa266d/results/web.json
+
+Fresh normal Kapil POST /web-api/live/connector-access for unassigned
+n100-edge/replay-package returned 403 Forbidden, insufficient permission, with no
+credential issued. This is web scope-denial proof, not Samsung proof.
+
+Web image/deployment and post-release two-user checks remain pending. This source
+change fixes the proven misleading failure presentation; it does not establish
+the cause of every intermittent media startup failure. The sole release owner
+must deploy Gateway independently, then the qualified isolated web patch. The
+APK owner has a connected unlocked Samsung on existing APK28 and owns sustained
+five-camera and detail-to-grid verification after actual Gateway convergence.
