@@ -50,7 +50,7 @@
       ],
       "args": [
         "-cu",
-        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/topology build\npnpm --filter @veyviz/topology exec jest --runInBand --runTestsByPath src/services/drawing-presentation.service.spec.ts src/domains/topology/topology.service.spec.ts src/domains/topology/topology.controller.spec.ts --testNamePattern='Drawing presentation'\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/topology.exit\nexit \"$$rc\""
+        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/topology build\npnpm --filter @veyviz/topology exec jest --runInBand --runTestsByPath src/services/drawing-presentation.service.spec.ts src/domains/topology/topology.service.spec.ts src/domains/topology/topology.controller.spec.ts --testNamePattern='Drawing presentation'\npnpm --filter @veyviz/topology exec jest --runInBand --runTestsByPath src/services/sites.service.spec.ts\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/topology.exit\nexit \"$$rc\""
       ],
       "allowFailure": true
     },
