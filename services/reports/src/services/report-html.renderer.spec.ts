@@ -178,7 +178,7 @@ it('renders frozen site facts with their scope and partial-evidence caveats', ()
   });
   const html = renderEnterpriseReportHtml({ data });
   expect(html).toContain('Site-wide source facts');
-  expect(html).toContain('Site &lt;site-a&gt;; camera inventory: 4.');
+  expect(html).toContain('Site Mall &lt;North&gt;; camera inventory: 4.');
   expect(html).toContain('Partial');
   expect(html).toContain('Confirmed Match Alerts');
   expect(html).toContain('Below Threshold Match Alerts');
@@ -231,6 +231,60 @@ it('groups unavailable sources and states a shared limitation once without inven
   expect(html).toContain('Unavailable:');
   expect(html).not.toMatch(/<h3>[^<]+ — Unavailable<\/h3>/);
   expect(html).toContain('camera inventory: Unavailable');
+});
+
+it('English source presentation uses the frozen configured site and explicit source basis copy without changing stored facts', () => {
+  const data = Object.assign(createReportFixture(), {
+    siteFacts: {
+      scope: { tenantId: 'tenant-a', siteId: 'workflow-owner-20261002-fde507d6-site', cameraIds: ['camera-a'], from: 0, to: 3600000 },
+      capturedAt: '1970-01-01T01:00:00.000Z',
+      sources: {
+        watchlistProfiles: { status: 'available' as const, source: 'watchlist.report_summary',
+          capturedAt: '1970-01-01T01:00:00.000Z', basis: 'current_tenant_profile_inventory',
+          reason: 'current_tenant_profile_inventory', metrics: { profileInventory: 2 },
+          timeBasis: 'Current tenant-wide profile inventory at capture time; no selected-site attribution.' },
+        lprPolicies: { status: 'available' as const, source: 'lpr.report_summary',
+          capturedAt: '1970-01-01T01:00:00.000Z', basis: 'current_tenant_policy_inventory',
+          reason: 'current_tenant_policy_inventory', metrics: { policyInventory: 1 },
+          timeBasis: 'Current tenant-wide policy inventory at capture time; no selected-site attribution.' },
+      },
+    },
+  });
+  data.meta.siteName = '  gate_code-v2 <East> & West  ';
+  data.meta.testReplay = true;
+  data.evidence = buildReportEvidence(data, { tenantId: 'tenant-a', site: data.siteFacts.scope.siteId, generatedAt: data.meta.generatedAt });
+  const frozen = JSON.stringify(data);
+  const html = renderEnterpriseReportHtml({ data });
+  expect(html).toContain('Site   gate_code-v2 &lt;East&gt; &amp; West  ; camera inventory:');
+  expect(html).toContain('Current tenant-wide Watchlist profile inventory at capture time');
+  expect(html).toContain('Current tenant-wide vehicle policy inventory at capture time');
+  expect(html).toContain('no selected-site attribution.');
+  expect(html).toContain('AI-generated report summary');
+  expect(html).toContain('E-001');
+  expect(html).toContain('C-001');
+  expect(html).toContain('TEST REPLAY');
+  expect(html).not.toMatch(/workflow-owner-20261002-fde507d6-site|current_tenant_profile_inventory|current_tenant_policy_inventory|Llm Summary/);
+  expect(html).not.toContain('<East>');
+  expect(JSON.stringify(data)).toBe(frozen);
+  expect(renderEnterpriseReportHtml({ data })).toBe(html);
+});
+
+it('English source presentation makes an unknown source basis unavailable while preserving authored limitations', () => {
+  const data = Object.assign(createReportFixture(), {
+    siteFacts: {
+      scope: { tenantId: 'tenant-a', siteId: 'private-site-reference', cameraIds: [], from: 0, to: 3600000 },
+      capturedAt: '1970-01-01T01:00:00.000Z', sources: {
+        watchlistProfiles: { status: 'partial' as const, source: 'watchlist.report_summary', capturedAt: '1970-01-01T01:00:00.000Z',
+          basis: 'future_internal_basis_code', reason: 'future_internal_basis_code', timeBasis: 'Authored <scope> note: retain_code-like_names.' },
+      },
+    },
+  });
+  data.meta.siteName = '';
+  const html = renderEnterpriseReportHtml({ data });
+  expect(html).toContain('Site Site name unavailable; camera inventory:');
+  expect(html).toContain('Source basis details unavailable');
+  expect(html).toContain('Authored &lt;scope&gt; note: retain_code-like_names.');
+  expect(html).not.toMatch(/private-site-reference|future_internal_basis_code/);
 });
 
 function createReportFixture(): ReportPdfData {
