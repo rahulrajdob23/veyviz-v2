@@ -5,6 +5,7 @@ import datetime
 import gzip
 import hashlib
 import io
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -97,16 +98,22 @@ def main(config, output):
     assert type(revision) is int and revision == config['baselineRevision'] and revision > 0
     source_revision = runtime['images']['web']['imageSourceRevision']
 
-    def native(native, step_ids):
+    control_spec = importlib.util.spec_from_file_location('operator_release_control', repo / CONTROL)
+    control = importlib.util.module_from_spec(control_spec)
+    control_spec.loader.exec_module(control)
+
+    def native(native, step_ids, product_checks=False):
         assert re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', native['id'])
         assert native['projectId'] == 'veyviz-staging' and native['status'] == 'SUCCESS'
         assert native['source']['connectedRepository']['repository'] == REPOSITORY and native['source']['connectedRepository']['revision'] == native['substitutions']['_SOURCE_REVISION'] == source_revision
         assert not any(k in native for k in ['synthetic', 'syntheticMerged', 'merged', 'mergedFrom', 'mergedFromBuilds', 'reconstructed', 'reconstructedReceipt'])
         assert [s['id'] for s in native['steps']] == step_ids
-        assert all(s.get('status') == 'SUCCESS' and s.get('allowFailure', False) is False and not s.get('allowExitCodes') and ('exitCode' not in s or s['exitCode'] == 0) for s in native['steps'])
+        assert all(s.get('status') == 'SUCCESS' and (s.get('allowFailure', False) is False or (product_checks and s.get('id') in control.OPERATOR_PRODUCT_CHECKS and s.get('allowFailure') is True)) and not s.get('allowExitCodes') and ('exitCode' not in s or s['exitCode'] == 0) for s in native['steps'])
 
     native(provider, STEPS)
-    native(checks, config['checksStepIds'])
+    assert config['checksStepIds'] == control.OPERATOR_CHECK_STEPS
+    native(checks, config['checksStepIds'], product_checks=True)
+    control.validate_operator_checks(checks)
     assert config['checksStepIds'] and len(set(config['checksStepIds'])) == len(config['checksStepIds'])
     results = provider['results']['images']
     assert sorted(i['name'].split('@')[0].split(':')[0] for i in results) == sorted('asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + s for s in SERVICES)

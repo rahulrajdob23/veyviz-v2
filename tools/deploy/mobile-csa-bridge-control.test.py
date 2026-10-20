@@ -1738,7 +1738,8 @@ class OperatorImageBridgeTests(unittest.TestCase):
         provider = self.member('qualified-build.original.json', self.native)
         self.proof = copy.deepcopy(self.native)
         self.proof['id'] = self.admission['qualification']['buildId']
-        self.proof['steps'] = [{'id': 'operator-checks', 'status': 'SUCCESS'}, {'id': 'require-checks', 'status': 'SUCCESS'}]
+        self.proof['steps'] = [{'id': step, 'status': 'SUCCESS', **({'allowFailure': True} if step in control.OPERATOR_PRODUCT_CHECKS else {})} for step in control.OPERATOR_CHECK_STEPS]
+        self.proof['steps'][-1].update(entrypoint='node', args=control.OPERATOR_CHECK_GATE_ARGS.copy(), waitFor=control.OPERATOR_PRODUCT_CHECKS + ['release-guards'])
         self.proof.pop('results')
         self.seal_proof()
         self.member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
@@ -1759,7 +1760,7 @@ class OperatorImageBridgeTests(unittest.TestCase):
         self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
         self.manifest = {'kind': 'qualified-operator-label-image-only-live-source-v1', 'liveSource': copy.deepcopy(self.admission['source']), 'liveSourceArchiveSha256': self.admission['sourceArchiveSha256'], 'imageUpdate': {'baselineRevision': 183, 'images': self.runtime['images']}, 'runtimeGuard': {'path': 'guard-operator-label-image-only.py', 'sha256': guard['sha256']}, 'controlFiles': self.members, 'requestStepSha256': [control.digest(json.dumps(s, sort_keys=True, separators=(',', ':')).encode()) for s in request['steps']], 'mandatoryImageOnlyFullRenderGuard': True, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
         manifest_binding = self.bind(self.repo / 'source-manifest.json', self.manifest)
-        self.admission['imageUpdate'] = {'baselineRevision': 183, 'images': images, 'checksStepIds': ['operator-checks', 'require-checks'], 'runtimeInput': runtime_binding, 'runtimeGuard': guard, 'sourceManifest': manifest_binding}
+        self.admission['imageUpdate'] = {'baselineRevision': 183, 'images': images, 'checksStepIds': control.OPERATOR_CHECK_STEPS.copy(), 'runtimeInput': runtime_binding, 'runtimeGuard': guard, 'sourceManifest': manifest_binding}
         self.seal()
 
     def bind(self, target, value):
@@ -1826,6 +1827,30 @@ class OperatorImageBridgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'FIXED_CLOUD_REQUEST_CHANGED'):
             self.submit()
         self.assertEqual(self.posts, [])
+
+    def test_operator_product_allowances_require_all_actual_success_and_exit_gate(self):
+        control.validate_operator_checks(self.proof)
+        for step in self.proof['steps']:
+            if step['id'] in control.OPERATOR_PRODUCT_CHECKS:
+                step.pop('allowFailure')
+        control.validate_operator_checks(self.proof)
+        for index in range(len(control.OPERATOR_CHECK_STEPS)):
+            changed = copy.deepcopy(self.proof)
+            changed['steps'][index]['status'] = 'FAILURE'
+            with self.assertRaisesRegex(ValueError, 'ACTUAL_SUCCESS'):
+                control.validate_operator_checks(changed)
+        for index in [0, 7, 8]:
+            changed = copy.deepcopy(self.proof)
+            changed['steps'][index]['allowFailure'] = True
+            with self.assertRaisesRegex(ValueError, 'ACTUAL_SUCCESS'):
+                control.validate_operator_checks(changed)
+
+    def test_operator_missing_or_bypassed_gate_and_exit_allowances_refused(self):
+        for change in [lambda n: n['steps'].pop(), lambda n: n['steps'][-1].update(args=['-e', 'process.exit(0)']), lambda n: n['steps'][-1].update(waitFor=['release-guards']), lambda n: n['steps'][1].update(allowExitCodes=[0]), lambda n: n['steps'][1].update(exitCode=1), lambda n: n['steps'][1].update(allowFailure='true')]:
+            changed = copy.deepcopy(self.proof)
+            change(changed)
+            with self.assertRaises(ValueError):
+                control.validate_operator_checks(changed)
 
 
 if __name__ == '__main__':

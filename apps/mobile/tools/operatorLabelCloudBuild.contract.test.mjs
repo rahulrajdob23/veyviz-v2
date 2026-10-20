@@ -14,5 +14,7 @@ test('native Cloud build binds private inputs, signs through the existing init s
   assert.ok(runner.includes('7e137dec183946c830aaafe8f214a24cf58dd861ff9d8e025c0ad6cfb45a1000'));
   assert.equal(/gradlew\.bat|C:\\|adb install|--no-install.*--clean/s.test(runner), false);
   assert.ok(config.steps[2].args.join(' ').includes('/workspace/mobile-output/*'));
-  assert.equal(config.steps[2].args.join(' ').includes('/private'), false);
+  assert.ok(config.steps[2].args.join(' ').includes('gs://veyviz-staging-native-private-labels-20261020/build-logs/'));
+  assert.ok(config.steps[2].args.join(' ').includes('test -s /workspace/mobile-output/native-build-receipt.json'));
+  assert.equal(config.steps[2].args.join(' ').includes('cp /private/mobile/*'), false);
 });

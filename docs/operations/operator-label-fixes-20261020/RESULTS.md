@@ -16,7 +16,7 @@ Implementation snapshot `03c86d4f4edd0719c92107a5b9147c871b9eac57` is pushed. Cl
 
 - Latest human direction: verify English only. Retain Arabic implementation support, but Arabic tests and actual delivery verification are excluded and must not be reported as passes.
 - Use the existing registered **Operator** WhatsApp route and current template pipeline. Do not access WhatsApp Manager or Meta administration, or change provider/template configuration. The current five-parameter v2 template has no alert-link field; L06 stays open pending an allowed way to deliver the required link. L07 remains unverified under the English-only scope.
-- Before deployment, coordinate with orchestrator chat `01a135f9-7b5e-7112-99ff-beba6389f179`. Coordination message sent; release held until source and runtime ownership/timing agree. Preserve concurrent Reports and live Gateway edits.
+- Before deployment, coordinate with orchestrator chat `01a135f9-7b5e-7112-99ff-beba6389f179`. Coordination acknowledged by the Reports orchestrator: no Reports release/live mutation is pending; this root remains sole release operator. Gateway/consumer rollout is held for that orchestrator’s scoped-user Live preview diagnosis/source decision. Preserve concurrent Reports and live Gateway edits.
 - Actual read-only Cloud baseline `a093474c-17ba-46a5-b1d3-4233c31c1b96` captured Helm revision 183 and 35 controllers. No release occurred.
 
 | Source owner | Findings |

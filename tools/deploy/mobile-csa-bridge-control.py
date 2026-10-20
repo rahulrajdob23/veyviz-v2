@@ -70,6 +70,19 @@ OPERATOR_IMAGE_KIND = 'qualified-operator-label-image-only-cloud-submission-v1'
 OPERATOR_IMAGE_EFFECT = 'operator-label-image-only'
 OPERATOR_IMAGE_SERVICES = ['web', 'api-gateway', 'alerts-service', 'mobile-experience-service', 'reports-service']
 OPERATOR_IMAGE_BUILD_STEPS = ['verify-release-provenance', 'buildx'] + OPERATOR_IMAGE_SERVICES
+OPERATOR_PRODUCT_CHECKS = ['alerts', 'gateway', 'mobile-experience', 'reports', 'web', 'mobile']
+OPERATOR_CHECK_STEPS = ['dependencies'] + OPERATOR_PRODUCT_CHECKS + ['release-guards', 'require-checks']
+OPERATOR_CHECK_GATE_ARGS = ['-e', '''const fs=require('fs');const ids=["alerts","gateway","mobile-experience","reports","web","mobile"];const results=ids.map(id=>({id,exit:fs.existsSync('/workspace/label-checks/'+id+'.exit')?fs.readFileSync('/workspace/label-checks/'+id+'.exit','utf8').trim():'missing'}));console.log(JSON.stringify(results));if(results.some(x=>x.exit!=='0'))process.exit(1);''']
+
+
+def validate_operator_checks(native):
+    steps = native.get('steps')
+    require(type(steps) is list and [s.get('id') for s in steps] == OPERATOR_CHECK_STEPS, 'OPERATOR_CHECKS_EXACT_NINE_REQUIRED')
+    for step in steps:
+        allowance = step.get('allowFailure', False)
+        require(step.get('status') == 'SUCCESS' and not step.get('allowExitCodes') and ('exitCode' not in step or step['exitCode'] == 0) and (allowance is False or (step['id'] in OPERATOR_PRODUCT_CHECKS and allowance is True)), 'OPERATOR_CHECKS_ACTUAL_SUCCESS_REQUIRED')
+    gate = steps[-1]
+    require(gate.get('entrypoint') == 'node' and gate.get('args') == OPERATOR_CHECK_GATE_ARGS and gate.get('waitFor') == OPERATOR_PRODUCT_CHECKS + ['release-guards'] and gate.get('allowFailure', False) is False, 'OPERATOR_CHECKS_SIX_EXIT_FILE_GATE_REQUIRED')
 REPORTS_IMAGE_SOURCE = '09ec291c8c68ffe5c8ccf1eaa25f6dda3281fef6'
 REPORTS_IMAGE_FROM = 'sha256:172f83027c4ec09950ec83e452b010a4c84e729e011f94ad7c8d11d0044c3aeb'
 ME_IMAGE_SOURCE = 'f84f9f3db3c20b23565abe9837475a3b251ce0d3'
@@ -761,14 +774,16 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     revision = next(iter(revisions))
     repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
 
-    def native_build(native, build_id, step_ids):
+    def native_build(native, build_id, step_ids, product_checks=False):
         require(not any(k in native for k in ['synthetic', 'syntheticMerged', 'merged', 'mergedFrom', 'mergedFromBuilds', 'reconstructed', 'reconstructedReceipt']), 'OPERATOR_IMAGE_SYNTHETIC_NATIVE_REFUSED')
         require(native.get('id') == build_id and native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and native.get('source', {}).get('connectedRepository', {}).get('repository') == repository and native['source']['connectedRepository'].get('revision') == revision and native.get('substitutions', {}).get('_SOURCE_REVISION') == revision, 'OPERATOR_IMAGE_ACTUAL_NATIVE_SOURCE_REQUIRED')
         steps = native.get('steps')
-        require(type(steps) is list and len(steps) > 0 and [s.get('id') for s in steps] == step_ids and all(s.get('status') == 'SUCCESS' and s.get('allowFailure', False) is False and not s.get('allowExitCodes') and ('exitCode' not in s or s['exitCode'] == 0) for s in steps), 'OPERATOR_IMAGE_NATIVE_STEPS_CHANGED')
+        require(type(steps) is list and len(steps) > 0 and [s.get('id') for s in steps] == step_ids and all(s.get('status') == 'SUCCESS' and (s.get('allowFailure', False) is False or (product_checks and s.get('id') in OPERATOR_PRODUCT_CHECKS and s.get('allowFailure') is True)) and not s.get('allowExitCodes') and ('exitCode' not in s or s['exitCode'] == 0) for s in steps), 'OPERATOR_IMAGE_NATIVE_STEPS_CHANGED')
 
     require(type(update['checksStepIds']) is list and len(update['checksStepIds']) > 0 and all(isinstance(s, str) and s for s in update['checksStepIds']) and len(set(update['checksStepIds'])) == len(update['checksStepIds']), 'OPERATOR_IMAGE_CHECKS_STEPS_REQUIRED')
-    native_build(checks, qualification['buildId'], update['checksStepIds'])
+    require(update['checksStepIds'] == OPERATOR_CHECK_STEPS, 'OPERATOR_CHECKS_EXACT_NINE_REQUIRED')
+    native_build(checks, qualification['buildId'], update['checksStepIds'], product_checks=True)
+    validate_operator_checks(checks)
     for service, image in images.items():
         raw = fresh_bytes(image['providerNative'])
         require(digest(raw) == image['qualifiedBuildSha256'], 'OPERATOR_IMAGE_NATIVE_HASH_JOIN_REQUIRED')

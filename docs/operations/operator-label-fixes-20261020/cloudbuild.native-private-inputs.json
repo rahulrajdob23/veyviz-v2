@@ -1,0 +1,18 @@
+{
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "timeout": "600s",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY"
+  },
+  "steps": [
+    {
+      "id": "prepare-private-native-input-bucket",
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli:stable",
+      "entrypoint": "bash",
+      "args": [
+        "-ceu",
+        "exec \"$$(gcloud info --format='value(basic.python_location)')\" - <<'PY'\nimport json,subprocess,urllib.request\nbucket='veyviz-staging-native-private-labels-20261020'\naccount='serviceAccount:staging-admin-55@veyviz-staging.iam.gserviceaccount.com'\ntoken=subprocess.check_output(['gcloud','auth','print-access-token'],text=True).strip()\ndef api(path,method='GET',body=None):\n    req=urllib.request.Request('https://storage.googleapis.com/storage/v1/'+path,data=None if body is None else json.dumps(body).encode(),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'},method=method)\n    with urllib.request.urlopen(req,timeout=45) as response:return json.load(response)\napi('b?project=veyviz-staging','POST',{'name':bucket,'location':'ASIA-SOUTH1','storageClass':'STANDARD','iamConfiguration':{'uniformBucketLevelAccess':{'enabled':True},'publicAccessPrevention':'enforced'},'lifecycle':{'rule':[{'action':{'type':'Delete'},'condition':{'age':1}}]}})\npolicy={'version':3,'bindings':[{'role':'roles/storage.admin','members':[account]}]}\napi('b/'+bucket+'/iam','PUT',policy)\nactual=api('b/'+bucket+'/iam?optionsRequestedPolicyVersion=3')\nassert actual['bindings']==policy['bindings'],'PRIVATE_BUCKET_IAM_MISMATCH'\nmetadata=api('b/'+bucket)\nassert metadata['iamConfiguration']['uniformBucketLevelAccess']['enabled'] is True\nassert metadata['iamConfiguration']['publicAccessPrevention']=='enforced'\nprint(json.dumps({'bucket':bucket,'privateIamVerified':True,'uniformAccess':True,'publicAccessPrevention':'enforced','lifecycleDeleteAgeDays':1,'appDeployments':0,'providerRequests':0}))\n\nPY"
+      ]
+    }
+  ]
+}
