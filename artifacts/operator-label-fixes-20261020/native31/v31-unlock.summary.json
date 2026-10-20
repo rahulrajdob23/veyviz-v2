@@ -1,0 +1,138 @@
+[
+  {
+    "text": "",
+    "content-desc": "Language, English. Change language.",
+    "bounds": "[0,58][720,141]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Language: English",
+    "content-desc": "",
+    "bounds": "[225,81][442,118]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "GC",
+    "content-desc": "",
+    "bounds": "[344,415][377,449]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Gated Community",
+    "content-desc": "",
+    "bounds": "[191,477][530,534]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Use your password to continue.",
+    "content-desc": "",
+    "bounds": "[144,690][576,733]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Email or username",
+    "content-desc": "",
+    "bounds": "[45,763][675,800]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "[redacted account identifier]",
+    "content-desc": "Email or username",
+    "bounds": "[69,810][651,901]",
+    "class": "android.widget.EditText",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Password",
+    "content-desc": "",
+    "bounds": "[45,932][675,969]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "[redacted password field]",
+    "content-desc": "Password",
+    "bounds": "[69,979][613,1070]",
+    "class": "android.widget.EditText",
+    "clickable": "true",
+    "password": "true"
+  },
+  {
+    "text": "",
+    "content-desc": "Show password",
+    "bounds": "[613,1006][651,1043]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Sign in",
+    "bounds": "[45,1102][675,1192]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Sign in",
+    "content-desc": "",
+    "bounds": "[312,1126][408,1169]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Use fingerprint instead",
+    "bounds": "[199,1286][522,1368]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Use fingerprint instead",
+    "content-desc": "",
+    "bounds": "[199,1306][522,1349]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Switch account",
+    "bounds": "[251,1384][469,1467]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Switch account",
+    "content-desc": "",
+    "bounds": "[251,1404][469,1447]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Your fingerprint stays on this device",
+    "content-desc": "",
+    "bounds": "[181,1496][539,1514]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  }
+]

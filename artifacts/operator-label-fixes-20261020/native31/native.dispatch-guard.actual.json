@@ -1,0 +1,16 @@
+{
+  "source": {
+    "storageSource": {
+      "bucket": "veyviz-staging_cloudbuild",
+      "object": "source/operator-label-native31-9a9ef3f69322abb349e8b0efb7e752d2608e789898aa070e1ab97b90d0b47290.tgz",
+      "generation": "1792510098846351"
+    }
+  },
+  "sourceRevision": "7577eaada9b55f432e1fbe2114b4e67029611d03",
+  "actualQualificationBuildId": "a1a4eeb1-32a1-46cb-ac96-e71025ab771f",
+  "labelQualificationBuildId": "468a2b91-d0a0-4881-ac23-1324fca32d00",
+  "qualificationStatus": "SUCCESS",
+  "helperSHA256": "958e540e018373afe2a7a6ea98af4957cbab5d790a638dfea0f9aa6f0c6680b4",
+  "archiveSHA256": "9a9ef3f69322abb349e8b0efb7e752d2608e789898aa070e1ab97b90d0b47290",
+  "sameGenerationVerified": true
+}

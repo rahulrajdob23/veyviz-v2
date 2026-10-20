@@ -1,0 +1,34 @@
+[
+  {
+    "text": "Unlock Veyviz",
+    "content-desc": "",
+    "bounds": "[244,1090][476,1142]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Protect your saved session",
+    "content-desc": "",
+    "bounds": "[215,1142][504,1175]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Scan your fingerprint.",
+    "content-desc": "",
+    "bounds": "[217,1311][502,1352]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Use password",
+    "content-desc": "",
+    "bounds": "[106,1382][614,1450]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  }
+]

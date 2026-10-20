@@ -1,0 +1,140 @@
+[
+  {
+    "path": "apps/mobile/app.json",
+    "sha256": "baf051fddb0b2ac7254afa8cdffd727d39816b6c89acefbe50a3b5fe1212218d",
+    "native30SHA256": "baf051fddb0b2ac7254afa8cdffd727d39816b6c89acefbe50a3b5fe1212218d",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/eas.json",
+    "sha256": "f82f8a548dca9327319e9b27b9193cacc9c0e52e9a7ac1fa93248fdc9a72d861",
+    "native30SHA256": "36ab1611ba756debe5de3aea95627253fe0771f8bdf66d1e551b9941a9cc4f59",
+    "equal": false
+  },
+  {
+    "path": "apps/mobile/modules/veyviz-secure-session/package.json",
+    "sha256": "96ee8e47a662783ee00c4f3a2297024d5431f58d3773db71b80ef67b164f4aed",
+    "native30SHA256": "96ee8e47a662783ee00c4f3a2297024d5431f58d3773db71b80ef67b164f4aed",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/package.json",
+    "sha256": "3beb8c9efae367f2d2a847ca24ec3b346c8ad6aac642dd4fcffaaecab2cc67de",
+    "native30SHA256": "3beb8c9efae367f2d2a847ca24ec3b346c8ad6aac642dd4fcffaaecab2cc67de",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/plugins/fixtures/MainActivity.kt",
+    "sha256": "ed728172fa164c3a7d5e8f83de413b68270d0ceccb6762d16a2e60dea61c2663",
+    "native30SHA256": "ed728172fa164c3a7d5e8f83de413b68270d0ceccb6762d16a2e60dea61c2663",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/plugins/nativeLocalization.contract.test.mjs",
+    "sha256": "31d9a5e4ffb1a2b17204f867635c4af327a1ed63a185e7e14d5fe60232585a50",
+    "native30SHA256": "31d9a5e4ffb1a2b17204f867635c4af327a1ed63a185e7e14d5fe60232585a50",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/plugins/nativeSecureSessionEnvelope.contract.test.mjs",
+    "sha256": "150a25d7b251dd250d538a22e0f47fff215d3b6425c59b58041110dc3bd2230b",
+    "native30SHA256": "150a25d7b251dd250d538a22e0f47fff215d3b6425c59b58041110dc3bd2230b",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/plugins/withAndroidSecurity.contract.test.mjs",
+    "sha256": "c03189b278d39cdbdd1baf0b504f87790ddb5b0014d960ddee8ed2b23b55f45a",
+    "native30SHA256": "c03189b278d39cdbdd1baf0b504f87790ddb5b0014d960ddee8ed2b23b55f45a",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/plugins/withAndroidSecurity.js",
+    "sha256": "5539244c0dace3049a7d793d7f5343f316b5115dae9a6976691307cad49a3546",
+    "native30SHA256": "5539244c0dace3049a7d793d7f5343f316b5115dae9a6976691307cad49a3546",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/plugins/withAppLocales.contract.test.mjs",
+    "sha256": "ec6a396aaa5573e1792bf10e0f9b6e8410a6f457858412cf3bb8cecd571f6fff",
+    "native30SHA256": "ec6a396aaa5573e1792bf10e0f9b6e8410a6f457858412cf3bb8cecd571f6fff",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/plugins/withAppLocales.js",
+    "sha256": "da3fb3ac9e77f9a7bfd7a73055eedd51f9fc516cb401dea8922e3b49f4a551f2",
+    "native30SHA256": "da3fb3ac9e77f9a7bfd7a73055eedd51f9fc516cb401dea8922e3b49f4a551f2",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/plugins/withIosPrivacyManifest.contract.test.mjs",
+    "sha256": "82b667e7e8fdd416daae9f1a297d5ebfe8880d802853921ff6f607f0e78e3131",
+    "native30SHA256": "3a6c7016a97a0c405db0d8acf7eb4f37354a1eeaedcec30440127e9ec6d3f4c7",
+    "equal": false
+  },
+  {
+    "path": "apps/mobile/plugins/withIosPrivacyManifest.js",
+    "sha256": "111f8cf56988a4618a0487fa6ff08b002ee5e69c33a43cb797aa6fb11d87aad8",
+    "native30SHA256": "111f8cf56988a4618a0487fa6ff08b002ee5e69c33a43cb797aa6fb11d87aad8",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/plugins/withSecureSession.contract.test.mjs",
+    "sha256": "d966054dc637102b339086d381127392ed74ca26992671f73e953373d8b753d0",
+    "native30SHA256": "d966054dc637102b339086d381127392ed74ca26992671f73e953373d8b753d0",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/plugins/withSecureSession.js",
+    "sha256": "ab0ff34911d191f96ea539e56c0b052dbcb270cfedb1bb5cdc5e18166b5bf088",
+    "native30SHA256": "ab0ff34911d191f96ea539e56c0b052dbcb270cfedb1bb5cdc5e18166b5bf088",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/src/native/App.contract.test.mjs",
+    "sha256": "e78d2c370077fcc7107c70f347469ee91e15a18f523cbd3f9c8fc425d7e8520a",
+    "native30SHA256": "e78d2c370077fcc7107c70f347469ee91e15a18f523cbd3f9c8fc425d7e8520a",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/src/native/components/MaterialIcon.tsx",
+    "sha256": "f695235f3cca1decb55c509bc1130b68cbafbe6ba617e2611b613f6990e35a21",
+    "native30SHA256": "f695235f3cca1decb55c509bc1130b68cbafbe6ba617e2611b613f6990e35a21",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/src/native/components/VeyvizText.tsx",
+    "sha256": "30f1f680f7b130a424ef937e3ded5e55bb463350e87666d940772e5138e1ef9c",
+    "native30SHA256": "30f1f680f7b130a424ef937e3ded5e55bb463350e87666d940772e5138e1ef9c",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/src/native/media/NativeAlertEvidenceVideoSurface.tsx",
+    "sha256": "a23fc2a3e4ab3501d3c151d48166d83e7a9a2b936f4f5f59ad6b18abb0351106",
+    "native30SHA256": "a23fc2a3e4ab3501d3c151d48166d83e7a9a2b936f4f5f59ad6b18abb0351106",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/src/native/media/NativeLiveVideoSurface.tsx",
+    "sha256": "29cdabf0ae614f8ad45fd348a8197c6464c6cd736d1cf239e8b5968c5531912d",
+    "native30SHA256": "29cdabf0ae614f8ad45fd348a8197c6464c6cd736d1cf239e8b5968c5531912d",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/src/native/media/NativeRecordingVideoSurface.tsx",
+    "sha256": "cde8c60fdb59b37fdf3c06839e8e7feade75da42f55b03894d0ca99a244fde85",
+    "native30SHA256": "cde8c60fdb59b37fdf3c06839e8e7feade75da42f55b03894d0ca99a244fde85",
+    "equal": true
+  },
+  {
+    "path": "apps/mobile/src/native/media/nativeLiveGridPlaybackPool.ts",
+    "sha256": "8df3d361c458d29f06fcbdc559ff89cdef330b1acc106b7619bd5dc7d7d6b437",
+    "native30SHA256": "38ebfa1a522cdfc35e909e0cbd69dfb4d6d85288a830f46f5ea24f6951497f7a",
+    "equal": false
+  },
+  {
+    "path": "apps/mobile/src/native/theme.ts",
+    "sha256": "c76d14bb93e2b073713e77e23c4d18c9f7bec2052974664bf79d5963c3b2b46e",
+    "native30SHA256": "c76d14bb93e2b073713e77e23c4d18c9f7bec2052974664bf79d5963c3b2b46e",
+    "equal": true
+  }
+]

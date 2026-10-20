@@ -1,0 +1,298 @@
+[
+  {
+    "text": "Alerts",
+    "content-desc": "Alerts",
+    "bounds": "[30,73][145,126]",
+    "class": "android.view.View",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Change scope. Currently ⁨All sites⁩",
+    "bounds": "[30,134][186,216]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "All sites",
+    "content-desc": "",
+    "bounds": "[30,154][141,197]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Account and workspace",
+    "bounds": "[608,134][690,216]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "",
+    "bounds": "[628,153][670,197]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Grouped incidents · All time · All statuses",
+    "content-desc": "",
+    "bounds": "[30,263][690,300]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Incident total unavailable",
+    "content-desc": "",
+    "bounds": "[30,330][690,367]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Search incidents",
+    "content-desc": "",
+    "bounds": "[30,397][690,434]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Search incidents",
+    "bounds": "[54,444][666,535]",
+    "class": "android.widget.EditText",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Incident severity",
+    "bounds": "[30,566][690,649]",
+    "class": "android.view.View",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "All",
+    "bounds": "[60,566][141,649]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "All",
+    "content-desc": "",
+    "bounds": "[84,589][116,626]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Critical",
+    "bounds": "[156,566][293,649]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Critical",
+    "content-desc": "",
+    "bounds": "[180,589][268,626]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "High",
+    "bounds": "[308,566][413,649]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "High",
+    "content-desc": "",
+    "bounds": "[332,589][389,626]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Medium",
+    "bounds": "[428,566][576,649]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Medium",
+    "content-desc": "",
+    "bounds": "[452,589][551,626]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Low",
+    "bounds": "[591,566][690,649]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Low",
+    "content-desc": "",
+    "bounds": "[615,589][665,626]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Filter incidents",
+    "bounds": "[30,679][690,769]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Filter incidents",
+    "content-desc": "",
+    "bounds": "[259,703][462,746]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Not available to you, Your account cannot view this.",
+    "bounds": "[30,799][690,1065]",
+    "class": "android.view.View",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Not available to you",
+    "content-desc": "",
+    "bounds": "[219,919][501,962]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Your account cannot view this.",
+    "content-desc": "",
+    "bounds": "[151,977][569,1020]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "View raw alert events",
+    "bounds": "[30,1095][690,1185]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "View raw alert events",
+    "content-desc": "",
+    "bounds": "[211,1119][509,1162]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Home",
+    "bounds": "[0,1461][144,1514]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Home",
+    "content-desc": "",
+    "bounds": "[0,0][0,0]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Live",
+    "bounds": "[144,1461][288,1514]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Live",
+    "content-desc": "",
+    "bounds": "[0,0][0,0]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Alerts",
+    "bounds": "[288,1461][432,1514]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Alerts",
+    "content-desc": "",
+    "bounds": "[0,0][0,0]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Plates",
+    "bounds": "[432,1461][576,1514]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Plates",
+    "content-desc": "",
+    "bounds": "[0,0][0,0]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "More",
+    "bounds": "[576,1461][720,1514]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "More",
+    "content-desc": "",
+    "bounds": "[0,0][0,0]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  }
+]

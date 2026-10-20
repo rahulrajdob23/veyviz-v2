@@ -1,0 +1,186 @@
+[
+  {
+    "text": "More",
+    "content-desc": "",
+    "bounds": "[30,145][109,192]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Kapil Krishna. Switch business.",
+    "bounds": "[30,251][690,399]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "KK",
+    "content-desc": "",
+    "bounds": "[84,308][116,342]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Kapil Krishna",
+    "content-desc": "",
+    "bounds": "[159,283][496,326]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Gated Community",
+    "content-desc": "",
+    "bounds": "[159,330][496,367]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Switch",
+    "content-desc": "",
+    "bounds": "[519,306][602,343]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Settings",
+    "bounds": "[32,431][688,529]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Settings",
+    "content-desc": "",
+    "bounds": "[126,458][598,501]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Help & support",
+    "bounds": "[32,530][688,627]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Help & support",
+    "content-desc": "",
+    "bounds": "[126,557][598,600]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Sign out",
+    "bounds": "[30,659][690,753]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Sign out",
+    "content-desc": "",
+    "bounds": "[306,686][414,725]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Veyviz Mobile v2 · preview",
+    "content-desc": "",
+    "bounds": "[30,783][690,814]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Home",
+    "bounds": "[0,1461][144,1514]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Home",
+    "content-desc": "",
+    "bounds": "[0,0][0,0]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Live",
+    "bounds": "[144,1461][288,1514]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Live",
+    "content-desc": "",
+    "bounds": "[0,0][0,0]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Alerts",
+    "bounds": "[288,1461][432,1514]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Alerts",
+    "content-desc": "",
+    "bounds": "[0,0][0,0]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Plates",
+    "bounds": "[432,1461][576,1514]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Plates",
+    "content-desc": "",
+    "bounds": "[0,0][0,0]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "More",
+    "bounds": "[576,1461][720,1514]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "More",
+    "content-desc": "",
+    "bounds": "[0,0][0,0]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  }
+]

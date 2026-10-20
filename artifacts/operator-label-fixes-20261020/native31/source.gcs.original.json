@@ -1,0 +1,16 @@
+{
+  "bucket": "veyviz-staging_cloudbuild",
+  "component_count": 8,
+  "content_type": "application/gzip",
+  "crc32c_hash": "1l/FCw==",
+  "creation_time": "2026-10-20T15:28:19+0000",
+  "etag": "CI/lyr30yJcDEAE=",
+  "generation": "1792510098846351",
+  "metageneration": 1,
+  "name": "source/operator-label-native31-9a9ef3f69322abb349e8b0efb7e752d2608e789898aa070e1ab97b90d0b47290.tgz",
+  "size": 362304203,
+  "storage_class": "STANDARD",
+  "storage_class_update_time": "2026-10-20T15:28:19+0000",
+  "storage_url": "gs://veyviz-staging_cloudbuild/source/operator-label-native31-9a9ef3f69322abb349e8b0efb7e752d2608e789898aa070e1ab97b90d0b47290.tgz#1792510098846351",
+  "update_time": "2026-10-20T15:28:19+0000"
+}

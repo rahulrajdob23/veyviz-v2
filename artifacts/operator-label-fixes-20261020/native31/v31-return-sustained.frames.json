@@ -1,0 +1,48 @@
+{
+  "from": {
+    "observedAt": "2026-10-20T16:14:24.441767+00:00",
+    "deviceLogStart": "10-20 21:44:24.000",
+    "pid": "21620",
+    "serial": "RZ8RB02EZ6B"
+  },
+  "endedAt": "2026-10-20T16:15:27.014372+00:00",
+  "threads": {
+    "30673": {
+      "intervals": 14,
+      "positiveIntervals": 14,
+      "rendered": 495.0,
+      "minFPS": 1.0,
+      "maxFPS": 12.0
+    },
+    "30675": {
+      "intervals": 14,
+      "positiveIntervals": 14,
+      "rendered": 651.0,
+      "minFPS": 7.5,
+      "maxFPS": 13.0
+    },
+    "30715": {
+      "intervals": 14,
+      "positiveIntervals": 14,
+      "rendered": 624.0,
+      "minFPS": 6.5,
+      "maxFPS": 13.5
+    },
+    "30739": {
+      "intervals": 14,
+      "positiveIntervals": 14,
+      "rendered": 597.0,
+      "minFPS": 4.7,
+      "maxFPS": 12.5
+    },
+    "31141": {
+      "intervals": 10,
+      "positiveIntervals": 10,
+      "rendered": 331.0,
+      "minFPS": 0.7,
+      "maxFPS": 12.0
+    }
+  },
+  "rawRendererLines": 66,
+  "rawCredentialsRetained": false
+}

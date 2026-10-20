@@ -1,0 +1,176 @@
+{
+  "id": "ae364713-339f-4388-89d3-958799c2f63b",
+  "status": "SUCCESS",
+  "source": {
+    "storageSource": {
+      "bucket": "veyviz-staging_cloudbuild",
+      "object": "source/operator-label-native31-9a9ef3f69322abb349e8b0efb7e752d2608e789898aa070e1ab97b90d0b47290.tgz",
+      "generation": "1792510098846351"
+    }
+  },
+  "createTime": "2026-10-20T15:35:39.737693185Z",
+  "startTime": "2026-10-20T15:36:30.356672377Z",
+  "finishTime": "2026-10-20T16:04:59.360263Z",
+  "results": {
+    "buildStepImages": [
+      "sha256:1855ee6031f03bb7d4b251cfd0e5b88a18fd9a2552a742cf86d269810832c80b",
+      "sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "sha256:1855ee6031f03bb7d4b251cfd0e5b88a18fd9a2552a742cf86d269810832c80b"
+    ],
+    "buildStepOutputs": [
+      "",
+      "",
+      ""
+    ],
+    "buildStepResults": {
+      "fetch-private-native-inputs": {},
+      "signed-native-update": {},
+      "publish-native-artifacts": {}
+    }
+  },
+  "steps": [
+    {
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli:stable",
+      "args": [
+        "-ceu",
+        "[[ 'gs://veyviz-staging-native-private-labels-20261020/inputs/signing-d9981618dea59202ba662da983e24116c4597c0702c7253449b6a7a0742e76f1.tgz#1792492409205339' =~ ^gs://veyviz-staging-native-private-labels-20261020/.+#[0-9]+$ ]] && [[ 'd9981618dea59202ba662da983e24116c4597c0702c7253449b6a7a0742e76f1' =~ ^[a-f0-9]{64}$ ]] && [[ 'gs://veyviz-staging-release-evidence/operator-label-fixes-20261020/native31' =~ ^gs://veyviz-staging-release-evidence/ ]] || { echo 'Generation-bound private bundle, SHA256 and staging output URI required'; exit 1; }; umask 077; mkdir -p /private/mobile; gcloud storage cp 'gs://veyviz-staging-native-private-labels-20261020/inputs/signing-d9981618dea59202ba662da983e24116c4597c0702c7253449b6a7a0742e76f1.tgz#1792492409205339' /private/native-inputs.tgz >/dev/null; echo 'd9981618dea59202ba662da983e24116c4597c0702c7253449b6a7a0742e76f1  /private/native-inputs.tgz' | sha256sum -c - >/dev/null; tar -xzf /private/native-inputs.tgz -C /private/mobile"
+      ],
+      "id": "fetch-private-native-inputs",
+      "entrypoint": "bash",
+      "volumes": [
+        {
+          "name": "private-native-inputs",
+          "path": "/private"
+        }
+      ],
+      "timing": {
+        "startTime": "2026-10-20T15:37:07.263201837Z",
+        "endTime": "2026-10-20T15:37:44.405893100Z"
+      },
+      "status": "SUCCESS",
+      "pullTiming": {
+        "startTime": "2026-10-20T15:37:07.263201837Z",
+        "endTime": "2026-10-20T15:37:37.714903365Z"
+      }
+    },
+    {
+      "name": "node:22-bookworm@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "env": [
+        "MOBILE_VERSION_CODE=31",
+        "MOBILE_SOURCE_REVISION=7577eaada9b55f432e1fbe2114b4e67029611d03",
+        "MOBILE_CLOUD_BUILD_ID=ae364713-339f-4388-89d3-958799c2f63b",
+        "ANDROID_HOME=/opt/android-sdk",
+        "ANDROID_SDK_ROOT=/opt/android-sdk",
+        "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64",
+        "CI=1",
+        "MOBILE_QUALIFICATION_BUILD_ID=a1a4eeb1-32a1-46cb-ac96-e71025ab771f",
+        "MOBILE_ARCHIVE_SHA256=9a9ef3f69322abb349e8b0efb7e752d2608e789898aa070e1ab97b90d0b47290",
+        "MOBILE_SOURCE_GENERATION=1792510098846351",
+        "MOBILE_HELPER_SHA256=958e540e018373afe2a7a6ea98af4957cbab5d790a638dfea0f9aa6f0c6680b4"
+      ],
+      "args": [
+        "-ceu",
+        "node -e \"require('fs').writeFileSync('/workspace/apps/mobile/tools/operator-label-android-build.cjs',require('zlib').gunzipSync(Buffer.from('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','base64')))\"; apt-get update -qq && apt-get install -y -qq openjdk-17-jdk-headless unzip curl python3 make g++ >/dev/null; mkdir -p /opt/android-sdk/cmdline-tools; curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip -o /tmp/android-tools.zip; echo '5fdcc763663eefb86a5b8879697aa6088b041e70  /tmp/android-tools.zip' | sha1sum -c -; unzip -q /tmp/android-tools.zip -d /opt/android-sdk/cmdline-tools; mv /opt/android-sdk/cmdline-tools/cmdline-tools /opt/android-sdk/cmdline-tools/latest; yes | /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null; /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' >/dev/null; corepack enable; corepack prepare pnpm@9.12.3 --activate; cd /workspace; pnpm install --frozen-lockfile --filter veyviz-hub --filter @veyviz/mobile... --filter @veyviz/contracts... --filter @veyviz/shared...; pnpm --filter @veyviz/contracts build; pnpm --filter @veyviz/shared build; node apps/mobile/tools/operator-label-android-build.cjs"
+      ],
+      "id": "signed-native-update",
+      "entrypoint": "bash",
+      "volumes": [
+        {
+          "name": "private-native-inputs",
+          "path": "/private"
+        }
+      ],
+      "timing": {
+        "startTime": "2026-10-20T15:37:44.406121183Z",
+        "endTime": "2026-10-20T16:04:44.580060594Z"
+      },
+      "status": "SUCCESS",
+      "pullTiming": {
+        "startTime": "2026-10-20T15:37:44.406121183Z",
+        "endTime": "2026-10-20T15:38:11.189220769Z"
+      },
+      "allowFailure": true
+    },
+    {
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli:stable",
+      "args": [
+        "-ceu",
+        "for log in prebuild gradle; do if test -f /private/mobile/${log}.log; then gcloud storage cp /private/mobile/${log}.log 'gs://veyviz-staging-native-private-labels-20261020/build-logs/ae364713-339f-4388-89d3-958799c2f63b/' --quiet; fi; done; test -s /workspace/mobile-output/native-build-receipt.json || { echo 'Native verification failed; any compiler logs were retained privately'; exit 1; }; gcloud storage cp /workspace/mobile-output/* 'gs://veyviz-staging-release-evidence/operator-label-fixes-20261020/native31/ae364713-339f-4388-89d3-958799c2f63b/'"
+      ],
+      "id": "publish-native-artifacts",
+      "entrypoint": "bash",
+      "volumes": [
+        {
+          "name": "private-native-inputs",
+          "path": "/private"
+        }
+      ],
+      "timing": {
+        "startTime": "2026-10-20T16:04:44.582666669Z",
+        "endTime": "2026-10-20T16:04:58.874234486Z"
+      },
+      "status": "SUCCESS",
+      "pullTiming": {
+        "startTime": "2026-10-20T16:04:44.582666669Z",
+        "endTime": "2026-10-20T16:04:44.608861749Z"
+      }
+    }
+  ],
+  "timeout": "7200s",
+  "projectId": "veyviz-staging",
+  "sourceProvenance": {
+    "resolvedStorageSource": {
+      "bucket": "veyviz-staging_cloudbuild",
+      "object": "source/operator-label-native31-9a9ef3f69322abb349e8b0efb7e752d2608e789898aa070e1ab97b90d0b47290.tgz",
+      "generation": "1792510098846351"
+    },
+    "fileHashes": {
+      "gs://veyviz-staging_cloudbuild/source/operator-label-native31-9a9ef3f69322abb349e8b0efb7e752d2608e789898aa070e1ab97b90d0b47290.tgz#1792510098846351": {
+        "fileHash": [
+          {
+            "type": "MD5",
+            "value": "cCSZd1HfiOwoKKKlsTTjqw=="
+          },
+          {
+            "type": "SHA256",
+            "value": "mp7z9pMiq7NJ6LDvt+dS0mCOeJiYqgcOGrl7kNC0cpA="
+          }
+        ]
+      }
+    }
+  },
+  "options": {
+    "diskSizeGb": "200",
+    "logging": "CLOUD_LOGGING_ONLY",
+    "pool": {},
+    "workerRelease": "legacy"
+  },
+  "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/ae364713-339f-4388-89d3-958799c2f63b?project=687844045024",
+  "substitutions": {
+    "_PRIVATE_BUNDLE_SHA256": "d9981618dea59202ba662da983e24116c4597c0702c7253449b6a7a0742e76f1",
+    "_OUTPUT_URI": "gs://veyviz-staging-release-evidence/operator-label-fixes-20261020/native31",
+    "_SOURCE_REVISION": "7577eaada9b55f432e1fbe2114b4e67029611d03",
+    "_VERSION_CODE": "31",
+    "_PRIVATE_BUNDLE_OBJECT": "gs://veyviz-staging-native-private-labels-20261020/inputs/signing-d9981618dea59202ba662da983e24116c4597c0702c7253449b6a7a0742e76f1.tgz#1792492409205339"
+  },
+  "tags": [
+    "operator-label-native31"
+  ],
+  "timing": {
+    "FETCHSOURCE": {
+      "startTime": "2026-10-20T15:36:31.541384021Z",
+      "endTime": "2026-10-20T15:37:06.671260972Z"
+    },
+    "BUILD": {
+      "startTime": "2026-10-20T15:37:06.671463612Z",
+      "endTime": "2026-10-20T16:04:58.874372308Z"
+    },
+    "STORAGE_SOURCE": {
+      "startTime": "2026-10-20T15:36:31.541384021Z",
+      "endTime": "2026-10-20T15:37:06.671260972Z"
+    }
+  },
+  "queueTtl": "3600s",
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "name": "projects/687844045024/locations/asia-south1/builds/ae364713-339f-4388-89d3-958799c2f63b"
+}

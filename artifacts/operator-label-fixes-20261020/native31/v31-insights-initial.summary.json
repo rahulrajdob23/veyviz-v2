@@ -1,0 +1,58 @@
+[
+  {
+    "text": "",
+    "content-desc": "Go back",
+    "bounds": "[30,73][113,156]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "",
+    "bounds": "[50,92][92,136]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Insights",
+    "content-desc": "Insights",
+    "bounds": "[120,88][273,141]",
+    "class": "android.view.View",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": ", No sites to report on, Insights are reported one site at a time, and this account cannot see a site yet.",
+    "bounds": "[30,202][690,505]",
+    "class": "android.view.View",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "",
+    "bounds": "[330,247][390,309]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "No sites to report on",
+    "content-desc": "",
+    "bounds": "[213,324][508,367]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Insights are reported one site at a time, and this account cannot see a site yet.",
+    "content-desc": "",
+    "bounds": "[92,382][629,460]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  }
+]

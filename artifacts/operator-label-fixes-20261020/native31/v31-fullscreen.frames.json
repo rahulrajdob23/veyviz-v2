@@ -1,0 +1,20 @@
+{
+  "from": {
+    "observedAt": "2026-10-20T16:12:19.255715+00:00",
+    "deviceLogStart": "10-20 21:42:19.000",
+    "pid": "21620",
+    "serial": "RZ8RB02EZ6B"
+  },
+  "endedAt": "2026-10-20T16:13:05.637277+00:00",
+  "threads": {
+    "28150": {
+      "intervals": 12,
+      "positiveIntervals": 8,
+      "rendered": 355.0,
+      "minFPS": 0.0,
+      "maxFPS": 12.0
+    }
+  },
+  "rawRendererLines": 12,
+  "rawCredentialsRetained": false
+}
