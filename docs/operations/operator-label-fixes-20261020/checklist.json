@@ -9,11 +9,12 @@
       "id": "L01",
       "title": "WhatsApp taxonomy labels",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -21,11 +22,12 @@
       "id": "L02",
       "title": "Email and text labels",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -33,11 +35,12 @@
       "id": "L03",
       "title": "Notification locations",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -45,11 +48,12 @@
       "id": "L04",
       "title": "Ingestion authoritative names",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -57,11 +61,12 @@
       "id": "L05",
       "title": "TEST REPLAY preservation",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -95,11 +100,12 @@
       "id": "L08",
       "title": "Web alert system tags",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -107,11 +113,12 @@
       "id": "L09",
       "title": "Dashboard taxonomy labels",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -119,11 +126,12 @@
       "id": "L10",
       "title": "Mobile notification inbox",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -131,11 +139,12 @@
       "id": "L11",
       "title": "Mobile custom alert labels",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -143,11 +152,12 @@
       "id": "L12",
       "title": "Mobile analytics labels",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -155,11 +165,12 @@
       "id": "L13",
       "title": "Forensics recordings and names",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -167,11 +178,12 @@
       "id": "L14",
       "title": "Camera cards",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -179,11 +191,12 @@
       "id": "L15",
       "title": "People-counting camera selector",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -191,11 +204,12 @@
       "id": "L16",
       "title": "Camera analytics header",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -203,11 +217,12 @@
       "id": "L17",
       "title": "Analytics camera and rule labels",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -215,11 +230,12 @@
       "id": "L18",
       "title": "LPR resource labels",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -227,11 +243,12 @@
       "id": "L19",
       "title": "Report screen labels",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -239,11 +256,12 @@
       "id": "L20",
       "title": "Report email labels",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -251,11 +269,12 @@
       "id": "L21",
       "title": "HTML and PDF labels",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -263,11 +282,12 @@
       "id": "L22",
       "title": "Operations Ledger vocabulary",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -275,11 +295,12 @@
       "id": "L23",
       "title": "Publisher reasons",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -287,11 +308,12 @@
       "id": "L24",
       "title": "Drawing validation",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -299,11 +321,12 @@
       "id": "L25",
       "title": "Safe user errors",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     },
@@ -311,11 +334,12 @@
       "id": "L26",
       "title": "Detection pluralization",
       "sourceFixed": true,
-      "cloudTested": false,
+      "cloudTested": true,
       "deployed": false,
       "runtimeVerified": false,
       "evidence": [
-        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending"
+        "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
+        "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending."
       ],
       "gaps": []
     }
@@ -324,10 +348,12 @@
   "latestQualification": {
     "buildId": "468a2b91-d0a0-4881-ac23-1324fca32d00",
     "sourceRevision": "7577eaada9b55f432e1fbe2114b4e67029611d03",
-    "status": "WORKING",
+    "status": "SUCCESS",
     "productGroups": 7,
     "checkSteps": 11,
-    "runtimeEffects": 0
+    "runtimeEffects": 0,
+    "evidence": "artifacts/operator-label-fixes-20261020/checks-7577eaada/build.native.json",
+    "scope": "All eleven steps / seven groups passed; focused English regression scope only, not runtime acceptance"
   },
   "testingScope": "English only by latest human instruction; Arabic tests excluded, support retained",
   "priorityRelease": {
@@ -503,10 +529,19 @@
     "labelsInstallationPerformed": false
   },
   "imageBuild": {
-    "status": "prepared-not-submitted",
+    "buildId": "aa949b68-408b-4ea6-afa9-027209a08c87",
+    "region": "asia-south1",
     "sourceRevision": "7577eaada9b55f432e1fbe2114b4e67029611d03",
-    "imageCount": 6,
-    "requestPath": "artifacts/operator-label-fixes-20261020/images-7577eaada/request.prepared.json",
-    "requires": "final source qualification468a2b91 SUCCESS"
-  }
+    "status": "QUEUED",
+    "services": [
+      "web",
+      "api-gateway",
+      "alerts-service",
+      "mobile-experience-service",
+      "reports-service",
+      "topology-service"
+    ],
+    "runtimeEffects": 0
+  },
+  "runtimeAcceptanceCount": 0
 }
