@@ -79,7 +79,7 @@ PEER_POLICY_EFFECT = 'peer-policy-update'
 PEER_POLICY_SERVICES = ['web', 'api-gateway', 'analytics-service', 'signaling', 'mqtt-bridge', 'runtime-config-controller']
 PEER_POLICY_STEPS = ['verify-release-provenance', 'buildx', *PEER_POLICY_SERVICES]
 PEER_CHECK_STEPS = ['renderer-tool', 'dependencies', 'gateway', 'signaling-controller-bridge', 'analytics', 'web', 'render', 'require-all-checks']
-PEER_RECIPE_PATHS = {'checks': 'docs/operations/peer-policy-20261022/cloudbuild.checks.yaml', 'images': 'docs/operations/peer-policy-20261022/cloudbuild.images.json'}
+PEER_RECIPE_PATHS = {'checks': 'docs/operations/peer-policy-20261022/cloudbuild.checks.json', 'images': 'docs/operations/peer-policy-20261022/cloudbuild.images.json'}
 PEER_POLICY_SLOTS = [
     *[{'part': 'manifest', 'kind': 'Deployment', 'name': n, 'container': n, 'service': n} for n in ['web', 'analytics-service', 'signaling', 'mqtt-bridge', 'runtime-config-controller']],
     *[{'part': 'manifest', 'kind': 'Deployment', 'name': n, 'container': n, 'service': 'api-gateway'} for n in ['api-gateway-alerts', 'api-gateway-core']],
@@ -894,13 +894,12 @@ def validate_reports_image_only(admission, qualification, provider):
 
 def validate_peer_recipe(native, repo, name):
     """Compare requested native fields to the committed recipe, not a receipt summary."""
-    import yaml
     revision = native.get('source', {}).get('connectedRepository', {}).get('revision')
     require(is_hash(revision, 40), 'PEER_NATIVE_SOURCE_REQUIRED')
     relative = PEER_RECIPE_PATHS[name]
     raw = (repo / relative).read_bytes()
     require(subprocess.check_output(['git', '-C', str(repo), 'show', revision + ':' + relative]) == raw, 'PEER_COMMITTED_RECIPE_CHANGED')
-    template = json.loads(raw) if name == 'images' else yaml.safe_load(raw)
+    template = json.loads(raw)
     expected_ids = PEER_POLICY_STEPS if name == 'images' else PEER_CHECK_STEPS
     require([s.get('id') for s in template['steps']] == expected_ids and [s.get('id') for s in native.get('steps', [])] == expected_ids, 'PEER_EXACT_RECIPE_STEPS_REQUIRED')
     require(native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and native['source']['connectedRepository'].get('repository') == 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'PEER_NATIVE_SUCCESS_REQUIRED')

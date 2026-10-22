@@ -2487,7 +2487,6 @@ class PeerPolicyBridgeTests(unittest.TestCase):
     reseal_member = GatewayImageBridgeTests.reseal_member
 
     def setUp(self):
-        import yaml
         GatewayImageBridgeTests.setUp(self)
         self.admission.update(kind=control.PEER_POLICY_KIND, effectType=control.PEER_POLICY_EFFECT)
         root = Path(__file__).resolve().parents[2]
@@ -2499,7 +2498,7 @@ class PeerPolicyBridgeTests(unittest.TestCase):
             target.write_bytes(raw)
             self.recipe_raw[name] = raw
         image_recipe = json.loads(self.recipe_raw['images'])
-        checks_recipe = yaml.safe_load(self.recipe_raw['checks'])
+        checks_recipe = json.loads(self.recipe_raw['checks'])
         self.native['steps'] = [{**copy.deepcopy(step), 'status': 'SUCCESS', 'exitCode': 0} for step in image_recipe['steps']]
         self.native['substitutions'].update(_TAG='peer-' + 'b' * 12, _RELEASE_CONFIG_DIGEST='c' * 64)
         self.native['results']['images'] = [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service + ':fixture', 'digest': 'sha256:' + str(index + 1) * 64} for index, service in enumerate(control.PEER_POLICY_SERVICES)]
