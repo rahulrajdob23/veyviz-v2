@@ -929,7 +929,10 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     expected_images = {s: {k: v for k, v in i.items() if k != 'providerNative'} for s, i in images.items()}
     require(set(runtime) == set('kind baselineRevision images slots controllerUids baseline lease expiresAt providerEffectsAuthorized sendAuthorized'.split()) and runtime.get('kind') == ('iam-image-update-v1' if iam else 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'topology-image-update-v1' if topology else 'operator-label-image-update-v1') and runtime.get('baselineRevision') == update['baselineRevision'] and runtime.get('images') == expected_images and runtime.get('expiresAt') == admission['completeNotAfter'] and runtime.get('lease', {}).get('issuedAt') == admission['issuedAt'] and runtime['lease'].get('expiresAt') == admission['completeNotAfter'] and runtime['lease'].get('owner') == 'Root' and runtime['lease'].get('exclusive') is True and runtime.get('providerEffectsAuthorized') is False and runtime.get('sendAuthorized') is False, 'OPERATOR_IMAGE_RUNTIME_ADMISSION_CHANGED')
     if iam:
-        require(runtime['slots'] == [{'part': 'manifest', 'kind': 'Deployment', 'name': 'iam-service', 'container': 'iam-service', 'service': 'iam-service'}], 'IAM_EXACT_SINGLE_SLOT_REQUIRED')
+        require(runtime['slots'] == [
+            {'part': 'manifest', 'kind': 'Deployment', 'name': 'iam-service', 'container': 'iam-service', 'service': 'iam-service'},
+            {'part': 'hooks', 'kind': 'Job', 'name': 'tenant-client-reconcile', 'container': 'reconcile', 'service': 'iam-service'},
+        ], 'IAM_EXACT_TWO_SLOTS_REQUIRED')
     if topology:
         require(runtime['slots'] == [{'part': 'manifest', 'kind': 'Deployment', 'name': 'topology-service', 'container': 'topology-service', 'service': 'topology-service'}], 'TOPOLOGY_EXACT_SINGLE_SLOT_REQUIRED')
     if alerts:

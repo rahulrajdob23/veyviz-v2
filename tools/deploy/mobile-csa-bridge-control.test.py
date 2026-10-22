@@ -2419,7 +2419,10 @@ class IamImageBridgeTests(unittest.TestCase):
         self.proof['source']['connectedRepository']['repository'] = self.native['source']['connectedRepository']['repository']
         self.seal_proof()
         self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
-        self.runtime.update(kind='iam-image-update-v1', images={'iam-service': {k:v for k,v in image.items() if k != 'providerNative'}}, slots=[{'part':'manifest','kind':'Deployment','name':'iam-service','container':'iam-service','service':'iam-service'}])
+        self.runtime.update(kind='iam-image-update-v1', images={'iam-service': {k:v for k,v in image.items() if k != 'providerNative'}}, slots=[
+            {'part':'manifest','kind':'Deployment','name':'iam-service','container':'iam-service','service':'iam-service'},
+            {'part':'hooks','kind':'Job','name':'tenant-client-reconcile','container':'reconcile','service':'iam-service'},
+        ])
         runtime = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
         self.manifest.update(kind='qualified-iam-image-only-live-source-v1', imageUpdate={'baselineRevision':183,'images':self.runtime['images']})
         manifest = self.bind(self.repo/'source-manifest.json', self.manifest)
@@ -2438,13 +2441,22 @@ class IamImageBridgeTests(unittest.TestCase):
 
     def test_iam_rejects_joint_image_effect_or_wrong_slot(self):
         original = copy.deepcopy(self.runtime)
-        for mutate in [lambda r: r['slots'][0].update(container='api-gateway'), lambda r: r['slots'].append(copy.deepcopy(r['slots'][0]))]:
+        for mutate in [
+            lambda r: r['slots'][0].update(container='api-gateway'),
+            lambda r: r['slots'].append(copy.deepcopy(r['slots'][0])),
+            lambda r: r['slots'].pop(0),
+            lambda r: r['slots'].pop(),
+            lambda r: r['slots'][1].update(name='other-hook'),
+            lambda r: r['slots'][1].update(container='iam-service'),
+            lambda r: r['slots'][1].update(part='manifest'),
+            lambda r: r['slots'].append({**r['slots'][1], 'name':'extra-hook'}),
+        ]:
             self.runtime = copy.deepcopy(original)
             mutate(self.runtime)
             self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
             self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo/'source-manifest.json', self.manifest)
             self.seal()
-            with self.assertRaisesRegex(ValueError, 'IAM_EXACT_SINGLE_SLOT'):
+            with self.assertRaisesRegex(ValueError, 'IAM_EXACT_TWO_SLOTS'):
                 self.submit()
         self.assertEqual(self.posts, [])
 
