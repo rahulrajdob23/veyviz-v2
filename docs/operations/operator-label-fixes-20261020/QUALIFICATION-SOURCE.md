@@ -1,5 +1,9 @@
 # Label qualification source   20 October 2026
 
+Historical isolated-release record. Its deployment/status statements describe that
+original checkpoint, not current status. See [the consolidation record](../consolidation-20261022.md)
+for retained source variants and [RESULTS.md](RESULTS.md) for acceptance evidence.
+
 This isolated source retains all label changes from 9eec954a270443ee5de483f8ad8c9ccc70de1231, the mobile owner correction 2a8c63da0, and label correction 0708f744a. The latter corrects Dashboard presentation typing and prevents a historical deleted rule from reviving an old name.
 
 Commit e46d57273f4a517257f23f3e678348b81d9e78a4 applies only the existing 65c7868e held-feature exclusion. Its four paths are Topology site model, site service and corresponding unit/Mongo specifications. No Contracts or Recordings implementation is added or changed by this exclusion. All Drawing presentation code is retained. Removed tests belong to the explicitly held Recordings archive barrier; their removal is not equivalent coverage or acceptance of that feature.
