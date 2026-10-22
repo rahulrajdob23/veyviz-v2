@@ -2476,5 +2476,139 @@ class IamImageBridgeTests(unittest.TestCase):
             command.assert_not_called()
 
 
+class SetupBundleImageBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+
+    def setUp(self):
+        GatewayImageBridgeTests.setUp(self)
+        self.admission.update(kind=control.SETUP_BUNDLE_KIND, effectType=control.SETUP_BUNDLE_EFFECT)
+        images, check_bindings = {}, {}
+        self.bundle_builds, self.bundle_checks = {}, {}
+        for service, fixed in control.SETUP_BUNDLE_IMAGES.items():
+            build = copy.deepcopy(self.native)
+            build.update(id=fixed['buildId'])
+            build['source']['connectedRepository']['revision'] = fixed['source']
+            build['substitutions']['_SOURCE_REVISION'] = fixed['source']
+            build['steps'] = [{'id': step, 'status': 'SUCCESS'} for step in ['verify-release-provenance', 'buildx', service]]
+            build['results']['images'] = [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service + ':fixture', 'digest': fixed['digest']}]
+            provider = self.member('qualified-build.' + service + '.original.json', build)
+            self.bundle_builds[service] = build
+            check = PriorityRecipeTests.proof(self, fixed['recipe'])
+            previous_id = check['id']
+            check.update(id=fixed['checkId'], projectId='veyviz-staging', status='SUCCESS')
+            check['source']['connectedRepository']['repository'] = build['source']['connectedRepository']['repository']
+            for step in check['steps']:
+                step['args'] = [arg.replace(previous_id, fixed['checkId']) for arg in step['args']]
+            self.bundle_checks[service] = check
+            check_bindings[service] = self.member('checks.' + service + '.original.json', check)
+            images[service] = {'fromDigest': 'sha256:' + '0' * 64, 'toDigest': fixed['digest'], 'imageSourceRevision': fixed['source'], 'qualifiedBuildId': fixed['buildId'], 'qualifiedBuildSha256': provider['sha256'], 'qualifiedStepIds': ['verify-release-provenance', 'buildx', service], 'qualifiedImageServices': [service], 'providerNative': provider}
+        self.proof = copy.deepcopy(self.bundle_checks['topology-service'])
+        self.admission['qualification']['buildId'] = self.proof['id']
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        self.runtime.update(kind='setup-bundle-image-update-v1', baselineRevision=196, slots=copy.deepcopy(control.SETUP_BUNDLE_SLOTS), controllerUids={'Deployment/controller-' + str(i): 'uid-' + str(i) for i in range(35)})
+        self.admission['imageUpdate'].update(baselineRevision=196, images=images, checksStepIds=control.priority_check_steps('topology'), checksNative=check_bindings)
+        self.manifest['kind'] = 'qualified-setup-bundle-image-only-live-source-v1'
+        self.reseal_bundle()
+
+    def reseal_bundle(self):
+        self.runtime['images'] = {service: {k: v for k, v in image.items() if k != 'providerNative'} for service, image in self.admission['imageUpdate']['images'].items()}
+        self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest['imageUpdate'] = {'baselineRevision': 196, 'images': self.runtime['images']}
+        self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.seal()
+
+    def test_setup_bundle_three_originals_one_exact_submission_and_no_retry(self):
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertEqual(json.loads(self.posts[0])['timeout'], '4800s')
+        self.assertTrue((self.repo / 'canonical-setup-bundle-image-only-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_setup_bundle_missing_extra_or_mixed_check_originals_refused(self):
+        for change in [lambda u: u['checksNative'].pop('web'), lambda u: u['checksNative'].update(other=u['checksNative']['web']), lambda u: u['checksNative'].update(web=u['checksNative']['api-gateway']), lambda u: u.pop('checksNative')]:
+            self.setUp()
+            change(self.admission['imageUpdate'])
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+            self.assertEqual(self.posts, [])
+
+    def test_setup_bundle_resealed_native_check_failures_or_weaker_recipe_refused(self):
+        for service in control.SETUP_BUNDLE_SERVICES:
+            for change in [lambda c: c.update(syntheticMerged=True), lambda c: c['steps'][0].update(status='FAILURE'), lambda c: c['steps'][-1].update(args=['-ceu', 'true']), lambda c: c['steps'][1].update(allowExitCodes=[0]), lambda c: c['source']['connectedRepository'].update(revision='b'*40), lambda c: c.update(id='12345678-1234-1234-1234-123456789abc')]:
+                self.setUp()
+                check = copy.deepcopy(self.bundle_checks[service])
+                change(check)
+                self.admission['imageUpdate']['checksNative'][service] = self.reseal_member('checks.' + service + '.original.json', check)
+                self.reseal_bundle()
+                with self.assertRaises(ValueError):
+                    self.submit()
+                self.assertEqual(self.posts, [])
+
+    def test_setup_bundle_resealed_image_failures_and_synthetic_receipts_refused(self):
+        for service in control.SETUP_BUNDLE_SERVICES:
+            for change in [lambda b: b.update(synthetic=True), lambda b: b['steps'][2].update(status='FAILURE'), lambda b: b['results']['images'][0].update(digest='sha256:'+'0'*64), lambda b: b['results']['images'].append(copy.deepcopy(b['results']['images'][0])), lambda b: b['source']['connectedRepository'].update(revision='b'*40)]:
+                self.setUp()
+                build = copy.deepcopy(self.bundle_builds[service])
+                change(build)
+                provider = self.reseal_member('qualified-build.' + service + '.original.json', build)
+                self.admission['imageUpdate']['images'][service].update(providerNative=provider, qualifiedBuildSha256=provider['sha256'])
+                self.reseal_bundle()
+                with self.assertRaises(ValueError):
+                    self.submit()
+                self.assertEqual(self.posts, [])
+
+    def test_setup_bundle_closed_image_scope_cannot_borrow_common_source(self):
+        for change in [lambda u: u['images'].pop('web'), lambda u: u['images'].update({'iam-service': copy.deepcopy(u['images']['web'])}), lambda u: u['images']['topology-service'].update(imageSourceRevision=control.SETUP_BUNDLE_IMAGES['web']['source']), lambda u: u['images']['web'].update(qualifiedImageServices=['web', 'api-gateway']), lambda u: u['images']['web'].update(toDigest='sha256:'+'9'*64), lambda u: u.update(phase='topology')]:
+            self.setUp()
+            change(self.admission['imageUpdate'])
+            self.reseal_bundle()
+            with self.assertRaises(ValueError):
+                self.submit()
+            self.assertEqual(self.posts, [])
+
+    def test_setup_bundle_exact_eight_slots_and_all35_controller_uids_required(self):
+        for change in [lambda r: r['slots'].pop(), lambda r: r['slots'].append(copy.deepcopy(r['slots'][0])), lambda r: r['slots'][3].update(name='other-hook'), lambda r: r['slots'][3].update(container='other'), lambda r: r['controllerUids'].pop('Deployment/controller-0')]:
+            self.setUp()
+            change(self.runtime)
+            self.reseal_bundle()
+            with self.assertRaises(ValueError):
+                self.submit()
+            self.assertEqual(self.posts, [])
+
+    def test_setup_bundle_retains_65minute_reserve_and_readonly_capability_control(self):
+        control.validate(self.inputs, self.admission, self.repo, self.now+datetime.timedelta(minutes=15), self.run_command)
+        with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            control.validate(self.inputs, self.admission, self.repo, self.now+datetime.timedelta(minutes=15,seconds=1), self.run_command)
+        self.manifest['controlFiles'] = [m for m in self.members if m['path'] != 'reports-image-update-runtime/drawing-capability.cjs']
+        self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo/'source-manifest.json', self.manifest)
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'MANDATORY_CONTROL'):
+            self.submit()
+
+    def test_setup_bundle_preparer_refuses_mixed_modes_missing_inputs_and_sends_before_commands(self):
+        spec = importlib.util.spec_from_file_location('setup_bundle_prepare', Path(__file__).parent/'operator-label-image-update/prepare.py')
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        configs = [{'bundleOnly':True, k:True} for k in ['iamOnly', 'gatewayOnly', 'webOnly', 'alertsOnly', 'topologyOnly', 'providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']] + [{'bundleOnly':'true'}, {'bundleOnly':True}, {'bundleOnly':True,'imageInputs':{'web':{}}}]
+        for config in configs:
+            with self.assertRaises(AssertionError), patch.object(prepare.subprocess,'check_output',side_effect=AssertionError('No commands')) as command:
+                prepare.main(config, self.repo/'not-created')
+            command.assert_not_called()
+
+
 if __name__ == '__main__':
     unittest.main()

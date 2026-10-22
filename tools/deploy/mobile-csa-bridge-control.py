@@ -72,6 +72,20 @@ GATEWAY_IMAGE_KIND = 'qualified-gateway-image-only-cloud-submission-v1'
 GATEWAY_IMAGE_EFFECT = 'gateway-image-only'
 IAM_IMAGE_KIND = 'qualified-iam-image-only-cloud-submission-v1'
 IAM_IMAGE_EFFECT = 'iam-image-only'
+SETUP_BUNDLE_KIND = 'qualified-setup-bundle-image-only-cloud-submission-v1'
+SETUP_BUNDLE_EFFECT = 'setup-bundle-image-only'
+SETUP_BUNDLE_IMAGES = {
+    'topology-service': {'source': '740536f5a66ea037b800c2683d56697033ba894a', 'buildId': 'b65c7fc7-ca2d-4411-bd89-bbe92cb9ed0f', 'digest': 'sha256:8cccd496e11a28bb82b55a41d42039b6566363ff36caadd8d708bc1e6bc694d1', 'checkId': '7b4b58b7-52aa-4d1e-bb5e-400976f04e8a', 'recipe': 'topology'},
+    'api-gateway': {'source': '4bafc5ee2e9571a9fb33e83b9648b53437b80e42', 'buildId': '548c8efa-982a-49a4-8d4e-97ab2ad1c789', 'digest': 'sha256:fb066a5f68c75173d50d12427affb1725c93110ae3af60f8d588965da675fee5', 'checkId': '47bdf2ad-9b2c-4dff-b66f-ba7c072c335e', 'recipe': 'gateway-iam'},
+    'web': {'source': '4bafc5ee2e9571a9fb33e83b9648b53437b80e42', 'buildId': '3952e27f-eb0b-4f77-90b2-0014073368d6', 'digest': 'sha256:bbf884952d0d5aa39af4861c39f38172abf8b4b7c837489369f3c54b577c3f77', 'checkId': '9566061a-fc37-49d9-8a77-2b91e7c92cb5', 'recipe': 'web-inventory-consumer'},
+}
+SETUP_BUNDLE_SERVICES = list(SETUP_BUNDLE_IMAGES)
+SETUP_BUNDLE_SLOTS = [
+    {'part': 'manifest', 'kind': 'Deployment', 'name': 'topology-service', 'container': 'topology-service', 'service': 'topology-service'},
+    *[{'part': 'manifest', 'kind': 'Deployment', 'name': n, 'container': n, 'service': 'api-gateway'} for n in ['api-gateway-alerts', 'api-gateway-core']],
+    *[{'part': 'hooks', 'kind': 'Job', 'name': n, 'container': 'keycloak-prod-bootstrap', 'service': 'api-gateway'} for n in ['keycloak-prod-bootstrap', 'keycloak-prod-bootstrap-bhive-workspace', 'keycloak-prod-bootstrap-pukalakkatt-builders', 'keycloak-prod-bootstrap-sparemate']],
+    {'part': 'manifest', 'kind': 'Deployment', 'name': 'web', 'container': 'web', 'service': 'web'},
+]
 TOPOLOGY_IMAGE_KIND = 'qualified-topology-image-only-cloud-submission-v1'
 TOPOLOGY_IMAGE_EFFECT = 'topology-image-only'
 TOPOLOGY_IMAGE_SOURCE = '39aedc38e50c383947cf8e3382a1b88666b806e6'
@@ -868,18 +882,19 @@ def validate_reports_image_only(admission, qualification, provider):
 
 
 def validate_operator_image_only(admission, qualification, checks, repo):
+    bundle = admission.get('kind') == SETUP_BUNDLE_KIND
     iam = admission.get('kind') == IAM_IMAGE_KIND
     gateway = admission.get('kind') == GATEWAY_IMAGE_KIND
     web = admission.get('kind') == WEB_IMAGE_KIND
     alerts = admission.get('kind') == ALERTS_IMAGE_KIND
     topology = admission.get('kind') == TOPOLOGY_IMAGE_KIND
-    services = ['iam-service'] if iam else ['api-gateway'] if gateway else ['web'] if web else ['alerts-service'] if alerts else ['topology-service'] if topology else OPERATOR_IMAGE_SERVICES
+    services = SETUP_BUNDLE_SERVICES if bundle else ['iam-service'] if iam else ['api-gateway'] if gateway else ['web'] if web else ['alerts-service'] if alerts else ['topology-service'] if topology else OPERATOR_IMAGE_SERVICES
     build_steps = ['verify-release-provenance', 'buildx', 'iam-service'] if iam else ['verify-release-provenance', 'buildx', 'api-gateway'] if gateway else ['verify-release-provenance', 'buildx', 'web'] if web else ['verify-release-provenance', 'buildx', 'alerts-service'] if alerts else ['verify-release-provenance', 'buildx', 'topology-service'] if topology else OPERATOR_IMAGE_BUILD_STEPS
     common = set('kind effectType qualificationMethod project region canonicalEntryPoint cloudRequest executorSourceRevision expectedOperatorAccount rootReviewed runtimeEffectsAuthorized wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter qualification source sourceArchiveSha256 buildServiceAccount soleHelmEffectOwner noParallelBootstrapOrManualWriter noAutomaticRetry providerEffectsAuthorized phoneEffectsAuthorized sendAuthorized imageUpdate'.split())
     require(set(admission) == common and admission.get('qualificationMethod') is None and set(qualification) == {'buildId', 'proofPath', 'proofSha256'}, 'OPERATOR_IMAGE_CLOSED_ADMISSION_REQUIRED')
     require(all(admission.get(k) is True for k in ['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry']) and all(admission.get(k) is False for k in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']), 'OPERATOR_IMAGE_EFFECT_SCOPE_REFUSED')
     update = admission.get('imageUpdate')
-    require(type(update) is dict and set(update) == set('baselineRevision images checksStepIds runtimeInput runtimeGuard sourceManifest'.split()) and type(update.get('baselineRevision')) is int and update['baselineRevision'] > 0, 'OPERATOR_IMAGE_CLOSED_UPDATE_REQUIRED')
+    require(type(update) is dict and set(update) == set('baselineRevision images checksStepIds runtimeInput runtimeGuard sourceManifest'.split()) | ({'checksNative'} if bundle else set()) and type(update.get('baselineRevision')) is int and update['baselineRevision'] > 0, 'OPERATOR_IMAGE_CLOSED_UPDATE_REQUIRED')
     images = update.get('images')
     require(type(images) is dict and set(images) == set(services), 'OPERATOR_IMAGE_CLOSED_SERVICES_REQUIRED')
     fields = set('fromDigest toDigest imageSourceRevision qualifiedBuildId qualifiedBuildSha256 qualifiedStepIds qualifiedImageServices providerNative'.split())
@@ -887,23 +902,35 @@ def validate_operator_image_only(admission, qualification, checks, repo):
         require(type(image) is dict and set(image) == fields and all(isinstance(image.get(k), str) and re.fullmatch(r'sha256:[a-f0-9]{64}', image[k]) for k in ['fromDigest', 'toDigest']) and image['fromDigest'] != image['toDigest'] and is_hash(image.get('imageSourceRevision'), 40) and is_hash(image.get('qualifiedBuildSha256')) and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', image.get('qualifiedBuildId', '')), 'OPERATOR_IMAGE_DESCRIPTOR_REFUSED')
         require(type(image['qualifiedStepIds']) is list and len(image['qualifiedStepIds']) > 0 and all(isinstance(s, str) and s for s in image['qualifiedStepIds']) and len(set(image['qualifiedStepIds'])) == len(image['qualifiedStepIds']), 'OPERATOR_IMAGE_NATIVE_STEPS_REQUIRED')
         require(type(image['qualifiedImageServices']) is list and service in image['qualifiedImageServices'] and set(image['qualifiedImageServices']) <= set(services) and len(set(image['qualifiedImageServices'])) == len(image['qualifiedImageServices']), 'OPERATOR_IMAGE_NATIVE_INVENTORY_REQUIRED')
-        require(image['qualifiedStepIds'] == build_steps and sorted(image['qualifiedImageServices']) == sorted(services) and all(image[k] == images[services[0]][k] for k in ['imageSourceRevision', 'qualifiedBuildId', 'qualifiedBuildSha256']), 'OPERATOR_IMAGE_SINGLE_NATIVE_BUILD_REQUIRED')
+        if bundle:
+            fixed = SETUP_BUNDLE_IMAGES[service]
+            require(image['qualifiedStepIds'] == ['verify-release-provenance', 'buildx', service] and image['qualifiedImageServices'] == [service] and image['imageSourceRevision'] == fixed['source'] and image['qualifiedBuildId'] == fixed['buildId'] and image['toDigest'] == fixed['digest'], 'SETUP_BUNDLE_FIXED_NATIVE_IMAGE_REQUIRED')
+        else:
+            require(image['qualifiedStepIds'] == build_steps and sorted(image['qualifiedImageServices']) == sorted(services) and all(image[k] == images[services[0]][k] for k in ['imageSourceRevision', 'qualifiedBuildId', 'qualifiedBuildSha256']), 'OPERATOR_IMAGE_SINGLE_NATIVE_BUILD_REQUIRED')
     revisions = {i['imageSourceRevision'] for i in images.values()}
-    require(len(revisions) == 1, 'OPERATOR_IMAGE_SHARED_SOURCE_REQUIRED')
-    revision = next(iter(revisions))
+    require(bundle or len(revisions) == 1, 'OPERATOR_IMAGE_SHARED_SOURCE_REQUIRED')
+    revision = images[services[0]]['imageSourceRevision']
     repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
 
-    def native_build(native, build_id, step_ids, product_checks=False, focused_web=False, focused_alerts=False, focused_topology=False, priority=False):
+    def native_build(native, build_id, step_ids, product_checks=False, focused_web=False, focused_alerts=False, focused_topology=False, priority=False, expected_revision=None):
         require(not any(k in native for k in ['synthetic', 'syntheticMerged', 'merged', 'mergedFrom', 'mergedFromBuilds', 'reconstructed', 'reconstructedReceipt']), 'OPERATOR_IMAGE_SYNTHETIC_NATIVE_REFUSED')
+        actual_revision = expected_revision or revision
         substitutions = native.get('substitutions') or {}
-        require(native.get('id') == build_id and native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and native.get('source', {}).get('connectedRepository', {}).get('repository') == repository and native['source']['connectedRepository'].get('revision') == revision and (substitutions.get('_SOURCE_REVISION') == revision or (focused_web and '_SOURCE_REVISION' not in substitutions)), 'OPERATOR_IMAGE_ACTUAL_NATIVE_SOURCE_REQUIRED')
+        require(native.get('id') == build_id and native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and native.get('source', {}).get('connectedRepository', {}).get('repository') == repository and native['source']['connectedRepository'].get('revision') == actual_revision and (substitutions.get('_SOURCE_REVISION') == actual_revision or (focused_web and '_SOURCE_REVISION' not in substitutions)), 'OPERATOR_IMAGE_ACTUAL_NATIVE_SOURCE_REQUIRED')
         steps = native.get('steps')
-        require(type(steps) is list and len(steps) > 0 and [s.get('id') for s in steps] == step_ids and all(s.get('status') == 'SUCCESS' and (s.get('allowFailure', False) is False or ((priority and s.get('id') == checks['steps'][0]['id'] or product_checks and s.get('id') in OPERATOR_PRODUCT_CHECKS or focused_web and s.get('id') == 'focused-web-checks' or focused_alerts and s.get('id') == 'focused-alerts-checks' or focused_topology and s.get('id') == 'focused-topology-checks') and s.get('allowFailure') is True)) and not s.get('allowExitCodes') and ('exitCode' not in s or s['exitCode'] == 0) for s in steps), 'OPERATOR_IMAGE_NATIVE_STEPS_CHANGED')
+        require(type(steps) is list and len(steps) > 0 and [s.get('id') for s in steps] == step_ids and all(s.get('status') == 'SUCCESS' and (s.get('allowFailure', False) is False or ((priority and s.get('id') == native['steps'][0]['id'] or product_checks and s.get('id') in OPERATOR_PRODUCT_CHECKS or focused_web and s.get('id') == 'focused-web-checks' or focused_alerts and s.get('id') == 'focused-alerts-checks' or focused_topology and s.get('id') == 'focused-topology-checks') and s.get('allowFailure') is True)) and not s.get('allowExitCodes') and ('exitCode' not in s or s['exitCode'] == 0) for s in steps), 'OPERATOR_IMAGE_NATIVE_STEPS_CHANGED')
 
     require(type(update['checksStepIds']) is list and len(update['checksStepIds']) > 0 and all(isinstance(s, str) and s for s in update['checksStepIds']) and len(set(update['checksStepIds'])) == len(update['checksStepIds']), 'OPERATOR_IMAGE_CHECKS_STEPS_REQUIRED')
-    require(update['checksStepIds'] == operator_check_steps(gateway, web, alerts, topology, iam, checks), 'OPERATOR_CHECKS_EXACT_STEPS_REQUIRED')
-    native_build(checks, qualification['buildId'], update['checksStepIds'], priority=priority_checks_selected(checks), product_checks=not (gateway or web or alerts or topology or iam), focused_web=web, focused_alerts=alerts, focused_topology=topology)
-    if iam or gateway and priority_checks_selected(checks):
+    require(update['checksStepIds'] == (priority_check_steps('topology') if bundle else operator_check_steps(gateway, web, alerts, topology, iam, checks)), 'OPERATOR_CHECKS_EXACT_STEPS_REQUIRED')
+    native_build(checks, qualification['buildId'], update['checksStepIds'], priority=priority_checks_selected(checks), product_checks=not (bundle or gateway or web or alerts or topology or iam), focused_web=web, focused_alerts=alerts, focused_topology=topology)
+    if bundle:
+        require(type(update['checksNative']) is dict and set(update['checksNative']) == set(services), 'SETUP_BUNDLE_THREE_ORIGINAL_CHECKS_REQUIRED')
+        for service, fixed in SETUP_BUNDLE_IMAGES.items():
+            check = fresh_json(fresh_bytes(update['checksNative'][service]))
+            native_build(check, fixed['checkId'], priority_check_steps(fixed['recipe']), priority=True, expected_revision=fixed['source'])
+            validate_priority_checks(check, fixed['recipe'])
+        require(update['checksNative']['topology-service']['sha256'] == qualification['proofSha256'] and qualification['buildId'] == SETUP_BUNDLE_IMAGES['topology-service']['checkId'], 'SETUP_BUNDLE_PRIMARY_ORIGINAL_JOIN_REQUIRED')
+    elif iam or gateway and priority_checks_selected(checks):
         validate_priority_checks(checks, 'gateway-iam')
     elif topology:
         validate_topology_checks(checks)
@@ -917,7 +944,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
         raw = fresh_bytes(image['providerNative'])
         require(digest(raw) == image['qualifiedBuildSha256'], 'OPERATOR_IMAGE_NATIVE_HASH_JOIN_REQUIRED')
         native = fresh_json(raw)
-        native_build(native, image['qualifiedBuildId'], image['qualifiedStepIds'])
+        native_build(native, image['qualifiedBuildId'], image['qualifiedStepIds'], expected_revision=image['imageSourceRevision'])
         native_images = native.get('results', {}).get('images')
         prefix = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/'
         require(type(native_images) is list and sorted(i.get('name', '').split('@')[0].split(':')[0] for i in native_images) == sorted(prefix + s for s in image['qualifiedImageServices']), 'OPERATOR_IMAGE_NATIVE_RESULTS_INVENTORY_CHANGED')
@@ -927,7 +954,10 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     runtime_raw = fresh_bytes(update['runtimeInput'])
     runtime = fresh_json(runtime_raw)
     expected_images = {s: {k: v for k, v in i.items() if k != 'providerNative'} for s, i in images.items()}
-    require(set(runtime) == set('kind baselineRevision images slots controllerUids baseline lease expiresAt providerEffectsAuthorized sendAuthorized'.split()) and runtime.get('kind') == ('iam-image-update-v1' if iam else 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'topology-image-update-v1' if topology else 'operator-label-image-update-v1') and runtime.get('baselineRevision') == update['baselineRevision'] and runtime.get('images') == expected_images and runtime.get('expiresAt') == admission['completeNotAfter'] and runtime.get('lease', {}).get('issuedAt') == admission['issuedAt'] and runtime['lease'].get('expiresAt') == admission['completeNotAfter'] and runtime['lease'].get('owner') == 'Root' and runtime['lease'].get('exclusive') is True and runtime.get('providerEffectsAuthorized') is False and runtime.get('sendAuthorized') is False, 'OPERATOR_IMAGE_RUNTIME_ADMISSION_CHANGED')
+    require(set(runtime) == set('kind baselineRevision images slots controllerUids baseline lease expiresAt providerEffectsAuthorized sendAuthorized'.split()) and runtime.get('kind') == ('setup-bundle-image-update-v1' if bundle else 'iam-image-update-v1' if iam else 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'topology-image-update-v1' if topology else 'operator-label-image-update-v1') and runtime.get('baselineRevision') == update['baselineRevision'] and runtime.get('images') == expected_images and runtime.get('expiresAt') == admission['completeNotAfter'] and runtime.get('lease', {}).get('issuedAt') == admission['issuedAt'] and runtime['lease'].get('expiresAt') == admission['completeNotAfter'] and runtime['lease'].get('owner') == 'Root' and runtime['lease'].get('exclusive') is True and runtime.get('providerEffectsAuthorized') is False and runtime.get('sendAuthorized') is False, 'OPERATOR_IMAGE_RUNTIME_ADMISSION_CHANGED')
+    if bundle:
+        require(type(runtime.get('slots')) is list and sorted(json.dumps(s, sort_keys=True) for s in runtime['slots']) == sorted(json.dumps(s, sort_keys=True) for s in SETUP_BUNDLE_SLOTS), 'SETUP_BUNDLE_EXACT_EIGHT_SLOTS_REQUIRED')
+        require(type(runtime.get('controllerUids')) is dict and len(runtime['controllerUids']) == 35, 'SETUP_BUNDLE_35_CONTROLLERS_REQUIRED')
     if iam:
         require(runtime['slots'] == [
             {'part': 'manifest', 'kind': 'Deployment', 'name': 'iam-service', 'container': 'iam-service', 'service': 'iam-service'},
@@ -939,7 +969,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
         require(runtime['slots'] == [{'part': 'manifest', 'kind': 'Deployment', 'name': 'alerts-service', 'container': 'alerts-service', 'service': 'alerts-service'}], 'ALERTS_EXACT_SINGLE_SLOT_REQUIRED')
     if web:
         require(runtime['slots'] == [{'part': 'manifest', 'kind': 'Deployment', 'name': 'web', 'container': 'web', 'service': 'web'}], 'WEB_EXACT_SINGLE_SLOT_REQUIRED')
-    if not gateway and not web and not alerts and not topology and not iam:
+    if not bundle and not gateway and not web and not alerts and not topology and not iam:
         require([s for s in runtime['slots'] if s.get('service') == 'topology-service'] == [{'part': 'manifest', 'kind': 'Deployment', 'name': 'topology-service', 'container': 'topology-service', 'service': 'topology-service'}], 'OPERATOR_TOPOLOGY_SINGLE_SLOT_REQUIRED')
     if gateway:
         expected_slots = [('manifest', 'Deployment', name, name, 'api-gateway') for name in ['api-gateway-alerts', 'api-gateway-core']] + [('hooks', 'Job', name, 'keycloak-prod-bootstrap', 'api-gateway') for name in ['keycloak-prod-bootstrap', 'keycloak-prod-bootstrap-bhive-workspace', 'keycloak-prod-bootstrap-pukalakkatt-builders', 'keycloak-prod-bootstrap-sparemate']]
@@ -947,7 +977,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     guard = fresh_bytes(update['runtimeGuard'])
     manifest = fresh_json(fresh_bytes(update['sourceManifest']))
     image_update = {'baselineRevision': update['baselineRevision'], 'images': expected_images}
-    require(set(manifest) == set('kind liveSource liveSourceArchiveSha256 imageUpdate runtimeGuard controlFiles requestStepSha256 mandatoryImageOnlyFullRenderGuard providerEffectsAuthorized sendAuthorized'.split()) and manifest.get('kind') == ('qualified-iam-image-only-live-source-v1' if iam else 'qualified-gateway-image-only-live-source-v1' if gateway else 'qualified-web-image-only-live-source-v1' if web else 'qualified-alerts-image-only-live-source-v1' if alerts else 'qualified-topology-image-only-live-source-v1' if topology else 'qualified-operator-label-image-only-live-source-v1') and manifest.get('liveSource') == admission['source'] and manifest.get('liveSourceArchiveSha256') == admission['sourceArchiveSha256'] and manifest.get('imageUpdate') == image_update and manifest.get('mandatoryImageOnlyFullRenderGuard') is True and manifest.get('providerEffectsAuthorized') is False and manifest.get('sendAuthorized') is False, 'OPERATOR_IMAGE_SOURCE_MANIFEST_REQUIRED')
+    require(set(manifest) == set('kind liveSource liveSourceArchiveSha256 imageUpdate runtimeGuard controlFiles requestStepSha256 mandatoryImageOnlyFullRenderGuard providerEffectsAuthorized sendAuthorized'.split()) and manifest.get('kind') == ('qualified-setup-bundle-image-only-live-source-v1' if bundle else 'qualified-iam-image-only-live-source-v1' if iam else 'qualified-gateway-image-only-live-source-v1' if gateway else 'qualified-web-image-only-live-source-v1' if web else 'qualified-alerts-image-only-live-source-v1' if alerts else 'qualified-topology-image-only-live-source-v1' if topology else 'qualified-operator-label-image-only-live-source-v1') and manifest.get('liveSource') == admission['source'] and manifest.get('liveSourceArchiveSha256') == admission['sourceArchiveSha256'] and manifest.get('imageUpdate') == image_update and manifest.get('mandatoryImageOnlyFullRenderGuard') is True and manifest.get('providerEffectsAuthorized') is False and manifest.get('sendAuthorized') is False, 'OPERATOR_IMAGE_SOURCE_MANIFEST_REQUIRED')
     members = manifest.get('controlFiles')
     require(type(members) is list and len(members) > 0 and all(type(m) is dict and set(m) == {'path', 'sha256', 'bytes'} and isinstance(m.get('path'), str) and m['path'] and not m['path'].startswith(('/', '\\')) and ':' not in m['path'] and '\\' not in m['path'] and '..' not in m['path'].split('/') and is_hash(m.get('sha256')) and type(m.get('bytes')) is int and m['bytes'] >= 0 for m in members) and len({m['path'] for m in members}) == len(members), 'OPERATOR_IMAGE_CONTROL_MEMBERS_REQUIRED')
     directory = Path(update['runtimeInput']['path']).resolve().parent
@@ -961,6 +991,8 @@ def validate_operator_image_only(admission, qualification, checks, repo):
         matches = [m for m in members if m['path'] == relative]
         require(len(matches) == 1 and matches[0]['sha256'] == digest((repo / original).read_bytes()), 'OPERATOR_IMAGE_MANDATORY_CONTROL_MEMBER_REQUIRED')
     required_hashes = {qualification['proofSha256'], update['runtimeInput']['sha256']} | {i['qualifiedBuildSha256'] for i in images.values()}
+    if bundle:
+        required_hashes |= {binding['sha256'] for binding in update['checksNative'].values()}
     require(all(any(m['sha256'] == h for m in members) for h in required_hashes), 'OPERATOR_IMAGE_NATIVE_MEMBERS_REQUIRED')
     runtime_guard = manifest.get('runtimeGuard', {})
     require(type(runtime_guard) is dict and set(runtime_guard) == {'path', 'sha256'} and runtime_guard.get('sha256') == update['runtimeGuard']['sha256'] and {'path': runtime_guard.get('path'), 'sha256': runtime_guard.get('sha256'), 'bytes': len(guard)} in members and type(manifest.get('requestStepSha256')) is list and len(manifest['requestStepSha256']) > 0 and all(is_hash(h) for h in manifest['requestStepSha256']), 'OPERATOR_IMAGE_GUARD_MEMBER_REQUIRED')
@@ -992,7 +1024,8 @@ def validate(inputs, admission, repo, now, run=command):
     alerts_image = admission.get('kind') == ALERTS_IMAGE_KIND and admission.get('effectType') == ALERTS_IMAGE_EFFECT
     topology_image = admission.get('kind') == TOPOLOGY_IMAGE_KIND and admission.get('effectType') == TOPOLOGY_IMAGE_EFFECT
     iam_image = admission.get('kind') == IAM_IMAGE_KIND and admission.get('effectType') == IAM_IMAGE_EFFECT
-    operator_image = operator_image or iam_image or gateway_image or web_image or alerts_image or topology_image
+    bundle_image = admission.get('kind') == SETUP_BUNDLE_KIND and admission.get('effectType') == SETUP_BUNDLE_EFFECT
+    operator_image = operator_image or bundle_image or iam_image or gateway_image or web_image or alerts_image or topology_image
     require(bridge or correction or phase or metadata_repair or me_image or reports_image or operator_image, 'BRIDGE_EFFECT_KIND_REFUSED')
     method = admission.get('qualificationMethod')
     require((not phase and not metadata_repair and method is None) or (correction and method == FRESH_CORRECTION) or (integrated and method == DIAGNOSTIC_CORRECTION) or (phase and method in [FCM_PHASE_METHOD, FCM_CONDITIONAL_METHOD, FCM_CURRENT179_METHOD, FCM_CURRENT_CLEANUP_METHOD, FCM_CURRENT_RECOVERY_METHOD]) or (metadata_repair and method == METADATA_REPAIR_METHOD), 'CORRECTION_QUALIFICATION_METHOD_REFUSED')
@@ -1013,7 +1046,7 @@ def validate(inputs, admission, repo, now, run=command):
         require(isinstance(value, str) and value.endswith('Z'), 'BRIDGE_UTC_LEASE_REQUIRED')
         dates.append(datetime.datetime.fromisoformat(value.replace('Z', '+00:00')))
     issued, start, complete = dates
-    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=180 if operator_image and not (gateway_image or web_image or alerts_image or topology_image or iam_image) else 90 if me_image or reports_image or operator_image else 60) and complete - now >= datetime.timedelta(minutes=65 if gateway_image or web_image or alerts_image or topology_image or iam_image else 160 if operator_image else 40), 'BRIDGE_FINITE_LEASE_REFUSED')
+    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=180 if operator_image and not (bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image) else 90 if me_image or reports_image or operator_image else 60) and complete - now >= datetime.timedelta(minutes=65 if bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image else 160 if operator_image else 40), 'BRIDGE_FINITE_LEASE_REFUSED')
     qualification = admission.get('qualification', {})
     require(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', qualification.get('buildId', '')) and is_hash(qualification.get('proofSha256')), 'BRIDGE_QUALIFICATION_BINDING_REQUIRED')
     proof_bytes = Path(qualification['proofPath']).read_bytes()
@@ -1092,13 +1125,13 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     require(digest(request_bytes) == inputs['sha256'], 'BRIDGE_REQUEST_BYTES_CHANGED')
     request = json.loads(request_bytes)
     fresh_trial = admission['kind'] == FRESH_TRIAL_KIND
-    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('1800s' if fresh_trial else '9000s' if admission['kind'] == OPERATOR_IMAGE_KIND else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('1800s' if fresh_trial else '9000s' if admission['kind'] == OPERATOR_IMAGE_KIND else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
     phase = fcm_phase(admission)
     if phase:
         validate_fcm_request(request, admission, phase)
     if fresh_trial:
         validate_fresh_trial_request(request, admission)
-    if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND]:
+    if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND]:
         validate_me_image_only_request(request, admission)
     if admission['kind'] == METADATA_REPAIR_KIND:
         require(not request.get('images') and not request.get('secrets') and not request.get('availableSecrets') and type(request.get('steps')) is list and len(request['steps']) > 0 and all(type(step) is dict and not step.get('secretEnv') for step in request['steps']), 'METADATA_REPAIR_BUILD_OR_SECRET_SCOPE_REFUSED')
@@ -1118,6 +1151,8 @@ def submit(inputs, repo, run=command, send=post, now=clock):
         stem = 'canonical-qualified-reports-image-only-submission'
     if admission['kind'] == OPERATOR_IMAGE_KIND:
         stem = 'canonical-operator-label-image-only-submission'
+    if admission['kind'] == SETUP_BUNDLE_KIND:
+        stem = 'canonical-setup-bundle-image-only-submission'
     if admission['kind'] == IAM_IMAGE_KIND:
         stem = 'canonical-iam-image-only-submission'
     if admission['kind'] == GATEWAY_IMAGE_KIND:
