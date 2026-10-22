@@ -245,7 +245,7 @@ function siteFactsSection(report: Report, i18n: I18n) {
   const note = (text: string, owners: string[]) => {
     return (
       '<p dir="auto">' +
-      escapeHtml(i18n.strings.enterprise.appliesTo + ' ' + owners.map(label).join(', ')) + ': ' +
+      escapeHtml(i18n.strings.enterprise.appliesTo + ' ' + owners.map((name) => label(name)).join(', ')) + ': ' +
       escapeHtml(text) +
       '</p>'
     );
