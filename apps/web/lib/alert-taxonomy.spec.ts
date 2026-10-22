@@ -26,6 +26,10 @@ describe('alert taxonomy helpers', () => {
     expect(resolveAlertTypeDisplayLabel('unknown_token', new Map(), (key) => key)).toBe('Alert type unavailable');
     const renamedBuiltin = buildAlertTaxonomyMap([{ key: 'watchlist_match', label: '  Watchlist match  ', category: 'suspicious', enabled: true, isDefault: true }]);
     expect(resolveAlertTypeDisplayLabel('watchlist_match', renamedBuiltin, translate, 'en')).toBe('  Watchlist match  ');
+    const missingTranslation = (key: string) => `dashboard.alertTypes.${key}`;
+    expect(resolveAlertTypeDisplayLabel('lpr_visit_escalated', new Map(), missingTranslation, 'en')).toBe('Vehicle visit escalated');
+    const codeLikeBuiltin = buildAlertTaxonomyMap([{ key: 'lpr_visit_escalated', label: 'dashboard.alertTypes.lpr_visit_escalated', category: 'suspicious', enabled: true, isDefault: true }]);
+    expect(resolveAlertTypeDisplayLabel('lpr_visit_escalated', codeLikeBuiltin, missingTranslation, 'en')).toBe('dashboard.alertTypes.lpr_visit_escalated');
   });
 
   it('maps only reserved system tags and preserves custom tags exactly', () => {

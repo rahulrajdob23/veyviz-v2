@@ -170,7 +170,7 @@ export function resolveAlertTypeDisplayLabel(
   const label = resolveAlertDisplayLabel({ key, configuredLabel, defaultLabel, locale });
   if (defaultLabel && (!configuredLabel?.trim() || configuredLabel === defaultLabel)) {
     const translated = translate(key)?.trim();
-    if (translated && translated !== key) return translated;
+    if (translated && translated !== key && translated !== `dashboard.alertTypes.${key}`) return translated;
   }
   return label;
 }
