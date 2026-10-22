@@ -1,3 +1,9 @@
+# Source consolidation complete — 22 October 2026
+
+- Authoritative E:/vw/veyviz-mobile-app-v2, branch codex/staging-acceptance-20261011. All15 files checkpointed94bb5a5cb; all13 peer-policy commits through8a59d6218 merged57df26a54. Mobile4881d69e8 included. All15 checkpoint blobs preserved;74/75 peer paths identical; sole correction restores wrapper CRLF normalization. Worktrees retained.
+- Validation satisfied across original seven successful groups (af365465 retains aggregateFAILURE) and supplement d507827a SUCCESS,48/48Watchlist tests+build/direct native-proof gate. Failed/cancelled originals retained. Durable record docs/operations/consolidation-final-20261022.md; private proof artifacts/consolidation-20261022-final/.
+- Source consolidation is not deployment. No runtime effects in this task; prior197 remains last separately proved staging state. Newly consolidated peer-policy/Analytics/Settings/Watchlist changes have no staging acceptance claim. Broader programmes remain open.
+
 
 # Priority device onboarding handoff — actual 22 October 2026
 

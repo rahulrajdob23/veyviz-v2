@@ -921,5 +921,21 @@
         }
       }
     }
-  ]
+  ],
+  "sourceConsolidation": {
+    "complete": true,
+    "branch": "codex/staging-acceptance-20261011",
+    "pendingCheckpoint": "94bb5a5cb234e7375d4e5aecd20f15a8a2ff01a7",
+    "mergedSource": "57df26a544fdc0f34c3f66957048fb77ec4126ba",
+    "peerHead": "8a59d6218b82cb7e65088affd9548540f01b94bc",
+    "pendingFilesPreserved": 15,
+    "peerCommitsPreserved": 13,
+    "originalValidationStatus": "FAILURE",
+    "successfulOriginalGroups": 7,
+    "supplementalValidationBuild": "d507827a-254b-4141-b89f-a0ae64225967",
+    "supplementalStatus": "SUCCESS",
+    "watchlistPassed": 48,
+    "runtimeEffects": 0,
+    "record": "docs/operations/consolidation-final-20261022.md"
+  }
 }
