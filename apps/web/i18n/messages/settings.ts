@@ -24,6 +24,7 @@ export const SETTINGS_MESSAGES = {
         notificationRoutingLoadFailedDescription:
           'Recipients could not be loaded from the tenant settings service.',
         notificationRoutingSaveFailedTitle: 'Save failed',
+        retryNotificationRouting: 'Retry reading saved recipients',
         notificationRoutingSaveFailedDescription: 'Notification routing could not be updated.',
       },
       lpr: {
@@ -241,6 +242,7 @@ export const SETTINGS_MESSAGES = {
         notificationRoutingLoadFailedTitle: 'تعذر تحميل توجيه الإشعارات',
         notificationRoutingLoadFailedDescription: 'تعذر تحميل المستلمين من خدمة إعدادات المستأجر.',
         notificationRoutingSaveFailedTitle: 'فشل الحفظ',
+        retryNotificationRouting: 'إعادة قراءة المستلمين المحفوظين',
         notificationRoutingSaveFailedDescription: 'تعذر تحديث توجيه الإشعارات.',
       },
       lpr: {

@@ -18,7 +18,7 @@ to that release.
 
 | ID | Area/action | Finding | Evidence |
 |---|---|---|---|
-| SITE | Inventory: create a site with reporting time | Second owner permission check loses creation intent and rejects the new ID | Reproduced staging 403 in realmtesting; narrow source correction saved; deployment and successful UI readback pending |
+| SITE | Inventory: create a site with reporting time | Second owner permission check loses creation intent and rejects the new ID | Original staging403 reproduced in realmtesting; compatible Topology192/Gateway193 deployed; actual site creation and persisted refresh/cold-tab readback proved22October. Broader actor/scope acceptance remains open |
 | AUTH-01 | Inventory: create a zone | Gateway does not resolve supplied floorId to the authorized parent site | Source-demonstrated, scoped actor condition |
 | AUTH-02 | Forensics: cancel/retry search | Exact scoped routes are missing before the existing owner check | Source-demonstrated, scoped actor condition |
 | AUTH-03 | Recordings: delete | Exact scoped delete route is missing before the existing camera check | Source-demonstrated, scoped actor condition; no destructive test authorized by this audit |
@@ -90,3 +90,19 @@ Detailed evidence:
 - [Immediate site/header/timezone correction](site-create-workspace-timezone-20261022.md).
 - Private original site 403/draft: `artifacts/site-create-20261022/realmtesting-save-403.json` and `realmtesting-form-after-failure.dom.txt`.
 - Original focused qualification/results: `artifacts/operator-label-fixes-20261020/resume-20261022/site-create/topology-checks/`.
+
+## Historical verification checkpoint — before revision197, 22 October
+
+The separate source sweep is complete. Its additional eleven findings remain source evidence until their own actor/scope and saved-state assertions pass on staging. Main camera/auth source4bafc5ee and isolated Topology variant are under Cloud qualification; lower Watchlist/Analytics/Settings fixes remain separately owned.
+
+Gateway/IAM qualification47bdf2ad passed365Gateway assertions across15suites and55IAM assertions across3suites, zero skips. Web9566061a passed strict compilation,12Inventory assertions and42Live assertions across4suites, zero skips. Topology65b4dffa failed compilation; correctiona6ea69cb compiled and ran all9suites but found2 failing assertions among183. Both failed originals remain retained, and no Topology acceptance is awarded. These failures are being corrected without dropping the original oracles.
+
+The actual approved device setup created setup-device-20261022, saved floor mapping to setup-floor-20261022, and downloaded the enrollment JSON. This proves floor-only onboarding; camera mapping and decoded SD/HD/AI streams remain unproved. Real camera tests follow compatible deployment and belong to the human's hardware test.
+
+Web rollout06b91211 applied revision194 but failed a protected-controller postcheck because a concurrent runtime-config-controller MQTT ACL annotation changed. Independent read-only Cloud36b7dc8b then proved the actual194 web and MQTT convergence, stable35controller identities/templates and unchanged current render/values/hooks. The original rollout remains failed; this separate reconciliation is not a retroactive pass or whole-product acceptance. Device and mapping writes are paused during the next web-only release.
+
+Safe source/evidence references: artifacts/product-audit-fixes-20261022/device-onboarding/enrollment-download.redacted.actual.json; artifacts/operator-label-fixes-20261020/resume-20261022/backend-priority/; artifacts/operator-label-fixes-20261020/resume-20261022/revision194-reconciliation/. Private tokens, raw enrollment files and credentials remain outside the report.
+
+## Superseding source and staging checkpoint
+
+Actual revision197 deployed Topology, Gateway and Web together; camera mapping, enrollment download and camera save/reload passed. Runtime smoke passed5/5. See [tested onboarding record](device-onboarding-20261022.md). The historical checkpoint above preserves the original failed runs; its pending statements are superseded. Analytics, notification Settings and Watchlist fixes are being consolidated as source only; no staging pass is claimed for them or the peer-policy changes. All eleven findings retain their original acceptance requirements.

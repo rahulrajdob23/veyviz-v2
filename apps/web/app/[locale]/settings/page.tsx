@@ -9,6 +9,7 @@ import {
   DEFAULT_ALERT_TYPES,
 } from '@veyviz/shared';
 import { z } from 'zod';
+import { saveNotificationRouting } from '@/lib/notification-routing-save';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -141,11 +142,11 @@ const toStringArray = (value: unknown): string[] =>
 
 const normalizeStoredRecipients = (value: unknown): NotificationRecipient[] => {
   if (!Array.isArray(value)) {
-    return [];
+    throw new Error('Notification routing recipients are missing');
   }
   return value
     .map((entry) => {
-      if (!entry || typeof entry !== 'object') return null;
+      if (!entry || typeof entry !== 'object') throw new Error('Invalid notification recipient');
       const raw = entry as Partial<NotificationRecipient> & {
         contact?: unknown;
         label?: unknown;
@@ -154,7 +155,7 @@ const normalizeStoredRecipients = (value: unknown): NotificationRecipient[] => {
       const channel = raw.channel;
       const contact = typeof raw.contact === 'string' ? raw.contact.trim() : '';
       if (!contact || (channel !== 'whatsapp' && channel !== 'email')) {
-        return null;
+        throw new Error('Invalid notification recipient');
       }
       const label = typeof raw.label === 'string' && raw.label.trim() ? raw.label.trim() : contact;
       return {
@@ -278,6 +279,16 @@ function AuthorizedSettingsPage({
   // A failed routing read must never leave an editable list on screen: every save below is a
   // whole-list PUT, so editing a guessed list writes the guess over the tenant's real routing.
   const [routingLoadFailed, setRoutingLoadFailed] = useState(false);
+  const [routingSaving, setRoutingSaving] = useState(false);
+  const [routingReadAttempt, setRoutingReadAttempt] = useState(0);
+  const routingSaveRef = useRef(false);
+  const routingGenerationRef = useRef(0);
+  const readNotificationRouting = async () => {
+    const response = await fetch('/web-api/alerts/notification-routing', { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
+    const payload = (await response.json()) as { recipients?: unknown };
+    return normalizeStoredRecipients(payload.recipients);
+  };
   const canManageAlertTypes = hasAccess(access, { ...ALERT_NOTIFICATION_ROUTING_ACCESS, rolesAll: ['admin'] });
   const canConfigureReportRecipients = hasAccess(access, {
     rolesAll: ['admin'],
@@ -302,6 +313,9 @@ function AuthorizedSettingsPage({
 
   useEffect(() => {
     let cancelled = false;
+    routingGenerationRef.current += 1;
+    setRoutingLoadFailed(true);
+    setRoutingSaving(false);
     if (!canManageAlertTypes) {
       setRecipients([]);
       setLoading(false);
@@ -330,7 +344,6 @@ function AuthorizedSettingsPage({
           // and presenting them as the saved routing invited the operator to "correct" it and PUT
           // the substitute over the real recipients.
           setRoutingLoadFailed(true);
-          setRecipients([]);
           toast({
             title: tPage('notificationRoutingLoadFailedTitle'),
             description: tPage('notificationRoutingLoadFailedDescription'),
@@ -346,12 +359,13 @@ function AuthorizedSettingsPage({
     void loadNotificationRouting();
     return () => {
       cancelled = true;
+      routingGenerationRef.current += 1;
     };
-  }, [canManageAlertTypes, tPage]);
+  }, [canManageAlertTypes, tPage, routingReadAttempt, session?.tenant, session?.user?.email]);
 
-  const persistRecipients = async (next: NotificationRecipient[]) => {
+  const persistRecipients = async (next: NotificationRecipient[]): Promise<boolean> => {
     if (!canManageAlertTypes) {
-      return;
+      return false;
     }
     if (routingLoadFailed) {
       // The current recipients were never read back, so this PUT would replace the tenant's real
@@ -361,29 +375,34 @@ function AuthorizedSettingsPage({
         description: tPage('notificationRoutingLoadFailedDescription'),
         variant: 'destructive',
       });
-      return;
+      return false;
     }
-    setRecipients(next);
-    try {
-      const response = await fetch('/web-api/alerts/notification-routing', {
+    const generation = routingGenerationRef.current;
+    const current = () => generation === routingGenerationRef.current;
+    const saved = await saveNotificationRouting({
+      pending: routingSaveRef,
+      writable: !routingLoadFailed && canManageAlertTypes,
+      loading: (value) => { if (current()) setRoutingSaving(value); },
+      unresolved: (value) => { if (current()) setRoutingLoadFailed(value); },
+      confirm: (value) => { if (current()) setRecipients(value); },
+      read: readNotificationRouting,
+      parse: (payload) => normalizeStoredRecipients((payload as { recipients?: unknown })?.recipients),
+      write: () => fetch('/web-api/alerts/notification-routing', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
         body: JSON.stringify({ recipients: next }),
-      });
-      if (!response.ok) {
-        throw new Error(`Request failed with status ${response.status}`);
-      }
-      const payload = (await response.json()) as { recipients?: unknown };
-      setRecipients(normalizeStoredRecipients(payload.recipients));
-    } catch (error) {
-      console.warn('Notification routing save failed', error);
+      }),
+    });
+    if (!current()) return false;
+    if (!saved) {
       toast({
         title: tPage('notificationRoutingSaveFailedTitle'),
         description: tPage('notificationRoutingSaveFailedDescription'),
         variant: 'destructive',
       });
     }
+    return saved;
   };
 
   if (loading) {
@@ -407,10 +426,13 @@ function AuthorizedSettingsPage({
           <div className="border-destructive/50 text-destructive rounded-md border px-4 py-3 text-sm">
             <p className="font-semibold">{tPage('notificationRoutingLoadFailedTitle')}</p>
             <p>{tPage('notificationRoutingLoadFailedDescription')}</p>
+            <Button disabled={routingSaving} onClick={() => setRoutingReadAttempt((attempt) => attempt + 1)}>
+              {tPage('retryNotificationRouting')}
+            </Button>
           </div>
         ) : null}
         {canManageAlertTypes ? (
-          <NotificationSettings recipients={recipients} onChange={persistRecipients} />
+          <NotificationSettings recipients={recipients} onChange={persistRecipients} disabled={routingSaving || routingLoadFailed} />
         ) : null}
         <ReportEmailSettings
           scope={buildPwaScope(session?.tenant, session?.user?.email)}
@@ -780,16 +802,19 @@ function LprSettingsSection({
 function NotificationSettings({
   recipients,
   onChange,
+  disabled,
 }: {
   recipients: NotificationRecipient[];
-  onChange: (next: NotificationRecipient[]) => void | Promise<void>;
+  onChange: (next: NotificationRecipient[]) => Promise<boolean>;
+  disabled: boolean;
 }) {
   const locale = useLocale();
   const t = useTranslations('settings.notifications');
   const [newWa, setNewWa] = useState({ label: '', contact: '' });
   const [newEmail, setNewEmail] = useState({ label: '', contact: '' });
 
-  const addRecipient = (channel: NotificationRecipient['channel']) => {
+  const addRecipient = async (channel: NotificationRecipient['channel']) => {
+    if (disabled) return;
     const payload = channel === 'whatsapp' ? newWa : newEmail;
     if (!payload.contact.trim()) {
       toast({
@@ -811,7 +836,7 @@ function NotificationSettings({
       contact: payload.contact,
       channel,
     };
-    void onChange([...recipients, entry]);
+    if (!await onChange([...recipients, entry])) return;
     if (channel === 'whatsapp') setNewWa({ label: '', contact: '' });
     else setNewEmail({ label: '', contact: '' });
   };
@@ -822,6 +847,7 @@ function NotificationSettings({
     <label className="mt-2 grid gap-1 text-xs">
       <span>{languageLabel}</span>
       <select
+        disabled={disabled}
         className="border-input bg-background rounded-md border p-1"
         aria-label={`${languageLabel}: ${recipient.label}`}
         value={recipient.locale ?? 'inherit'}
@@ -848,7 +874,7 @@ function NotificationSettings({
         <h2 className="text-base font-bold uppercase tracking-wide">{t('title')}</h2>
         <p className="text-muted-foreground mt-1 text-xs font-medium">{t('description')}</p>
       </header>
-      <div className="grid gap-4 md:grid-cols-2">
+      <fieldset disabled={disabled} className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <Label>{t('whatsappLabel')}</Label>
@@ -933,7 +959,7 @@ function NotificationSettings({
               ))}
           </div>
         </div>
-      </div>
+      </fieldset>
     </section>
   );
 }

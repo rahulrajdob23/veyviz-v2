@@ -1,7 +1,35 @@
 import { WatchlistStore } from './watchlist.store';
+import { WatchlistUpdateSchema } from '../dto/watchlist.dto';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 describe('WatchlistStore sync views', () => {
+  it.each([
+    [{}, 'Old instruction'],
+    [{ notes: '' }, ''],
+    [{ notes: '   ' }, ''],
+    [{ notes: '  Replacement  ' }, 'Replacement'],
+  ])('preserves omitted notes and persists explicit clearing at the owner: %j', async (input, notes) => {
+    const store = new WatchlistStore();
+    const existing = {
+      id: 'person-1', name: 'Ada', riskLevel: 'high', enabled: true,
+      notes: 'Old instruction', tags: ['preserved'], similarityThreshold: 0.45,
+      photoCount: 0, attachments: [], createdAt: '2026-10-22T00:00:00Z',
+    };
+    jest.spyOn(store, 'getPerson').mockResolvedValue(existing as any);
+    (store as any).redis = { lrange: jest.fn().mockResolvedValue([]) };
+    (store as any).ready = true;
+    (store as any).persistPersonAuthority = jest.fn().mockResolvedValue(true);
+    (store as any).projectPerson = jest.fn().mockResolvedValue('1-0');
+    const result = await store.updatePerson('tenant-a', 'person-1', WatchlistUpdateSchema.parse(JSON.parse(JSON.stringify(input))));
+    expect(result?.person).toMatchObject({ notes, tags: ['preserved'], similarityThreshold: 0.45 });
+    expect((store as any).persistPersonAuthority).toHaveBeenCalledWith('tenant-a', expect.objectContaining({ notes }), []);
+  });
+
+  it('rejects invalid owner notes instead of expanding the clear contract to null', () => {
+    expect(WatchlistUpdateSchema.parse({ notes: 'x'.repeat(2000) }).notes).toHaveLength(2000);
+    expect(() => WatchlistUpdateSchema.parse({ notes: 'x'.repeat(2001) })).toThrow();
+    expect(() => WatchlistUpdateSchema.parse({ notes: null })).toThrow();
+  });
   const originalEnv = process.env;
 
   beforeEach(() => {

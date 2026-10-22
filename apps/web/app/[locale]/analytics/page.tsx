@@ -100,6 +100,7 @@ import {
 } from '@/i18n/messages/analytics';
 import {
   beginAnalyticsRefresh,
+  settleAnalyticsRefresh,
   buildAnalyticsFloorOptions,
   isCurrentAnalyticsRefresh,
   type AnalyticsRefreshCursor,
@@ -644,9 +645,24 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   // ─── Slide-Over ─────────────────────────────────────────────────────
   const [selectedEntity, setSelectedEntity] = useState<SelectedEntity | null>(null);
   const [drillDownRange, setDrillDownRange] = useState<string>('Day');
+  const panelRefreshCursorRef = useRef<AnalyticsRefreshCursor>({ requestId: 0, selectionKey: null });
+  const resetPanel = () => {
+    panelRefreshCursorRef.current.requestId += 1;
+    panelRefreshCursorRef.current.selectionKey = null;
+    setPanelTrendData([]);
+    setPanelPatternData([]);
+    setPanelAccessDenied(false);
+    setPanelLoadFailed(false);
+    setIsPanelLoading(false);
+  };
+  const closeEntity = () => {
+    resetPanel();
+    setSelectedEntity(null);
+  };
   const drilldownOpenerRef = useRef<HTMLElement | null>(null);
   const drilldownCloseRef = useRef<HTMLButtonElement | null>(null);
   const openEntity = (entity: SelectedEntity, opener: HTMLElement) => {
+    resetPanel();
     drilldownOpenerRef.current = opener;
     setSelectedEntity(entity);
   };
@@ -662,7 +678,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       selectedEntity?.type === 'camera' &&
       !cameras.some((camera) => camera.id === selectedEntity.id)
     ) {
-      setSelectedEntity(null);
+      closeEntity();
     }
   }, [cameras, selectedEntity]);
 
@@ -672,6 +688,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const [error, setError] = useState<string | null>(null);
   const [accessDenied, setAccessDenied] = useState(false);
   const [panelAccessDenied, setPanelAccessDenied] = useState(false);
+  const [panelLoadFailed, setPanelLoadFailed] = useState(false);
   const [sectionVisibility, setSectionVisibility] = useState<AnalyticsSectionVisibility>(
     DEFAULT_SECTION_VISIBILITY,
   );
@@ -705,7 +722,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     setSelectedFloor('All Floors');
     setQueueFilterDraft(EMPTY_QUEUE_BREACH_FILTERS);
     setQueueFilterApplied(EMPTY_QUEUE_BREACH_FILTERS);
-    setSelectedEntity(null);
+    closeEntity();
   }, [selectedSiteId]);
   const visibleAlertsByFloor = useMemo(
     () => namedInfrastructureGroups(infrastructure.alertsByFloor, alertCategoryFilter, authorizedFloors.map((floor) => ({
@@ -1283,46 +1300,55 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
 
   // ─── Fetch slide-over panel data ──────────────────────────────────────
   useEffect(() => {
-    if (!selectedEntity) return;
+    const refreshToken = beginAnalyticsRefresh(panelRefreshCursorRef.current, {
+      agentId: selectedEntity ? JSON.stringify([selectedSiteId, selectedEntity.type, selectedEntity.id, selectedEntity.cameraId]) : 'closed',
+      range: drillDownRange,
+    });
+    const invalidate = () => { panelRefreshCursorRef.current.requestId += 1; };
+    setPanelTrendData([]);
+    setPanelPatternData([]);
+    setPanelLoadFailed(false);
+    setIsPanelLoading(false);
+    if (!selectedEntity) return invalidate;
     if (!allowedSections.history) {
       setPanelAccessDenied(true);
       setPanelTrendData([]);
       setPanelPatternData([]);
-      return;
+      return invalidate;
     }
-    const fetchPanel = async () => {
-      setIsPanelLoading(true);
-      setPanelAccessDenied(false);
-      try {
-        const selectedType = typeof selectedEntity.type === 'string' ? selectedEntity.type : 'unit';
-        const unitId =
-          selectedType === 'camera'
-            ? buildAnalyticsCameraUnitHistoryId(selectedEntity)
-            : selectedEntity.id;
-        if (typeof unitId !== 'string' || unitId.trim().length === 0) {
-          setPanelTrendData([]);
-          setPanelPatternData([]);
-          return;
-        }
-        const resp = await fetchWithAuth<{ trendData: PanelPoint[]; patternData: PatternPoint[] }>(
-          `/api/analytics/units/${encodeURIComponent(unitId)}/history?range=${drillDownRange.toLowerCase()}&type=${selectedType}`,
-        );
+    const selectedType = typeof selectedEntity.type === 'string' ? selectedEntity.type : 'unit';
+    const unitId = selectedType === 'camera'
+      ? buildAnalyticsCameraUnitHistoryId(selectedEntity)
+      : selectedEntity.id;
+    if (typeof unitId !== 'string' || unitId.trim().length === 0) {
+      setPanelLoadFailed(true);
+      return invalidate;
+    }
+    setIsPanelLoading(true);
+    setPanelAccessDenied(false);
+    void settleAnalyticsRefresh(
+      panelRefreshCursorRef.current,
+      refreshToken,
+      () => fetchWithAuth<{ trendData: PanelPoint[]; patternData: PatternPoint[] }>(
+        `/api/analytics/units/${encodeURIComponent(unitId)}/history?range=${drillDownRange.toLowerCase()}&type=${selectedType}`,
+      ),
+      { success: (resp) => {
         setPanelTrendData(asArray<PanelPoint>((resp as { trendData?: unknown }).trendData));
         setPanelPatternData(asArray<PatternPoint>((resp as { patternData?: unknown }).patternData));
         setSectionVisibility((prev) => ({ ...prev, history: true }));
-      } catch (panelError) {
+      }, error: (panelError) => {
         if (isForbiddenError(panelError)) {
           setPanelAccessDenied(true);
           setSectionVisibility((prev) => ({ ...prev, history: false }));
+        } else {
+          setPanelLoadFailed(true);
         }
         setPanelTrendData([]);
         setPanelPatternData([]);
-      } finally {
-        setIsPanelLoading(false);
-      }
-    };
-    void fetchPanel();
-  }, [allowedSections.history, selectedEntity, drillDownRange]);
+      }, finally: () => setIsPanelLoading(false) },
+    );
+    return invalidate;
+  }, [allowedSections.history, selectedEntity, drillDownRange, selectedSiteId]);
 
   // ─── Selectors for Conversion Engine ──────────────────────────────────
   const passageOptions = useMemo(
@@ -2816,7 +2842,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
             'bg-background/60 fixed inset-0 z-40 backdrop-blur-sm transition-opacity',
             selectedEntity ? 'opacity-100' : 'pointer-events-none opacity-0',
           )}
-          onClick={() => setSelectedEntity(null)}
+          onClick={closeEntity}
         />
         <div
           className={cn(
@@ -2833,7 +2859,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               e.stopPropagation();
-              setSelectedEntity(null);
+              closeEntity();
             } else if (e.key === 'Tab') {
               const controls = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(
                 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
@@ -2863,7 +2889,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
             <button
               ref={drilldownCloseRef}
               aria-label={tPanelHeader('close')}
-              onClick={() => setSelectedEntity(null)}
+              onClick={closeEntity}
               className="hover:bg-muted text-muted-foreground hover:text-foreground rounded p-2 transition-colors"
             >
               <ArrowRight size={20} />
@@ -2880,13 +2906,17 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
               <div className="border-border bg-card text-muted-foreground rounded-xl border p-6 text-sm">
                 {analyticsCopy.drilldown.accessDenied}
               </div>
+            ) : panelLoadFailed ? (
+              <div role="alert" className="border-border bg-card text-muted-foreground rounded-xl border p-6 text-sm">
+                {analyticsCopy.common.unavailable}
+              </div>
             ) : (
               <>
                 <div className="bg-muted mb-6 flex w-full rounded-lg p-1 sm:w-max">
                   {['Day', 'Week', 'Month'].map((r) => (
                     <button
                       key={r}
-                      onClick={() => setDrillDownRange(r)}
+                      onClick={() => { if (r !== drillDownRange) { resetPanel(); setDrillDownRange(r); } }}
                       className={cn(
                         'flex-1 rounded px-4 py-1.5 text-sm font-bold sm:flex-none',
                         drillDownRange === r

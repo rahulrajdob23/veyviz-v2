@@ -401,7 +401,8 @@
         "Source03c86d4 +0631fe425; Cloudff43d93f relevant product stepSUCCESS; full runtime evidence pending",
         "Cloud468a2b91 SUCCESS at7577eaada: relevant focused English regression group and compilation; actual staging variants remain pending.",
         "Cloud62397dcd SUCCESS: ordered Topology186, Alerts/Reports187, Gateway/ME/Web188; exact running digests, 35 controller bindings and 12 image slots verified; settings and mobile no-send preserved. Actual product variants remain pending.",
-        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending."
+        "Cloud4abd76c2 SUCCESS: actual189 Web-onlya25c1946, all35 controllers/full settings/render/no-send proof; artifact web-inventory-followup/runtime/proof/runtime-proof.json. Screen variants remain pending.",
+        "Related service-client lifecycle fallback8c5: exact known-key membership avoids unknown certificate translation keys and prototype entries. Expanded existing English regression; Cloud30df740e/270bafdc pending, finalWebimage/runtime proof pending."
       ],
       "gaps": [
         "Readable publisher empty state observed only. Related service-client unknown model/lifecycle/purpose code fallbacks corrected98047efd9; targeted English Cloud checks/deployment and original positive reason/recovery variants remain open."
@@ -461,7 +462,7 @@
       ]
     }
   ],
-  "currentSource": "2f5ea024260fd40d96e0a54704d769f722bdbb56",
+  "currentSource": "8c5d12467df69b9d9e00cc9e9dd2fd869a4bc4c8",
   "latestQualification": {
     "buildId": "468a2b91-d0a0-4881-ac23-1324fca32d00",
     "sourceRevision": "7577eaada9b55f432e1fbe2114b4e67029611d03",
@@ -646,13 +647,14 @@
     ]
   },
   "mobileEffectOwnership": {
-    "owner": "Root delegated exclusive phone/native31 effects to mobile_label_delivery worker after orchestrator handback",
-    "handback": true,
-    "labelsInstallationPerformed": false,
-    "previousArtifactVersion": 30,
-    "previousArtifactSHA256": "181afc6769b98a288684a634c9749cd96cf49ffcc063f155ac544f0994e7ba75",
-    "previousArtifactContainsLabelChanges": false,
-    "evidence": "artifacts/operator-label-fixes-20261020/mobile-source-comparison.json"
+    "owner": "Root",
+    "exclusivePhoneEffects": true,
+    "artifactVersion": 32,
+    "artifactVerified": true,
+    "installed32": false,
+    "lastPhoneState": "absent from ADB",
+    "preserveExistingAdminSignIn": true,
+    "providerMode": "no-send"
   },
   "imageBuild": {
     "buildId": "aa949b68-408b-4ea6-afa9-027209a08c87",
@@ -771,16 +773,15 @@
     "proof": "artifacts/operator-label-fixes-20261020/label-runtime/proof/runtime-proof.json"
   },
   "currentDeployment": {
-    "source": "7577eaada9b55f432e1fbe2114b4e67029611d03",
-    "cloudBuild": "62397dcd-2b4c-465a-8814-e1ea82fc8ae2",
+    "observedAt": "2026-10-22T08:54:28.575Z",
+    "helmRevision": 197,
+    "buildId": "54720af5-36a8-48c5-9273-e546e1688b8c",
     "status": "SUCCESS",
-    "helmRevision": 189,
-    "proof": "artifacts/operator-label-fixes-20261020/label-runtime/proof/runtime-proof.json",
-    "providerMode": "no-send",
-    "productAcceptance": false,
-    "webSource": "438e681feadb1b7bd7d90085d1577394be212be6",
-    "webCloudBuild": "4abd76c2-138d-4149-9015-fdd65e46170f",
-    "webProof": "artifacts/operator-label-fixes-20261020/web-inventory-followup/runtime/proof/runtime-proof.json"
+    "allCurrentControllersBound": true,
+    "controllerCount": 35,
+    "fullRenderSettingsHooksAndMobileNoSendPreserved": true,
+    "source": "artifacts/operator-label-fixes-20261020/resume-20261022/priority-setup-runtime/three-image-bundle/proof/setup-bundle-image-update-private/runtime-proof.json",
+    "productAcceptance": false
   },
   "pendingWebFollowup": {
     "source": "438e681feadb1b7bd7d90085d1577394be212be6",
@@ -791,85 +792,44 @@
     "actualRevision": 189
   },
   "currentRuntimeSmoke": {
-    "buildId": "68f7a49d-2041-41ca-a7c4-fcb359abc34c",
-    "region": "asia-south1",
-    "status": "QUEUED",
-    "sourceScriptRevision": "7577eaada9b55f432e1fbe2114b4e67029611d03",
-    "runtimeEffects": 0,
-    "productAcceptance": false
+    "buildId": "0626add8-c1da-41a1-8610-5fc23feebf1a",
+    "status": "SUCCESS",
+    "passed": 5,
+    "total": 5,
+    "source": "artifacts/operator-label-fixes-20261020/resume-20261022/priority-setup-runtime/three-image-bundle/runtime-smoke-r2/proof/runtime.actual.json"
   },
   "latestCheckpoint": {
-    "at": "2026-10-22T05:25:23.117527Z",
-    "currentHelmRevision": 191,
-    "wholeFindingsAccepted": 0,
-    "reportsChecks": {
-      "id": "8cce8ca6-935f-41d1-a5d4-5f9224a6a3ce",
-      "status": "SUCCESS",
-      "source": "2df7013d65a6ac9d1cae30dbf796a88e397d8452",
-      "ownerEnglishPassed": 120,
-      "rendererEnglishPassed": 5,
-      "arabicExcluded": 4,
-      "rendererUnselected": 13
-    },
-    "alertsImage": {
-      "id": "46344963-e71c-4229-b318-78bf40be094a",
-      "status": "SUCCESS",
-      "digest": "sha256:d5b0133e069148aaeb7ad4482403538f6a9382315c52e6d27bf91f6e0e42a980",
-      "deployed": false
-    },
-    "webImage": {
-      "id": "906a153e-64db-47e0-9d28-78cfd13c1270",
-      "status": "SUCCESS",
-      "digest": "sha256:79708530bc329bec04aa0f8545f94b6213571f245a6497f337ebcf42f8d472e6",
-      "deployed": false,
-      "heldForCoordinatedSiteHeaderTimezoneFix": true
-    },
-    "pendingCloud": [
-      {
-        "id": "b2627608-6e9e-4413-8c94-b258388835a8",
-        "area": "Reports image",
-        "lastObservedStatus": "WORKING"
-      },
-      {
-        "id": "5caec537-4e11-4e7f-b820-c963d0ba3c5d",
-        "area": "isolated39 Topology/IAM focused qualification",
-        "lastObservedStatus": "WORKING"
-      }
-    ],
-    "releaseControls": "Cloudc514 failed Python collection on copied missing test helper; Node316 fixtures passed. Fixture-only correction in progress, no deployment allowed from failed aggregate.",
-    "native32": {
-      "buildId": "b80050fa-1850-4586-b9cf-716c836c6394",
-      "status": "SUCCESS",
-      "apkSha256": "b1d2817e8d616fc3520788293c0169dae8ab09fba2190f1b3a10225e01a987b9",
-      "artifactVerified": true,
-      "installed": false,
-      "lastPhoneState": "absent from ADB"
-    },
-    "siteFailure": {
-      "tenant": "realmtesting",
-      "route": "POST /web-api/sites",
-      "actualStatus": 403,
-      "draftPreserved": true,
-      "sourceFix": "2f5ea024260fd40d96e0a54704d769f722bdbb56",
-      "deployed": false,
-      "coordinator": "01a135f9-7b5e-7112-99ff-beba6389f179"
-    },
-    "complementarySourceAudit": "complete finite source review;11additional across8areas, current staging reproduction remains pending"
-  },
-  "lastUpdatedAt": "2026-10-22T05:25:23.117527Z",
-  "currentRuntimeBaseline": {
-    "observedAt": "2026-10-22T04:25:50.249Z",
-    "helmRevision": 191,
-    "gatewayBuildId": "f6c86521-60ee-406e-88d2-be95f66c2e56",
-    "gatewayDigest": "sha256:5d249e8fe306e1d1f7dbd8c8c5790bf792590674d22f4d53b30deff8f491b325",
-    "webBuildId": "d68b3b1f-1eac-404f-b3d0-1dcc64dc288c",
-    "webDigest": "sha256:5615ce2e7e5b660a4de7b620105b8c7367e9b78cdc6d889488c9103ba9681c65",
-    "reportsDigest": "sha256:699e7c284127a75c0ce3f0f47471748d87d93c2e5d8a9dcc4aaa24422370fd4a",
+    "observedAt": "2026-10-22T08:54:28.575Z",
+    "helmRevision": 197,
+    "buildId": "54720af5-36a8-48c5-9273-e546e1688b8c",
+    "status": "SUCCESS",
     "allCurrentControllersBound": true,
     "controllerCount": 35,
     "fullRenderSettingsHooksAndMobileNoSendPreserved": true,
-    "source": "artifacts/operator-label-fixes-20261020/resume-20261022/web/runtime-proof/web-image-update-private/runtime-proof.json",
-    "productAcceptance": false
+    "source": "artifacts/operator-label-fixes-20261020/resume-20261022/priority-setup-runtime/three-image-bundle/proof/setup-bundle-image-update-private/runtime-proof.json",
+    "productAcceptance": false,
+    "wholeFindingsAccepted": 0,
+    "deviceOnboardingRecord": "docs/operations/device-onboarding-20261022.md",
+    "cameraMappingAndEnrollmentVerified": true,
+    "connectorBundleChanged": false,
+    "realStreamsVerified": false,
+    "unreleasedSourceConsolidation": true
+  },
+  "lastUpdatedAt": "2026-10-22T15:19:57.405148Z",
+  "currentRuntimeBaseline": {
+    "observedAt": "2026-10-22T08:54:28.575Z",
+    "helmRevision": 197,
+    "buildId": "54720af5-36a8-48c5-9273-e546e1688b8c",
+    "status": "SUCCESS",
+    "allCurrentControllersBound": true,
+    "controllerCount": 35,
+    "fullRenderSettingsHooksAndMobileNoSendPreserved": true,
+    "source": "artifacts/operator-label-fixes-20261020/resume-20261022/priority-setup-runtime/three-image-bundle/proof/setup-bundle-image-update-private/runtime-proof.json",
+    "productAcceptance": false,
+    "gatewayDigest": "sha256:fb066a5f68c75173d50d12427affb1725c93110ae3af60f8d588965da675fee5",
+    "webDigest": "sha256:bbf884952d0d5aa39af4861c39f38172abf8b4b7c837489369f3c54b577c3f77",
+    "topologyDigest": "sha256:8cccd496e11a28bb82b55a41d42039b6566363ff36caadd8d708bc1e6bc694d1",
+    "reportsDigest": "sha256:699e7c284127a75c0ce3f0f47471748d87d93c2e5d8a9dcc4aaa24422370fd4a"
   },
   "productWideSourceSweep": {
     "report": "../product-regression-sweep-20261022.md",
@@ -877,5 +837,89 @@
     "areas": 8,
     "newRuntimeFindingsFromAudit": 0,
     "auditEffects": 0
-  }
+  },
+  "checkpointHistory": [
+    {
+      "reason": "Preserved pre-consolidation status; superseded by actual197 proof",
+      "records": {
+        "latestCheckpoint": {
+          "at": "2026-10-22T06:00:47.998204Z",
+          "wholeFindingsAccepted": 0,
+          "lastProvedHelmRevision": 191,
+          "currentRuntimeAttempt": {
+            "id": "8394f110-4b2f-409d-9c48-b3d6c0a7d90a",
+            "region": "global",
+            "status": "WORKING",
+            "targetRevision": 192,
+            "service": "topology-service",
+            "digest": "sha256:0b682e0f2c2f3bcdd1e00de5b310006a4cc90b08a57550739b5746d0139514a5"
+          },
+          "priorRuntimeRefusal": {
+            "id": "cc26e097-de99-4cc5-9617-cf787727ca68",
+            "status": "FAILURE",
+            "stage": "BASELINE_CAPTURE",
+            "helmUpgrades": 0,
+            "cause": "root compactJSON chart fingerprint mismatched unchanged existing default-spaces runtime algorithm",
+            "correctedActual191ChartSha256": "3e6d0fe3db07686746c46f47ab4d25bce2e375f48d4780801040b073391ca22a"
+          },
+          "controlQualification": {
+            "id": "6819bf8b-1f30-4fba-967a-67039faf19be",
+            "status": "SUCCESS",
+            "source": "619dd57473fca7c474da2270bf8a5459b9576ecd",
+            "pythonTests": 104,
+            "nodeFixtures": 316,
+            "helperBytesUnchangedAtHistoricalSource": true,
+            "historicalSourceQualificationOnly": true
+          },
+          "pendingFinalWebChecks": [
+            "30df740e-5cee-4a23-b212-df3364e43f32",
+            "270bafdc-7789-42fd-8e56-4dfcb39d3131"
+          ],
+          "siteGatewayImageBuild": "d761005d-c7ed-4e56-9fad-a8d80362958c",
+          "siteGatewayImageStatus": "SUCCESS",
+          "heldSiteWebImageBuild": "9c9e69eb-6b94-4461-98bf-cf808dd0cd58",
+          "heldSiteWebImageStatus": "SUCCESS",
+          "newRuntimeProof": false,
+          "mobile32Installed": false,
+          "sourceSweepAdditionalFindings": 11,
+          "sourceSweepAreas": 8,
+          "sourceSweepNewRuntimeClaims": 0
+        },
+        "currentRuntimeBaseline": {
+          "observedAt": "2026-10-22T04:25:50.249Z",
+          "helmRevision": 191,
+          "gatewayBuildId": "f6c86521-60ee-406e-88d2-be95f66c2e56",
+          "gatewayDigest": "sha256:5d249e8fe306e1d1f7dbd8c8c5790bf792590674d22f4d53b30deff8f491b325",
+          "webBuildId": "d68b3b1f-1eac-404f-b3d0-1dcc64dc288c",
+          "webDigest": "sha256:5615ce2e7e5b660a4de7b620105b8c7367e9b78cdc6d889488c9103ba9681c65",
+          "reportsDigest": "sha256:699e7c284127a75c0ce3f0f47471748d87d93c2e5d8a9dcc4aaa24422370fd4a",
+          "allCurrentControllersBound": true,
+          "controllerCount": 35,
+          "fullRenderSettingsHooksAndMobileNoSendPreserved": true,
+          "source": "artifacts/operator-label-fixes-20261020/resume-20261022/web/runtime-proof/web-image-update-private/runtime-proof.json",
+          "productAcceptance": false
+        },
+        "currentDeployment": {
+          "source": "7577eaada9b55f432e1fbe2114b4e67029611d03",
+          "cloudBuild": "62397dcd-2b4c-465a-8814-e1ea82fc8ae2",
+          "status": "SUCCESS",
+          "helmRevision": 189,
+          "proof": "artifacts/operator-label-fixes-20261020/label-runtime/proof/runtime-proof.json",
+          "providerMode": "no-send",
+          "productAcceptance": false,
+          "webSource": "438e681feadb1b7bd7d90085d1577394be212be6",
+          "webCloudBuild": "4abd76c2-138d-4149-9015-fdd65e46170f",
+          "webProof": "artifacts/operator-label-fixes-20261020/web-inventory-followup/runtime/proof/runtime-proof.json"
+        },
+        "currentRuntimeSmoke": {
+          "buildId": "68f7a49d-2041-41ca-a7c4-fcb359abc34c",
+          "region": "asia-south1",
+          "status": "QUEUED",
+          "sourceScriptRevision": "7577eaada9b55f432e1fbe2114b4e67029611d03",
+          "runtimeEffects": 0,
+          "productAcceptance": false
+        }
+      }
+    }
+  ]
 }

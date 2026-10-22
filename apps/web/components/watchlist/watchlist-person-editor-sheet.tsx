@@ -314,7 +314,7 @@ export default function WatchlistPersonEditorSheet({
       riskLevel,
       enabled,
       similarityThreshold: thresholdMode === 'global' ? null : normalizedThreshold,
-      notes: notes.trim() || undefined,
+      notes: isEdit ? notes.trim() : notes.trim() || undefined,
       tags: submittedTags,
       alertPolicy,
       newFaces,

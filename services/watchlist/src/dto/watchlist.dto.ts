@@ -77,7 +77,7 @@ export const WatchlistUpdateSchema = z.object({
     .string()
     .max(2_000)
     .optional()
-    .transform((value) => value?.trim() || undefined),
+    .transform((value) => value?.trim()),
   tags: z.array(z.string()).optional(),
   alertPolicy: WatchlistPersonAlertPolicySchema.nullish(),
   facesToAdd: z.array(WatchlistFaceSchema).optional(),
