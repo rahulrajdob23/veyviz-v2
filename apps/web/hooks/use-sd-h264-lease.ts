@@ -19,6 +19,7 @@ type NormalizedSdH264LeaseTarget = {
 type ActiveSdH264Lease = {
   leaseId: string;
   target: NormalizedSdH264LeaseTarget;
+  owner?: object;
 };
 
 export type SdH264LeaseStopReason =
@@ -209,13 +210,13 @@ export function useSdH264Lease() {
   }, [clearRenewTimer, enqueue]);
 
   const start = React.useCallback(
-    async (target: SdH264LeaseTarget, reason = 'browser_compatibility') => {
+    async (target: SdH264LeaseTarget, reason = 'browser_compatibility', options?: { owner?: object; signal?: AbortSignal }) => {
       const normalized = normalizeTarget(target);
       if (!normalized) {
         return false;
       }
       return enqueue(async () => {
-        if (disposedRef.current) {
+        if (disposedRef.current || options?.signal?.aborted) {
           return false;
         }
         const key = targetKey(normalized);
@@ -223,6 +224,8 @@ export function useSdH264Lease() {
         if (existing && sameTarget(existing.target, normalized)) {
           try {
             await renewSdH264Lease(existing.leaseId);
+            if (options?.signal?.aborted) return false;
+            activeLeasesRef.current.set(key, { ...existing, owner: options?.owner });
             ensureRenewTimer();
             return true;
           } catch {
@@ -232,11 +235,16 @@ export function useSdH264Lease() {
             );
           }
         }
+        if (disposedRef.current || options?.signal?.aborted) return false;
         if (!tabIdRef.current) {
           tabIdRef.current = createTabId();
         }
         const leaseId = await createSdH264Lease(normalized, reason, tabIdRef.current);
-        activeLeasesRef.current.set(key, { leaseId, target: normalized });
+        if (disposedRef.current || options?.signal?.aborted) {
+          await releaseSdH264Lease(leaseId, 'route_changed').catch(() => undefined);
+          return false;
+        }
+        activeLeasesRef.current.set(key, { leaseId, target: normalized, owner: options?.owner });
         ensureRenewTimer();
         return true;
       });
@@ -245,7 +253,7 @@ export function useSdH264Lease() {
   );
 
   const stop = React.useCallback(
-    async (reason: SdH264LeaseStopReason, target?: SdH264LeaseTarget) => {
+    async (reason: SdH264LeaseStopReason, target?: SdH264LeaseTarget, owner?: object) => {
       return enqueue(async () => {
         const normalized = target ? normalizeTarget(target) : null;
         const leases = normalized
@@ -257,7 +265,7 @@ export function useSdH264Lease() {
         for (const lease of leases) {
           const key = targetKey(lease.target);
           const active = activeLeasesRef.current.get(key);
-          if (!active || active.leaseId !== lease.leaseId) {
+          if (!active || active.leaseId !== lease.leaseId || (owner !== undefined && active.owner !== owner)) {
             continue;
           }
           activeLeasesRef.current.delete(key);

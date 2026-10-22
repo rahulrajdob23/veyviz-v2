@@ -232,6 +232,7 @@ test('WAKE EVERYTHING: a demand source outage turns stopped cameras back ON', as
         tenantId: 'kgf-studio',
         cameraId: 'stopped',
         sdEnabled: true,
+        sdCloudEnabled: true,
         actorId: 'runtime-config-controller.sd-demand',
       },
     ],

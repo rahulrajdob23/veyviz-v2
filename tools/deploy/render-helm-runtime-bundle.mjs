@@ -142,7 +142,6 @@ const HELM_VALUE_PLACEHOLDERS = new Map([
 ]);
 
 const HELM_QUOTED_VALUE_PLACEHOLDERS = new Set([
-  'live-viewer-delivery-policy',
   'api-gateway-rollout-nonce',
   'device-identity-rollout-nonce',
   'mongodb-authority-rollout-nonce',
@@ -2388,6 +2387,7 @@ function helmExpressionForPlaceholder(name, quoted) {
   const valueExpression = HELM_VALUE_PLACEHOLDERS.get(name);
   if (valueExpression) {
     const expression = `${valueExpression} | default ""`;
+    if (name === 'live-viewer-delivery-policy') return `{{ ${expression} | quote }}`;
     if (HELM_QUOTED_VALUE_PLACEHOLDERS.has(name)) {
       return `'{{ ${expression} }}'`;
     }

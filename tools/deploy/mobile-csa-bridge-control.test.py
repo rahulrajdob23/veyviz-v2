@@ -2476,6 +2476,131 @@ class IamImageBridgeTests(unittest.TestCase):
             command.assert_not_called()
 
 
+class PeerPolicyBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+
+    def setUp(self):
+        import yaml
+        GatewayImageBridgeTests.setUp(self)
+        self.admission.update(kind=control.PEER_POLICY_KIND, effectType=control.PEER_POLICY_EFFECT)
+        root = Path(__file__).resolve().parents[2]
+        self.recipe_raw = {}
+        for name, relative in control.PEER_RECIPE_PATHS.items():
+            raw = (root / relative).read_bytes()
+            target = self.repo / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(raw)
+            self.recipe_raw[name] = raw
+        image_recipe = json.loads(self.recipe_raw['images'])
+        checks_recipe = yaml.safe_load(self.recipe_raw['checks'])
+        self.native['steps'] = [{**copy.deepcopy(step), 'status': 'SUCCESS', 'exitCode': 0} for step in image_recipe['steps']]
+        self.native['substitutions'].update(_TAG='peer-' + 'b' * 12, _RELEASE_CONFIG_DIGEST='c' * 64)
+        self.native['results']['images'] = [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service + ':fixture', 'digest': 'sha256:' + str(index + 1) * 64} for index, service in enumerate(control.PEER_POLICY_SERVICES)]
+        self.proof['steps'] = [{**copy.deepcopy(step), 'status': 'SUCCESS', 'exitCode': 0} for step in checks_recipe['steps']]
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        self.policy = {'settings': {'viewerDeliveryPolicy': {'before': None, 'after': json.dumps({'revision': 1, 'peerAttemptMs': 3000, 'fallbackDelayMs': 0, 'startupDeadlineMs': 15000, 'variants': {'sd': ['p2p', 'turn', 'cloud', 'jpeg'], 'hd_source': ['p2p', 'turn', 'cloud']}}, separators=(',', ':'))}, 'sdDemandEnabled': {'before': 'false', 'after': 'true'}, 'sdDemandSeedOnDemand': {'before': 'false', 'after': 'true'}}, 'chartMembers': []}
+        for name in ['runtime-bundle-cost-cell.yaml', 'runtime-bundle.yaml']:
+            candidate = self.member('peer-policy-chart/' + name, b'fixture candidate bytes; never applied')
+            self.policy['chartMembers'].append({'path': 'templates/' + name, 'beforeSha256': 'a' * 64, 'afterSha256': candidate['sha256'], 'candidatePath': 'peer-policy-chart/' + name})
+        recipes = {name: self.member('peer-policy-recipes/' + Path(relative).name, self.recipe_raw[name]) for name, relative in control.PEER_RECIPE_PATHS.items()}
+        self.admission['imageUpdate'].update(images={}, checksStepIds=control.PEER_CHECK_STEPS.copy(), policyUpdate=self.policy, recipes=recipes)
+        self.runtime.update(kind='peer-policy-update-v1', slots=copy.deepcopy(control.PEER_POLICY_SLOTS), controllerUids={'Deployment/controller-' + str(i): 'uid-' + str(i) for i in range(35)}, policyUpdate=self.policy)
+        self.manifest['kind'] = 'qualified-peer-policy-live-source-v1'
+        self.reseal_peer()
+
+    def git_original(self, args, **kwargs):
+        if 'show' in args:
+            relative = args[-1].split(':', 1)[1]
+            return (self.repo / relative).read_bytes()
+        if 'diff' in args:
+            return b''
+        raise AssertionError('Only original committed-recipe reads are allowed')
+
+    def peer_submit(self):
+        with patch.object(control.subprocess, 'check_output', side_effect=self.git_original):
+            return self.submit()
+
+    def reseal_peer(self):
+        provider = self.reseal_member('qualified-build.original.json', self.native)
+        self.admission['imageUpdate']['images'] = {service: {'fromDigest': 'sha256:' + '0' * 64, 'toDigest': self.native['results']['images'][index]['digest'], 'imageSourceRevision': 'b' * 40, 'qualifiedBuildId': self.native['id'], 'qualifiedBuildSha256': provider['sha256'], 'qualifiedStepIds': control.PEER_POLICY_STEPS.copy(), 'qualifiedImageServices': control.PEER_POLICY_SERVICES.copy(), 'providerNative': provider} for index, service in enumerate(control.PEER_POLICY_SERVICES)}
+        self.runtime['images'] = {s: {k: v for k, v in image.items() if k != 'providerNative'} for s, image in self.admission['imageUpdate']['images'].items()}
+        self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest['imageUpdate'] = {'baselineRevision': 183, 'images': self.runtime['images'], 'policyUpdate': self.policy}
+        self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.seal()
+
+    def test_peer_preview_exact_submission_and_no_retry(self):
+        self.inputs['execute'] = False
+        self.assertTrue(self.peer_submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.peer_submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-peer-policy-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.peer_submit()
+
+    def test_peer_resealed_step_failure_or_weaker_final_gate_refused(self):
+        mutations = [lambda p: p['steps'][2].update(status='FAILURE'), lambda p: p['steps'][2].update(exitCode=1), lambda p: p['steps'][-1].update(args=['-ceu', 'true']), lambda p: p['steps'][-1].update(allowFailure=True), lambda p: p['steps'][2].update(allowExitCodes=[0]), lambda p: p['steps'].pop(), lambda p: p['steps'][2].update(secretEnv=['EXTRA'])]
+        for mutate in mutations:
+            with self.subTest(mutation=mutations.index(mutate)):
+                self.setUp()
+                mutate(self.proof)
+                self.seal_proof()
+                self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+                self.reseal_peer()
+                with self.assertRaises(ValueError):
+                    self.peer_submit()
+                self.assertEqual(self.posts, [])
+
+    def test_peer_resealed_failed_or_changed_image_recipe_refused(self):
+        mutations = [lambda p: p['steps'][2].update(status='FAILURE'), lambda p: p['steps'][2].update(args=['true']), lambda p: p['steps'][2].update(allowFailure=True), lambda p: p['steps'].pop(), lambda p: p.update(synthetic=True), lambda p: p['results']['images'].append(copy.deepcopy(p['results']['images'][0]))]
+        for mutate in mutations:
+            with self.subTest(mutation=mutations.index(mutate)):
+                self.setUp()
+                mutate(self.native)
+                self.reseal_peer()
+                with self.assertRaises(ValueError):
+                    self.peer_submit()
+                self.assertEqual(self.posts, [])
+
+    def test_peer_scope_policy_chart_alias_uid_and_no_send_refusals(self):
+        mutations = [lambda: self.runtime['slots'].pop(), lambda: self.runtime['slots'].append(copy.deepcopy(self.runtime['slots'][0])), lambda: self.runtime['controllerUids'].pop('Deployment/controller-0'), lambda: self.policy['settings']['sdDemandEnabled'].update(after='false'), lambda: self.policy['settings']['viewerDeliveryPolicy'].update(after='{}'), lambda: self.policy['chartMembers'][0].update(candidatePath='../escape'), lambda: self.admission.update(sendAuthorized=True)]
+        for mutate in mutations:
+            with self.subTest(mutation=mutations.index(mutate)):
+                self.setUp()
+                mutate()
+                self.reseal_peer()
+                with self.assertRaises(ValueError):
+                    self.peer_submit()
+                self.assertEqual(self.posts, [])
+
+    def test_peer_recipe_committed_bytes_and_product_source_changes_refused(self):
+        with patch.object(control.subprocess, 'check_output', return_value=b'changed committed recipe'), self.assertRaisesRegex(ValueError, 'COMMITTED_RECIPE'):
+            self.submit()
+        self.proof['source']['connectedRepository']['revision'] = self.proof['substitutions']['_SOURCE_REVISION'] = 'd' * 40
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        self.reseal_peer()
+        original = self.git_original
+        with patch.object(control.subprocess, 'check_output', side_effect=lambda args, **kw: b'apps/web/changed.ts\n' if 'diff' in args else original(args, **kw)), self.assertRaisesRegex(ValueError, 'SOURCE_INPUTS_CHANGED'):
+            self.submit()
+
+    def test_peer_lease_retains65minute_rollback_and_proof_reserve(self):
+        with patch.object(control.subprocess, 'check_output', side_effect=self.git_original):
+            control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(minutes=15), self.run_command)
+            with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+                control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(minutes=15, seconds=1), self.run_command)
+
+
 class SetupBundleImageBridgeTests(unittest.TestCase):
     seal_proof = BridgeControlTests.seal_proof
     seal = BridgeControlTests.seal

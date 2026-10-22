@@ -6,7 +6,16 @@ steps:
   - id: renderer-tool
     name: gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae
     entrypoint: bash
-    args: ['-ceu', 'mkdir -p /workspace/toolbin; cp "$$(command -v kubectl)" /workspace/toolbin/kubectl']
+    args:
+      - -ceu
+      - |
+        mkdir -p /workspace/toolbin
+        cp "$$(command -v kubectl)" /workspace/toolbin/kubectl
+        gcloud storage cp 'gs://veyviz-staging_cloudbuild/source/reports-qualified-image-only-4c81d8a11c28976ab18f3be2ce24f39b2e5997110f59b457fe21b9a5ea1204e7.tar.gz#1792477223291405' /workspace/legacy-guard-fixtures.tar.gz --quiet
+        echo '4c81d8a11c28976ab18f3be2ce24f39b2e5997110f59b457fe21b9a5ea1204e7  /workspace/legacy-guard-fixtures.tar.gz' | sha256sum --check --strict
+        tar -xzf /workspace/legacy-guard-fixtures.tar.gz -C /workspace --wildcards 'prospective-gate-policy.actual.json' 'prospective-policy-evidence/*' 'prospective-source/*'
+        export PYTHONPATH="$$(gcloud info --format='value(installation.sdk_root)')/lib/third_party"
+        python3 -m unittest discover -s tools/deploy -p mobile-csa-bridge-control.test.py
   - id: dependencies
     name: node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8
     entrypoint: bash
@@ -19,6 +28,7 @@ steps:
         pnpm --filter @veyviz/contracts build
         pnpm --filter @veyviz/shared test
         pnpm --filter @veyviz/internal-rpc build
+        node tools/deploy/reports-image-update.test.cjs
   - id: gateway
     allowFailure: true
     waitFor: ['dependencies']
@@ -73,7 +83,7 @@ steps:
       - |
         trap 'printf "%s" "$$?" > /workspace/policy-web.exit' EXIT
         corepack enable pnpm
-        pnpm --filter @veyviz/web exec jest --runInBand --runTestsByPath components/webrtc/WebRTCPlayer.spec.ts lib/live/connector-peer.spec.ts lib/live/viewer-route-attempts.spec.ts components/live/sd-playback-surface.spec.ts components/sd-preview-ticket-access.spec.ts components/live/live-grid-site-collapse.spec.ts app/api/live/credentials/route.spec.ts 'app/web-api/live/connector-transport/[operation]/route.spec.ts' 'app/web-api/live/whep/[...path]/route.spec.ts'
+        pnpm --filter @veyviz/web exec jest --runInBand --runTestsByPath components/webrtc/WebRTCPlayer.spec.ts lib/live/connector-peer.spec.ts lib/live/viewer-route-attempts.spec.ts lib/live/whep-session-cleanup.spec.ts hooks/viewer-cloud-lease-ownership.spec.ts components/live/sd-playback-surface.spec.ts components/sd-preview-ticket-access.spec.ts components/live/live-grid-site-collapse.spec.ts app/api/live/credentials/route.spec.ts 'app/web-api/live/connector-transport/[operation]/route.spec.ts' 'app/web-api/live/whep/[...path]/route.spec.ts'
         pnpm --filter @veyviz/web exec tsc --noEmit
   - id: render
     allowFailure: true

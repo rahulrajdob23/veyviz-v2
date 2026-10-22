@@ -22,7 +22,7 @@ describe('WebRTCPlayer stream failure status guard', () => {
     expect(source).toContain('cloudActive: false');
     expect(source).toContain("const viewerVariant: ViewerVariant = sdPlayback ? 'sd' : 'hd_source'");
     expect(source).toContain("const cloudSuffix = (await changeCloudDemand(true)) ?? effectiveStreamPathSuffix");
-    expect(source).toContain("await viewerHdLease.start(target, 'user_selected_hd')");
+    expect(source).toContain("await viewerHdLease.start(target, 'user_selected_hd', { owner: cloudDemandOwner, signal: cloudController.signal })");
     expect(source).toContain("void releaseCloudDemand().catch(() => undefined)");
     const grid = readFileSync(resolve(__dirname, '../live/live-grid.tsx'), 'utf8');
     expect(grid).not.toContain('viewerHdLease.start');
@@ -32,6 +32,15 @@ describe('WebRTCPlayer stream failure status guard', () => {
     expect(source).toContain("markFirstUsableFrame('decoded_frame')");
     expect(source).toContain('firstUsableFrame: true');
     expect(source).not.toContain('onConnected?.(true, { state: st })');
+  });
+
+  it('captures attempt-owned cloud session cleanup before body or SDP awaits', () => {
+    const capture = source.indexOf('cloudSessions.capture(res, whepUrl, streamToken');
+    expect(capture).toBeGreaterThan(0);
+    expect(capture).toBeLessThan(source.indexOf("await res.text().catch(() => '')"));
+    expect(capture).toBeLessThan(source.indexOf("await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp })"));
+    expect(source).not.toContain('sessionUrlRef');
+    expect(source).toContain("await viewerHdLease.stop('route_changed', target, cloudDemandOwner)");
   });
   it.each([
     ['publisher_absent', 'Waiting for publisher'],

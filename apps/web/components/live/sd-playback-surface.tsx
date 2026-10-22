@@ -144,9 +144,9 @@ export default function SdPlaybackSurface({
   }, [camera]);
 
   const handleCloudDemand = React.useCallback(
-    async (active: boolean): Promise<'sd' | 'sd_h264'> => {
+    async (active: boolean, ownership?: { owner: object; signal: AbortSignal }): Promise<'sd' | 'sd_h264'> => {
       if (!active) {
-        await sdH264Lease.stop('route_changed');
+        await sdH264Lease.stop('route_changed', undefined, ownership?.owner);
         return 'sd';
       }
       const offersH265 =
@@ -157,6 +157,7 @@ export default function SdPlaybackSurface({
       const ok = await sdH264Lease.start(
         { agentId: resolvedAgentId, cameraId: resolvedCameraId, surfaceId },
         'browser_lacks_h265_webrtc_offer',
+        ownership,
       );
       if (!ok) throw new Error(t('compatibleStreamUnavailable'));
       return 'sd_h264';
