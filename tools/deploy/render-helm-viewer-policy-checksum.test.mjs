@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
+import yaml from 'js-yaml';
 import { filterRuntimeDocuments, renderBundle } from './render-helm-runtime-bundle.mjs';
 
 const consumers = ['api-gateway-alerts', 'api-gateway-core', 'mqtt-bridge', 'signaling', 'web'];
@@ -47,7 +49,25 @@ test('viewer policy exclusion preserves hashing of every other ConfigMap field',
 });
 
 test('runtime bundle emits exactly five dedicated policy-value checksum expressions', () => {
-  const bundle = renderBundle(filterRuntimeDocuments(fixtures('<live-viewer-delivery-policy>')));
+  const paths = [
+    'deploy/k8s/base/alerts/api-gateway-alerts/configmap.yaml',
+    'deploy/k8s/base/alerts/api-gateway-alerts/deployment.yaml',
+    'deploy/k8s/base/platform-core/api-gateway-core/configmap.yaml',
+    'deploy/k8s/base/platform-core/api-gateway-core/deployment.yaml',
+    'deploy/k8s/base/platform-core/web/configmap.yaml',
+    'deploy/k8s/base/platform-core/web/deployment.yaml',
+    'deploy/k8s/base/live-video/signaling/workload.yaml',
+    'deploy/k8s/base/live-video/mqtt-bridge/workload.yaml',
+  ];
+  // Kustomize supplies canonical key order to the renderer. Use the real
+  // workload resource and provider bindings instead of a partial container.
+  const canonical = (value) => Array.isArray(value) ? value.map(canonical)
+    : value && typeof value === 'object'
+      ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])]))
+      : value;
+  const documents = paths.flatMap((path) => yaml.loadAll(fs.readFileSync(path, 'utf8')).filter(Boolean));
+  assert.deepEqual(documents.filter((d) => d.kind === 'Deployment').map((d) => d.metadata.name).sort(), [...consumers].sort());
+  const bundle = renderBundle(filterRuntimeDocuments(documents.map(canonical)));
   const line = `        ${annotation}: '${expression}'`;
   assert.equal(bundle.split(line).length - 1, 5);
 });

@@ -2590,6 +2590,8 @@ class PeerPolicyBridgeTests(unittest.TestCase):
         self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
         self.reseal_peer()
         original = self.git_original
+        with patch.object(control.subprocess, 'check_output', side_effect=lambda args, **kw: b'tools/deploy/render-helm-viewer-policy-checksum.test.mjs\n' if 'diff' in args else original(args, **kw)):
+            control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
         with patch.object(control.subprocess, 'check_output', side_effect=lambda args, **kw: b'apps/web/changed.ts\n' if 'diff' in args else original(args, **kw)), self.assertRaisesRegex(ValueError, 'SOURCE_INPUTS_CHANGED'):
             self.submit()
 

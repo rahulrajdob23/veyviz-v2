@@ -964,7 +964,7 @@ def validate_peer_policy_update(admission, qualification, checks, repo):
     check_revision = checks['source']['connectedRepository']['revision']
     if check_revision != first['imageSourceRevision']:
         changed = subprocess.check_output(['git', '-C', str(repo), 'diff', '--name-only', check_revision, first['imageSourceRevision']]).decode().splitlines()
-        allowed = {CONTROL, 'tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/reports-image-update.cjs', 'tools/deploy/reports-image-update.test.cjs', 'tools/deploy/operator-label-image-update/prepare.py'}
+        allowed = {CONTROL, 'tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/reports-image-update.cjs', 'tools/deploy/reports-image-update.test.cjs', 'tools/deploy/operator-label-image-update/prepare.py', 'tools/deploy/render-helm-viewer-policy-checksum.test.mjs'}
         require(all(name in allowed or name.startswith('docs/operations/peer-policy-20261022/') for name in changed), 'PEER_CHECK_IMAGE_SOURCE_INPUTS_CHANGED')
     require(type(update['recipes']) is dict and set(update['recipes']) == {'checks', 'images'}, 'PEER_RECIPES_REQUIRED')
     for name, raw in recipe_raw.items():
