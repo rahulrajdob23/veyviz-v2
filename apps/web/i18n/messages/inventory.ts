@@ -93,7 +93,7 @@ const INVENTORY_COPY = {
       deleteConfirm:
         'Delete "{label}" ({type})? This will also delete all its historical events. This cannot be undone.',
       deleteToast: '"{label}" and its events have been removed.',
-      deleteFailed: 'Failed to delete. Check console for details.',
+      deleteFailed: 'Could not delete this item. Refresh its status before retrying; ask an administrator if it remains unavailable.',
       deleteFailedGeneric: 'Delete failed',
       aiHdToggleFailed: 'AI HD toggle failed',
       dataLoading: 'Loading analytics data...',
@@ -110,7 +110,8 @@ const INVENTORY_COPY = {
       idPlaceholder: 'e.g. my-site-01',
       namePlaceholder: 'e.g. Main Building',
       timezoneLabel: 'Reporting timezone',
-      timezonePlaceholder: 'e.g. Asia/Kolkata',
+      timezonePlaceholder: 'Search country or city, then select',
+      timezoneHelp: 'Choose a suggestion: UK / London → Europe/London; UAE / Dubai → Asia/Dubai. Regional timezones adjust for daylight saving automatically.',
       dayStartLabel: 'Reporting day starts at',
       reportingTimeHelp:
         'Saved reporting totals use this timezone and start time. A viewer display timezone does not change them.',
@@ -123,8 +124,13 @@ const INVENTORY_COPY = {
       description: 'Manage your site list.',
       errorRequired: 'Site ID and name are required.',
       errorReportingTime:
-        'Enter a valid IANA timezone such as Asia/Kolkata and a valid reporting-day start time.',
-      errorSave: 'Failed to save site. Check console for details.',
+        'Select a timezone from the suggestions and enter a reporting-day start between 00:00 and 23:59.',
+      errorSave: 'Could not save the site. Your entries are retained. Refresh the site list before retrying.',
+      errorSession: 'Your sign-in has expired. Sign in again before saving the site.',
+      errorPermission: 'The server denied this site change. Ask an administrator to check site-writing access; your entries are retained.',
+      errorConflict: 'The site ID already exists or its settings changed. Refresh the site list and review the current site before saving.',
+      errorValidation: 'The server rejected these site details. Check the ID, name, timezone and reporting-day start.',
+      errorUnavailable: 'The site service is temporarily unavailable. Your entries are retained. Check the site list before retrying.',
       saved: 'Site saved',
       deleteConfirm: 'Archive site {siteId}? New activity will be disabled. Historical alerts, video, investigations and reports will be retained.',
       archive: 'Archive site',
@@ -212,7 +218,7 @@ const INVENTORY_COPY = {
       lastSeen: 'Last seen',
       floorLabel: 'floor',
       deleteConfirm: 'Remove floor {agentId}? This will also delete its zones and cameras.',
-      saveError: 'Failed to save agent. Check console for details.',
+      saveError: 'Could not save the floor. Your entries are retained. Refresh the floor list and check the selected site before retrying.',
     },
     cameras: {
       countLabel: '{count, plural, one {# camera} other {# cameras}}',
@@ -336,7 +342,7 @@ const INVENTORY_COPY = {
       liveStream: 'Live stream',
       cameraCount: '{count} cameras',
       deleteConfirm: 'Remove camera {cameraId}? This cannot be undone.',
-      saveError: 'Failed to save camera. Check console for details.',
+      saveError: 'Could not save the camera. Your entries are retained. Refresh the camera list and check its site and floor before retrying.',
       previewEmptyTitle: 'SD stream unavailable',
       previewEmptyDescription: 'Camera is offline.',
       streamStatusHint:
@@ -456,7 +462,7 @@ const INVENTORY_COPY = {
       deleteConfirm:
         'حذف "{label}" ({type})؟ سيؤدي ذلك أيضًا إلى حذف جميع الأحداث السابقة المرتبطة به. لا يمكن التراجع عن هذا.',
       deleteToast: 'تمت إزالة "{label}" وأحداثه.',
-      deleteFailed: 'فشل الحذف. راجع وحدة التحكم للتفاصيل.',
+      deleteFailed: 'تعذر حذف العنصر. حدّث حالته قبل إعادة المحاولة، واطلب مساعدة المسؤول إذا استمرت المشكلة.',
       deleteFailedGeneric: 'فشل الحذف',
       aiHdToggleFailed: 'فشل تبديل AI HD',
       dataLoading: 'جارٍ تحميل بيانات التحليلات...',
@@ -472,7 +478,8 @@ const INVENTORY_COPY = {
       idPlaceholder: 'مثال: my-site-01',
       namePlaceholder: 'مثال: Main Building',
       timezoneLabel: 'المنطقة الزمنية للتقارير',
-      timezonePlaceholder: 'مثال: Asia/Kolkata',
+      timezonePlaceholder: 'ابحث عن دولة أو مدينة ثم اختر',
+      timezoneHelp: 'اختر اقتراحًا: لندن / المملكة المتحدة ← Europe/London؛ دبي / الإمارات ← Asia/Dubai. تتكيف المناطق الزمنية الإقليمية تلقائيًا مع التوقيت الصيفي.',
       dayStartLabel: 'بدء يوم التقارير',
       reportingTimeHelp:
         'تستخدم إجماليات التقارير المحفوظة هذه المنطقة الزمنية ووقت البدء. لا يغيّر توقيت العرض هذه الإجماليات.',
@@ -486,7 +493,12 @@ const INVENTORY_COPY = {
       errorRequired: 'معرّف الموقع والاسم مطلوبان.',
       errorReportingTime:
         'أدخل منطقة زمنية IANA صالحة مثل Asia/Kolkata ووقتًا صالحًا لبدء يوم التقارير.',
-      errorSave: 'فشل حفظ الموقع. راجع وحدة التحكم للتفاصيل.',
+      errorSave: 'تعذر حفظ الموقع. تم الاحتفاظ بإدخالاتك. حدّث قائمة المواقع قبل إعادة المحاولة.',
+      errorSession: 'انتهت جلسة تسجيل الدخول. سجّل الدخول مجددًا قبل حفظ الموقع.',
+      errorPermission: 'رفض الخادم تعديل الموقع. اطلب من المسؤول التحقق من صلاحية تعديل المواقع. تم الاحتفاظ بإدخالاتك.',
+      errorConflict: 'معرّف الموقع موجود بالفعل أو تغيرت إعداداته. حدّث القائمة وراجع الموقع الحالي قبل الحفظ.',
+      errorValidation: 'رفض الخادم تفاصيل الموقع. تحقق من المعرّف والاسم والمنطقة الزمنية وبداية يوم التقارير.',
+      errorUnavailable: 'خدمة المواقع غير متاحة مؤقتًا. تم الاحتفاظ بإدخالاتك. تحقق من القائمة قبل إعادة المحاولة.',
       saved: 'تم حفظ الموقع',
       peopleCounting: {
         title: 'إعداد عدّ الأشخاص',
@@ -721,14 +733,14 @@ const INVENTORY_AR_EXTRAS = {
   },
   agents: {
     deleteConfirm: 'إزالة الطابق {agentId}؟ سيؤدي ذلك أيضًا إلى حذف مناطقه وكاميراته.',
-    saveError: 'فشل حفظ الوكيل. راجع وحدة التحكم للتفاصيل.',
+    saveError: 'تعذر حفظ الطابق. تم الاحتفاظ بإدخالاتك. حدّث قائمة الطوابق وتحقق من الموقع المحدد قبل إعادة المحاولة.',
     idPlaceholder: 'مثال: 870fb368-b4f3-400c-9925-99d2accab459',
     versionPlaceholder: 'مثال: 1.0.0',
     capacityPlaceholder: 'مثال: 3500',
   },
   cameras: {
     deleteConfirm: 'إزالة الكاميرا {cameraId}؟ لا يمكن التراجع عن ذلك.',
-    saveError: 'فشل حفظ الكاميرا. راجع وحدة التحكم للتفاصيل.',
+    saveError: 'تعذر حفظ الكاميرا. تم الاحتفاظ بإدخالاتك. حدّث قائمة الكاميرات وتحقق من الموقع والطابق قبل إعادة المحاولة.',
     previewEmptyTitle: 'بث SD غير متاح',
     previewEmptyDescription: 'الكاميرا غير متصلة.',
     streamStatusHint: 'هذه علامة يدوية تظهر إلى أن تُحدِّثها صحة البث أو قياساته المباشرة.',

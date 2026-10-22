@@ -1,4 +1,5 @@
 export type EffectiveAccessSummary = {
+  tenant?: { realm: string; displayName: string };
   principalType: 'user' | 'client' | 'device';
   principalIds: string[];
   roles: string[];

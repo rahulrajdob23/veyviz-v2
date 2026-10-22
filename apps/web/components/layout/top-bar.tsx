@@ -43,6 +43,7 @@ import type { ContextPanelType } from '@/lib/shell-context';
 import { cn } from '@/lib/utils';
 import { buildGlobalSiteSearch, useFiltersStore } from '@/store/filters';
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
+import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useShellStore } from '@/store/shell';
 
 const decodeJwtPayload = (token?: string): Record<string, unknown> => {
@@ -73,32 +74,10 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
   const tBrand = useTranslations('shell.brand');
   const tTopBar = useTranslations('shell.topBar');
   const tSite = useTranslations('inventory.site');
-  const tDashboard = useTranslations('dashboard.header');
   const { data: session } = useSession();
   const sessionTenant = session?.tenant;
-  const email = session?.user?.email;
-  const [businessName, setBusinessName] = React.useState('');
-  const workspaceLabel = businessName || tDashboard('dashboardTitle');
-  React.useEffect(() => {
-    const controller = new AbortController();
-    setBusinessName('');
-    if (email && sessionTenant) {
-      void fetch('/api/auth/discovery', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-        cache: 'no-store',
-        signal: controller.signal,
-      })
-        .then(async (response) => (response.ok ? response.json() : null))
-        .then((result) => {
-          if (!controller.signal.aborted)
-            setBusinessName(resolveAuthenticatedDashboardWorkspaceTitle(result, sessionTenant));
-        })
-        .catch(() => {});
-    }
-    return () => controller.abort();
-  }, [email, sessionTenant]);
+  const { access } = useEffectiveAccess();
+  const workspaceLabel = resolveAuthenticatedDashboardWorkspaceTitle(access?.tenant, sessionTenant);
   const { label, iso } = useClock(locale === 'ar' ? 'ar-EG' : 'en-GB');
   const { sidebarOpen, setSidebarOpen, contextPanelOpen, setContextPanelOpen } = useShellStore();
   const { siteId } = useGlobalSiteScope();

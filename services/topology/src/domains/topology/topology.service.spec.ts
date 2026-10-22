@@ -368,6 +368,7 @@ describe('TopologyDomainService retained responsibilities', () => {
           body: { ...policyCommand.body, ...(id ? { id } : {}) },
         });
         const target = iam.hasSiteWritePermission.mock.calls[0][0].siteId;
+        expect(iam.hasSiteWritePermission.mock.calls[0][0].siteUpsert).toBe(true);
         expect(target).toEqual(id ?? expect.stringMatching(/^[a-f0-9-]{36}$/));
         expect(sites.upsert).toHaveBeenCalledWith(
           { ...policyCommand.body, id: target },

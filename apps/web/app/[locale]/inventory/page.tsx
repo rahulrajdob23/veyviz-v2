@@ -92,7 +92,8 @@ import {
   type CameraAiHdDelivery,
   type DirectFeedAuthorization,
 } from '@/lib/camera-stream-policy';
-import { buildSiteReportingTimeInput } from '@/lib/site-reporting-time';
+import { buildSiteReportingTimeInput, siteSaveErrorKey } from '@/lib/site-reporting-time';
+import { getSiteTimezoneOptions } from '@/lib/site-timezone-options';
 import {
   formatInventoryAnalyticsValue,
   isCurrentInventoryDirectReading,
@@ -261,6 +262,7 @@ function AuthorizedInventoryPage({
   const [newSiteId, setNewSiteId] = useState('');
   const [newSiteName, setNewSiteName] = useState('');
   const [siteTimezone, setSiteTimezone] = useState('');
+  const siteTimezoneOptions = useMemo(() => getSiteTimezoneOptions(locale), [locale]);
   const [siteBusinessDayStart, setSiteBusinessDayStart] = useState('07:00');
   const [sitePolicyVersion, setSitePolicyVersion] = useState(0);
   const [siteSubmitting, setSiteSubmitting] = useState(false);
@@ -1070,7 +1072,8 @@ function AuthorizedInventoryPage({
                         }),
                       });
                       if (!response.ok) {
-                        throw new Error(`Failed to save site (${response.status})`);
+                        setSiteError(copy.site[siteSaveErrorKey(response.status)]);
+                        return;
                       }
 
                       const savedSite = await response.json();
@@ -1121,12 +1124,21 @@ function AuthorizedInventoryPage({
                     <Label htmlFor="site-timezone-input">{copy.site.timezoneLabel}</Label>
                     <Input
                       id="site-timezone-input"
+                      list="site-timezone-options"
                       placeholder={copy.site.timezonePlaceholder}
                       value={siteTimezone}
                       onChange={(event) => setSiteTimezone(event.target.value)}
-                      aria-describedby="site-reporting-time-help"
+                      aria-describedby="site-timezone-help site-reporting-time-help"
                       required
                     />
+                    <datalist id="site-timezone-options">
+                      {siteTimezoneOptions.map((option) => (
+                        <option key={option.value} value={option.value} label={option.label} />
+                      ))}
+                    </datalist>
+                    <p id="site-timezone-help" className="text-muted-foreground text-xs">
+                      {copy.site.timezoneHelp}
+                    </p>
                   </div>
                   <div className="flex flex-1 flex-col gap-2">
                     <Label htmlFor="site-day-start-input">{copy.site.dayStartLabel}</Label>

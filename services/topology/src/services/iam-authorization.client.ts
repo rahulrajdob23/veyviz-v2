@@ -12,6 +12,7 @@ export class IamAuthorizationClient implements OnModuleDestroy {
   async hasSiteWritePermission(input: {
     tenantId: string;
     siteId: string;
+    siteUpsert?: true;
     principalIds: string[];
     sourceIp?: string;
     requestId?: string;
@@ -38,6 +39,7 @@ export class IamAuthorizationClient implements OnModuleDestroy {
     input: {
       tenantId: string;
       siteId: string;
+      siteUpsert?: true;
       principalType: 'user' | 'client' | 'device';
       principalIds: string[];
       sourceIp?: string;
@@ -58,7 +60,13 @@ export class IamAuthorizationClient implements OnModuleDestroy {
                 body: {
                   principalType: input.principalType,
                   principalId,
-                  context: { siteId: input.siteId, sourceIp: input.sourceIp },
+                  context: {
+                    siteId: input.siteId,
+                    sourceIp: input.sourceIp,
+                    ...(permissionId === 'topology.sites.write' && input.siteUpsert === true
+                      ? { siteUpsert: true }
+                      : {}),
+                  },
                 },
               },
             )

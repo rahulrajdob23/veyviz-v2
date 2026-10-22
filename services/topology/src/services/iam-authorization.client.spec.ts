@@ -62,6 +62,23 @@ describe('IamAuthorizationClient exact site-write resolution', () => {
     }
   });
 
+  it('preserves explicit new-site intent for the tenant-wide creation authorization', async () => {
+    send.mockReturnValue(of({ data: ['topology.sites.write'] }));
+    await expect(new IamAuthorizationClient().hasSiteWritePermission({
+      ...input,
+      siteUpsert: true,
+    })).resolves.toBe(true);
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'iam.permissions.resolve' },
+      expect.objectContaining({
+        tenantId: input.tenantId,
+        body: expect.objectContaining({
+          context: { siteId: input.siteId, sourceIp: input.sourceIp, siteUpsert: true },
+        }),
+      }),
+    );
+  });
+
   it('denies absent permissions and re-resolves on every write', async () => {
     const client = new IamAuthorizationClient();
     send

@@ -3,27 +3,14 @@ type DashboardWorkspaceTitleSnapshot = {
   mallName?: string | null;
 };
 
-type Discovery = {
-  status?: string;
-  tenant?: { realm?: string; displayName?: string };
-  tenants?: { realm?: string; displayName?: string }[];
-};
-
 export function resolveAuthenticatedDashboardWorkspaceTitle(
-  discovery: Discovery | null,
+  tenant: { realm?: string; displayName?: string } | null | undefined,
   sessionTenant: string | null | undefined,
 ): string {
   if (!sessionTenant?.trim()) return '';
-  const match =
-    discovery?.status === 'single'
-      ? discovery.tenant
-      : discovery?.status === 'multiple'
-        ? discovery.tenants?.find((candidate) => candidate.realm === sessionTenant)
-        : null;
-  const name = match?.displayName?.trim();
-  return match?.realm === sessionTenant && name && name.toLowerCase() !== match.realm?.toLowerCase()
-    ? name
-    : '';
+  return tenant?.realm === sessionTenant
+    ? tenant.displayName?.trim() || sessionTenant
+    : sessionTenant;
 }
 
 /**

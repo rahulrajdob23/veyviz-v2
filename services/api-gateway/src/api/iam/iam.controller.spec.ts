@@ -12,6 +12,46 @@ import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RolesGuard } from '../../auth/roles.guard';
 import type { RequestUser } from '../../auth/types';
 import { IamController } from './iam.controller';
+import { tenantState } from '../../auth/tenant-state';
+
+beforeEach(() => {
+  jest.spyOn(tenantState, 'catalogDiscoveryTenants').mockResolvedValue([]);
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+describe('authenticated tenant identity', () => {
+  function controller() {
+    return new IamController({} as never, {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      resolveScopedPermissionsInAnyScope: jest.fn().mockResolvedValue([]),
+    } as never);
+  }
+
+  it('returns only the selected tenant display name, even for a multi-tenant actor', async () => {
+    jest.mocked(tenantState.catalogDiscoveryTenants).mockResolvedValue([
+      { realm: 'tenant-a', displayName: 'Customer A' },
+      { realm: 'tenant-b', displayName: 'Customer B' },
+    ]);
+    const result = await controller().currentAccess('tenant-a', {
+      headers: {}, user: requestUser({ tenantId: 'tenant-a' }),
+    } as never);
+    expect(result.tenant).toEqual({ realm: 'tenant-a', displayName: 'Customer A' });
+    expect(result.permissions).toEqual([]);
+  });
+
+  it('retains the authenticated realm when the catalogue is missing or unavailable', async () => {
+    const instance = controller();
+    const req = { headers: {}, user: requestUser({ tenantId: 'tenant-a' }) } as never;
+    expect((await instance.currentAccess('tenant-a', req)).tenant)
+      .toEqual({ realm: 'tenant-a', displayName: 'tenant-a' });
+    jest.mocked(tenantState.catalogDiscoveryTenants).mockRejectedValueOnce(new Error('unavailable'));
+    expect((await instance.currentAccess('tenant-a', req)).tenant)
+      .toEqual({ realm: 'tenant-a', displayName: 'tenant-a' });
+  });
+});
 
 type ResolverMock = Pick<
   PermissionsResolverService,

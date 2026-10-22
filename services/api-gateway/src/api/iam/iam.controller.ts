@@ -19,6 +19,7 @@ import { resolveDashboardStatsTrialSite } from '../../ws/dashboard-stats-trial-s
 import { expandPermissionAliases } from '../../auth/permission-aliases';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import { Tenant } from '../../auth/tenant.decorator';
+import { tenantState } from '../../auth/tenant-state';
 import type { RequestUser } from '../../auth/types';
 import { getRequestAuditMetadata, resolveRequestSourceIp } from '../../common/request-audit';
 import { ZodValidationPipe } from '../../common/zod.pipe';
@@ -175,7 +176,14 @@ export class IamController {
         }
       : undefined;
 
+    // Branding comes from the selected authenticated tenant, not email discovery.
+    // A catalogue outage must not turn a valid permission response into a failure.
+    const tenantDisplayName = await tenantState.catalogDiscoveryTenants()
+      .then((tenants) => tenants?.find((tenant) => tenant.realm === tenantId)?.displayName?.trim())
+      .catch(() => undefined);
+
     return {
+      tenant: { realm: tenantId, displayName: tenantDisplayName || tenantId },
       principalType,
       principalIds,
       roles: user.roles ?? [],

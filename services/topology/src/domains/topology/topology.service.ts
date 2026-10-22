@@ -447,6 +447,7 @@ export class TopologyDomainService {
         allowed = await this.iam.hasSiteWritePermission({
           tenantId,
           siteId,
+          ...(payload.id === undefined ? { siteUpsert: true as const } : {}),
           principalIds: [...new Set(auth.principalIds.map((id) => id.trim()))],
           sourceIp: auth.sourceIp,
           requestId: payload.requestId,

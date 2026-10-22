@@ -99,7 +99,6 @@ import {
   isForbiddenErrorMessage,
 } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
-import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { useDashboardStatsStream } from '@/hooks/use-dashboard-stats-stream';
 import type { MallEstimateHistoryPoint } from '@/components/dashboard/hub-dashboard-charts';
 import {
@@ -1265,34 +1264,8 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   const t = useTranslations('dashboard');
   const isRtl = isRtlLocale(locale);
   const { access } = useEffectiveAccess();
-  const menuConfig = useMenuConfig();
   const { data: session } = useSession();
-  const email = session?.user?.email;
-  const [workspaceName, setWorkspaceName] = useState('');
-  useEffect(() => {
-    const controller = new AbortController();
-    setWorkspaceName('');
-    if (email && menuConfig.tenant) {
-      void fetch('/api/auth/discovery', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-        cache: 'no-store',
-        signal: controller.signal,
-      })
-        .then(async (response) => (response.ok ? response.json() : null))
-        .then((result) => {
-          if (!controller.signal.aborted)
-            setWorkspaceName(
-              resolveAuthenticatedDashboardWorkspaceTitle(result, menuConfig.tenant),
-            );
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setWorkspaceName('');
-        });
-    }
-    return () => controller.abort();
-  }, [email, menuConfig.tenant]);
+  const workspaceName = resolveAuthenticatedDashboardWorkspaceTitle(access?.tenant, session?.tenant);
   const canManageInventory = hasAccess(access, INVENTORY_NAV_ACCESS);
   const {
     agents,
