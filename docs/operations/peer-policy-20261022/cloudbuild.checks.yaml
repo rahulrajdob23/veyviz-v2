@@ -15,11 +15,10 @@ steps:
       - -ceu
       - |
         corepack enable pnpm
-        pnpm install --frozen-lockfile --filter veyviz-hub --filter @veyviz/web... --filter @veyviz/api-gateway... --filter @veyviz/analytics... --filter @veyviz/signaling... --filter @veyviz/mqtt-bridge... --filter @veyviz/runtime-config-controller... --filter @veyviz/topology...
+        pnpm install --frozen-lockfile --filter veyviz-hub --filter @veyviz/web... --filter @veyviz/api-gateway... --filter @veyviz/analytics... --filter @veyviz/signaling... --filter @veyviz/mqtt-bridge... --filter @veyviz/runtime-config-controller...
         pnpm --filter @veyviz/contracts build
         pnpm --filter @veyviz/shared test
         pnpm --filter @veyviz/internal-rpc build
-        pnpm --filter @veyviz/topology build
   - id: gateway
     waitFor: ['dependencies']
     name: node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8
@@ -66,7 +65,7 @@ steps:
       - -ceu
       - |
         corepack enable pnpm
-        pnpm --filter @veyviz/web exec jest --runInBand --runTestsByPath components/webrtc/WebRTCPlayer.spec.ts lib/live/connector-peer.spec.ts lib/live/viewer-route-attempts.spec.ts components/live/sd-playback-surface.spec.ts components/sd-preview-ticket-access.spec.ts components/live/live-grid-site-collapse.spec.ts app/api/live/credentials/route.spec.ts 'app/web-api/live/connector-transport/[operation]/route.spec.ts'
+        pnpm --filter @veyviz/web exec jest --runInBand --runTestsByPath components/webrtc/WebRTCPlayer.spec.ts lib/live/connector-peer.spec.ts lib/live/viewer-route-attempts.spec.ts components/live/sd-playback-surface.spec.ts components/sd-preview-ticket-access.spec.ts components/live/live-grid-site-collapse.spec.ts app/api/live/credentials/route.spec.ts 'app/web-api/live/connector-transport/[operation]/route.spec.ts' 'app/web-api/live/whep/[...path]/route.spec.ts'
         pnpm --filter @veyviz/web exec tsc --noEmit
   - id: render
     waitFor: ['dependencies', 'renderer-tool']
