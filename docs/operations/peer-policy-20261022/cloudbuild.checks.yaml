@@ -6,6 +6,7 @@ steps:
   - id: renderer-tool
     name: gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae
     entrypoint: bash
+    env: ['BUILD_ID=${BUILD_ID}', 'PROJECT_ID=${PROJECT_ID}']
     args:
       - -ceu
       - |
@@ -15,11 +16,11 @@ steps:
         echo '4c81d8a11c28976ab18f3be2ce24f39b2e5997110f59b457fe21b9a5ea1204e7  /workspace/legacy-guard-fixtures.tar.gz' | sha256sum --check --strict
         tar -xzf /workspace/legacy-guard-fixtures.tar.gz -C /workspace --wildcards 'prospective-gate-policy.actual.json' 'prospective-policy-evidence/*' 'prospective-source/*'
         export PYTHONPATH="$$(gcloud info --format='value(installation.sdk_root)')/lib/third_party"
-        python3 -m unittest discover -s tools/deploy -p mobile-csa-bridge-control.test.py
+        python3 -u tools/deploy/mobile-csa-bridge-control.test.py
   - id: dependencies
     name: node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8
     entrypoint: bash
-    env: ['CI=1', 'HUSKY=0', 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1', 'NODE_OPTIONS=--max-old-space-size=4096']
+    env: ['CI=1', 'HUSKY=0', 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1', 'NODE_OPTIONS=--max-old-space-size=4096', 'BUILD_ID=${BUILD_ID}', 'PROJECT_ID=${PROJECT_ID}']
     args:
       - -ceu
       - |
@@ -29,6 +30,7 @@ steps:
         pnpm --filter @veyviz/shared test
         pnpm --filter @veyviz/internal-rpc build
         node tools/deploy/reports-image-update.test.cjs
+        node --test tools/deploy/render-helm-viewer-policy-checksum.test.mjs
   - id: gateway
     allowFailure: true
     waitFor: ['dependencies']

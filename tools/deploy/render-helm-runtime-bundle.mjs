@@ -173,6 +173,17 @@ const ALERT_MEDIA_UPLOAD_GCS_CHECKSUM_EXPRESSION = [
 const PLATFORM_OPERATOR_REALM_CHECKSUM_EXPRESSION =
   '.Values.platformOperator.realm | default "" | sha256sum';
 
+// This value has its own runtime checksum. Keep the static source-body hash
+// identical to the pre-policy ConfigMap so the reviewed additive chart delta
+// does not rewrite unrelated static bindings.
+const VIEWER_POLICY_CONFIG_MAPS = new Map([
+  ['web', 'web-config'],
+  ['api-gateway-alerts', 'api-gateway-alerts-config'],
+  ['api-gateway-core', 'api-gateway-core-config'],
+  ['signaling', 'signaling-config'],
+  ['mqtt-bridge', 'mqtt-bridge-config'],
+]);
+
 const TENANT_INGEST_DOMAIN_CONFIG_MAPS = new Set([
   'api-gateway-alerts-config',
   'api-gateway-core-config',
@@ -628,6 +639,8 @@ function annotateConfigMapDependencyChecksums(documents) {
     ) {
       const binding = structuredClone(document);
       rewriteRuntimeFeatureConfigKeys(binding);
+      if ([...VIEWER_POLICY_CONFIG_MAPS.values()].includes(document.metadata.name))
+        delete binding.data?.LIVE_VIEWER_DELIVERY_POLICY;
       configMapHashes.set(document.metadata.name, featureBindingChecksum(binding, hashConfigMap));
     }
   }
@@ -654,6 +667,11 @@ function annotateConfigMapDependencyChecksums(documents) {
     }
     podTemplate.metadata.annotations['checksum.veyviz.com/tenant-catalog'] =
       '{{ toJson .Values.tenantCatalog | sha256sum }}';
+    if (document.kind === 'Deployment' &&
+        dependencies.includes(VIEWER_POLICY_CONFIG_MAPS.get(document.metadata?.name))) {
+      podTemplate.metadata.annotations['checksum.veyviz.com/viewer-delivery-policy'] =
+        '{{ .Values.runtime.viewerDeliveryPolicy | default "" | sha256sum }}';
+    }
     if (AI_SERVICE_MODE_DEPLOYMENTS.has(document.metadata?.name)) {
       podTemplate.metadata.annotations['checksum.veyviz.com/ai-service-deployment-mode'] =
         '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}';
