@@ -1,0 +1,228 @@
+{
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "timeout": "7200s",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY",
+    "requestedVerifyOption": "VERIFIED"
+  },
+  "substitutions": {
+    "_SOURCE_REVISION": "REQUIRED_SOURCE_REVISION",
+    "_RELEASE_CONFIG_DIGEST": "REQUIRED_RELEASE_CONFIG_DIGEST",
+    "_TAG": "REQUIRED_TAG"
+  },
+  "steps": [
+    {
+      "id": "verify-release-provenance",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "entrypoint": "bash",
+      "args": [
+        "-ceu",
+        "[[ '${_SOURCE_REVISION}' =~ ^[a-f0-9]{40}$$ ]]\n[[ '${_RELEASE_CONFIG_DIGEST}' =~ ^[a-f0-9]{64}$$ ]]\n[[ '${_TAG}' =~ ^peer-[a-f0-9]{12}$$ ]]\nif test -d .git; then test \"$$(git rev-parse HEAD)\" = '${_SOURCE_REVISION}'; fi"
+      ]
+    },
+    {
+      "id": "buildx",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "args": [
+        "buildx",
+        "create",
+        "--name",
+        "veyviz-peer-policy",
+        "--driver",
+        "docker-container",
+        "--driver-opt",
+        "image=moby/buildkit@sha256:de10faf919fc71ba4eb1dd7bd6449566d012b0c9436b1c61bfee21d621b009aa",
+        "--use",
+        "--bootstrap"
+      ]
+    },
+    {
+      "id": "web",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "waitFor": [
+        "buildx"
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz-peer-policy",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "--build-arg",
+        "PNPM_INSTALL_OPTIONS=--frozen-lockfile",
+        "--label",
+        "org.opencontainers.image.revision=${_SOURCE_REVISION}",
+        "-f",
+        "apps/web/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web:${_TAG}",
+        "."
+      ]
+    },
+    {
+      "id": "api-gateway",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "waitFor": [
+        "web"
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz-peer-policy",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "--build-arg",
+        "PNPM_INSTALL_OPTIONS=--frozen-lockfile",
+        "--label",
+        "org.opencontainers.image.revision=${_SOURCE_REVISION}",
+        "-f",
+        "services/api-gateway/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:${_TAG}",
+        "."
+      ]
+    },
+    {
+      "id": "analytics-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "waitFor": [
+        "api-gateway"
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz-peer-policy",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "--build-arg",
+        "PNPM_INSTALL_OPTIONS=--frozen-lockfile",
+        "--label",
+        "org.opencontainers.image.revision=${_SOURCE_REVISION}",
+        "-f",
+        "services/analytics/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service:${_TAG}",
+        "."
+      ]
+    },
+    {
+      "id": "signaling",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "waitFor": [
+        "buildx"
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz-peer-policy",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "--build-arg",
+        "PNPM_INSTALL_OPTIONS=--frozen-lockfile",
+        "--label",
+        "org.opencontainers.image.revision=${_SOURCE_REVISION}",
+        "-f",
+        "services/signaling/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling:${_TAG}",
+        "."
+      ]
+    },
+    {
+      "id": "mqtt-bridge",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "waitFor": [
+        "signaling"
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz-peer-policy",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "--build-arg",
+        "PNPM_INSTALL_OPTIONS=--frozen-lockfile",
+        "--label",
+        "org.opencontainers.image.revision=${_SOURCE_REVISION}",
+        "-f",
+        "services/mqtt-bridge/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge:${_TAG}",
+        "."
+      ]
+    },
+    {
+      "id": "runtime-config-controller",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "waitFor": [
+        "mqtt-bridge"
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz-peer-policy",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "--build-arg",
+        "PNPM_INSTALL_OPTIONS=--frozen-lockfile",
+        "--label",
+        "org.opencontainers.image.revision=${_SOURCE_REVISION}",
+        "-f",
+        "services/runtime-config-controller/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller:${_TAG}",
+        "."
+      ]
+    }
+  ],
+  "images": [
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web:${_TAG}",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:${_TAG}",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service:${_TAG}",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling:${_TAG}",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge:${_TAG}",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller:${_TAG}"
+  ]
+}
