@@ -78,7 +78,7 @@ describe('ZonesService authorization snapshot binding', () => {
     const input = { ...f.input, floorId: 'floor-a' };
     const scope = await f.service.resolveUpsertScope(input, 'tenant-a');
     await expect(f.service.upsert(input, 'tenant-a', scope)).resolves.toMatchObject({ id: 'zone-a', floorId: 'floor-a' });
-    const fresh = { ...input, id: 'new-zone' };
+    const fresh = { ...input, id: 'new-zone', bounds: { ...bounds, x: 0.2 } };
     const freshScope = await f.service.resolveUpsertScope(fresh, 'tenant-a');
     expect(freshScope.current).toBeUndefined();
     await expect(f.service.upsert(fresh, 'tenant-a', freshScope)).resolves.toMatchObject({ id: 'new-zone', floorId: 'floor-a' });
