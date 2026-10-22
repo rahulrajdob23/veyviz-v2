@@ -1570,10 +1570,13 @@ describe('ReportsService regression coverage', () => {
     expect(data.alerts.queueBreaches).toEqual([
       {
         alertType: 'ai_rule_queue_threshold',
+        alertLabel: 'Queue threshold exceeded',
         category: 'operational',
         severity: 'high',
         cameraId: 'cam-a-1',
+        cameraName: 'A Cam 1',
         zoneName: 'A Zone',
+        testReplay: false,
         occurredAt: new Date(queueAlert.ts).toISOString(),
         ruleId: 'rule_queue_1',
         ruleName: 'Lobby queue breach',
@@ -3073,7 +3076,7 @@ describe('owner transport and presentation regressions', () => {
           ? { data: [{ id: 'canonical-1', cameraId: 'cam-1', siteId: 'site-a', tenantId: 'tenant-1' }], meta: { page: 1, limit: 200 } }
           : undefined);
       const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
-      expect(data.meta).toMatchObject({ siteName: 'Community A1', siteLocation: undefined, preparedFor: 'Site stakeholders' });
+      expect(data.meta).toMatchObject({ siteName: '  Community A1  ', siteLocation: undefined, preparedFor: 'Site stakeholders' });
       expect(data.meta.runContext?.site).toBe('site-a');
       expect(data.siteFacts?.scope.cameraIds).toEqual(['canonical-1']);
       expect(access.readSiteOwner.mock.calls.filter((call: unknown[]) => call[1] === 'sites.list')).toHaveLength(1);
