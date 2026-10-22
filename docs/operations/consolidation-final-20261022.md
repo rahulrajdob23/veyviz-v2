@@ -1,5 +1,7 @@
 # Source consolidation â€” 22 October 2026
 
+HISTORICAL MERGE RECORD: the human later withdrew all thirteen peer-policy changes. They are reverted from current source in both local/pushed branches; unrelated fixes remain preserved. Use [the current restoration record](restore-streaming-197-20261022.md), not this historical merge, for release scope.
+
 Authoritative folder: `E:/vw/veyviz-mobile-app-v2`.
 Repository: `https://github.com/accumenbridge/veyviz-mobile-app-v2.git`.
 Branch: `codex/staging-acceptance-20261011`.

@@ -924,6 +924,10 @@
   ],
   "sourceConsolidation": {
     "complete": true,
+    "peerPolicyCurrentlyIncluded": false,
+    "peerPolicyWithdrawalAuthoritativeRevert": "f78a9b5ff3f033c4798398957313a2d393efaad8",
+    "peerPolicyWithdrawalPeerBranchRevert": "b9d61c58d14a63cc63092ae82f539e98bf0bac38",
+    "peerPolicyWithdrawalRecord": "docs/operations/restore-streaming-197-20261022.md",
     "branch": "codex/staging-acceptance-20261011",
     "pendingCheckpoint": "94bb5a5cb234e7375d4e5aecd20f15a8a2ff01a7",
     "mergedSource": "57df26a544fdc0f34c3f66957048fb77ec4126ba",

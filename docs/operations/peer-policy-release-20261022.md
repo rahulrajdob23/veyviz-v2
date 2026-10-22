@@ -1,5 +1,7 @@
 # Peer-policy release checkpoint, 22 October 2026
 
+HISTORICAL: the human subsequently ordered restoration of197 and removal of peer-policy source. The continuation below is superseded by [the restoration record](restore-streaming-197-20261022.md); do not resume198 qualification or redeployment.
+
 Root stopped new checks at account usage93%, from the authorized92% baseline (one percentage point). Exact raw task-token percentages are not exposed.
 
 - Source remains consolidated in E:/vw/veyviz-mobile-app-v2, branch codex/staging-acceptance-20261011. Release executor203181ea05d6d913f97cdf677d2cc60bf1b6aa7b. The fifteen newer unrelated saved changes remain unreleased; this release covers the six peer-policy images only.

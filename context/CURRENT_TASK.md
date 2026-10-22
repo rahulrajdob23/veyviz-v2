@@ -1,4 +1,8 @@
-# Peer-policy release checkpoint — 22 October 2026
+# Restore197 streaming — 22 October 2026
+
+- Latest human priority: restore197 streaming and remove thirteen peer-policy changes; connector bundle untouchable. Source reverts pushed: main f78a9b5ff (all75 peer paths exactly94bb, unrelated repairs preserved); peer b9d61c58d (entire tracked tree exactlyad26). No history rewrite. One native Cloud/Helm rollback e80d1341 restored197 content as deployed199; its immediate readiness postproof failed and remains recordedFAILURE. Subsequent READ-ONLY Cloud350b5b3c SUCCESS proves exact197 chart/config/manifest/hooks,35UIDs, all seven affected workloads ready with actual image digests, health/login200. Browser: all five real Aluva cameras show advancing960x576 SD simultaneously. HD attempt did not establish HD playback; no HD pass claimed. No rebuilds, no second rollback, no connector-bundle operations. [Restoration record](../docs/operations/restore-streaming-197-20261022.md). Earlier198 continuation below is historical and superseded; do not redeploy peer-policy source or resume its checker work.
+
+# Historical peer-policy release checkpoint — 22 October 2026
 
 - Actual Helm197 to198 completed; retained metadata198 deployed. Global Cloudfd3ba168 FAILURE at postproof: the guard rejected normal Pod checksum inheritance. Astra confirmed cause; do not repeat Helm. Minimal guard/test correction saved but not Cloud-qualified. SD/HD browser playback and corrected read-only198 postproof remain unverified. Stopped at authorized usage92→93. Exact evidence and next step: [peer-policy release checkpoint](../docs/operations/peer-policy-release-20261022.md). Connector bundle untouched; fifteen unrelated saved source changes remain unreleased.
 
