@@ -2185,7 +2185,7 @@ class TopologyImageBridgeTests(unittest.TestCase):
     submit = BridgeControlTests.submit
     bind = OperatorImageBridgeTests.bind
     member = OperatorImageBridgeTests.member
-    reseal_member = OperatorImageBridgeTests.reseal_member
+    reseal_member = GatewayImageBridgeTests.reseal_member
 
     def setUp(self):
         OperatorImageBridgeTests.setUp(self)
