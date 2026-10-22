@@ -2340,5 +2340,129 @@ class TopologyImageBridgeTests(unittest.TestCase):
             command.assert_not_called()
 
 
+
+class PriorityRecipeTests(unittest.TestCase):
+    def proof(self, name):
+        recipe = control.PRIORITY_CHECK_RECIPES[name]
+        build_id = '12345678-1234-1234-1234-123456789abc'
+        steps = copy.deepcopy(recipe['steps'])
+        for step in steps:
+            step.update(status='SUCCESS', exitCode=0)
+            step['args'] = [a.replace('__BUILD_ID__', build_id) for a in step['args']]
+        return {'id': build_id, 'source': {'connectedRepository': {'revision': recipe['source']}}, 'substitutions': {'_SOURCE_REVISION': recipe['source']}, 'steps': steps}
+
+    def test_all_three_exact_native_recipes_and_dispatch(self):
+        for name in control.PRIORITY_CHECK_RECIPES:
+            proof = self.proof(name)
+            control.validate_priority_checks(proof, name)
+            self.assertTrue(control.priority_checks_selected(proof))
+        control.validate_topology_checks(self.proof('topology'))
+        control.validate_web_checks(self.proof('web-inventory-consumer'))
+        joint = self.proof('gateway-iam')
+        self.assertEqual(control.operator_check_steps(gateway=True, checks=joint), control.operator_check_steps(iam=True, checks=joint))
+        self.assertEqual(control.operator_check_steps(gateway=True, checks={'steps': []}), ['dependencies', 'gateway'])
+        self.assertEqual(control.operator_check_steps(web=True, checks={'steps': []}), control.WEB_CHECK_STEPS)
+
+    def test_recipe_source_builder_environment_payload_gate_and_retention_are_bound(self):
+        for name in control.PRIORITY_CHECK_RECIPES:
+            original = self.proof(name)
+            for mutate in [lambda p: p['source']['connectedRepository'].update(revision='b'*40), lambda p: p['substitutions'].update(_SOURCE_REVISION='b'*40), lambda p: p['steps'][0].update(name='node:latest'), lambda p: p['steps'][0].update(env=[]), lambda p: p['steps'][0].update(args=['-cu','true']), lambda p: p['steps'][1].update(args=['-ceu','true']), lambda p: p['steps'][2].update(args=['-ceu','true']), lambda p: p['steps'][1].update(waitFor=['-']), lambda p: p['steps'][0].update(dir='elsewhere'), lambda p: p['steps'][0].update(secretEnv=['TOKEN']), lambda p: p['steps'].reverse()]:
+                proof = copy.deepcopy(original)
+                mutate(proof)
+                with self.assertRaises(ValueError, msg=name):
+                    control.validate_priority_checks(proof, name)
+
+    def test_native_success_does_not_admit_nonzero_exit_or_allowexitcodes(self):
+        for name in control.PRIORITY_CHECK_RECIPES:
+            original = self.proof(name)
+            for index in range(3):
+                for field, value in [('status','FAILURE'), ('exitCode',1), ('allowExitCodes',[0]), ('allowFailure', index != 0)]:
+                    proof = copy.deepcopy(original)
+                    proof['steps'][index][field] = value
+                    with self.assertRaises(ValueError, msg=(name,index,field)):
+                        control.validate_priority_checks(proof, name)
+
+    def test_gateway_split_cannot_be_rejoined_or_truncated(self):
+        proof = self.proof('gateway-iam')
+        args = proof['steps'][0]['args']
+        self.assertEqual(len(args), 5)
+        self.assertTrue(all(len(a.encode('utf-8')) <= 10000 for a in args))
+        args[3:] = [''.join(args[3:])]
+        with self.assertRaises(ValueError):
+            control.validate_priority_checks(proof, 'gateway-iam')
+
+
+class IamImageBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+
+    def setUp(self):
+        GatewayImageBridgeTests.setUp(self)
+        revision = control.PRIORITY_CHECK_RECIPES['gateway-iam']['source']
+        self.admission.update(kind=control.IAM_IMAGE_KIND, effectType=control.IAM_IMAGE_EFFECT)
+        image = copy.deepcopy(self.admission['imageUpdate']['images']['api-gateway'])
+        self.native['source']['connectedRepository']['revision'] = revision
+        self.native['substitutions']['_SOURCE_REVISION'] = revision
+        self.native['steps'][-1]['id'] = 'iam-service'
+        self.native['results']['images'][0]['name'] = self.native['results']['images'][0]['name'].replace('/api-gateway', '/iam-service')
+        provider = self.reseal_member('qualified-build.original.json', self.native)
+        image.update(imageSourceRevision=revision, qualifiedStepIds=['verify-release-provenance','buildx','iam-service'], qualifiedImageServices=['iam-service'], qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+        self.proof.update(PriorityRecipeTests.proof(self, 'gateway-iam'))
+        self.admission['qualification']['buildId'] = self.proof['id']
+        self.proof.update(projectId='veyviz-staging', status='SUCCESS')
+        self.proof['source']['connectedRepository']['repository'] = self.native['source']['connectedRepository']['repository']
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        self.runtime.update(kind='iam-image-update-v1', images={'iam-service': {k:v for k,v in image.items() if k != 'providerNative'}}, slots=[{'part':'manifest','kind':'Deployment','name':'iam-service','container':'iam-service','service':'iam-service'}])
+        runtime = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest.update(kind='qualified-iam-image-only-live-source-v1', imageUpdate={'baselineRevision':183,'images':self.runtime['images']})
+        manifest = self.bind(self.repo/'source-manifest.json', self.manifest)
+        self.admission['imageUpdate'].update(images={'iam-service':image}, checksStepIds=control.priority_check_steps('gateway-iam'), runtimeInput=runtime, sourceManifest=manifest)
+        self.seal()
+
+    def test_iam_single_image_exact_joint_checks_preview_submission_and_no_retry(self):
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo/'canonical-iam-image-only-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_iam_rejects_joint_image_effect_or_wrong_slot(self):
+        original = copy.deepcopy(self.runtime)
+        for mutate in [lambda r: r['slots'][0].update(container='api-gateway'), lambda r: r['slots'].append(copy.deepcopy(r['slots'][0]))]:
+            self.runtime = copy.deepcopy(original)
+            mutate(self.runtime)
+            self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+            self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo/'source-manifest.json', self.manifest)
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'IAM_EXACT_SINGLE_SLOT'):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_iam_retains_65minute_reserve(self):
+        control.validate(self.inputs,self.admission,self.repo,self.now+datetime.timedelta(minutes=15),self.run_command)
+        with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            control.validate(self.inputs,self.admission,self.repo,self.now+datetime.timedelta(minutes=15,seconds=1),self.run_command)
+
+    def test_iam_preparer_rejects_mixed_flags_and_effects_before_commands(self):
+        spec = importlib.util.spec_from_file_location('iam_prepare',Path(__file__).parent/'operator-label-image-update/prepare.py')
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        configs = [{'iamOnly':True,k:True} for k in ['gatewayOnly','webOnly','alertsOnly','topologyOnly','providerEffectsAuthorized','phoneEffectsAuthorized','sendAuthorized']]+[{'iamOnly':'true'}]
+        for config in configs:
+            with self.assertRaises(AssertionError), patch.object(prepare.subprocess,'check_output',side_effect=AssertionError('No commands')) as command:
+                prepare.main(config,self.repo/'not-created')
+            command.assert_not_called()
+
+
 if __name__ == '__main__':
     unittest.main()
