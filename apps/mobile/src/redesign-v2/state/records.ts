@@ -110,9 +110,9 @@ export function buildNameMaps(input: {
     if (id && name) camera.set(id, name);
     if (cameraId) aliases.set(cameraId, aliases.has(cameraId) ? null : name);
   }
-  for (const [alias, name] of aliases) {
+  aliases.forEach((name, alias) => {
     if (name && !cameraIds.has(alias)) camera.set(alias, name);
-  }
+  });
 
   const site = new Map<string, string>();
   for (const row of input.sites) {
