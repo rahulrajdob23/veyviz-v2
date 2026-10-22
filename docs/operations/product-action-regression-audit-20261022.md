@@ -39,6 +39,25 @@ The audit established specific migration omissions below. It did not establish
 that each current journey passed in an earlier deployed version. Earlier success
 with a different actor, permission set or endpoint cannot prove that history.
 
+### Reproduced site failure: exact source chronology
+
+- `61bf7aa95945936c0d609f75e3c3409a1763562b` (17 September 2026,
+  22:23 IST) added the reporting-time second IAM check and `hasSiteWritePermission`.
+  Previously, Topology performed internal authentication/body validation and then
+  called `sites.upsert` directly.
+- `42eb245cdc9f2bb7e70ba19b4dd2b7fbc597734a` (5 October 2026,
+  14:09 IST) made IAM validate topology references before evaluating bindings.
+  A missing site therefore returned no permissions before global grants.
+- `32cbb94c078dd59bbe97c87b88167a532c5c5dc4` (11 October 2026,
+  13:11 IST) introduced Gateway `siteUpsert:true` and the restricted absent-site
+  exception in IAM/reference validation. It did not update Topology's second check
+  or IAM client to carry that new instruction.
+
+The incompatibility was created across those changes, and the October 11 repair
+was incomplete. September's code did not omit an already-existing flag: the flag
+arrived later. This establishes source chronology, not each commit's deployment
+date or the exact historical build the human previously used.
+
 ## Confirmed additional source defects
 
 All five triggers assume the required authenticated role and a valid relevant
