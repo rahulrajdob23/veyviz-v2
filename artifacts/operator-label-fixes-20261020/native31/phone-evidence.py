@@ -62,7 +62,8 @@ elif mode=='credential':
  values={m.group(1).lower():m.group(2).strip() for m in re.finditer(r'(?im)^(username|password)\s*:\s*(.+)$',records[index-1])}
  value=values[field];assert value and value.isascii() and '\n' not in value and '\r' not in value and '%s' not in value
  # Input is passed through non-echoing stdin, never command arguments/history/logs.
- result=subprocess.run(['rtk','proxy','adb','-s',serial,'shell','-T','sh','-s'],input='input text '+shlex.quote(value.replace(' ','%s'))+'\n',text=True,capture_output=True)
+ clear='input keyevent KEYCODE_MOVE_END\ninput keyevent '+' '.join(['KEYCODE_DEL']*96)+'\n' if len(sys.argv)>4 and sys.argv[4]=='clear' else ''
+ result=subprocess.run(['rtk','proxy','adb','-s',serial,'shell','-T','sh','-s'],input=clear+'input text '+shlex.quote(value.replace(' ','%s'))+'\n',text=True,capture_output=True)
  if result.returncode:raise RuntimeError('Private credential input failed; details withheld')
  print(json.dumps({'credentialRecord':index,'field':field,'typedViaStdin':True,'secretLogged':False}))
 elif mode in ['frames','frames-file']:

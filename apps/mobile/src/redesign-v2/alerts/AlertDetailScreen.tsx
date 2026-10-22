@@ -135,6 +135,7 @@ function toEvidence(model: AlertDetailModel): EvidenceViewerAlert {
   const location = [model.site, model.zone].filter(Boolean).join(' · ');
   return {
     alertId: model.id,
+    testReplay: model.testReplay,
     cameraName: model.camera,
     location: location || null,
     occurredAt: model.occurredAt,
@@ -433,6 +434,7 @@ export function AlertDetailScreen({
         >
           {(model) => (
             <View style={{ gap: theme.spacing.md }}>
+              {model.testReplay ? <Text accessibilityLabel="TEST REPLAY" style={{ paddingHorizontal: theme.spacing.md, color: theme.color.warning, fontFamily: theme.fontFamily.bold, fontSize: theme.fontSize.label }}>TEST REPLAY</Text> : null}
               {/* The photograph of what happened leads the screen, edge to
                   edge, with the workflow pill overlaid on it - the design's
                   own layout. Four lines of grey text used to sit above the

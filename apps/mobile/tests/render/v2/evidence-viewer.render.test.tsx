@@ -71,6 +71,31 @@ function wrap(node: React.ReactElement, services: unknown) {
 }
 
 describe('EvidenceViewerScreen', () => {
+  it('preserves the exact configured camera name in the evidence caption', async () => {
+    const { services, previewDeferred } = harness();
+    const view = wrap(<EvidenceViewerScreen evidence={evidence({ cameraName: '  camera_code-01  ' })} onClose={jest.fn()} />, services);
+    await act(async () => {
+      previewDeferred.resolve({ ok: true, data: { alertId: 'alert-1', kind: 'preview', uri: 'file:///still.jpg', expiresAt: '' }, meta: {} });
+      await Promise.resolve();
+    });
+    const name = within(view.getByTestId('evidence-viewer.caption')).getByText(/camera_code-01/);
+    expect(name.props.children).toBe('  camera_code-01  ');
+  });
+
+  it('retains the English replay warning while evidence loads or fails and never infers it from a camera name', async () => {
+    const { services, previewDeferred } = harness();
+    const view = wrap(<EvidenceViewerScreen evidence={evidence({ testReplay: true })} onClose={jest.fn()} />, services);
+    expect(view.getByLabelText('TEST REPLAY')).toBeTruthy();
+    await act(async () => {
+      previewDeferred.resolve({ ok: false, error: { code: 'HTTP_503', status: 503, message: 'Unavailable', retryable: true } });
+      await Promise.resolve();
+    });
+    expect(view.getByLabelText('TEST REPLAY')).toBeTruthy();
+    view.unmount();
+    const live = wrap(<EvidenceViewerScreen evidence={evidence({ cameraName: 'TEST REPLAY Camera' })} onClose={jest.fn()} />, harness().services);
+    expect(live.queryByLabelText('TEST REPLAY')).toBeNull();
+  });
+
   it('keeps metadata outside contained still and video viewports while retaining protected media and close behavior', async () => {
     const { services, previewDeferred, clipDeferred } = harness();
     const onClose = jest.fn();

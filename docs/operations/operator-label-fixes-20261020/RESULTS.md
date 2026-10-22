@@ -12,6 +12,15 @@ All L01–L26 from [the audit](../operator-label-audit-20261020.md) remain requi
 
 ## Current state
 
+**Latest checkpoint supersedes historical entries below:** main labels are deployed through Helm188; inventory follow-up is actual189 (Web `a25c1946`). Runtime Cloud `68f7a49d-2041-41ca-a7c4-fcb359abc34c` passed5/5. All26 original findings remain in scope and none has complete variant acceptance.
+
+Human confirmed actual receipt of the first controlled email and second controlled WhatsApp text. The email tracking link preserved its exact alert through sign-in and opened the correct authorized replay modal. WhatsApp received text matches all5 captured parameters; image recipient receipt is unconfirmed. See NOTIFICATION-EVIDENCE.md. Existing template has no alert-link field; L06 stays open. No Arabic testing or Meta administration occurred.
+
+Native31 is installed from exact7577 source; native Cloud `ae364713` and32-test qualification `a1a4eeb1` passed. Actual5-stream grids passed bounded checks; full-screen playback stalled while indicating LIVE, cause unestablished. Kapil cannot access required label-positive surfaces. No account/grant/settings change was made. Phone effects ended16:17:28UTC; see MOBILE-EVIDENCE.md. Root must capture post-phone no-send proof during the next runtime capsule.
+
+Actual189 browser checks exposed related callers still needing repair: Forensics source-ID inputs; Analytics reference filters, raw infrastructure IDs and calibration badges; LPR persisted camera/zone names; report-history internal filenames and stale site names; exact whitespace and camera plurals. Current isolated source57bb10865 plus subsequent disjoint caller commits is **not deployed**. Strict Web Cloud `d8ff8c00` passed42 checks; label Cloud `7898cc5f` failed the new plural test's ESM/CommonJS import setup. That setup is corrected in source; no pass is claimed until combined qualification. Gateway group-identity qualification `0c21b3a4` is queued/running. Next release will be compatible Gateway-only then Web-only, coordinated with the authorized orchestrator; no190/191 runtime dispatch yet.
+
+
 Implementation snapshot `03c86d4f4edd0719c92107a5b9147c871b9eac57` is pushed. Cloud qualification `36457dc1-cb63-4088-9f71-ff4c029c9200` failed; original receipt and full log are retained under `artifacts/operator-label-fixes-20261020/checks-36457dc1/`. All six corrected product groups passed in Cloud `ff43d93f-5bf3-418c-a176-63e46b3d6adf`; that overall build failed release-fixture setup. Complete guard checks passed separately in `a9325d67-0924-4386-afb8-778a1889e18f`. No label deployment or runtime acceptance is claimed.
 
 - Latest human direction: verify English only. Retain Arabic implementation support, but Arabic tests and actual delivery verification are excluded and must not be reported as passes.

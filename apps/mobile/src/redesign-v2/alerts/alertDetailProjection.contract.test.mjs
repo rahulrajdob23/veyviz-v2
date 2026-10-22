@@ -147,3 +147,18 @@ test('unknown severity never claims urgency it was not given', () => {
   assert.equal(model.tone, 'neutral');
   assert.equal(model.toneLabel, 'Alert');
 });
+
+test('English detail honors exact configured labels and carries explicit replay independently of camera names', () => {
+  for (const marker of [{ testReplay: true }, { title: 'TEST REPLAY - legacy event' }, { tags: ['test-replay'] }]) {
+    const model = m.projectAlertDetail(names, {
+      id: 'configured-replay', title: 'Old producer title', typeKey: 'custom_operator_type',
+      typeLabel: '  operator_code_01  ', cameraId: 'camera-1', ...marker,
+    });
+    assert.equal(model.title, 'TEST REPLAY —   operator_code_01  ');
+    assert.equal(model.titleKey, undefined);
+    assert.equal(model.testReplay, true);
+  }
+  const live = m.projectAlertDetail(names, { id: 'live', typeLabel: 'operator_code_01', cameraName: 'TEST REPLAY Camera' });
+  assert.equal(live.title, 'operator_code_01');
+  assert.equal(live.testReplay, false);
+});

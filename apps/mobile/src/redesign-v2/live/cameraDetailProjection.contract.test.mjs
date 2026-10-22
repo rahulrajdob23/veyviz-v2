@@ -54,6 +54,14 @@ function baseInput(overrides) {
   };
 }
 
+test('English camera detail preserves configured names even when they equal the resource reference', () => {
+  for (const name of ['cam-1', '  cam-1  ', 'operator_code_01']) {
+    const model = m.projectCameraDetail(baseInput({ camera: { id: 'cam-1', name } }));
+    assert.equal(model.name, name);
+    assert.equal(model.unnamed, false);
+  }
+});
+
 test('camera alert history preserves reported workflow independently of current camera health', () => {
   const acknowledgedAt = '2026-10-14T10:15:00Z';
   const cases = [

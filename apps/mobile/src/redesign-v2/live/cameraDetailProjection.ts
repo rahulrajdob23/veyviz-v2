@@ -62,9 +62,9 @@ export function recordingResourceId(camera: unknown, requestedId: string): strin
 
 // A name that equals the row's own identifier is the endpoint's fallback,
 // not a name (mirrors liveProjection.ts's readRowName for the same reason).
-function cameraName(row: unknown, id: string): string {
+function cameraName(row: unknown): string {
   const name = readString(row, 'name');
-  if (!name || name === id) return UNNAMED;
+  if (!name) return UNNAMED;
   return name;
 }
 
@@ -149,8 +149,8 @@ export function projectCameraDetail(input: {
   return {
     cameraId,
     resourceId: readString(camera, 'id')?.trim() || undefined,
-    name: cameraName(camera, cameraId),
-    unnamed: !readString(camera, 'name') || readString(camera, 'name') === cameraId,
+    name: cameraName(camera),
+    unnamed: !readString(camera, 'name'),
     business,
     site: siteId ? (names.site.get(siteId) ?? null) : null,
     zone: zoneId ? (names.zone.get(zoneId) ?? null) : null,

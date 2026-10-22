@@ -1,0 +1,18 @@
+{
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "timeout": "300s",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY"
+  },
+  "steps": [
+    {
+      "name": "gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae",
+      "id": "read-approved-whatsapp-template-metadata",
+      "entrypoint": "bash",
+      "args": [
+        "-ceu",
+        "gcloud container clusters get-credentials veyviz-staging-gke-asia-south1 --location=asia-south1-b --project=veyviz-staging --quiet\nkubectl --namespace=veyviz-staging --request-timeout=30s exec deployment/alerts-service -c alerts-service -- node -e '(async()=>{const fs=require('\\''fs'\\'');const read=(name)=>{const f=process.env[name+'\\''_FILE'\\''];return(f?fs.readFileSync(f,'\\''utf8'\\''):process.env[name]||'\\'''\\'').trim()};const token=read('\\''META_WHATSAPP_TOKEN'\\'');if(!token){console.log(JSON.stringify({available:false,reason:'\\''token-not-configured'\\''}));return}const get=async(path,query={})=>{const u=new URL('\\''https://graph.facebook.com/v26.0/'\\''+path);for(const[k,v]of Object.entries(query))u.searchParams.set(k,v);const r=await fetch(u,{headers:{Authorization:'\\''Bearer '\\''+token}});const b=await r.json();if(!r.ok)return{unavailable:true,status:r.status,errorCode:b.error?.code};return b};const debug=await get('\\''debug_token'\\'',{input_token:token});const scopes=debug.data?.granular_scopes||[];const ids=[...new Set(scopes.filter(s=>s.scope==='\\''whatsapp_business_management'\\'').flatMap(s=>s.target_ids||[]))].slice(0,5);const accounts=[];for(const id of ids){const b=await get(id+'\\''/message_templates'\\'',{fields:'\\''name,status,language,components'\\'',limit:'\\''100'\\''});accounts.push({id,unavailable:b.unavailable,errorCode:b.errorCode,templates:(b.data||[]).filter(t=>/veyviz/i.test(t.name)).map(t=>({name:t.name,status:t.status,language:t.language,components:(t.components||[]).map(c=>({type:c.type,format:c.format,text:c.text,buttons:c.buttons?.map(b=>({type:b.type,text:b.text,url:b.url}))}))}))})}console.log(JSON.stringify({scopeNames:scopes.map(s=>s.scope),debugUnavailable:debug.unavailable,debugCode:debug.errorCode,accounts}));})().catch(()=>{console.log(JSON.stringify({available:false,reason:'\\''metadata-read-failed'\\''}));process.exitCode=1})'"
+      ]
+    }
+  ]
+}

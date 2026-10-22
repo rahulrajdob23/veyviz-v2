@@ -1,3 +1,4 @@
+import { isTestReplay } from '../../services/operatorPresentation';
 import type { TFunction } from 'i18next';
 import { alertText, type AlertTextKey } from '../i18n/catalogs/alerts';
 // apps/mobile/src/redesign-v2/alerts/alertDetailProjection.ts
@@ -20,7 +21,7 @@ import type { StatusTone } from '../design-system/components';
 // Two pure readers shared with the list projection on purpose: an identifier
 // that leaks on the card leaks on the detail screen too, so both read the same
 // rule from one place.
-import { alertTitleKey, humanizeAlertTitle, humanizeKey, resolveDisplayCameraName } from './alertProjection';
+import { alertRowTitle, alertTitleKey, humanizeKey, resolveDisplayCameraName } from './alertProjection';
 
 export type AlertDetailNames = {
   camera: ReadonlyMap<string, string>;
@@ -32,6 +33,7 @@ export type AlertDetailModel = {
   id: string;
   title: string;
   titleKey?: AlertTextKey;
+  testReplay?: boolean;
   tone: StatusTone;
   toneLabel: string;
   toneKey?: AlertTextKey;
@@ -110,12 +112,10 @@ export function projectAlertDetail(
 
   return {
     id,
-    // The row's own title is the only human headline that exists - typeKey is
-    // a machine key and is never rendered. When the server puts its own key in
-    // `title` anyway, humanizeAlertTitle turns it back into words rather than
-    // letting `crowd_threshold_exceeded` reach a screen, which it did.
-    title: humanizeAlertTitle(readString(alert, 'title'), t),
-    titleKey: alertTitleKey(readString(alert, 'title')),
+    // Share configured-label precedence and explicit replay handling with the list.
+    title: alertRowTitle(alert, t),
+    titleKey: readString(alert, 'typeLabel') || isTestReplay(alert) ? undefined : alertTitleKey(readString(alert, 'title')),
+    testReplay: isTestReplay(alert),
     tone,
     toneLabel: label,
     toneKey: labelKey,

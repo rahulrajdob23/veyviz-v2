@@ -45,6 +45,7 @@ function loadNativeAlertEvidenceVideoSurface(): typeof NativeAlertEvidenceVideoS
 
 export type EvidenceViewerAlert = {
   alertId: string;
+  testReplay?: boolean;
   /** The camera's own name. Never a resource id - falls back to "Camera unavailable". */
   cameraName?: string | null;
   /** Pre-joined human location, e.g. "Apex Warehouse · Loading bay". Omitted, never an id, when nothing resolves. */
@@ -177,6 +178,8 @@ export function EvidenceViewerScreen({
         </View>
       </View>
 
+      {evidence.testReplay ? <Text accessibilityLabel="TEST REPLAY" style={{ flexShrink: 0, paddingHorizontal: theme.spacing.md, color: theme.color.warning, fontFamily: theme.fontFamily.bold, fontSize: theme.fontSize.label }}>TEST REPLAY</Text> : null}
+
       {/* Only horizontal padding here. The frame's `maxHeight: '100%'` measures
           against this band, so any vertical padding would let the picture spill
           that far past it in landscape - and the whole point of the band is that
@@ -226,7 +229,7 @@ export function EvidenceViewerScreen({
               fontFamily: theme.fontFamily.bold,
             }}
           >
-            {evidence.cameraName?.trim() || t('cameraUnavailable')}
+            {evidence.cameraName?.trim() ? evidence.cameraName : t('cameraUnavailable')}
           </Text>
           {evidence.location ? (
             <Text
@@ -494,7 +497,7 @@ function VideoBody({
     const Surface = loadNativeAlertEvidenceVideoSurface();
     return (
       <Surface
-        label={cameraName?.trim() || t('cameraUnavailable')}
+        label={cameraName?.trim() ? cameraName : t('cameraUnavailable')}
         onPlaybackError={setPlaybackError}
         source={clip.data.source}
       />

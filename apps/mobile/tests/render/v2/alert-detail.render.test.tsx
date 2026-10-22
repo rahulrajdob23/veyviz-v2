@@ -72,6 +72,20 @@ function wrap(node: React.ReactElement, services: unknown, granted: string[] = [
 }
 
 describe('AlertDetailScreen', () => {
+  it('keeps English configured labels and an independent replay warning through detail and evidence navigation', async () => {
+    const services = buildServices({ id: 'replay-detail', title: 'Old title', typeKey: 'lnpr_detection',
+      typeLabel: '  operator_code_01  ', testReplay: true, cameraId: 'camera-1', hasPreview: true, hasClip: false });
+    const onOpenEvidence = jest.fn();
+    const view = wrap(<AlertDetailScreen navigation={{ goBack: jest.fn() }} onOpenEvidence={onOpenEvidence}
+      route={{ params: { alertId: 'replay-detail' } }} />, services);
+    const heading = await view.findByRole('header', { name: /operator_code_01/ });
+    expect(heading.props.children).toBe('TEST REPLAY —   operator_code_01  ');
+    expect(view.getByLabelText('TEST REPLAY')).toBeTruthy();
+    expect(view.queryByText('Old title')).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'View evidence' }));
+    expect(onOpenEvidence).toHaveBeenCalledWith(expect.objectContaining({ alertId: 'replay-detail', testReplay: true, cameraName: 'Main Gate' }));
+  });
+
   it.each([
     { hasPreview: false, hasClip: false },
     { hasPreview: true, hasClip: false },
