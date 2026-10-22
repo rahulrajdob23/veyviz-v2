@@ -543,12 +543,13 @@ export class TopologyDomainService {
         auth.principalIds.some((id) => typeof id !== 'string' || !id.trim()) ||
         (auth.sourceIp !== undefined && typeof auth.sourceIp !== 'string'))
       throw new ForbiddenException('Zone write requires authenticated user authorization');
+    const principalIds = [...new Set(auth.principalIds.map((id) => id.trim()))];
     const scope = await this.zones.resolveUpsertScope(payload.body, tenantId);
     const siteIds = [...new Set([scope.siteId, ...(scope.current ? [scope.current.siteId] : [])])];
     let allowed: boolean;
     try {
       const checks = await Promise.all(siteIds.map((siteId) => this.iam.hasZoneWritePermission({
-        tenantId, siteId, principalIds: [...new Set(auth.principalIds.map((id) => id.trim()))],
+        tenantId, siteId, principalIds,
         sourceIp: auth.sourceIp, requestId: payload.requestId,
       })));
       allowed = checks.every(Boolean);
