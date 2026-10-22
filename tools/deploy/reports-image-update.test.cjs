@@ -240,6 +240,15 @@ test('peer exact six images eleven aliases and35 controllers',()=>{g.operatorAdm
 test('peer values change only admitted digests and three settings',()=>{const v={images:Object.fromEntries([...g.PEER_SERVICES,'iam-service'].map(s=>[s,{digest:old,repository:s}])),runtime:{sdDemandEnabled:'false',sdDemandSeedOnDemand:'false',preserve:true}},n=g.operatorCandidate(v,peerInput);for(const service of g.PEER_SERVICES)n.images[service].digest=old;delete n.runtime.viewerDeliveryPolicy;n.runtime.sdDemandEnabled=n.runtime.sdDemandSeedOnDemand='false';assert.deepEqual(n,v);});
 test('peer full render including duplicate documents and hooks',()=>{g.operatorCompareParts(peerParts,peerNext,peerInput);g.operatorCompareParts(peerParts,peerParts,peerInput,'fromDigest');});
 test('peer all35 runtime templates and protected maps normalize only approved policy',()=>{assert.deepEqual(g.operatorControllers(peerRuntime,peerInput,'fromDigest'),g.operatorControllers(peerRuntimeNext,peerInput,'toDigest'));assert.deepEqual(g.peerProtectedObjects({items:peerParts.manifest},peerInput,'fromDigest'),g.peerProtectedObjects({items:peerNext.manifest},peerInput,'toDigest'));});
+test('peer runtime accepts normal inherited Pod policy checksum while retaining controller proof',()=>{
+ const snapshot=copy(peerRuntimeNext);
+ for(const name of policyConsumers){const deployment=snapshot.items.find(d=>d.kind==='Deployment'&&d.metadata.name===name);snapshot.items.push({kind:'Pod',metadata:{name:name+'-pod',annotations:{[policyChecksum]:hash(g.PEER_POLICY)}},spec:copy(deployment.spec.template.spec)});}
+ assert.deepEqual(g.operatorControllers(peerRuntime,peerInput,'fromDigest'),g.operatorControllers(snapshot,peerInput,'toDigest'));
+});
+for(const kind of ['Deployment','ConfigMap'])refuses('peer runtime still rejects top-level policy checksum on '+kind,()=>{
+ const snapshot=copy(peerRuntimeNext),resource=kind==='Deployment'?snapshot.items.find(d=>d.metadata.name==='web'):{kind,metadata:{name:'unrelated'}};
+ resource.metadata.annotations={[policyChecksum]:hash(g.PEER_POLICY)};if(kind==='ConfigMap')snapshot.items.push(resource);g.operatorControllers(snapshot,peerInput,'toDigest');
+});
 test('peer tenant contract normalizes exactly the three admitted scalar lines and preserves the baseline bytes',()=>{
  const normalized=g.peerNormalizeDocuments(peerNext,peerInput,'toDigest').manifest.find(d=>d.metadata.name===tenantContractName);
  assert.equal(normalized.data['tenant.yaml'],tenantBefore);

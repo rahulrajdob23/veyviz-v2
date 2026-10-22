@@ -1,3 +1,7 @@
+# Peer-policy release checkpoint — 22 October 2026
+
+- Actual Helm197 to198 completed; retained metadata198 deployed. Global Cloudfd3ba168 FAILURE at postproof: the guard rejected normal Pod checksum inheritance. Astra confirmed cause; do not repeat Helm. Minimal guard/test correction saved but not Cloud-qualified. SD/HD browser playback and corrected read-only198 postproof remain unverified. Stopped at authorized usage92→93. Exact evidence and next step: [peer-policy release checkpoint](../docs/operations/peer-policy-release-20261022.md). Connector bundle untouched; fifteen unrelated saved source changes remain unreleased.
+
 # Source consolidation complete — 22 October 2026
 
 - Authoritative E:/vw/veyviz-mobile-app-v2, branch codex/staging-acceptance-20261011. All15 files checkpointed94bb5a5cb; all13 peer-policy commits through8a59d6218 merged57df26a54. Mobile4881d69e8 included. All15 checkpoint blobs preserved;74/75 peer paths identical; sole correction restores wrapper CRLF normalization. Worktrees retained.
