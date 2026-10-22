@@ -31,6 +31,7 @@ import {
 } from './stream-policy-owner';
 import { SdDemandController, type SdDemandSource } from './sd-demand-controller';
 import { resolveSecretFromEnv, SignalingSdDemandSource } from './sd-demand-source';
+import { readViewerDeliveryPolicy } from '@veyviz/shared/dist/domain/viewer-delivery-policy';
 
 /** Distinct from the demand controller's own actor id so an audit can tell a
  * demand decision from a master-switch-off restore. */
@@ -353,6 +354,7 @@ export async function startRuntimeConfigController(
     }
     return new SdDemandController(authority, controller, sdDemandSource, {
       holdDownMs: config.sdDemand.holdDownMs,
+      cloudFallbackAllowed: readViewerDeliveryPolicy(process.env.LIVE_VIEWER_DELIVERY_POLICY).variants.sd.includes('cloud'),
       tenantIds: config.sdDemand.tenantIds,
       cameraIds: config.sdDemand.cameraIds,
     });
@@ -381,19 +383,20 @@ export async function startRuntimeConfigController(
       ? new Set(config.sdDemand.tenantIds)
       : null;
     const managedCameras = config.sdDemand.cameraIds?.length ? new Set(config.sdDemand.cameraIds) : null;
+    const cloudAllowed = readViewerDeliveryPolicy(process.env.LIVE_VIEWER_DELIVERY_POLICY).variants.sd.includes('cloud');
     try {
       const records = await authority.listSdOnDemandStreamPolicies();
       let restored = 0;
       let failed = 0;
       for (const record of records) {
         const managed = sdDemand && (!managedTenants || managedTenants.has(record.tenantId)) && (!managedCameras || managedCameras.has(record.cameraRecordId));
-        if (managed || (record.sdEnabled !== false && record.sdCloudEnabled !== false)) continue;
+        if (managed || (record.sdEnabled !== false && (record.sdCloudEnabled ?? record.sdEnabled) === cloudAllowed)) continue;
         try {
           await controller.setCameraSdEnabled({
             tenantId: record.tenantId,
             cameraId: record.cameraRecordId,
             sdEnabled: true,
-            sdCloudEnabled: true,
+            sdCloudEnabled: cloudAllowed,
             actorId: SD_DEMAND_RESTORE_ACTOR_ID,
           });
           restored += 1;

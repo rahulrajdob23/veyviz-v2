@@ -9,6 +9,7 @@ export type LiveSdTranscodeReleaseReason =
 export type LiveSdTranscodeLeaseState = 'active' | 'released' | 'missing';
 
 export type LiveSdTranscodeLeaseCreateInput = {
+  cloudActive?: boolean;
   agentId: string;
   cameraId: string;
   ttlSec?: number;

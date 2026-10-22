@@ -28,6 +28,7 @@ type NormalizedViewerHdLeaseTarget = {
 type ActiveViewerHdLease = {
   leaseId: string;
   target: NormalizedViewerHdLeaseTarget;
+  owner?: object;
 };
 
 export type ViewerHdLeaseLostEvent = NormalizedViewerHdLeaseTarget & {
@@ -97,6 +98,7 @@ async function createViewerHdLease(
       'content-type': 'application/json',
     },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(3000),
   });
   const body = await readJson(response);
   if (!response.ok || typeof body.leaseId !== 'string' || !body.leaseId.trim()) {
@@ -116,6 +118,7 @@ async function renewViewerHdLease(leaseId: string) {
       'content-type': 'application/json',
     },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(3000),
   });
   const body = await readJson(response);
   if (!response.ok) {
@@ -150,6 +153,7 @@ async function releaseViewerHdLease(
     },
     keepalive: options?.keepalive === true,
     body: payload,
+    signal: AbortSignal.timeout(3000),
   });
   if (!response.ok) {
     throw new Error(controlledHdError(await readJson(response)));
@@ -186,6 +190,7 @@ async function releaseViewerHdLeasesBatch(
     },
     keepalive: options?.keepalive === true,
     body: payload,
+    signal: AbortSignal.timeout(3000),
   });
   if (!response.ok) {
     throw new Error(controlledHdError(await readJson(response)));
@@ -274,6 +279,7 @@ export function useViewerHdLease(options?: ViewerHdLeaseOptions) {
                 activeLeasesRef.current.set(targetKey(lease.target), {
                   leaseId: replacementLeaseId,
                   target: lease.target,
+                  owner: active.owner,
                 });
               } else {
                 await releaseViewerHdLease(replacementLeaseId, 'route_changed').catch(
@@ -293,14 +299,14 @@ export function useViewerHdLease(options?: ViewerHdLeaseOptions) {
   }, [clearRenewTimer, enqueue]);
 
   const start = React.useCallback(
-    async (target: ViewerHdLeaseTarget, reason: ViewerHdStartReason = 'user_selected_hd') => {
+    async (target: ViewerHdLeaseTarget, reason: ViewerHdStartReason = 'user_selected_hd', options?: { owner?: object; signal?: AbortSignal }) => {
       const normalized = normalizeTarget(target);
       if (!normalized) {
         return false;
       }
 
       return enqueue(async () => {
-        if (disposedRef.current) {
+        if (disposedRef.current || options?.signal?.aborted) {
           return false;
         }
         const key = targetKey(normalized);
@@ -308,6 +314,8 @@ export function useViewerHdLease(options?: ViewerHdLeaseOptions) {
         if (existing && sameTarget(existing.target, normalized)) {
           try {
             await renewViewerHdLease(existing.leaseId);
+            if (options?.signal?.aborted) return false;
+            activeLeasesRef.current.set(key, { ...existing, owner: options?.owner });
             ensureRenewTimer();
             return true;
           } catch {
@@ -320,18 +328,19 @@ export function useViewerHdLease(options?: ViewerHdLeaseOptions) {
           }
         }
 
-        if (disposedRef.current) {
+        if (disposedRef.current || options?.signal?.aborted) {
           return false;
         }
         if (!tabIdRef.current) {
           tabIdRef.current = createTabId();
         }
         const leaseId = await createViewerHdLease(normalized, reason, tabIdRef.current);
-        const activeLease = { leaseId, target: normalized };
+        const activeLease = { leaseId, target: normalized, owner: options?.owner };
         activeLeasesRef.current.set(key, activeLease);
         const currentLease = activeLeasesRef.current.get(key);
         if (
           disposedRef.current ||
+          options?.signal?.aborted ||
           !currentLease ||
           currentLease.leaseId !== leaseId ||
           !sameTarget(currentLease.target, normalized)
@@ -350,7 +359,7 @@ export function useViewerHdLease(options?: ViewerHdLeaseOptions) {
   );
 
   const stop = React.useCallback(
-    async (reason: ViewerHdStopReason, target?: ViewerHdLeaseTarget) => {
+    async (reason: ViewerHdStopReason, target?: ViewerHdLeaseTarget, owner?: object) => {
       return enqueue(async () => {
         const normalized = target ? normalizeTarget(target) : null;
         const leases = normalized
@@ -369,7 +378,7 @@ export function useViewerHdLease(options?: ViewerHdLeaseOptions) {
         for (const lease of leases) {
           const key = targetKey(lease.target);
           const active = activeLeasesRef.current.get(key);
-          if (!active || active.leaseId !== lease.leaseId) {
+          if (!active || active.leaseId !== lease.leaseId || (owner !== undefined && active.owner !== owner)) {
             continue;
           }
           activeLeasesRef.current.delete(key);

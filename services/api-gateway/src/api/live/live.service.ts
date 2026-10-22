@@ -34,6 +34,7 @@ import { getPrincipalIds, requireTenant } from '../../common/request-principal';
 import type { InternalMessage } from '../../common/internal-payload';
 import type { InternalAuthContext } from '../../common/request-principal';
 import type { LiveCameraRow } from './live-camera-row';
+import { readViewerDeliveryPolicy, type ViewerVariant } from '@veyviz/shared/dist/domain/viewer-delivery-policy';
 
 type LiveCamerasMessage = InternalMessage & {
   tenantId: string;
@@ -333,8 +334,11 @@ export class LiveService {
     tenantId: string,
     user: RequestUser | undefined,
     sourceIp: string | undefined,
-    target: StreamAccessTarget & { resourceId?: string; sessionId: string },
+    target: StreamAccessTarget & { resourceId?: string; sessionId: string; variant: ViewerVariant; route: 'p2p' | 'turn'; policyRevision: number },
   ) {
+    const policy = readViewerDeliveryPolicy(process.env.LIVE_VIEWER_DELIVERY_POLICY);
+    if (target.policyRevision !== policy.revision) throw new ConflictException('viewer_policy_changed');
+    if (!policy.variants[target.variant]?.includes(target.route)) throw new ForbiddenException('viewer_route_not_allowed');
     const access = await this.authorizeStreamAccess(
       tenantId,
       user,
@@ -356,6 +360,9 @@ export class LiveService {
       cameraId: target.cameraId,
       resourceId,
       sessionId: target.sessionId,
+      variant: target.variant,
+      route: target.route,
+      policyRevision: policy.revision,
     });
     return {
       ...issued,
@@ -363,6 +370,9 @@ export class LiveService {
         agentId: target.agentId,
         cameraId: target.cameraId,
         resourceId,
+        variant: target.variant,
+        route: target.route,
+        policyRevision: policy.revision,
       },
     };
   }
@@ -641,6 +651,11 @@ export class LiveService {
       );
     }
     const cameraId = this.cameraSourceId(access.camera);
+    if (access.principalType === 'user') {
+      const policy = readViewerDeliveryPolicy(process.env.LIVE_VIEWER_DELIVERY_POLICY);
+      const viewerVariant = variant === 'hd_hevc' ? 'hd_source' : 'sd';
+      if (!policy.variants[viewerVariant].includes('cloud')) throw new ForbiddenException('viewer_route_not_allowed');
+    }
     const clientSurface =
       access.principalType === 'client' || access.principalType === 'device'
         ? 'machine'

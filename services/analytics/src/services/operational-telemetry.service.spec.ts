@@ -233,6 +233,10 @@ describe('OperationalTelemetryService ownership', () => {
     const before = Date.now();
     const runtime = (service as any).normalizeStreamRuntime({
       viewerPeer: {
+        version: 2,
+        variants: ['sd', 'hd_source', 'hd_ai'],
+        routes: ['p2p', 'turn', 'unknown'],
+        variantReady: { sd: true, hd_source: false },
         running: true,
         ready: true,
         bootId: 'boot-1',
@@ -241,6 +245,10 @@ describe('OperationalTelemetryService ownership', () => {
       },
     });
     expect(runtime.viewerPeer).toMatchObject({
+      version: 2,
+      variants: ['sd', 'hd_source'],
+      routes: ['p2p', 'turn'],
+      variantReady: { sd: true, hd_source: false },
       running: true,
       ready: true,
       bootId: 'boot-1',

@@ -74,6 +74,17 @@ IAM_IMAGE_KIND = 'qualified-iam-image-only-cloud-submission-v1'
 IAM_IMAGE_EFFECT = 'iam-image-only'
 SETUP_BUNDLE_KIND = 'qualified-setup-bundle-image-only-cloud-submission-v1'
 SETUP_BUNDLE_EFFECT = 'setup-bundle-image-only'
+PEER_POLICY_KIND = 'qualified-peer-policy-cloud-submission-v1'
+PEER_POLICY_EFFECT = 'peer-policy-update'
+PEER_POLICY_SERVICES = ['web', 'api-gateway', 'analytics-service', 'signaling', 'mqtt-bridge', 'runtime-config-controller']
+PEER_POLICY_STEPS = ['verify-release-provenance', 'buildx', *PEER_POLICY_SERVICES]
+PEER_CHECK_STEPS = ['renderer-tool', 'dependencies', 'gateway', 'signaling-controller-bridge', 'analytics', 'web', 'render', 'require-all-checks']
+PEER_RECIPE_PATHS = {'checks': 'docs/operations/peer-policy-20261022/cloudbuild.checks.json', 'images': 'docs/operations/peer-policy-20261022/cloudbuild.images.json'}
+PEER_POLICY_SLOTS = [
+    *[{'part': 'manifest', 'kind': 'Deployment', 'name': n, 'container': n, 'service': n} for n in ['web', 'analytics-service', 'signaling', 'mqtt-bridge', 'runtime-config-controller']],
+    *[{'part': 'manifest', 'kind': 'Deployment', 'name': n, 'container': n, 'service': 'api-gateway'} for n in ['api-gateway-alerts', 'api-gateway-core']],
+    *[{'part': 'hooks', 'kind': 'Job', 'name': n, 'container': 'keycloak-prod-bootstrap', 'service': 'api-gateway'} for n in ['keycloak-prod-bootstrap', 'keycloak-prod-bootstrap-bhive-workspace', 'keycloak-prod-bootstrap-pukalakkatt-builders', 'keycloak-prod-bootstrap-sparemate']],
+]
 SETUP_BUNDLE_IMAGES = {
     'topology-service': {'source': '740536f5a66ea037b800c2683d56697033ba894a', 'buildId': 'b65c7fc7-ca2d-4411-bd89-bbe92cb9ed0f', 'digest': 'sha256:8cccd496e11a28bb82b55a41d42039b6566363ff36caadd8d708bc1e6bc694d1', 'checkId': '7b4b58b7-52aa-4d1e-bb5e-400976f04e8a', 'recipe': 'topology'},
     'api-gateway': {'source': '4bafc5ee2e9571a9fb33e83b9648b53437b80e42', 'buildId': '548c8efa-982a-49a4-8d4e-97ab2ad1c789', 'digest': 'sha256:fb066a5f68c75173d50d12427affb1725c93110ae3af60f8d588965da675fee5', 'checkId': '47bdf2ad-9b2c-4dff-b66f-ba7c072c335e', 'recipe': 'gateway-iam'},
@@ -881,7 +892,111 @@ def validate_reports_image_only(admission, qualification, provider):
     require(type(runtime) is dict and set(runtime) == {'path', 'sha256'} and runtime.get('sha256') == update['runtimeGuard']['sha256'] and {'path': runtime.get('path'), 'sha256': runtime.get('sha256'), 'bytes': len(guard)} in members and type(manifest.get('requestStepSha256')) is list and len(manifest['requestStepSha256']) > 0 and all(is_hash(h) for h in manifest['requestStepSha256']), 'REPORTS_IMAGE_GUARD_MEMBER_REQUIRED')
 
 
+def validate_peer_recipe(native, repo, name):
+    """Compare requested native fields to the committed recipe, not a receipt summary."""
+    revision = native.get('source', {}).get('connectedRepository', {}).get('revision')
+    require(is_hash(revision, 40), 'PEER_NATIVE_SOURCE_REQUIRED')
+    relative = PEER_RECIPE_PATHS[name]
+    raw = (repo / relative).read_bytes()
+    require(subprocess.check_output(['git', '-C', str(repo), 'show', revision + ':' + relative]) == raw, 'PEER_COMMITTED_RECIPE_CHANGED')
+    template = json.loads(raw)
+    expected_ids = PEER_POLICY_STEPS if name == 'images' else PEER_CHECK_STEPS
+    require([s.get('id') for s in template['steps']] == expected_ids and [s.get('id') for s in native.get('steps', [])] == expected_ids, 'PEER_EXACT_RECIPE_STEPS_REQUIRED')
+    require(native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and native['source']['connectedRepository'].get('repository') == 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'PEER_NATIVE_SUCCESS_REQUIRED')
+    require(not any(k in native for k in ['synthetic', 'syntheticMerged', 'merged', 'mergedFrom', 'mergedFromBuilds', 'reconstructed', 'reconstructedReceipt']), 'PEER_SYNTHETIC_NATIVE_REFUSED')
+    substitutions = {'PROJECT_ID': 'veyviz-staging', 'BUILD_ID': native['id'], **native.get('substitutions', {})}
+    require(substitutions.get('_SOURCE_REVISION') == revision or (name == 'checks' and '_SOURCE_REVISION' not in substitutions), 'PEER_NATIVE_SOURCE_SUBSTITUTION_REQUIRED')
+    if name == 'images':
+        require(is_hash(substitutions.get('_RELEASE_CONFIG_DIGEST')) and re.fullmatch(r'peer-[a-f0-9]{12}', substitutions.get('_TAG', '')), 'PEER_IMAGE_RECIPE_SUBSTITUTIONS_REQUIRED')
+    def resolved(value):
+        if isinstance(value, str):
+            return re.sub(r'\$\{([A-Z_][A-Z_0-9]*)\}|\$([A-Z_][A-Z_0-9]*)', lambda m: str(substitutions.get(m[1] or m[2], m[0])), value.replace('$$', '$'))
+        if isinstance(value, list):
+            return [resolved(v) for v in value]
+        if isinstance(value, dict):
+            return {k: resolved(v) for k, v in value.items()}
+        return value
+    observational = {'status', 'timing', 'pullTiming', 'exitCode'}
+    for actual, requested in zip(native['steps'], template['steps']):
+        require(actual.get('status') == 'SUCCESS' and actual.get('exitCode', 0) == 0 and actual.get('allowFailure', False) is requested.get('allowFailure', False) and not actual.get('allowExitCodes') and set(actual) <= set(requested) | observational, 'PEER_NATIVE_STEP_FAILED_OR_EXPANDED')
+        require(resolved({k: v for k, v in actual.items() if k not in observational}) == resolved(requested), 'PEER_NATIVE_RECIPE_CHANGED')
+    return raw
+
+
+def validate_peer_policy_descriptor(policy):
+    require(type(policy) is dict and set(policy) == {'settings', 'chartMembers'}, 'PEER_POLICY_FIELDS_REFUSED')
+    expected = json.dumps({'revision': 1, 'peerAttemptMs': 3000, 'fallbackDelayMs': 0, 'startupDeadlineMs': 15000, 'variants': {'sd': ['p2p', 'turn', 'cloud', 'jpeg'], 'hd_source': ['p2p', 'turn', 'cloud']}}, separators=(',', ':'))
+    settings = policy['settings']
+    require(type(settings) is dict and set(settings) == {'viewerDeliveryPolicy', 'sdDemandEnabled', 'sdDemandSeedOnDemand'}, 'PEER_SETTINGS_SCOPE_REFUSED')
+    for key, value in settings.items():
+        require(type(value) is dict and set(value) == {'before', 'after'} and value['after'] == (expected if key == 'viewerDeliveryPolicy' else 'true') and (value['before'] is None if key == 'viewerDeliveryPolicy' else value['before'] in ['false', 'true']), 'PEER_SETTING_VALUE_REFUSED')
+    members = policy['chartMembers']
+    require(type(members) is list and len(members) == 2 and all(type(m) is dict and set(m) == {'path', 'beforeSha256', 'afterSha256', 'candidatePath'} for m in members) and sorted(m['path'] for m in members) == ['templates/runtime-bundle-cost-cell.yaml', 'templates/runtime-bundle.yaml'], 'PEER_CHART_EXACT_MEMBERS_REQUIRED')
+    for member in members:
+        require(is_hash(member['beforeSha256']) and is_hash(member['afterSha256']) and member['beforeSha256'] != member['afterSha256'] and member['candidatePath'] == 'peer-policy-chart/' + Path(member['path']).name, 'PEER_CHART_MEMBER_REFUSED')
+
+
+def validate_peer_policy_update(admission, qualification, checks, repo):
+    common = set('kind effectType qualificationMethod project region canonicalEntryPoint cloudRequest executorSourceRevision expectedOperatorAccount rootReviewed runtimeEffectsAuthorized wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter qualification source sourceArchiveSha256 buildServiceAccount soleHelmEffectOwner noParallelBootstrapOrManualWriter noAutomaticRetry providerEffectsAuthorized phoneEffectsAuthorized sendAuthorized imageUpdate'.split())
+    require(set(admission) == common and admission['qualificationMethod'] is None and set(qualification) == {'buildId', 'proofPath', 'proofSha256'}, 'PEER_CLOSED_ADMISSION_REQUIRED')
+    require(all(admission.get(k) is True for k in ['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry']) and all(admission.get(k) is False for k in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']), 'PEER_EFFECT_SCOPE_REFUSED')
+    update = admission['imageUpdate']
+    require(type(update) is dict and set(update) == set('baselineRevision images checksStepIds runtimeInput runtimeGuard sourceManifest policyUpdate recipes'.split()) and type(update['baselineRevision']) is int and update['baselineRevision'] > 0, 'PEER_CLOSED_UPDATE_REQUIRED')
+    validate_peer_policy_descriptor(update['policyUpdate'])
+    require(update['checksStepIds'] == PEER_CHECK_STEPS and checks['id'] == qualification['buildId'], 'PEER_EXACT_CHECKS_REQUIRED')
+    recipe_raw = {'checks': validate_peer_recipe(checks, repo, 'checks')}
+    images = update['images']
+    require(type(images) is dict and set(images) == set(PEER_POLICY_SERVICES), 'PEER_EXACT_SIX_IMAGES_REQUIRED')
+    fields = set('fromDigest toDigest imageSourceRevision qualifiedBuildId qualifiedBuildSha256 qualifiedStepIds qualifiedImageServices providerNative'.split())
+    first = images['web']
+    for service, image in images.items():
+        require(type(image) is dict and set(image) == fields and all(isinstance(image[k], str) and re.fullmatch(r'sha256:[a-f0-9]{64}', image[k]) for k in ['fromDigest', 'toDigest']) and image['fromDigest'] != image['toDigest'] and is_hash(image['imageSourceRevision'], 40) and is_hash(image['qualifiedBuildSha256']) and image['qualifiedStepIds'] == PEER_POLICY_STEPS and image['qualifiedImageServices'] == PEER_POLICY_SERVICES and all(image[k] == first[k] for k in ['imageSourceRevision', 'qualifiedBuildId', 'qualifiedBuildSha256']), 'PEER_IMAGE_DESCRIPTOR_REFUSED')
+        raw = fresh_bytes(image['providerNative'])
+        require(digest(raw) == image['qualifiedBuildSha256'], 'PEER_IMAGE_NATIVE_HASH_CHANGED')
+        native = fresh_json(raw)
+        require(native.get('id') == image['qualifiedBuildId'] and native.get('source', {}).get('connectedRepository', {}).get('revision') == image['imageSourceRevision'], 'PEER_IMAGE_NATIVE_JOIN_CHANGED')
+        if service == 'web':
+            recipe_raw['images'] = validate_peer_recipe(native, repo, 'images')
+        results = native.get('results', {}).get('images', [])
+        require(len(results) == 6 and sorted(i.get('name', '').split('@')[0].split(':')[0] for i in results) == sorted('asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + s for s in PEER_POLICY_SERVICES), 'PEER_NATIVE_IMAGE_RESULTS_CHANGED')
+        matches = [i for i in results if i['name'].split('@')[0].split(':')[0].endswith('/' + service)]
+        require(len(matches) == 1 and matches[0]['digest'] == image['toDigest'] and ('@' not in matches[0]['name'] or matches[0]['name'].endswith('@' + image['toDigest'])), 'PEER_NATIVE_DIGEST_CHANGED')
+    check_revision = checks['source']['connectedRepository']['revision']
+    if check_revision != first['imageSourceRevision']:
+        changed = subprocess.check_output(['git', '-C', str(repo), 'diff', '--name-only', check_revision, first['imageSourceRevision']]).decode().splitlines()
+        allowed = {CONTROL, 'tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/reports-image-update.cjs', 'tools/deploy/reports-image-update.test.cjs', 'tools/deploy/operator-label-image-update/prepare.py', 'tools/deploy/render-helm-viewer-policy-checksum.test.mjs'}
+        require(all(name in allowed or name.startswith('docs/operations/peer-policy-20261022/') for name in changed), 'PEER_CHECK_IMAGE_SOURCE_INPUTS_CHANGED')
+    require(type(update['recipes']) is dict and set(update['recipes']) == {'checks', 'images'}, 'PEER_RECIPES_REQUIRED')
+    for name, raw in recipe_raw.items():
+        require(fresh_bytes(update['recipes'][name]) == raw, 'PEER_RECIPE_BYTES_CHANGED')
+    runtime_raw = fresh_bytes(update['runtimeInput'])
+    runtime = fresh_json(runtime_raw)
+    expected_images = {s: {k: v for k, v in i.items() if k != 'providerNative'} for s, i in images.items()}
+    require(set(runtime) == set('kind baselineRevision images slots controllerUids baseline lease expiresAt providerEffectsAuthorized sendAuthorized policyUpdate'.split()) and runtime.get('kind') == 'peer-policy-update-v1' and runtime.get('baselineRevision') == update['baselineRevision'] and runtime.get('images') == expected_images and runtime.get('policyUpdate') == update['policyUpdate'], 'PEER_RUNTIME_ADMISSION_CHANGED')
+    require(runtime.get('expiresAt') == admission['completeNotAfter'] and runtime.get('lease', {}).get('issuedAt') == admission['issuedAt'] and runtime['lease'].get('expiresAt') == admission['completeNotAfter'] and runtime['lease'].get('owner') == 'Root' and runtime['lease'].get('exclusive') is True and runtime.get('providerEffectsAuthorized') is False and runtime.get('sendAuthorized') is False, 'PEER_RUNTIME_EFFECTS_OR_LEASE_CHANGED')
+    require(sorted(json.dumps(s, sort_keys=True) for s in runtime.get('slots', [])) == sorted(json.dumps(s, sort_keys=True) for s in PEER_POLICY_SLOTS) and len(runtime.get('controllerUids', {})) == 35, 'PEER_EXACT_SLOTS_AND_35_UIDS_REQUIRED')
+    guard = fresh_bytes(update['runtimeGuard'])
+    manifest = fresh_json(fresh_bytes(update['sourceManifest']))
+    require(set(manifest) == set('kind liveSource liveSourceArchiveSha256 imageUpdate runtimeGuard controlFiles requestStepSha256 mandatoryImageOnlyFullRenderGuard providerEffectsAuthorized sendAuthorized'.split()) and manifest.get('kind') == 'qualified-peer-policy-live-source-v1' and manifest.get('liveSource') == admission['source'] and manifest.get('liveSourceArchiveSha256') == admission['sourceArchiveSha256'] and manifest.get('imageUpdate') == {'baselineRevision': update['baselineRevision'], 'images': expected_images, 'policyUpdate': update['policyUpdate']} and manifest.get('mandatoryImageOnlyFullRenderGuard') is True and manifest.get('providerEffectsAuthorized') is False and manifest.get('sendAuthorized') is False, 'PEER_SOURCE_MANIFEST_REQUIRED')
+    members = manifest.get('controlFiles')
+    require(type(members) is list and members and len({m['path'] for m in members}) == len(members), 'PEER_SOURCE_MEMBERS_REQUIRED')
+    directory = Path(update['runtimeInput']['path']).resolve().parent
+    for member in members:
+        require(set(member) == {'path', 'sha256', 'bytes'} and isinstance(member['path'], str) and member['path'] and not member['path'].startswith(('/', '\\')) and ':' not in member['path'] and '\\' not in member['path'] and '..' not in member['path'].split('/') and is_hash(member['sha256']) and type(member['bytes']) is int and member['bytes'] >= 0, 'PEER_SOURCE_MEMBER_REFUSED')
+        local = directory / member['path']
+        require(local.is_file() and not local.is_symlink() and local.stat().st_size == member['bytes'] and digest(local.read_bytes()) == member['sha256'], 'PEER_SOURCE_MEMBER_CHANGED')
+    for relative, original in [(CONTROL, CONTROL), ('tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/mobile-csa-bridge-control.test.py'), ('reports-image-update-runtime/reports-image-update.cjs', 'tools/deploy/reports-image-update.cjs'), ('reports-image-update-runtime/reports-image-update.test.cjs', 'tools/deploy/reports-image-update.test.cjs')]:
+        require(any(m['path'] == relative and m['sha256'] == digest((repo / original).read_bytes()) for m in members), 'PEER_MANDATORY_CONTROL_MEMBER_REQUIRED')
+    required = {qualification['proofSha256'], update['runtimeInput']['sha256'], update['runtimeGuard']['sha256'], first['qualifiedBuildSha256']} | {digest(raw) for raw in recipe_raw.values()}
+    require(all(any(m['sha256'] == h for m in members) for h in required), 'PEER_PROOF_MEMBER_REQUIRED')
+    for member in update['policyUpdate']['chartMembers']:
+        require(any(m['path'] == member['candidatePath'] and m['sha256'] == member['afterSha256'] for m in members), 'PEER_CHART_MEMBER_BINDING_REQUIRED')
+    require(manifest.get('runtimeGuard') == {'path': 'guard-operator-label-image-only.py', 'sha256': digest(guard)} and type(manifest.get('requestStepSha256')) is list and manifest['requestStepSha256'] and all(is_hash(h) for h in manifest['requestStepSha256']), 'PEER_RUNTIME_GUARD_REQUIRED')
+
+
 def validate_operator_image_only(admission, qualification, checks, repo):
+    if admission.get('kind') == PEER_POLICY_KIND:
+        return validate_peer_policy_update(admission, qualification, checks, repo)
     bundle = admission.get('kind') == SETUP_BUNDLE_KIND
     iam = admission.get('kind') == IAM_IMAGE_KIND
     gateway = admission.get('kind') == GATEWAY_IMAGE_KIND
@@ -1025,7 +1140,8 @@ def validate(inputs, admission, repo, now, run=command):
     topology_image = admission.get('kind') == TOPOLOGY_IMAGE_KIND and admission.get('effectType') == TOPOLOGY_IMAGE_EFFECT
     iam_image = admission.get('kind') == IAM_IMAGE_KIND and admission.get('effectType') == IAM_IMAGE_EFFECT
     bundle_image = admission.get('kind') == SETUP_BUNDLE_KIND and admission.get('effectType') == SETUP_BUNDLE_EFFECT
-    operator_image = operator_image or bundle_image or iam_image or gateway_image or web_image or alerts_image or topology_image
+    peer_image = admission.get('kind') == PEER_POLICY_KIND and admission.get('effectType') == PEER_POLICY_EFFECT
+    operator_image = operator_image or peer_image or bundle_image or iam_image or gateway_image or web_image or alerts_image or topology_image
     require(bridge or correction or phase or metadata_repair or me_image or reports_image or operator_image, 'BRIDGE_EFFECT_KIND_REFUSED')
     method = admission.get('qualificationMethod')
     require((not phase and not metadata_repair and method is None) or (correction and method == FRESH_CORRECTION) or (integrated and method == DIAGNOSTIC_CORRECTION) or (phase and method in [FCM_PHASE_METHOD, FCM_CONDITIONAL_METHOD, FCM_CURRENT179_METHOD, FCM_CURRENT_CLEANUP_METHOD, FCM_CURRENT_RECOVERY_METHOD]) or (metadata_repair and method == METADATA_REPAIR_METHOD), 'CORRECTION_QUALIFICATION_METHOD_REFUSED')
@@ -1046,7 +1162,7 @@ def validate(inputs, admission, repo, now, run=command):
         require(isinstance(value, str) and value.endswith('Z'), 'BRIDGE_UTC_LEASE_REQUIRED')
         dates.append(datetime.datetime.fromisoformat(value.replace('Z', '+00:00')))
     issued, start, complete = dates
-    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=180 if operator_image and not (bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image) else 90 if me_image or reports_image or operator_image else 60) and complete - now >= datetime.timedelta(minutes=65 if bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image else 160 if operator_image else 40), 'BRIDGE_FINITE_LEASE_REFUSED')
+    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=180 if operator_image and not (peer_image or bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image) else 90 if me_image or reports_image or operator_image else 60) and complete - now >= datetime.timedelta(minutes=65 if peer_image or bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image else 160 if operator_image else 40), 'BRIDGE_FINITE_LEASE_REFUSED')
     qualification = admission.get('qualification', {})
     require(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', qualification.get('buildId', '')) and is_hash(qualification.get('proofSha256')), 'BRIDGE_QUALIFICATION_BINDING_REQUIRED')
     proof_bytes = Path(qualification['proofPath']).read_bytes()
@@ -1125,13 +1241,13 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     require(digest(request_bytes) == inputs['sha256'], 'BRIDGE_REQUEST_BYTES_CHANGED')
     request = json.loads(request_bytes)
     fresh_trial = admission['kind'] == FRESH_TRIAL_KIND
-    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('1800s' if fresh_trial else '9000s' if admission['kind'] == OPERATOR_IMAGE_KIND else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('1800s' if fresh_trial else '9000s' if admission['kind'] == OPERATOR_IMAGE_KIND else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, PEER_POLICY_KIND] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
     phase = fcm_phase(admission)
     if phase:
         validate_fcm_request(request, admission, phase)
     if fresh_trial:
         validate_fresh_trial_request(request, admission)
-    if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND]:
+    if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, PEER_POLICY_KIND]:
         validate_me_image_only_request(request, admission)
     if admission['kind'] == METADATA_REPAIR_KIND:
         require(not request.get('images') and not request.get('secrets') and not request.get('availableSecrets') and type(request.get('steps')) is list and len(request['steps']) > 0 and all(type(step) is dict and not step.get('secretEnv') for step in request['steps']), 'METADATA_REPAIR_BUILD_OR_SECRET_SCOPE_REFUSED')
@@ -1153,6 +1269,8 @@ def submit(inputs, repo, run=command, send=post, now=clock):
         stem = 'canonical-operator-label-image-only-submission'
     if admission['kind'] == SETUP_BUNDLE_KIND:
         stem = 'canonical-setup-bundle-image-only-submission'
+    if admission['kind'] == PEER_POLICY_KIND:
+        stem = 'canonical-peer-policy-submission'
     if admission['kind'] == IAM_IMAGE_KIND:
         stem = 'canonical-iam-image-only-submission'
     if admission['kind'] == GATEWAY_IMAGE_KIND:

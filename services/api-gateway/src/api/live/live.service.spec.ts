@@ -34,12 +34,15 @@ describe('LiveService authorizeStreamAccess', () => {
       cameraId: 'cam',
       resourceId: 'canonical',
       sessionId: 'session',
+      variant: 'hd_source' as const,
+      route: 'p2p' as const,
+      policyRevision: 1,
     };
     await expect(
       service.issueViewerPeerAccess('demo', baseUser(), undefined, target),
     ).resolves.toEqual({
       ticket: 'signed',
-      target: { agentId: 'agent', cameraId: 'cam', resourceId: 'canonical' },
+      target: { agentId: 'agent', cameraId: 'cam', resourceId: 'canonical', variant: 'hd_source', route: 'p2p', policyRevision: 1 },
     });
     expect(issuer.issueViewerPeerTicket).toHaveBeenCalledWith({
       ...target,
@@ -61,6 +64,13 @@ describe('LiveService authorizeStreamAccess', () => {
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(issuer.issueViewerPeerTicket).toHaveBeenCalledTimes(1);
+    await expect(service.issueViewerPeerAccess('demo', baseUser(), undefined, {...target, policyRevision:2}))
+      .rejects.toThrow('viewer_policy_changed');
+    process.env.LIVE_VIEWER_DELIVERY_POLICY = JSON.stringify({revision:1,peerAttemptMs:3000,fallbackDelayMs:0,startupDeadlineMs:15000,
+      variants:{sd:['p2p'],hd_source:['cloud']}});
+    try {
+      await expect(service.issueViewerPeerAccess('demo', baseUser(), undefined, target)).rejects.toThrow('viewer_route_not_allowed');
+    } finally { delete process.env.LIVE_VIEWER_DELIVERY_POLICY; }
   });
 
   function createService() {

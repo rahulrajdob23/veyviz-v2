@@ -17,6 +17,18 @@ const row = {
     viewerPeer: { running: true, ready: true, reportedAt: 1000, signalingScope: 'camera' },
   },
 };
+
+test('SD and HD route requests require v2 variant readiness and the exact supported transport', () => {
+  const hd = { ...target, variant: 'hd_source', route: 'p2p' };
+  assert.equal(selectConnectorScope(row, hd, 1500), null);
+  const upgraded = { ...row, streamRuntime: { viewerPeer: { ...row.streamRuntime.viewerPeer,
+    version: 2, variants: ['sd', 'hd_source'], routes: ['p2p'], variantReady: { sd: true, hd_source: true } } } };
+  assert.equal(selectConnectorScope(upgraded, hd, 1500), 'camera');
+  assert.equal(selectConnectorScope(upgraded, { ...hd, route:'turn' }, 1500), null);
+  assert.equal(selectConnectorScope(upgraded, { ...hd, variant:'hd_ai' }, 1500), null);
+  upgraded.streamRuntime.viewerPeer.variantReady.hd_source = false;
+  assert.equal(selectConnectorScope(upgraded, hd, 1500), null);
+});
 test('fresh canonical camera readiness selects exact scoped topics; absence preserves legacy', () => {
   assert.equal(selectConnectorScope(row, target, 1500), 'camera');
   assert.equal(selectConnectorScope(row, target, 36000), 'camera');

@@ -7,6 +7,7 @@ metadata:
     config.veyviz.com/overlay-fill: public-api-and-identity-urls
     db.veyviz.com/direct-endpoint-refs: none
 data:
+  LIVE_VIEWER_DELIVERY_POLICY: <live-viewer-delivery-policy>
   CONFIG_PROFILE: platform-core
   HOSTNAME: '0.0.0.0'
   PORT: '3000'

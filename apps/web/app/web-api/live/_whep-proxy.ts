@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import {
   streamTokenSecret,
   verifyStreamToken,
@@ -13,6 +14,72 @@ import { buildTicketedWhepUrl } from '@/app/web-api/live/_whep-read-ticket';
 export const STREAM_TOKEN_HEADER = 'x-veyviz-stream-token';
 
 const DEFAULT_DELETE_TOKEN_GRACE_SEC = 24 * 60 * 60;
+const CLEANUP_COOKIE = 'veyviz_whep_cleanup';
+const SESSION_SECRET = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function cleanupSignature(payload: string): string {
+  return createHmac('sha256', streamTokenSecret())
+    .update(`veyviz:whep-cleanup:v1:${payload}`).digest('base64url');
+}
+
+function cleanupCapability(subject: string, path: string): string {
+  const payload = Buffer.from(JSON.stringify({
+    subject, path, exp: Math.floor(Date.now() / 1000) + DEFAULT_DELETE_TOKEN_GRACE_SEC,
+  })).toString('base64url');
+  return `${payload}.${cleanupSignature(payload)}`;
+}
+
+function hasCleanupCapability(req: NextRequest, subject: string, path: string): boolean {
+  const token = req.cookies.get(CLEANUP_COOKIE)?.value ?? '';
+  if (!token || token.length > 4096) return false;
+  const [payload, signature, extra] = token.split('.');
+  if (!payload || !signature || extra !== undefined) return false;
+  const expected = Buffer.from(cleanupSignature(payload));
+  const actual = Buffer.from(signature);
+  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return false;
+  try {
+    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return claims.subject === subject && claims.path === path &&
+      Number.isSafeInteger(claims.exp) && claims.exp > Math.floor(Date.now() / 1000);
+  } catch {
+    return false;
+  }
+}
+
+function canonicalSessionPath(parts: string[]): string | null {
+  return parts.length === 8 && parts[0] === 'tenants' && parts[2] === 'agents' &&
+    parts[6] === 'whep' && SESSION_SECRET.test(parts[7]) &&
+    [parts[1], parts[3], parts[4]].every((part) => /^[A-Za-z0-9_:-][A-Za-z0-9._:-]{0,254}$/.test(part))
+    ? `/${parts.join('/')}` : null;
+}
+
+/** MediaMTX DELETE accepts its opaque Location secret; it never needs a new read grant. */
+export async function forwardBrowserWhepCleanup(options: {
+  req: NextRequest; parts: string[]; subject: string; mediaMtxWhepBase: string; proxyBasePath: string;
+}): Promise<NextResponse> {
+  const { req, parts, subject, mediaMtxWhepBase, proxyBasePath } = options;
+  const path = canonicalSessionPath(parts);
+  if (!path) return NextResponse.json({ error: 'Invalid WHEP session path' }, { status: 400 });
+  if (!hasCleanupCapability(req, subject, path))
+    return NextResponse.json({ error: 'Invalid WHEP cleanup capability' }, { status: 403 });
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${mediaMtxWhepBase}${path}`, {
+      method: 'DELETE', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(3000),
+    });
+  } catch {
+    return NextResponse.json({ error: 'WHEP cleanup unavailable' }, { status: 502 });
+  }
+  // Only absence or a successful secret-scoped deletion proves cleanup. An
+  // authentication/control failure must never be presented as success.
+  if (!upstream.ok && upstream.status !== 404)
+    return NextResponse.json({ error: 'WHEP cleanup failed' }, { status: 502 });
+  const response = new NextResponse(null, { status: 204, headers: { 'cache-control': 'no-store' } });
+  response.cookies.set(CLEANUP_COOKIE, '', {
+    httpOnly: true, secure: true, sameSite: 'strict', path: `${proxyBasePath}${path}`, maxAge: 0,
+  });
+  return response;
+}
 
 /**
  * Query keys that must never reach MediaMTX or be echoed back to the browser in a Location
@@ -146,8 +213,9 @@ export async function forwardWhepRequest(options: {
   mediaMtxWhepBase: string;
   ticketToken: string;
   proxyBasePath: string;
+  cleanupSubject?: string;
 }): Promise<NextResponse> {
-  const { req, parts, mediaMtxWhepBase, ticketToken, proxyBasePath } = options;
+  const { req, parts, mediaMtxWhepBase, ticketToken, proxyBasePath, cleanupSubject } = options;
 
   const upstreamUrl = buildTicketedWhepUrl(mediaMtxWhepBase, parts, req, ticketToken, (request) =>
     queryStringFromSearchParams(
@@ -180,6 +248,18 @@ export async function forwardWhepRequest(options: {
   responseHeaders.set('cache-control', 'no-store');
 
   const upstreamLocation = upstream.headers.get('location');
+  let cleanupPath: string | null = null;
+  if (cleanupSubject && req.method === 'POST' && upstream.status === 201) {
+    try {
+      const location = new URL(upstreamLocation ?? '', `${mediaMtxWhepBase}/`);
+      const locationParts = location.pathname.slice(1).split('/').map(decodeURIComponent);
+      cleanupPath = canonicalSessionPath(locationParts);
+      if (location.origin !== new URL(mediaMtxWhepBase).origin || !cleanupPath ||
+          locationParts.slice(0, -1).join('/') !== parts.join('/')) cleanupPath = null;
+    } catch { cleanupPath = null; }
+    if (!cleanupPath)
+      return NextResponse.json({ error: 'Invalid upstream WHEP session location' }, { status: 502 });
+  }
   if (upstreamLocation) {
     const proxied = toProxyLocation(req, upstreamLocation, mediaMtxWhepBase, proxyBasePath);
     if (proxied) {
@@ -192,10 +272,15 @@ export async function forwardWhepRequest(options: {
     return new NextResponse(null, { status: 204, headers: responseHeaders });
   }
 
-  return new NextResponse(payload, {
+  const response = new NextResponse(payload, {
     status: upstream.status,
     headers: responseHeaders,
   });
+  if (cleanupSubject && cleanupPath) response.cookies.set(CLEANUP_COOKIE, cleanupCapability(cleanupSubject, cleanupPath), {
+    httpOnly: true, secure: true, sameSite: 'strict', path: `${proxyBasePath}${cleanupPath}`,
+    maxAge: DEFAULT_DELETE_TOKEN_GRACE_SEC,
+  });
+  return response;
 }
 
 export function whepOptionsResponse(): NextResponse {

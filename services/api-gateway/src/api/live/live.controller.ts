@@ -161,6 +161,9 @@ const ViewerPeerAccessSchema = z.object({
   cameraId: z.string().trim().min(1).max(128),
   resourceId: z.string().trim().min(1).max(256).optional(),
   sessionId: z.string().uuid(),
+  variant: z.enum(['sd', 'hd_source']).default('sd'),
+  route: z.enum(['p2p', 'turn']).default('p2p'),
+  policyRevision: z.number().int().positive(),
 }).strict();
 
 const AiSessionCreateSchema = z.object({
@@ -441,8 +444,8 @@ export class LiveController {
   @Roles('admin', 'viewer')
   @RequirePermission('camera.streams.read')
   async createSdDemandLease(
-    @Body(new ZodValidationPipe(SdH264LeaseCreateRequestSchema))
-    body: SdH264LeaseCreateRequest,
+    @Body(new ZodValidationPipe(SdH264LeaseCreateRequestSchema.extend({ cloudActive: z.boolean().optional() })))
+    body: SdH264LeaseCreateRequest & { cloudActive?: boolean },
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
   ) {

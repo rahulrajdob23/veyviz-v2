@@ -15,10 +15,12 @@ jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: jest.fn()
 jest.mock('@/lib/ws-ticket', () => ({ fetchWsTicket: jest.fn() }));
 jest.mock('@/components/webrtc/ConnectionModeBadge', () => ({ __esModule: true, default: () => null }));
 let mockPlaybackState: ((state: 'connected' | 'connecting') => void) | undefined;
+let mockPolicyFallback: (() => void) | undefined;
 jest.mock('@/components/webrtc/WebRTCPlayer', () => ({
   __esModule: true,
-  default: (props: { onPlaybackStateChange?: typeof mockPlaybackState }) => {
+  default: (props: { onPlaybackStateChange?: typeof mockPlaybackState; onFallback?: typeof mockPolicyFallback }) => {
     mockPlaybackState = props.onPlaybackStateChange;
+    mockPolicyFallback = props.onFallback;
     return null;
   },
 }));
@@ -102,13 +104,23 @@ describe('SD preview exact camera admission', () => {
   it('keeps fallback denial separate from live playback and hides it when live video connects', async () => {
     admissionFetch.mockResolvedValue(response(false));
     await act(async () => { root.render(React.createElement(SdPlaybackSurface, { cameraId: 'camera-1', agentId: 'agent-1' })); });
-    await advance(3000);
+    await act(async () => { mockPolicyFallback?.(); });
     expect(container.textContent).toContain('previewFallbackUnavailable');
     expect(container.textContent).not.toContain('previewAccessDenied');
     expect(ticket).not.toHaveBeenCalled(); expect(socket).not.toHaveBeenCalled();
     await act(async () => { mockPlaybackState?.('connected'); });
     expect(container.querySelector('[data-testid="sd-jpeg-player"]')?.classList.contains('invisible')).toBe(true);
     expect(container.querySelector('[role="status"]')).toBeNull();
+  });
+  it('does not request JPEG admission or tickets without a policy-authorized fallback, even with the legacy preference', async () => {
+    await act(async () => { root.render(React.createElement(SdPlaybackSurface, { cameraId: 'camera-1', agentId: 'agent-1', preferMqttJpeg: true })); });
+    await advance(60_000);
+    expect(admissionFetch).not.toHaveBeenCalled();
+    expect(ticket).not.toHaveBeenCalled();
+    expect(socket).not.toHaveBeenCalled();
+    await act(async () => { mockPolicyFallback?.(); });
+    expect(admissionFetch).toHaveBeenCalled();
+    expect(ticket).toHaveBeenCalled();
   });
   it('preserves scoped camera A admission and does not ticket denied camera B', async () => {
     admissionFetch.mockImplementation(async (url: string) => response(url.endsWith('camera-1'), url.endsWith('camera-1') ? 'camera-1' : 'camera-2'));

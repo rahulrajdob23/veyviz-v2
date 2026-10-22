@@ -71,6 +71,16 @@ describe('UpsertLiveStateSchema', () => {
     ).toBe(false);
   });
 
+  it('accepts v2 readiness for an SD-only connector without advertising HD', () => {
+    const peer = { running: true, ready: true, signalingScope: 'camera', version: 2,
+      variants: ['sd'], routes: ['p2p'], variantReady: { sd: true } };
+    const parsed = UpsertLiveStateSchema.parse({ ...basePayload, status: 'online', streamRuntime: { viewerPeer: peer } });
+    expect(parsed.streamRuntime?.viewerPeer).toEqual(peer);
+    expect(UpsertLiveStateSchema.safeParse({ ...basePayload, status: 'online', streamRuntime: {
+      viewerPeer: { ...peer, variantReady: { sd: 'yes' } },
+    } }).success).toBe(false);
+  });
+
   it('normalizes connector streaming status to online', () => {
     const parsed = UpsertLiveStateSchema.parse({
       ...basePayload,

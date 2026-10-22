@@ -12,14 +12,17 @@ COPY patches ./patches
 COPY tsconfig.base.json ./tsconfig.base.json
 COPY libs/runtime-config/package.json libs/runtime-config/package.json
 COPY libs/contracts/package.json libs/contracts/package.json
+COPY libs/shared/package.json libs/shared/package.json
 COPY services/runtime-config-controller/package.json services/runtime-config-controller/package.json
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
   pnpm install --frozen-lockfile --filter @veyviz/runtime-config... --filter @veyviz/runtime-config-controller...
 
 COPY libs/runtime-config ./libs/runtime-config
 COPY libs/contracts ./libs/contracts
+COPY libs/shared ./libs/shared
 COPY services/runtime-config-controller ./services/runtime-config-controller
 RUN pnpm --filter @veyviz/runtime-config build \
+  && pnpm --filter @veyviz/shared build \
   && pnpm --filter @veyviz/contracts build \
   && pnpm --filter @veyviz/runtime-config-controller build
 RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh \

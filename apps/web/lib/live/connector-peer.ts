@@ -1,4 +1,19 @@
-type Target = { agentId: string; cameraId: string; resourceId?: string; sessionId: string };
+import type { ViewerVariant } from '@veyviz/shared/dist/domain/viewer-delivery-policy';
+
+type PeerRoute = 'p2p' | 'turn';
+type Target = {
+  agentId: string; cameraId: string; resourceId?: string; sessionId: string;
+  variant: ViewerVariant; route: PeerRoute; policyRevision: number;
+};
+
+export function connectorIceConfiguration(iceServers: RTCIceServer[], route: PeerRoute): RTCConfiguration {
+  if (route === 'turn') return { iceServers, iceTransportPolicy: 'relay' };
+  return { iceServers: iceServers.flatMap((server) => {
+    const urls = (Array.isArray(server.urls) ? server.urls : [server.urls])
+      .filter((url) => /^stuns?:/i.test(url));
+    return urls.length ? [{ urls }] : [];
+  }), iceTransportPolicy: 'all' };
+}
 
 /** Keep the old peer alive until the player confirms a frame from the new stream. */
 export async function presentConnectorFrame(
@@ -39,11 +54,14 @@ export async function presentConnectorFrame(
 export async function openConnectorPeer(input: {
   agentId: string;
   cameraId: string;
+  variant: ViewerVariant;
+  route: PeerRoute;
+  policyRevision: number;
   iceServers: RTCIceServer[];
   signal: AbortSignal;
   onFailure: () => void;
 }) {
-  const peer = new RTCPeerConnection({ iceServers: input.iceServers });
+  const peer = new RTCPeerConnection(connectorIceConfiguration(input.iceServers, input.route));
   const preview = document.createElement('video');
   preview.muted = true;
   preview.playsInline = true;
@@ -55,14 +73,15 @@ export async function openConnectorPeer(input: {
     agentId: input.agentId,
     cameraId: input.cameraId,
     sessionId: crypto.randomUUID(),
+    variant: input.variant,
+    route: input.route,
+    policyRevision: input.policyRevision,
   };
   const post = async (path: string, body: unknown, signal = input.signal) => {
     const controller = new AbortController();
     const abort = () => controller.abort();
     signal.addEventListener('abort', abort, { once: true });
-    // The route attempt has a separate ten-second deadline; a slow answer must not
-    // end it while the relay is already playing and a direct handover is possible.
-    const timer = setTimeout(abort, path.endsWith('/offer') ? 8000 : 3000);
+    const timer = setTimeout(abort, 3000);
     try {
       if (signal.aborted) throw new Error('Cancelled');
       const response = await fetch(path, {
@@ -72,7 +91,7 @@ export async function openConnectorPeer(input: {
         body: JSON.stringify(body),
         signal: controller.signal,
       });
-      if (!response.ok) throw new Error('Connector request failed');
+      if (!response.ok) throw Object.assign(new Error('Connector request failed'), { status: response.status });
       return await response.json();
     } finally {
       clearTimeout(timer);
@@ -83,7 +102,14 @@ export async function openConnectorPeer(input: {
     const issued = await post('/web-api/live/connector-access', target, signal);
     const data = issued.data ?? issued;
     if (typeof data.ticket !== 'string') throw new Error('Connector access unavailable');
-    if (data.target) target = { ...data.target, sessionId: target.sessionId };
+    if (data.target) {
+      if (data.target.agentId !== target.agentId || data.target.cameraId !== target.cameraId ||
+          data.target.variant !== target.variant || data.target.route !== target.route ||
+          data.target.policyRevision !== target.policyRevision ||
+          (target.resourceId && data.target.resourceId !== target.resourceId))
+        throw new Error('Connector ticket target changed');
+      target = { ...target, resourceId: data.target.resourceId };
+    }
     if (!target.resourceId) throw new Error('Canonical connector target unavailable');
     return data.ticket as string;
   };
@@ -126,13 +152,15 @@ export async function openConnectorPeer(input: {
     while (!closed && peer.iceGatheringState !== 'complete' && Date.now() < gatheringDeadline)
       await new Promise((resolve) => setTimeout(resolve, 25));
     if (closed) throw new Error('Cancelled');
+    if (input.route === 'turn' && !/\btyp relay\b/.test(peer.localDescription?.sdp ?? ''))
+      throw new Error('Relay candidate unavailable');
     const signedTicket = await ticket();
     opened = true;
     const answer = await post('/web-api/live/connector-transport/offer', {
       ...target,
       ticket: signedTicket,
       sdp: peer.localDescription?.sdp,
-      meta: { iceServers: input.iceServers },
+      meta: { iceServers: connectorIceConfiguration(input.iceServers, input.route).iceServers },
     });
     if (typeof answer.answer?.sdp !== 'string') throw new Error('Connector answer unavailable');
     await peer.setRemoteDescription({ type: 'answer', sdp: answer.answer.sdp });

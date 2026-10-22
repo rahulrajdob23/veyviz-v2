@@ -360,6 +360,8 @@ export class LiveControlService {
     const identity = this.identity(identityInput);
     if (kind === 'sd_viewer' && identity.principalType !== 'user')
       throw new LiveControlError(403, 'human viewer required', 'viewer_required');
+    if (kind === 'sd_viewer' && input.cloudActive !== undefined && typeof input.cloudActive !== 'boolean')
+      throw new LiveControlError(400, 'invalid cloudActive', 'invalid_cloud_active');
     const agentId = this.keyPart(input.agentId, 'agentId');
     const cameraId = this.keyPart(input.cameraId, 'cameraId');
     const ttlSec =
@@ -378,6 +380,7 @@ export class LiveControlService {
         this.assertSameTarget(existing, agentId, cameraId);
         const renewed = {
           ...existing,
+          ...(kind === 'sd_viewer' && typeof input.cloudActive === 'boolean' ? { cloudActive: input.cloudActive } : {}),
           expiresAt: now + ttlSec * 1000,
           updatedAt: now,
         };
@@ -398,6 +401,7 @@ export class LiveControlService {
         surfaceId: this.optional(input.surfaceId) || 'unknown-surface',
         tabId: this.optional(input.tabId) || 'unknown-tab',
       });
+      if (kind === 'sd_viewer') lease.cloudActive = input.cloudActive === true;
       await this.store.setLease(lease);
       let winner = await this.store.claimIdempotentLeaseId(
         kind,

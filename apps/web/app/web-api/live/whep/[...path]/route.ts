@@ -6,6 +6,7 @@ import { extractStreamVariant, issueWhepReadTicket } from '@/app/web-api/live/_w
 import {
   extractTenantAgentCamera,
   forwardWhepRequest,
+  forwardBrowserWhepCleanup,
   verifyWhepStreamToken,
   whepOptionsResponse,
   whepPathParts,
@@ -74,6 +75,13 @@ async function proxy(req: NextRequest, ctx: WhepRouteContext): Promise<NextRespo
     );
   }
 
+  if (req.method === 'DELETE') {
+    return forwardBrowserWhepCleanup({
+      req, parts, subject: auth.subject,
+      mediaMtxWhepBase: MEDIA_MTX_WHEP_BASE, proxyBasePath: PROXY_BASE_PATH,
+    });
+  }
+
   const ticket = await issueWhepReadTicket(req, auth.accessToken, target, variant);
   if (ticket instanceof NextResponse) {
     return ticket;
@@ -85,6 +93,7 @@ async function proxy(req: NextRequest, ctx: WhepRouteContext): Promise<NextRespo
     mediaMtxWhepBase: MEDIA_MTX_WHEP_BASE,
     ticketToken: ticket.token,
     proxyBasePath: PROXY_BASE_PATH,
+    cleanupSubject: auth.subject,
   });
 }
 

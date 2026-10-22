@@ -27,6 +27,7 @@ function harness({
   holdDownMs = HOLD_DOWN_MS,
   tenantIds = undefined,
   cameraIds = undefined,
+  cloudFallbackAllowed = true,
 } = {}) {
   const state = {
     clock: 0,
@@ -87,6 +88,7 @@ function harness({
     holdDownMs,
     tenantIds,
     cameraIds,
+    cloudFallbackAllowed,
     now: () => state.clock,
   });
   return state;
@@ -230,6 +232,7 @@ test('WAKE EVERYTHING: a demand source outage turns stopped cameras back ON', as
         tenantId: 'kgf-studio',
         cameraId: 'stopped',
         sdEnabled: true,
+        sdCloudEnabled: true,
         actorId: 'runtime-config-controller.sd-demand',
       },
     ],
@@ -255,6 +258,28 @@ test('WAKE EVERYTHING: an authority outage wakes the last fleet this controller 
     ['a:true'],
     'the fleet is remembered, so the outage can still wake it',
   );
+});
+
+test('demand outage restores cloud fallback after peer-only delivery disabled the cloud sink', async () => {
+  const state = harness({ records: [policy({ sdEnabled:true, sdCloudEnabled:false })] });
+  state.failSource = true;
+  await state.controller.tick();
+  assert.equal(state.writes.length, 1);
+  assert.equal(state.writes[0].sdEnabled, true);
+  assert.equal(state.writes[0].sdCloudEnabled, true);
+});
+
+test('excluded cloud stays off during demand and demand-source recovery', async () => {
+  const state = harness({
+    records: [policy({ sdEnabled: false, sdCloudEnabled: true })],
+    cloudFallbackAllowed: false,
+  });
+  state.demand.set('kgf-studio:agent-1-cam-01', { demand: 1, cloudDemand: 1 });
+  await state.controller.tick();
+  assert.equal(state.writes.at(-1).sdCloudEnabled, false);
+  state.failSource = true;
+  await state.controller.tick();
+  assert.equal(state.writes.length, 1);
 });
 
 test('WAKE EVERYTHING writes nothing when every camera is already streaming', async () => {

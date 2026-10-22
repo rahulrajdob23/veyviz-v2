@@ -55,7 +55,7 @@ export function connectorAnswerMatches(
 }
 export function selectConnectorScope(
   row: unknown,
-  target: { resourceId: string; agentId: string; cameraId: string },
+  target: { resourceId: string; agentId: string; cameraId: string; variant?: string; route?: string },
   now = Date.now(),
 ): ConnectorSignalingScope | null {
   if (!row || typeof row !== 'object') return null;
@@ -70,6 +70,10 @@ export function selectConnectorScope(
         ready?: boolean;
         reportedAt?: number;
         signalingScope?: string;
+        version?: number;
+        variants?: string[];
+        routes?: string[];
+        variantReady?: Record<string, boolean>;
       };
     };
   };
@@ -87,6 +91,11 @@ export function selectConnectorScope(
     now - peer.reportedAt > VIEWER_PEER_STALE_MS
   )
     return null;
+  if (target.variant !== undefined || target.route !== undefined) {
+    if (peer.version !== 2 || !target.variant || !target.route ||
+        !peer.variants?.includes(target.variant) || !peer.routes?.includes(target.route) ||
+        peer.variantReady?.[target.variant] !== true) return null;
+  }
   if (peer.signalingScope === 'camera') return 'camera';
   return peer.signalingScope === undefined || peer.signalingScope === 'agent' ? 'agent' : null;
 }
