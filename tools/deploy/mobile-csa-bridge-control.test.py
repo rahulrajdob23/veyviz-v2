@@ -2176,5 +2176,169 @@ class AlertsImageBridgeTests(unittest.TestCase):
             command.assert_not_called()
 
 
+
+class TopologyImageBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = OperatorImageBridgeTests.reseal_member
+
+    def setUp(self):
+        OperatorImageBridgeTests.setUp(self)
+        self.admission.update(kind=control.TOPOLOGY_IMAGE_KIND, effectType=control.TOPOLOGY_IMAGE_EFFECT)
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=80)).isoformat().replace('+00:00', 'Z')
+        self.runtime['expiresAt'] = self.runtime['lease']['expiresAt'] = self.admission['completeNotAfter']
+        request = json.loads(self.request)
+        request['timeout'] = '4800s'
+        self.request = json.dumps(request, separators=(',', ':')).encode()
+        self.inputs['sha256'] = self.admission['cloudRequest']['sha256'] = control.digest(self.request)
+        self.manifest['requestStepSha256'] = [control.digest(json.dumps(step, sort_keys=True, separators=(',', ':')).encode()) for step in request['steps']]
+        self.native['steps'] = [{'id': name, 'status': 'SUCCESS'} for name in ['verify-release-provenance', 'buildx', 'topology-service']]
+        self.native['results']['images'] = [image for image in self.native['results']['images'] if '/topology-service:' in image['name']]
+        self.native['source']['connectedRepository']['revision'] = control.TOPOLOGY_IMAGE_SOURCE
+        self.native['substitutions']['_SOURCE_REVISION'] = control.TOPOLOGY_IMAGE_SOURCE
+        provider = self.reseal_member('qualified-build.original.json', self.native)
+        self.proof['source']['connectedRepository']['revision'] = control.TOPOLOGY_IMAGE_SOURCE
+        self.proof['substitutions']['_SOURCE_REVISION'] = control.TOPOLOGY_IMAGE_SOURCE
+        self.proof['steps'] = [
+            {'id': name, 'status': 'SUCCESS', 'name': control.TOPOLOGY_CHECK_BUILDERS[index],
+             'entrypoint': 'bash', 'env': control.TOPOLOGY_CHECK_ENV[index].copy(),
+             'args': [arg.replace('__SOURCE_REVISION__', control.TOPOLOGY_IMAGE_SOURCE).replace('__BUILD_ID__', self.proof['id']) for arg in control.TOPOLOGY_CHECK_ARGS[index]],
+             **({'allowFailure': True} if index == 0 else {})}
+            for index, name in enumerate(control.TOPOLOGY_CHECK_STEPS)
+        ]
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        image = self.admission['imageUpdate']['images']['topology-service']
+        image.update(imageSourceRevision=control.TOPOLOGY_IMAGE_SOURCE, qualifiedStepIds=['verify-release-provenance', 'buildx', 'topology-service'], qualifiedImageServices=['topology-service'], qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+        self.runtime.update(kind='topology-image-update-v1', images={'topology-service': {key: value for key, value in image.items() if key != 'providerNative'}}, slots=[{'part': 'manifest', 'kind': 'Deployment', 'name': 'topology-service', 'container': 'topology-service', 'service': 'topology-service'}])
+        runtime_binding = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest.update(kind='qualified-topology-image-only-live-source-v1', imageUpdate={'baselineRevision': 183, 'images': self.runtime['images']})
+        manifest_binding = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.admission['imageUpdate'].update(images={'topology-service': image}, checksStepIds=control.TOPOLOGY_CHECK_STEPS.copy(), runtimeInput=runtime_binding, sourceManifest=manifest_binding)
+        self.seal()
+
+    def test_topology_exact_recipe_preview_submission_and_no_retry(self):
+        control.validate_topology_checks(self.proof)
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-topology-image-only-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_topology_exact_recipe_preserves_all_discovered_cases_and_five_suites(self):
+        changes = [
+            lambda p: p['steps'][0]['args'].__setitem__(1, p['steps'][0]['args'][1].replace('src/services/sites.service.spec.ts ', '')),
+            lambda p: p['steps'][0]['args'].__setitem__(1, p['steps'][0]['args'][1].replace('r.numPendingTests ||', '')),
+            lambda p: p['steps'][0]['args'].__setitem__(1, p['steps'][0]['args'][1].replace('r.numPassedTests!==r.numTotalTests', 'false')),
+            lambda p: p['steps'][0].update(args=['-cu', 'true']),
+            lambda p: p['steps'][0].update(env=['CI=1']),
+            lambda p: p['steps'][0].update(name='node:latest'),
+            lambda p: p['steps'][0].update(allowFailure=False),
+            lambda p: p['steps'][1].update(args=['-ceu', 'true']),
+            lambda p: p['steps'][1]['args'].__setitem__(1, p['steps'][1]['args'][1].replace(p['id'], 'other-build')),
+            lambda p: p['steps'][2].update(args=['-ceu', 'true']),
+            lambda p: p['steps'][2].update(waitFor=['-']),
+            lambda p: p['steps'][0].update(dir='other-source'),
+            lambda p: p['source']['connectedRepository'].update(revision='c' * 40),
+        ]
+        for mutate in changes:
+            proof = copy.deepcopy(self.proof)
+            mutate(proof)
+            with self.assertRaises(ValueError):
+                control.validate_topology_checks(proof)
+
+    def test_topology_closed_focused_step_envelope(self):
+        original = copy.deepcopy(self.proof)
+        for mutate in [lambda p: p['steps'][0].update(status='FAILURE'), lambda p: p['steps'][1].update(status='FAILURE'), lambda p: p['steps'][2].update(status='FAILURE'), lambda p: p['steps'][1].update(allowFailure=True), lambda p: p['steps'][2].update(allowFailure=True), lambda p: p['steps'][0].update(allowExitCodes=[0]), lambda p: p['steps'][0].update(exitCode=1), lambda p: p['steps'].pop()]:
+            self.proof = copy.deepcopy(original)
+            mutate(self.proof)
+            self.seal_proof()
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'NATIVE_STEPS_CHANGED'):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_topology_source_and_closed_scope_refusals(self):
+        original = copy.deepcopy(self.admission)
+        for mutate in [lambda a: a['imageUpdate']['images'].update(web=copy.deepcopy(a['imageUpdate']['images']['topology-service'])), lambda a: a.update(purpose='other'), lambda a: a.update(sendAuthorized=True), lambda a: a.update(providerEffectsAuthorized=True), lambda a: a.update(phoneEffectsAuthorized=True)]:
+            self.admission = copy.deepcopy(original)
+            mutate(self.admission)
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'CLOSED_|EFFECT_SCOPE'):
+                self.submit()
+        self.admission = original
+        self.proof['substitutions']['_SOURCE_REVISION'] = 'c' * 40
+        self.seal_proof()
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'ACTUAL_NATIVE_SOURCE'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_topology_65_minute_reserve_and_generation_are_required(self):
+        control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(minutes=15), self.run_command)
+        with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(minutes=15, seconds=1), self.run_command)
+        self.inputs['generation'] = self.admission['cloudRequest']['generation'] = 'latest'
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'IMMUTABLE_REQUEST'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_topology_rejects_native_image_failure_allowance_and_extra_result(self):
+        original = copy.deepcopy(self.native)
+        for mutate in [lambda n: n['steps'][2].update(allowFailure=True), lambda n: n['results']['images'].append(copy.deepcopy(n['results']['images'][0]))]:
+            self.native = copy.deepcopy(original)
+            mutate(self.native)
+            provider = self.reseal_member('qualified-build.original.json', self.native)
+            image = self.admission['imageUpdate']['images']['topology-service']
+            image.update(qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'NATIVE_STEPS_CHANGED|NATIVE_RESULTS_INVENTORY'):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_topology_exact_slot_and_read_only_capability_helper_are_required(self):
+        original = copy.deepcopy(self.runtime)
+        for mutate in [lambda r: r['slots'][0].update(container='other'), lambda r: r['slots'].append(copy.deepcopy(r['slots'][0]))]:
+            self.runtime = copy.deepcopy(original)
+            mutate(self.runtime)
+            self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+            self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'TOPOLOGY_EXACT_SINGLE_SLOT'):
+                self.submit()
+        self.runtime = original
+        self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest['controlFiles'][:] = [m for m in self.manifest['controlFiles'] if m['path'] != 'reports-image-update-runtime/drawing-capability.cjs']
+        self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'MANDATORY_CONTROL_MEMBER'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_preparer_refuses_mixed_nonboolean_and_send_topology_modes_before_commands(self):
+        path = Path(__file__).parent / 'operator-label-image-update/prepare.py'
+        spec = importlib.util.spec_from_file_location('topology_prepare', path)
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        self.assertEqual(prepare.SERVICES, control.OPERATOR_IMAGE_SERVICES)
+        self.assertEqual(prepare.STEPS, control.OPERATOR_IMAGE_BUILD_STEPS)
+        configs = [{'topologyOnly': True, other: True} for other in ['alertsOnly', 'webOnly', 'gatewayOnly']]
+        configs += [{'topologyOnly': 'true'}] + [{'topologyOnly': True, key: True} for key in ['sendAuthorized', 'providerEffectsAuthorized', 'phoneEffectsAuthorized']]
+        for config in configs:
+            with self.assertRaises(AssertionError), patch.object(prepare.subprocess, 'check_output', side_effect=AssertionError('Invalid mode cannot run commands')) as command:
+                prepare.main(config, self.repo / 'not-created')
+            command.assert_not_called()
+
+
 if __name__ == '__main__':
     unittest.main()
