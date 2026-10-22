@@ -52,7 +52,7 @@ confirmed that the sole unincorporated application delta was the deliberate held
 feature exclusion described above; the qualification documents were incorporated
 separately. Original branch references remain available.
 
-After remote preservation is verified, remove only these clean worktrees:
+Remote preservation was verified, and these clean worktrees were removed:
 
 - `C:/Users/rahul/.codex/worktrees/gateway-scoped-live/veyviz-mobile-app-v2`
 - `C:/Users/rahul/.codex/worktrees/operator-label-web-followup/veyviz-mobile-app-v2`
@@ -61,6 +61,13 @@ After remote preservation is verified, remove only these clean worktrees:
 They contain no uncommitted/untracked work. Ignored contents are limited to
 disposable Python bytecode caches in the first and third checkouts. Main-checkout
 artifacts, private evidence and signed APK files remain untouched.
+
+Cleanup completed on 22 October. Only the authoritative checkout and the original
+mobile worktree remain registered. C: free space increased by 2,488,094,720 bytes
+(approximately 2.49 GB) during cleanup; this is an observed disk-free delta.
+The combined tree was unchanged by the history merge, and all preserved release
+and mobile branch heads are reachable from its history. Four preservation tags
+were pushed before any worktree removal.
 
 ## Verification scope
 
