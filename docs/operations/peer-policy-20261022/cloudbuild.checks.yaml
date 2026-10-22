@@ -1,0 +1,87 @@
+serviceAccount: projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com
+timeout: 3600s
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_HIGHCPU_8
+steps:
+  - id: renderer-tool
+    name: gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae
+    entrypoint: bash
+    args: ['-ceu', 'mkdir -p /workspace/toolbin; cp "$$(command -v kubectl)" /workspace/toolbin/kubectl']
+  - id: dependencies
+    name: node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8
+    entrypoint: bash
+    env: ['CI=1', 'HUSKY=0', 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1', 'NODE_OPTIONS=--max-old-space-size=4096']
+    args:
+      - -ceu
+      - |
+        corepack enable pnpm
+        pnpm install --frozen-lockfile --filter veyviz-hub --filter @veyviz/web... --filter @veyviz/api-gateway... --filter @veyviz/analytics... --filter @veyviz/signaling... --filter @veyviz/mqtt-bridge... --filter @veyviz/runtime-config-controller... --filter @veyviz/topology...
+        pnpm --filter @veyviz/contracts build
+        pnpm --filter @veyviz/shared test
+        pnpm --filter @veyviz/internal-rpc build
+        pnpm --filter @veyviz/topology build
+  - id: gateway
+    waitFor: ['dependencies']
+    name: node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8
+    entrypoint: bash
+    env: ['CI=1', 'HUSKY=0', 'NODE_OPTIONS=--max-old-space-size=4096']
+    args:
+      - -ceu
+      - |
+        corepack enable pnpm
+        pnpm --filter @veyviz/api-gateway exec jest --runInBand --runTestsByPath src/api/live/live.service.spec.ts src/services/rtsp-auth.service.spec.ts src/api/ws/ws-ticket.service.spec.ts src/api/mobile/mobile-live.service.spec.ts
+        pnpm --filter @veyviz/api-gateway build
+  - id: signaling-controller-bridge
+    waitFor: ['dependencies']
+    name: node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8
+    entrypoint: bash
+    env: ['CI=1', 'HUSKY=0', 'NODE_OPTIONS=--max-old-space-size=4096']
+    args:
+      - -ceu
+      - |
+        corepack enable pnpm
+        pnpm --filter @veyviz/signaling exec tsx --test src/connector-mqtt-routing.spec.ts src/live-control-service.spec.ts src/sd-demand.spec.ts
+        pnpm --filter @veyviz/signaling build
+        pnpm --filter @veyviz/runtime-config build
+        pnpm --filter @veyviz/runtime-config-controller build
+        pnpm --filter @veyviz/runtime-config-controller exec node --test test/sd-demand-controller.test.mjs test/sd-demand-source.test.mjs
+        pnpm --filter @veyviz/mqtt-bridge build
+  - id: analytics
+    waitFor: ['dependencies']
+    name: node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8
+    entrypoint: bash
+    env: ['CI=1', 'HUSKY=0', 'NODE_OPTIONS=--max-old-space-size=4096']
+    args:
+      - -ceu
+      - |
+        corepack enable pnpm
+        pnpm --filter @veyviz/analytics exec jest --runInBand --runTestsByPath src/services/operational-telemetry.service.spec.ts
+        pnpm --filter @veyviz/analytics build
+  - id: web
+    waitFor: ['dependencies']
+    name: node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8
+    entrypoint: bash
+    env: ['CI=1', 'HUSKY=0', 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1', 'NODE_OPTIONS=--max-old-space-size=4096']
+    args:
+      - -ceu
+      - |
+        corepack enable pnpm
+        pnpm --filter @veyviz/web exec jest --runInBand --runTestsByPath components/webrtc/WebRTCPlayer.spec.ts lib/live/connector-peer.spec.ts lib/live/viewer-route-attempts.spec.ts components/live/sd-playback-surface.spec.ts components/sd-preview-ticket-access.spec.ts components/live/live-grid-site-collapse.spec.ts app/api/live/credentials/route.spec.ts 'app/web-api/live/connector-transport/[operation]/route.spec.ts'
+        pnpm --filter @veyviz/web exec tsc --noEmit
+  - id: render
+    waitFor: ['dependencies', 'renderer-tool']
+    name: node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8
+    entrypoint: bash
+    env: ['PATH=/workspace/toolbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin']
+    args:
+      - -ceu
+      - |
+        node tools/deploy/render-helm-runtime-bundle.mjs
+        node tools/deploy/render-helm-runtime-bundle.mjs --profile cost-cell --source deploy/k8s/overlays/env/cost-cell --output deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml
+        mkdir -p /workspace/policy-render
+        cp deploy/helm/veyviz-hub/templates/runtime-bundle*.yaml /workspace/policy-render/
+artifacts:
+  objects:
+    location: gs://veyviz-staging-release-evidence/peer-policy-20261022/$BUILD_ID/render/
+    paths: ['/workspace/policy-render/*.yaml']

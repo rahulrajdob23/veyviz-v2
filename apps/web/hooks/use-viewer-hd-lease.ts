@@ -97,6 +97,7 @@ async function createViewerHdLease(
       'content-type': 'application/json',
     },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(3000),
   });
   const body = await readJson(response);
   if (!response.ok || typeof body.leaseId !== 'string' || !body.leaseId.trim()) {
@@ -116,6 +117,7 @@ async function renewViewerHdLease(leaseId: string) {
       'content-type': 'application/json',
     },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(3000),
   });
   const body = await readJson(response);
   if (!response.ok) {
@@ -150,6 +152,7 @@ async function releaseViewerHdLease(
     },
     keepalive: options?.keepalive === true,
     body: payload,
+    signal: AbortSignal.timeout(3000),
   });
   if (!response.ok) {
     throw new Error(controlledHdError(await readJson(response)));
@@ -186,6 +189,7 @@ async function releaseViewerHdLeasesBatch(
     },
     keepalive: options?.keepalive === true,
     body: payload,
+    signal: AbortSignal.timeout(3000),
   });
   if (!response.ok) {
     throw new Error(controlledHdError(await readJson(response)));

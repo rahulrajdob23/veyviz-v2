@@ -135,12 +135,14 @@ const HELM_VALUE_PLACEHOLDERS = new Map([
   ['web-bff-rate-limit-limit', '.Values.runtime.webBffRateLimitLimit'],
   ['web-bff-rate-limit-window-ms', '.Values.runtime.webBffRateLimitWindowMs'],
   ['runtime-config-sd-demand-enabled', '.Values.runtime.sdDemandEnabled'],
+  ['live-viewer-delivery-policy', '.Values.runtime.viewerDeliveryPolicy'],
   ['runtime-config-sd-seed-on-demand', '.Values.runtime.sdDemandSeedOnDemand'],
   ['runtime-config-sd-demand-tenants', '.Values.runtime.sdDemandTenants'],
   ['runtime-config-sd-demand-cameras', '.Values.runtime.sdDemandCameras'],
 ]);
 
 const HELM_QUOTED_VALUE_PLACEHOLDERS = new Set([
+  'live-viewer-delivery-policy',
   'api-gateway-rollout-nonce',
   'device-identity-rollout-nonce',
   'mongodb-authority-rollout-nonce',

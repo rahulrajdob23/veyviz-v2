@@ -36,11 +36,7 @@ import { AccessDeniedState } from '@/components/access-denied-state';
 import { LIVE_PTZ_ACCESS, hasAccess, isForbiddenErrorMessage } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { cn } from '@/lib/utils';
-import {
-  useViewerHdLease,
-  type ViewerHdLeaseLostEvent,
-  type ViewerHdStartReason,
-} from '@/hooks/use-viewer-hd-lease';
+import type { ViewerHdStartReason } from '@/hooks/use-viewer-hd-lease';
 import { useTranslations } from 'next-intl';
 import { useFiltersStore } from '@/store/filters';
 import { useSearchParams } from 'next/navigation';
@@ -372,31 +368,11 @@ export function LiveGrid() {
   const activeHdCameraIdsRef = useRef<Set<string>>(new Set());
   const viewportVisibleCameraIdsRef = useRef<Set<string>>(new Set());
   const [hdErrorsByCamera, setHdErrorsByCamera] = useState<Record<string, string>>({});
-  const handleViewerHdLeaseLost = useCallback(
-    (event: ViewerHdLeaseLostEvent) => {
-      const camera = cameras.find(
-        (item) =>
-          item.agentId?.trim() === event.agentId && resolveHdCameraId(item) === event.cameraId,
-      );
-      if (!camera) {
-        return;
-      }
-      activeHdCameraIdsRef.current.delete(camera.id);
-      setCameraQuality(camera.id, 'sd');
-      setHdErrorsByCamera((current) => ({
-        ...current,
-        [camera.id]: t('hdLeaseExpired'),
-      }));
-    },
-    [cameras, setCameraQuality, t],
-  );
-  const viewerHdLease = useViewerHdLease({ onLeaseLost: handleViewerHdLeaseLost });
-
   const handleCameraQualityChange = useCallback(
     async (
       camera: LiveCamera,
       next: StreamQuality,
-      reason: ViewerHdStartReason = 'user_selected_hd',
+      _reason: ViewerHdStartReason = 'user_selected_hd',
     ) => {
       setHdErrorsByCamera((current) => {
         if (!current[camera.id]) return current;
@@ -405,49 +381,16 @@ export function LiveGrid() {
         return nextErrors;
       });
       if (next === 'hd') {
-        const target = { agentId: camera.agentId?.trim(), cameraId: resolveHdCameraId(camera) };
         activeHdCameraIdsRef.current.add(camera.id);
-        try {
-          const started = await viewerHdLease.start(target, reason);
-          if (!started) {
-            throw new Error(t('hdUnavailable'));
-          }
-          if (!activeHdCameraIdsRef.current.has(camera.id)) {
-            activeHdCameraIdsRef.current.delete(camera.id);
-            setCameraQuality(camera.id, 'sd');
-            void viewerHdLease.stop('camera_changed', target).catch(() => false);
-            return false;
-          }
-          activeHdCameraIdsRef.current.add(camera.id);
-          setCameraQuality(camera.id, 'hd');
-          return true;
-        } catch (error) {
-          activeHdCameraIdsRef.current.delete(camera.id);
-          setCameraQuality(camera.id, 'sd');
-          setHdErrorsByCamera((current) => ({
-            ...current,
-            [camera.id]:
-              error instanceof Error && error.message.trim()
-                ? error.message
-                : t('hdUnavailable'),
-          }));
-          return false;
-        }
+        setCameraQuality(camera.id, 'hd');
+        return true;
       } else {
-        if (activeHdCameraIdsRef.current.has(camera.id)) {
-          activeHdCameraIdsRef.current.delete(camera.id);
-          await viewerHdLease
-            .stop('user_selected_sd', {
-              agentId: camera.agentId?.trim(),
-              cameraId: resolveHdCameraId(camera),
-            })
-            .catch(() => false);
-        }
+        activeHdCameraIdsRef.current.delete(camera.id);
         setCameraQuality(camera.id, 'sd');
         return true;
       }
     },
-    [setCameraQuality, viewerHdLease, t],
+    [setCameraQuality],
   );
 
   const handleViewportDemandChange = useCallback(
@@ -462,14 +405,8 @@ export function LiveGrid() {
       }
       activeHdCameraIdsRef.current.delete(camera.id);
       setCameraQuality(camera.id, 'sd');
-      void viewerHdLease
-        .stop('camera_changed', {
-          agentId: camera.agentId?.trim(),
-          cameraId: resolveHdCameraId(camera),
-        })
-        .catch(() => false);
     },
-    [setCameraQuality, viewerHdLease],
+    [setCameraQuality],
   );
 
   const handleCameraHdPlaybackFailure = useCallback(
@@ -480,14 +417,8 @@ export function LiveGrid() {
         ...current,
         [camera.id]: 'HD failed. SD playback resumed.',
       }));
-      await viewerHdLease
-        .stop('playback_failed', {
-          agentId: camera.agentId?.trim(),
-          cameraId: resolveHdCameraId(camera),
-        })
-        .catch(() => false);
     },
-    [setCameraQuality, viewerHdLease],
+    [setCameraQuality],
   );
 
   const handleFullscreenClose = useCallback(() => {
@@ -497,10 +428,6 @@ export function LiveGrid() {
     if (camera && (fullscreenOwnsActiveHd || (qualityByCamera[camera.id] ?? 'sd') === 'hd')) {
       if (activeHdCameraIdsRef.current.has(camera.id)) {
         activeHdCameraIdsRef.current.delete(camera.id);
-        void viewerHdLease.stop('fullscreen_closed', {
-          agentId: camera.agentId?.trim(),
-          cameraId: resolveHdCameraId(camera),
-        });
       }
       setCameraQuality(camera.id, 'sd');
     }
@@ -511,7 +438,6 @@ export function LiveGrid() {
     qualityByCamera,
     setCameraQuality,
     setFullscreenCamera,
-    viewerHdLease,
   ]);
 
   useEffect(() => {
@@ -538,17 +464,10 @@ export function LiveGrid() {
       if (visibleCameraIds.has(activeHdCameraId)) {
         continue;
       }
-      const camera = cameras.find((item) => item.id === activeHdCameraId);
       activeHdCameraIdsRef.current.delete(activeHdCameraId);
       setCameraQuality(activeHdCameraId, 'sd');
-      if (camera) {
-        void viewerHdLease.stop('camera_changed', {
-          agentId: camera.agentId?.trim(),
-          cameraId: resolveHdCameraId(camera),
-        });
-      }
     }
-  }, [cameras, filteredCameras, setCameraQuality, viewerHdLease]);
+  }, [filteredCameras, setCameraQuality]);
 
   // focusedIndex walks the flat filteredCameras array, not the rendered grouped rows, so it is
   // clamped rather than mapped back onto the virtualised layout.

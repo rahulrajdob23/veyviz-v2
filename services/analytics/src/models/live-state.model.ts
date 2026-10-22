@@ -16,6 +16,10 @@ type StreamRuntime = {
   lastPolicyAckAt?: number;
   lastError?: string;
   viewerPeer?: {
+    version?: number;
+    variants?: Array<'sd' | 'hd_source'>;
+    routes?: Array<'p2p' | 'turn'>;
+    variantReady?: { sd: boolean; hd_source: boolean };
     running: boolean;
     ready: boolean;
     bootId?: string;

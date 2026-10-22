@@ -16,6 +16,7 @@
     "@kubernetes/client-node": "^1.4.0",
     "@veyviz/contracts": "workspace:*",
     "@veyviz/runtime-config": "workspace:*",
+    "@veyviz/shared": "workspace:*",
     "ioredis": "^5.8.2",
     "mongodb": "^6.20.0"
   },

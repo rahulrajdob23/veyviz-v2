@@ -31,6 +31,7 @@ import {
 } from './stream-policy-owner';
 import { SdDemandController, type SdDemandSource } from './sd-demand-controller';
 import { resolveSecretFromEnv, SignalingSdDemandSource } from './sd-demand-source';
+import { readViewerDeliveryPolicy } from '@veyviz/shared/dist/domain/viewer-delivery-policy';
 
 /** Distinct from the demand controller's own actor id so an audit can tell a
  * demand decision from a master-switch-off restore. */
@@ -353,6 +354,7 @@ export async function startRuntimeConfigController(
     }
     return new SdDemandController(authority, controller, sdDemandSource, {
       holdDownMs: config.sdDemand.holdDownMs,
+      cloudFallbackAllowed: readViewerDeliveryPolicy(process.env.LIVE_VIEWER_DELIVERY_POLICY).variants.sd.includes('cloud'),
       tenantIds: config.sdDemand.tenantIds,
       cameraIds: config.sdDemand.cameraIds,
     });

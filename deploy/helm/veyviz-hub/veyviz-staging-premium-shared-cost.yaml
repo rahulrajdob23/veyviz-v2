@@ -191,6 +191,8 @@ deviceIdentityMigration:
   nonce: ''
 
 runtime:
+  sdDemandEnabled: 'true'
+  sdDemandSeedOnDemand: 'true'
   apiRateLimitLimit: '12000'
   liveTranscoderOwnershipRequired: 'true'
   forensicsRunMigrations: true

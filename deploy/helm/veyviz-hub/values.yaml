@@ -523,6 +523,7 @@ runtime:
   sdDemandSeedOnDemand: 'false'
   sdDemandTenants: ''
   sdDemandCameras: ''
+  viewerDeliveryPolicy: '{"revision":1,"peerAttemptMs":3000,"fallbackDelayMs":0,"startupDeadlineMs":15000,"variants":{"sd":["p2p","turn","cloud","jpeg"],"hd_source":["p2p","turn","cloud"]}}'
   runtimeConfigRefreshBackend: k8s
   authRedisRole: current-auth-session-ttl-state
   watchlistDurableAuthority: mongodb

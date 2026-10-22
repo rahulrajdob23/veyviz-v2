@@ -108,7 +108,7 @@ export class PrincipalPermissionResolver {
   /** Resolve exactly one camera through the existing scope-authorized endpoint. */
   async resolveConnectorScope(
     bearer: string,
-    target: { resourceId: string; agentId: string; cameraId: string },
+    target: { resourceId: string; agentId: string; cameraId: string; variant?: string; route?: string },
   ): Promise<ConnectorSignalingScope | null> {
     if (!this.baseUrl || !bearer.trim()) return null;
     try {

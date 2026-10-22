@@ -6,8 +6,11 @@ import { useTranslations } from 'next-intl';
 import { connectionMode, type ConnectionMode } from '@veyviz/shared/dist/media/connection-mode';
 import ConnectionModeBadge from './ConnectionModeBadge';
 import { openConnectorPeer, presentConnectorFrame } from '@/lib/live/connector-peer';
+import { runConfiguredViewerRoutes } from '@/lib/live/viewer-route-attempts';
+import { parseViewerDeliveryPolicy, type ViewerDeliveryPolicy, type ViewerRoute, type ViewerVariant } from '@veyviz/shared/dist/domain/viewer-delivery-policy';
 import { RecentMediaRoutes } from '@veyviz/shared/dist/media/recent-routes';
 import { useSession } from 'next-auth/react';
+import { useViewerHdLease } from '@/hooks/use-viewer-hd-lease';
 
 export type Stats = {
   bitrateKbps: number;
@@ -77,6 +80,7 @@ type Props = {
 
 type MediaCredentials = {
   iceServers?: unknown;
+  deliveryPolicy: ViewerDeliveryPolicy;
 };
 
 type StreamTokenPayload = {
@@ -88,7 +92,6 @@ const STREAM_DEBUG_OVERLAYS = process.env.NEXT_PUBLIC_STREAM_DEBUG_OVERLAYS === 
 export const STREAM_START_DEADLINE_MS = 15_000;
 export const STREAM_FIRST_FRAME_TARGET_MS = 4_000;
 export const STREAM_CONNECT_ATTEMPT_MS = 3_000;
-const CLOUD_RECOVERY_DEADLINE_MS = 60_000;
 const WHEP_RETRY_INTERVAL_MS = Number(process.env.NEXT_PUBLIC_WHEP_RETRY_INTERVAL_MS || 800);
 const WHEP_START_DELAY_MS = Number(process.env.NEXT_PUBLIC_WHEP_START_DELAY_MS || 0);
 // There is deliberately no fallback ICE list. The previous one was Google's
@@ -269,9 +272,10 @@ async function fetchMediaCredentials(
         signal: AbortSignal.timeout(3000),
       });
       if (!res.ok) throw new Error('Network credentials unavailable');
-      const payload = (await res.json()) as { iceServers?: unknown };
+      const payload = (await res.json()) as { iceServers?: unknown; deliveryPolicy?: unknown };
       return {
         iceServers: payload?.iceServers,
+        deliveryPolicy: parseViewerDeliveryPolicy(payload.deliveryPolicy),
       };
     })().catch(() => null);
 
@@ -618,6 +622,12 @@ export default function WebRTCPlayer({
   const [sdRetryNonce, setSdRetryNonce] = useState(0);
   const [hdRetryNonce, setHdRetryNonce] = useState(0);
   const [startupRetryNonce, setStartupRetryNonce] = useState(0);
+  const viewerHdLease = useViewerHdLease({
+    onLeaseLost: () => {
+      pcRef.current?.close();
+      setStartupRetryNonce((value) => value + 1);
+    },
+  });
   const [status, setStatus] = useState<'idle' | 'connecting' | 'connected' | 'failed' | 'fallback'>(
     'idle',
   );
@@ -722,8 +732,9 @@ export default function WebRTCPlayer({
     let prevFrames = 0;
     let prevLost = 0;
     let startupReconnectTimer: NodeJS.Timeout | null = null;
-    const startupDeadline = Date.now() + STREAM_START_DEADLINE_MS;
-    const cloudRecoveryDeadline = Date.now() + CLOUD_RECOVERY_DEADLINE_MS;
+    const startedAt = Date.now();
+    let startupDeadline = startedAt + STREAM_START_DEADLINE_MS;
+    let cloudRecoveryDeadline = startupDeadline;
     let mediaOrigin: 'connector' | 'cloud' = 'cloud';
     const routeKey = routeScope ? `${routeScope}:${agentId}:${cameraId}` : '';
     let connectorSelected = false;
@@ -732,14 +743,39 @@ export default function WebRTCPlayer({
     let cloudPeer: RTCPeerConnection | undefined;
     let cloudStarted = false;
     let statsPolling = false;
-    const connectorController = new AbortController();
     const cloudController = new AbortController();
-    let cloudTimer: ReturnType<typeof setTimeout> | undefined;
-    let connectorTimer: ReturnType<typeof setTimeout> | undefined;
+    let deliveryPolicy: ViewerDeliveryPolicy | undefined;
+    let cloudFrameResolve: (() => void) | undefined;
+    let cloudFrameReject: ((error: unknown) => void) | undefined;
     let demandLeaseId: string | undefined;
     let demandRenewTimer: ReturnType<typeof setTimeout> | undefined;
     const sdPlayback =
       effectiveStreamPathSuffix === 'sd' || effectiveStreamPathSuffix === 'sd_h264';
+    const viewerVariant: ViewerVariant = sdPlayback ? 'sd' : 'hd_source';
+    const emitConfiguredFallback = (info?: Record<string, unknown>) => {
+      if (deliveryPolicy?.variants[viewerVariant].includes('jpeg')) onFallback?.(info);
+    };
+    const changeCloudDemand = async (active: boolean): Promise<'sd' | 'sd_h264' | void> => {
+      if (viewerVariant === 'hd_source') {
+        const target = { agentId, cameraId };
+        if (!active) {
+          await viewerHdLease.stop('route_changed', target);
+        } else {
+          const started = await viewerHdLease.start(target, 'user_selected_hd');
+          if (!started) throw new Error('HD cloud publisher unavailable');
+          if (cancelled || startupSignal.aborted || cloudController.signal.aborted) {
+            await viewerHdLease.stop('route_changed', target);
+            throw new DOMException('Playback cancelled', 'AbortError');
+          }
+        }
+      }
+      const suffix = await onCloudDemand?.(active);
+      if (active && (cancelled || startupSignal.aborted || cloudController.signal.aborted)) {
+        await onCloudDemand?.(false);
+        throw new DOMException('Playback cancelled', 'AbortError');
+      }
+      return suffix;
+    };
     const demandRequest = async (method: string, body?: unknown) => {
       const response = await fetch(
         `/web-api/live/sd-demand-leases${demandLeaseId ? `/${encodeURIComponent(demandLeaseId)}` : ''}`,
@@ -767,10 +803,7 @@ export default function WebRTCPlayer({
       } catch (error) {
         if (!cancelled) {
           startupAbortController.abort();
-          connectorController.abort();
           cloudController.abort();
-          clearTimeout(cloudTimer);
-          clearTimeout(connectorTimer);
           stopFallbackTimer();
           stopStaleCheck();
           cleanupPeer();
@@ -833,6 +866,11 @@ export default function WebRTCPlayer({
       connectedRef.current = false;
     }
 
+    async function releaseCloudDemand() {
+      if (demandLeaseId) await demandRequest('PATCH', { cloudActive: false }).catch(() => undefined);
+      await changeCloudDemand(false);
+    }
+
     function stopFallbackTimer() {
       if (fallbackTimerRef.current) {
         clearTimeout(fallbackTimerRef.current);
@@ -853,10 +891,17 @@ export default function WebRTCPlayer({
       }
       cleanupPeer();
       const message = error instanceof Error ? error.message : 'error';
+      if ((error as { status?: number })?.status === 409) {
+        invalidateLiveNetwork();
+        setStatus('connecting');
+        setReason('Viewer delivery policy changed');
+        scheduleStartupReconnect();
+        return;
+      }
       setStatus('failed');
       setReason(message);
       onConnected?.(false, { reason: message });
-      onFallback?.({ reason: message, stats: statsRef.current });
+      emitConfiguredFallback({ reason: message, stats: statsRef.current });
       scheduleStartupReconnect();
     }
 
@@ -893,14 +938,18 @@ export default function WebRTCPlayer({
           setStatus('fallback');
           setReason('timeout');
           onConnected?.(false, { reason: 'timeout' });
-          onFallback?.({ reason: 'timeout' });
-          // Keep the cloud attempt and its viewer lease alive after the target miss.
+          emitConfiguredFallback({ reason: 'timeout' });
+          startupAbortController.abort();
+          cloudController.abort();
+          cleanupPeer();
+          void releaseCloudDemand().catch(() => undefined);
         }
       }, timeoutMs);
     }
 
     function markFirstUsableFrame(state = 'frame') {
       if (cancelled || connectedRef.current) return;
+      if (mediaOrigin === 'cloud') cloudFrameResolve?.();
       connectedRef.current = true;
       setStatus('connected');
       clearTimeout(targetTimer);
@@ -1041,7 +1090,8 @@ export default function WebRTCPlayer({
             setStatus('fallback');
             setReason('publisher_disconnected');
             onConnected?.(false, { reason: 'publisher_disconnected' });
-            onFallback?.({ reason: 'publisher_disconnected', stats: currentStats });
+            emitConfiguredFallback({ reason: 'publisher_disconnected', stats: currentStats });
+            void releaseCloudDemand().catch(() => undefined);
             cleanupPeer();
             stopStaleCheck();
           }
@@ -1063,19 +1113,20 @@ export default function WebRTCPlayer({
       if (connectorSelected || cancelled || cloudStarted) return;
       cloudStarted = true;
       const startupSignal = cloudController.signal;
-      const cloudSuffix = (await onCloudDemand?.(true)) ?? effectiveStreamPathSuffix;
+      const cloudSuffix = (await changeCloudDemand(true)) ?? effectiveStreamPathSuffix;
       if (cancelled || connectorSelected) {
-        await onCloudDemand?.(false);
-        return;
+        await changeCloudDemand(false);
+        throw new DOMException('Playback cancelled', 'AbortError');
       }
       function throwIfStopped() {
         if (cancelled || connectorSelected || startupSignal.aborted)
           throw new DOMException('Playback startup aborted', 'AbortError');
       }
+      throwIfStopped();
       if (demandLeaseId) await demandRequest('PATCH', { cloudActive: true });
       if (cancelled || connectorSelected) {
         if (demandLeaseId) await demandRequest('PATCH', { cloudActive: false });
-        await onCloudDemand?.(false);
+        await changeCloudDemand(false);
         return;
       }
       if (!agentId?.trim() || !cameraId?.trim()) {
@@ -1096,7 +1147,7 @@ export default function WebRTCPlayer({
         // any case. Stopping here turns a silent no-video into a named failure.
         setStatus('failed');
         setReason('media_server_unavailable');
-        return;
+        throw new Error('media_server_unavailable');
       }
       setStatus('connecting');
       setReason('');
@@ -1161,8 +1212,7 @@ export default function WebRTCPlayer({
         setStatus('failed');
         setReason('publisher_absent');
         onConnected?.(false, { reason: 'publisher_absent' });
-        onFallback?.({ reason: 'publisher_absent' });
-        return;
+        throw new Error('publisher_absent');
       }
 
       const tokenAttempt = attemptSignal(startupSignal, cloudRecoveryDeadline);
@@ -1174,7 +1224,7 @@ export default function WebRTCPlayer({
         setStatus('failed');
         setReason('auth_failed');
         onConnected?.(false, { reason: 'auth_failed' });
-        return;
+        throw new Error('auth_failed');
       }
       streamTokenRef.current = streamToken;
 
@@ -1228,6 +1278,7 @@ export default function WebRTCPlayer({
           if (connectorSelected || cancelled) return;
           if (pc.connectionState === 'failed') {
             setReason('publisher_disconnected');
+            cloudFrameReject?.(new Error('publisher_disconnected'));
           }
         };
 
@@ -1305,23 +1356,6 @@ export default function WebRTCPlayer({
         await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
         throwIfStopped();
 
-        window.setTimeout(() => {
-          if (cancelled || connectorSelected || connectedRef.current || cloudPeer !== pc) return;
-          pc.close();
-          cloudPeer = undefined;
-          cloudStarted = false;
-          if (sessionUrlRef.current) {
-            void fetch(sessionUrlRef.current, {
-              method: 'DELETE',
-              headers: streamTokenRef.current
-                ? { 'x-veyviz-stream-token': streamTokenRef.current }
-                : undefined,
-            }).catch(() => undefined);
-            sessionUrlRef.current = null;
-          }
-          startCloud();
-        }, 6000);
-
         if (answerLocation) {
           const resolvedBase = new URL(whepUrls[urlIndex], window.location.origin);
           sessionUrlRef.current = new URL(answerLocation, resolvedBase).toString();
@@ -1332,14 +1366,19 @@ export default function WebRTCPlayer({
           window.setTimeout(pollStats, 0);
         }
       } catch (error) {
-        handleStartupError(error);
+        throw error;
       }
     }
 
-    const startCloud = () => {
-      void startWhep().catch(handleStartupError);
-    };
     const startRoutes = async () => {
+      const credentials = await fetchMediaCredentials(startupSignal, routeScope);
+      if (!credentials) throw new Error('Viewer delivery policy unavailable');
+      deliveryPolicy = credentials.deliveryPolicy;
+      startupDeadline = Math.min(startupDeadline, startedAt + deliveryPolicy.startupDeadlineMs);
+      cloudRecoveryDeadline = startupDeadline;
+      const iceServers = parseIceServers(credentials.iceServers);
+      if (!iceServers || !agentId) throw new Error('Connector credentials unavailable');
+      startFallbackTimer();
       if (sdPlayback && agentId) {
         const id = crypto.randomUUID();
         const lease = await demandRequest('POST', {
@@ -1348,6 +1387,7 @@ export default function WebRTCPlayer({
           surfaceId: 'live_grid',
           tabId: id,
           idempotencyKey: id,
+          cloudActive: false,
         });
         demandLeaseId = lease.data?.leaseId ?? lease.leaseId;
         if (!demandLeaseId) throw new Error('SD demand lease missing');
@@ -1357,31 +1397,45 @@ export default function WebRTCPlayer({
         }
         demandRenewTimer = setTimeout(() => void renewDemand(), 10000);
       }
-      if (!sdPlayback || !agentId) {
-        startCloud();
-        return;
-      }
-      if (RECENT_VIEWER_ROUTES.preferred(routeKey) === 'cloud') startCloud();
-      else
-        cloudTimer = setTimeout(
-          startCloud,
-          Math.max(0, (firstFrameAttempt?.startedAt ?? Date.now()) + 1500 - Date.now()),
-        );
-      connectorTimer = setTimeout(
-        () => {
-          if (!connectorSelected) connectorController.abort();
-        },
-        Math.max(0, (firstFrameAttempt?.startedAt ?? Date.now()) + 10000 - Date.now()),
-      );
-      try {
-        const credentials = await fetchMediaCredentials(connectorController.signal, routeScope);
-        const iceServers = parseIceServers(credentials?.iceServers);
-        if (!iceServers || cancelled) throw new Error('Connector credentials unavailable');
+      await runConfiguredViewerRoutes(deliveryPolicy, viewerVariant, async (route: ViewerRoute, routeSignal) => {
+        if (route === 'jpeg') {
+          setStatus('fallback');
+          setReason('configured_jpeg_fallback');
+          emitConfiguredFallback({ reason: 'configured_jpeg_fallback' });
+          return;
+        }
+        if (route === 'cloud') {
+          const frame = new Promise<void>((resolve, reject) => {
+            cloudFrameResolve = resolve;
+            cloudFrameReject = reject;
+          });
+          const abort = () => {
+            cloudController.abort();
+            cloudFrameReject?.(new Error('timeout'));
+          };
+          routeSignal.addEventListener('abort', abort, { once: true });
+          try {
+            await Promise.all([startWhep(), frame]);
+          } catch (error) {
+            cloudController.abort();
+            cleanupPeer();
+            await releaseCloudDemand().catch(() => undefined);
+            throw error;
+          } finally {
+            routeSignal.removeEventListener('abort', abort);
+            cloudFrameResolve = undefined;
+            cloudFrameReject = undefined;
+          }
+          return;
+        }
         const candidate = await openConnectorPeer({
           agentId,
           cameraId,
+          variant: viewerVariant,
+          route,
+          policyRevision: deliveryPolicy!.revision,
           iceServers,
-          signal: connectorController.signal,
+          signal: routeSignal,
           onFailure: () => {
             if (connectorSelected && !cancelled) {
               cleanupPeer();
@@ -1390,23 +1444,19 @@ export default function WebRTCPlayer({
             }
           },
         });
-        if (cancelled) {
+        if (cancelled || routeSignal.aborted) {
           candidate.close();
-          return;
+          throw new DOMException('Playback cancelled', 'AbortError');
         }
         const observed = connectionMode('connector', await candidate.peer.getStats());
-        if (cancelled || connectorController.signal.aborted) {
+        if (cancelled || routeSignal.aborted) {
           candidate.close();
-          return;
-        }
-        if (connectedRef.current && observed !== 'P2P · Direct') {
-          candidate.close();
-          return;
+          throw new DOMException('Playback cancelled', 'AbortError');
         }
         const video = videoRef.current;
         if (!video) {
           candidate.close();
-          return;
+          throw new Error('Video surface unavailable');
         }
         if (video.videoWidth && video.videoHeight && video.readyState >= 2) {
           try {
@@ -1418,37 +1468,32 @@ export default function WebRTCPlayer({
             await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
           } catch {
             candidate.close();
-            return;
+            throw new Error('Displayed frame handover unavailable');
           }
         }
         handoverInProgress = true;
-        clearTimeout(cloudTimer);
-        cloudController.abort();
         const previous = pcRef.current;
         try {
-          await presentConnectorFrame(video, candidate.stream, connectorController.signal);
+          await presentConnectorFrame(video, candidate.stream, routeSignal);
         } catch {
           candidate.close();
           handoverInProgress = false;
           setHandoverPoster(null);
-          if (!connectedRef.current && !cancelled) scheduleStartupReconnect();
-          return;
+          throw new Error('Displayed frame handover unavailable');
         }
         if (cancelled) {
           candidate.close();
           setHandoverPoster(null);
-          return;
+          throw new DOMException('Playback cancelled', 'AbortError');
         }
         connectorHandle = candidate;
         connectorSelected = true;
         handoverInProgress = false;
         mediaOrigin = 'connector';
-        clearTimeout(connectorTimer);
         pcRef.current = candidate.peer;
         setHandoverPoster(null);
         setObservedMode(observed);
         markFirstUsableFrame('connector_decoded_frame');
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         previous?.close();
         if (sessionUrlRef.current) {
           void fetch(sessionUrlRef.current, {
@@ -1459,28 +1504,20 @@ export default function WebRTCPlayer({
           }).catch(() => undefined);
           sessionUrlRef.current = null;
         }
-        if (demandLeaseId) await demandRequest('PATCH', { cloudActive: false });
-        await onCloudDemand?.(false);
+        void releaseCloudDemand().catch(() => undefined);
         if (!statsPolling) {
           statsPolling = true;
           void pollStats();
         }
-      } catch {
-        if (!cancelled && !connectorSelected && !cloudPeer) {
-          clearTimeout(cloudTimer);
-          startCloud();
-        }
-      }
+      }, startupSignal, startedAt);
     };
     void startRoutes().catch(handleStartupError);
 
     return () => {
       cancelled = true;
-      connectorController.abort();
       cloudController.abort();
-      clearTimeout(cloudTimer);
-      clearTimeout(connectorTimer);
       clearTimeout(demandRenewTimer);
+      void changeCloudDemand(false).catch(() => undefined);
       if (demandLeaseId)
         void demandRequest('DELETE', { reason: 'route_changed' }).catch(() => undefined);
       clearTimeout(targetTimer);

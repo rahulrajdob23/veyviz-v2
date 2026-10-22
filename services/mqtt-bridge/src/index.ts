@@ -15,6 +15,7 @@ import { SignJWT, jwtVerify } from 'jose';
 // The `.js` is required: this service emits ESM, and Node's ESM resolver adds no extension.
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env.js';
 import { closeSocketWhenTicketExpires } from '@veyviz/shared/dist/ws/socket-expiry.js';
+import { readViewerDeliveryPolicy } from '@veyviz/shared/dist/domain/viewer-delivery-policy.js';
 import {
   RedisFallbackDemandStore,
   type FallbackDemandPayload,
@@ -50,6 +51,7 @@ import { buildRetainedStreamPolicyPayload } from './stream-policy-payload.js';
 // ---------- ENV ----------
 const readSecretText = (filePath: string) => readFileSync(filePath, 'utf8');
 const PORT = Number(process.env.MQTT_BRIDGE_PORT || 4000);
+const viewerDeliveryPolicy = readViewerDeliveryPolicy(process.env.LIVE_VIEWER_DELIVERY_POLICY);
 const HOST = process.env.MQTT_BRIDGE_HOST?.trim() || '0.0.0.0';
 const MQTT_URL = process.env.MQTT_URL || 'mqtt://localhost:1883';
 const MQTT_USERNAME = process.env.MQTT_USERNAME || process.env.MQTT_USER;
@@ -1284,6 +1286,11 @@ const server = http.createServer(async (req, res) => {
     try {
       const body = await readJsonRequestBody(req, 8 * 1024);
       const scope: WsTicketScope = body.scope === 'state' ? 'state' : 'sd';
+      if (scope === 'sd' && !viewerDeliveryPolicy.variants.sd.includes('jpeg')) {
+        res.writeHead(403, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: 'viewer_route_not_allowed' }));
+        return;
+      }
       const ttlMs =
         typeof body.ttlMs === 'number' && Number.isFinite(body.ttlMs) ? body.ttlMs : defaultTtlMs;
       const sub = typeof body.sub === 'string' ? body.sub.trim() : '';
@@ -1430,6 +1437,10 @@ server.on('upgrade', (req, socket, head) => {
     }
 
     if (pathname === '/ws/sd') {
+      if (!viewerDeliveryPolicy.variants.sd.includes('jpeg')) {
+        rejectUpgrade(socket, 403, 'viewer_route_not_allowed');
+        return;
+      }
       const target = parseFallbackDemandTarget(upgradeUrl.searchParams);
       if (!target) {
         rejectUpgrade(socket, 400, 'agentId and cameraId are required');

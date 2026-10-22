@@ -1,6 +1,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
+  LIVE_VIEWER_DELIVERY_POLICY: <live-viewer-delivery-policy>
   name: api-gateway-alerts-config
   annotations:
     bindings.veyviz.com/profile: alerts-config-secret-bindings

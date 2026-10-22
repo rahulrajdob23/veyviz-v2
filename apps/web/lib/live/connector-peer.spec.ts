@@ -1,6 +1,11 @@
-import { openConnectorPeer, presentConnectorFrame } from './connector-peer';
+import { connectorIceConfiguration, openConnectorPeer, presentConnectorFrame } from './connector-peer';
 
 describe('browser connector media session', () => {
+  it('never offers TURN candidates for P2P and requires relay candidates for TURN', () => {
+    const servers = [{ urls: ['stun:media.example', 'turn:media.example'], username: 'u', credential: 'c' }];
+    expect(connectorIceConfiguration(servers, 'p2p')).toEqual({ iceServers: [{ urls: ['stun:media.example'] }], iceTransportPolicy: 'all' });
+    expect(connectorIceConfiguration(servers, 'turn')).toEqual({ iceServers: servers, iceTransportPolicy: 'relay' });
+  });
   it('keeps handover pending until a displayed frame and restores the old stream on timeout', async () => {
     jest.useFakeTimers();
     const previous = {} as MediaStream;
@@ -47,6 +52,56 @@ describe('browser connector media session', () => {
     jest.useRealTimers();
   });
 
+  it.each([
+    { variant: 'sd', route: 'p2p', policyRevision: 1 },
+    { variant: 'hd_source', route: 'turn', policyRevision: 1 },
+    { variant: 'hd_source', route: 'p2p', policyRevision: 2 },
+  ])('rejects a ticket that switches the authorized target: %j', async (changed) => {
+    class Peer {
+      iceGatheringState = 'complete';
+      localDescription = { sdp: 'v=0\r\n' };
+      addTransceiver() {}
+      createOffer = async () => this.localDescription;
+      setLocalDescription = async () => {};
+      close = jest.fn();
+    }
+    Object.assign(global, {
+      RTCPeerConnection: Peer,
+      document: { createElement: () => ({ play: async () => {}, srcObject: null }) },
+    });
+    Object.defineProperty(global, 'crypto', { value: { randomUUID: () => 'session' }, configurable: true });
+    global.fetch = jest.fn(async () => Response.json({ data: { ticket: 'ticket', target: {
+      agentId: 'box', cameraId: 'cam', resourceId: 'box-cam', ...changed,
+    } } }));
+    await expect(openConnectorPeer({
+      agentId: 'box', cameraId: 'cam', variant: 'hd_source', route: 'p2p', policyRevision: 1,
+      iceServers: [], signal: new AbortController().signal, onFailure: jest.fn(),
+    })).rejects.toThrow('Connector ticket target changed');
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not send an empty or direct-only offer for a TURN attempt', async () => {
+    class Peer {
+      iceGatheringState = 'complete';
+      localDescription = { sdp: 'v=0\r\na=candidate:1 1 udp 1 192.0.2.1 5000 typ host\r\n' };
+      addTransceiver() {}
+      createOffer = async () => this.localDescription;
+      setLocalDescription = async () => {};
+      close = jest.fn();
+    }
+    Object.assign(global, {
+      RTCPeerConnection: Peer,
+      document: { createElement: () => ({ play: async () => {}, srcObject: null }) },
+      fetch: jest.fn(),
+    });
+    Object.defineProperty(global, 'crypto', { value: { randomUUID: () => 'session' }, configurable: true });
+    await expect(openConnectorPeer({
+      agentId: 'box', cameraId: 'cam', variant: 'hd_source', route: 'turn', policyRevision: 1,
+      iceServers: [{ urls: 'turn:media.example' }], signal: new AbortController().signal, onFailure: jest.fn(),
+    })).rejects.toThrow('Relay candidate unavailable');
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
   it('uses canonical ticket target, waits for advancing frames, renews without another offer, and closes', async () => {
     jest.useFakeTimers();
     let frames = 0;
@@ -81,7 +136,7 @@ describe('browser connector media session', () => {
         return Response.json({
           data: {
             ticket: 'scoped-ticket',
-            target: { agentId: 'box', cameraId: 'cam-05', resourceId: 'box-cam-05' },
+            target: { agentId: 'box', cameraId: 'cam-05', resourceId: 'box-cam-05', variant: 'hd_source', route: 'p2p', policyRevision: 1 },
           },
         });
       if (String(path).endsWith('/offer')) return Response.json({ answer: { sdp: 'v=0\r\n' } });
@@ -90,6 +145,9 @@ describe('browser connector media session', () => {
     const opened = openConnectorPeer({
       agentId: 'box',
       cameraId: 'cam-05',
+      variant: 'hd_source',
+      route: 'p2p',
+      policyRevision: 1,
       iceServers: [{ urls: 'stun:turn.example' }],
       signal: new AbortController().signal,
       onFailure: jest.fn(),
@@ -104,6 +162,9 @@ describe('browser connector media session', () => {
     candidate.close();
     await jest.advanceTimersByTimeAsync(0);
     expect(calls.some((call) => call.body.action === 'close')).toBe(true);
+    for (const call of calls) {
+      expect(call.body).toMatchObject({ variant: 'hd_source', route: 'p2p', policyRevision: 1 });
+    }
     expect(candidate.peer.close).toHaveBeenCalledTimes(1);
   });
 });

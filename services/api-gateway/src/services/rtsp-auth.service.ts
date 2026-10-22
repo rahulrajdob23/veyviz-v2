@@ -378,13 +378,21 @@ export class RtspAuthService {
     cameraId: string;
     resourceId: string;
     sessionId: string;
+    variant: 'sd' | 'hd_source';
+    route: 'p2p' | 'turn';
+    policyRevision: number;
   }) {
+    if (!['sd', 'hd_source'].includes(grant.variant) || !['p2p', 'turn'].includes(grant.route) ||
+        !Number.isSafeInteger(grant.policyRevision) || grant.policyRevision < 1)
+      throw new ForbiddenException('invalid viewer route assertion');
     const now = Math.floor(Date.now() / 1000);
     const jwks = await this.jwksPromise;
     const ticket = await new SignJWT({
       ticketKind: 'viewer_peer',
       principalType: 'user',
-      variant: 'sd',
+      variant: grant.variant,
+      route: grant.route,
+      policyRevision: grant.policyRevision,
       tenant: grant.tenantId,
       agentId: grant.agentId,
       cameraId: grant.cameraId,

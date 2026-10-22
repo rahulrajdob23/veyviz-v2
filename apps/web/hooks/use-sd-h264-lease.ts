@@ -88,6 +88,7 @@ async function createSdH264Lease(
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(3000),
   });
   const body = await readJson(response);
   if (!response.ok || typeof body.leaseId !== 'string' || !body.leaseId.trim()) {
@@ -104,6 +105,7 @@ async function renewSdH264Lease(leaseId: string) {
       reason: 'sd_h264_renew',
       ttlSec: SD_H264_TTL_SEC,
     }),
+    signal: AbortSignal.timeout(3000),
   });
   const body = await readJson(response);
   if (!response.ok || body.state !== 'active' || body.leaseId !== leaseId) {
@@ -117,6 +119,7 @@ async function releaseSdH264Lease(leaseId: string, reason: SdH264LeaseStopReason
     headers: { 'content-type': 'application/json' },
     keepalive: true,
     body: JSON.stringify({ reason }),
+    signal: AbortSignal.timeout(3000),
   });
   if (!response.ok) {
     throw new Error(controlledError(await readJson(response)));

@@ -74,6 +74,8 @@ spec:
             # the demand source refuses to construct, which leaves SD on.
             - name: RUNTIME_CONFIG_SD_DEMAND_ENABLED
               value: <runtime-config-sd-demand-enabled>
+            - name: LIVE_VIEWER_DELIVERY_POLICY
+              value: <live-viewer-delivery-policy>
             - name: RUNTIME_CONFIG_SD_SEED_ON_DEMAND
               value: <runtime-config-sd-seed-on-demand>
             - name: RUNTIME_CONFIG_SD_DEMAND_TENANTS
