@@ -139,7 +139,7 @@ export const UpsertLiveStateSchema = z.object({
           version: z.literal(2).optional(),
           variants: z.array(z.enum(['sd', 'hd_source'])).max(2).optional(),
           routes: z.array(z.enum(['p2p', 'turn'])).max(2).optional(),
-          variantReady: z.object({ sd: z.boolean(), hd_source: z.boolean() }).optional(),
+          variantReady: z.object({ sd: z.boolean(), hd_source: z.boolean() }).partial().optional(),
         })
         .optional(),
       lastAppliedVersion: z.coerce.number().int().nonnegative().optional(),
