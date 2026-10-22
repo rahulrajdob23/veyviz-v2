@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -85,20 +85,7 @@ type DeviceMappingViolationResponse = {
 };
 
 type MappingResolveResponse = {
-  data?: {
-    query?: {
-      agentId?: string;
-      cameraId?: string;
-    };
-    allowedDeviceIds?: string[];
-    agentBindings?: Array<{ deviceId: string; agentId: string }>;
-    cameraBindings?: Array<{
-      deviceId: string;
-      cameraId: string;
-      agentId?: string;
-      siteId?: string;
-    }>;
-  };
+  data?: Array<{ deviceId: string; status?: string }>;
 };
 
 type EnrollDraft = {
@@ -231,6 +218,7 @@ function AuthorizedDevicesPage() {
   const [resolveCameraId, setResolveCameraId] = useState('');
   const [resolveResult, setResolveResult] = useState<MappingResolveResponse['data'] | null>(null);
   const [resolveLoading, setResolveLoading] = useState(false);
+  const resolveRequest = useRef(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -634,8 +622,11 @@ function AuthorizedDevicesPage() {
   };
 
   const onResolve = async () => {
+    const request = ++resolveRequest.current;
+    setResolveResult(null);
     if (!resolveAgentId.trim() && !resolveCameraId.trim()) {
       setError('errors.checkNeedsInput');
+      setResolveLoading(false);
       return;
     }
     setResolveLoading(true);
@@ -648,16 +639,27 @@ function AuthorizedDevicesPage() {
         cache: 'no-store',
       });
       const parsed = (await parseResponseJson(res)) as MappingResolveResponse;
+      if (request !== resolveRequest.current) return;
       if (!res.ok) throw new Error(failureKey(res.status));
-      setResolveResult(parsed.data ?? null);
+      if (
+        !Array.isArray(parsed.data) ||
+        parsed.data.some(
+          (row) =>
+            !row ||
+            typeof row.deviceId !== 'string' ||
+            !row.deviceId.trim() ||
+            (row.status !== undefined && typeof row.status !== 'string'),
+        )
+      ) {
+        throw new Error('errors.checkFailed');
+      }
+      setResolveResult(parsed.data);
     } catch (err) {
-      setError(errorKey(err, 'errors.checkFailed'));
+      if (request === resolveRequest.current) setError(errorKey(err, 'errors.checkFailed'));
     } finally {
-      setResolveLoading(false);
+      if (request === resolveRequest.current) setResolveLoading(false);
     }
   };
-
-  const allowedConnectors = resolveResult?.allowedDeviceIds ?? [];
 
   return (
     <section className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-16">
@@ -1185,12 +1187,24 @@ cat cam-gw-01.csr`}
           <Input
             placeholder={t('check.floorPlaceholder')}
             value={resolveAgentId}
-            onChange={(e) => setResolveAgentId(e.target.value)}
+            disabled={resolveLoading}
+            onChange={(e) => {
+              resolveRequest.current += 1;
+              setResolveAgentId(e.target.value);
+              setResolveResult(null);
+              setResolveLoading(false);
+            }}
           />
           <Input
             placeholder={t('check.cameraPlaceholder')}
             value={resolveCameraId}
-            onChange={(e) => setResolveCameraId(e.target.value)}
+            disabled={resolveLoading}
+            onChange={(e) => {
+              resolveRequest.current += 1;
+              setResolveCameraId(e.target.value);
+              setResolveResult(null);
+              setResolveLoading(false);
+            }}
           />
           <Button
             onClick={() => void onResolve()}
@@ -1201,14 +1215,16 @@ cat cam-gw-01.csr`}
           </Button>
         </div>
         {resolveResult &&
-          (allowedConnectors.length === 0 ? (
+          (resolveResult.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t('check.none')}</p>
           ) : (
             <div className="space-y-1 text-sm">
               <p className="font-medium">{t('check.allowed')}</p>
               <ul className="text-muted-foreground list-disc space-y-1 pl-5">
-                {allowedConnectors.map((deviceId) => (
-                  <li key={deviceId}>{deviceId}</li>
+                {resolveResult.map((row) => (
+                  <li key={row.deviceId}>
+                    {row.deviceId} · {t('list.statusLabel')}: {row.status || t('list.notSet')}
+                  </li>
                 ))}
               </ul>
             </div>

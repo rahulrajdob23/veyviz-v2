@@ -1854,14 +1854,14 @@
         "renewSubmitting": "Renewing..."
       },
       "check": {
-        "title": "Check what a floor or camera is allowed to use",
-        "description": "Enter a floor or a camera to see which connector boxes are allowed to send for it.",
-        "floorPlaceholder": "Floor name",
-        "cameraPlaceholder": "Camera name",
+        "title": "Check connector mappings",
+        "description": "Enter the floor ID, the source camera ID, or both to find matching connector mappings and their saved status. A mapping alone does not confirm an active certificate or a connected box.",
+        "floorPlaceholder": "Floor ID",
+        "cameraPlaceholder": "Source camera ID",
         "run": "Check",
         "running": "Checking...",
-        "allowed": "These boxes are allowed to send for it:",
-        "none": "No box is allowed to send for that floor or camera yet."
+        "allowed": "Matching connector mappings:",
+        "none": "No connector mappings match that floor or camera."
       },
       "confirm": {
         "revoke": "Revoke the certificate for {name}? It stops being trusted straight away, and the box cannot send anything until you set it up again.",
@@ -1959,13 +1959,13 @@
         "chooseHint": "Choose a box above, or pick one from the list.",
         "loading": "Loading...",
         "floorsTitle": "Floors it may send from",
-        "floorPlaceholder": "Floor name (example: veyviz_mall_floor1)",
+        "floorPlaceholder": "Floor ID (example: veyviz_mall_floor1)",
         "add": "Add",
         "adding": "Adding...",
         "noFloors": "No floors added yet. Add the floor this box covers so it is allowed to send from it.",
         "camerasTitle": "Cameras it may send from",
-        "cameraPlaceholder": "Camera name (example: cam-f2-escalator)",
-        "cameraFloorPlaceholder": "Floor this camera is on (required)",
+        "cameraPlaceholder": "Source camera ID (example: cam-f2-escalator)",
+        "cameraFloorPlaceholder": "Floor ID for this camera (required)",
         "cameraSitePlaceholder": "Site (optional)",
         "addCamera": "Add camera",
         "addingCamera": "Adding...",
@@ -1978,7 +1978,7 @@
       },
       "setup": {
         "title": "How to set up a new box",
-        "description": "The usual way: add the box below, create one setup package for it, load that package onto the box, and it asks for its own security certificate the first time it starts. The commands underneath are only for an engineer recovering a box that cannot use a setup package."
+        "description": "Add the box, then select it under What each box is allowed to send. Add its floor ID and each source camera ID paired with that camera's floor ID from Topology. The optional site and camera fields in Add a connector box save details only; they do not create mappings. After saving the mappings, create and download a setup package and load it onto the real box so it can request its certificate when it starts. Creating or downloading a package does not connect the box. The commands below are for an engineer recovering a box that cannot use a setup package."
       }
     },
     "serviceClients": {
