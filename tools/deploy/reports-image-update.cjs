@@ -22,6 +22,7 @@ const PEER_SERVICES=['web','api-gateway','analytics-service','signaling','mqtt-b
 const PEER_CONFIGMAPS=['api-gateway-alerts-config','api-gateway-core-config','mqtt-bridge-config','signaling-config','web-config'];
 const PEER_POLICY_DEPLOYMENTS=['api-gateway-alerts','api-gateway-core','mqtt-bridge','signaling','web'];
 const PEER_POLICY_CHECKSUM='checksum.veyviz.com/viewer-delivery-policy';
+const PEER_TENANT_CONTRACT='veyviz-staging-veyviz-hub-tenant-contract';
 const PEER_SLOTS=[...['web','analytics-service','signaling','mqtt-bridge','runtime-config-controller'].map(name=>({part:'manifest',kind:'Deployment',name,container:name,service:name})),...['api-gateway-alerts','api-gateway-core'].map(name=>({part:'manifest',kind:'Deployment',name,container:name,service:'api-gateway'})),...['keycloak-prod-bootstrap','keycloak-prod-bootstrap-bhive-workspace','keycloak-prod-bootstrap-pukalakkatt-builders','keycloak-prod-bootstrap-sparemate'].map(name=>({part:'hooks',kind:'Job',name,container:'keycloak-prod-bootstrap',service:'api-gateway'}))];
 const PEER_POLICY='{"revision":1,"peerAttemptMs":3000,"fallbackDelayMs":0,"startupDeadlineMs":15000,"variants":{"sd":["p2p","turn","cloud","jpeg"],"hd_source":["p2p","turn","cloud"]}}';
 const PEER_TEMPLATE_PATHS=['templates/runtime-bundle-cost-cell.yaml','templates/runtime-bundle.yaml'];
@@ -45,13 +46,39 @@ function peerAdmission(a,now=Date.now()) {
  same(p.chartMembers.map(m=>m.path).sort(),PEER_TEMPLATE_PATHS,'PEER_CHART_EXACT_MEMBERS_REQUIRED');for(const m of p.chartMembers){same(Object.keys(m).sort(),['path','beforeSha256','afterSha256','candidatePath'].sort(),'PEER_CHART_FIELDS_REFUSED');assert(/^[a-f0-9]{64}$/.test(m.beforeSha256)&&/^[a-f0-9]{64}$/.test(m.afterSha256)&&m.beforeSha256!==m.afterSha256,'PEER_CHART_HASH_REFUSED');assert.equal(m.candidatePath,'peer-policy-chart/'+path.posix.basename(m.path),'PEER_CHART_PATH_REFUSED');}return a;
 }
 function peerNormalizeDocuments(parts,a,phase) {
- const result=clone(parts),next=phase!=='fromDigest';const maps=[],consumers=[];let controllers=0;
+ const result=clone(parts),next=phase!=='fromDigest';const maps=[],consumers=[];let controllers=0,contracts=0;
  for(const part of ['manifest','hooks'])for(const d of result[part]){
+  if(peerNormalizeTenantContract(d,a,next)){assert.equal(part,'manifest','PEER_TENANT_CONTRACT_HOOK_REFUSED');contracts++;}
   if(peerNormalizePolicyChecksum(d,next)){assert.equal(part,'manifest','PEER_POLICY_CHECKSUM_HOOK_REFUSED');consumers.push(d.metadata.name);}
   if(d.kind==='ConfigMap'&&PEER_CONFIGMAPS.includes(d.metadata?.name)){assert.equal(part,'manifest','PEER_POLICY_HOOK_REFUSED');maps.push(d.metadata.name);if(next){assert.equal(d.data?.LIVE_VIEWER_DELIVERY_POLICY,PEER_POLICY,'PEER_CONFIGMAP_POLICY_CHANGED');delete d.data.LIVE_VIEWER_DELIVERY_POLICY;}else assert(!Object.hasOwn(d.data||{},'LIVE_VIEWER_DELIVERY_POLICY'),'PEER_BASELINE_POLICY_PRESENT');}
   if(d.kind==='Deployment'&&d.metadata?.name==='runtime-config-controller'){assert.equal(part,'manifest','PEER_CONTROLLER_HOOK_REFUSED');controllers++;peerNormalizeController(d.spec.template,a,next);}
  }
- same(maps.sort(),[...PEER_CONFIGMAPS].sort(),'PEER_CONFIGMAP_INVENTORY_CHANGED');same(consumers.sort(),[...PEER_POLICY_DEPLOYMENTS].sort(),'PEER_POLICY_CHECKSUM_INVENTORY_CHANGED');assert.equal(controllers,1,'PEER_CONTROLLER_INVENTORY_CHANGED');return result;
+ same(maps.sort(),[...PEER_CONFIGMAPS].sort(),'PEER_CONFIGMAP_INVENTORY_CHANGED');same(consumers.sort(),[...PEER_POLICY_DEPLOYMENTS].sort(),'PEER_POLICY_CHECKSUM_INVENTORY_CHANGED');assert.equal(controllers,1,'PEER_CONTROLLER_INVENTORY_CHANGED');assert.equal(contracts,1,'PEER_TENANT_CONTRACT_INVENTORY_CHANGED');return result;
+}
+function peerNormalizeTenantContract(document,a,next) {
+ if(document.metadata?.name!==PEER_TENANT_CONTRACT)return false;
+ assert(document.apiVersion==='v1'&&document.kind==='ConfigMap'&&document.metadata.namespace==='veyviz-staging','PEER_TENANT_CONTRACT_OWNER_REFUSED');
+ const text=document.data?.['tenant.yaml'];assert(typeof text==='string'&&text.length<=65536,'PEER_TENANT_CONTRACT_YAML_REQUIRED');
+ let parsed;try{parsed=yaml.load(text,{schema:yaml.JSON_SCHEMA});}catch{assert.fail('PEER_TENANT_CONTRACT_YAML_INVALID');}
+ const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ assert(object(parsed)&&object(parsed.tenant)&&parsed.tenant.namespace==='veyviz-staging'&&object(parsed.runtime),'PEER_TENANT_CONTRACT_SHAPE_REFUSED');
+ const starts=[...text.matchAll(/^runtime:\n/gm)];assert.equal(starts.length,1,'PEER_TENANT_CONTRACT_RUNTIME_PLACEMENT_REFUSED');
+ const start=starts[0].index+starts[0][0].length,tail=text.slice(start),end=tail.search(/^[^ \t\n]/m),length=end<0?tail.length:end;
+ let block=tail.slice(0,length);
+ for(const key of ['sdDemandEnabled','sdDemandSeedOnDemand','viewerDeliveryPolicy']){
+  const setting=a.policyUpdate.settings[key],expected=setting[next?'after':'before'];
+  assert.equal(setting.after,key==='viewerDeliveryPolicy'?PEER_POLICY:'true','PEER_TENANT_CONTRACT_ADMISSION_CHANGED');
+  assert(key==='viewerDeliveryPolicy'?setting.before===null:['false','true'].includes(setting.before),'PEER_TENANT_CONTRACT_BASELINE_BINDING_REFUSED');
+  if(key==='viewerDeliveryPolicy'&&!next){assert(!Object.hasOwn(parsed.runtime,key),'PEER_TENANT_CONTRACT_BASELINE_POLICY_PRESENT');continue;}
+  assert(Object.hasOwn(parsed.runtime,key)&&parsed.runtime[key]===expected,'PEER_TENANT_CONTRACT_SETTING_CHANGED');
+  const line=key==='viewerDeliveryPolicy'?`  ${key}: '${PEER_POLICY}'\n`:`  ${key}: ${JSON.stringify(expected)}\n`;
+  assert.equal(block.split(line).length-1,1,'PEER_TENANT_CONTRACT_SETTING_PLACEMENT_REFUSED');
+  if(next)block=block.replace(line,key==='viewerDeliveryPolicy'?'':`  ${key}: ${JSON.stringify(setting.before)}\n`);
+ }
+ // Only these scalar lines change. Every other embedded byte, data field and
+ // resource metadata field stays available to the existing complete comparison.
+ if(next)document.data['tenant.yaml']=text.slice(0,start)+block+tail.slice(length);
+ return true;
 }
 function peerNormalizePolicyChecksum(document,next) {
  const expected=document.kind==='Deployment'&&PEER_POLICY_DEPLOYMENTS.includes(document.metadata?.name),annotations=document.spec?.template?.metadata?.annotations||{};
@@ -83,7 +110,7 @@ function peerChart(before,a,read) {
  for(const m of a.policyUpdate.chartMembers){const rows=next.templates.filter(t=>t.name===m.path);assert.equal(rows.length,1,'PEER_CHART_MEMBER_MISSING');const old=Buffer.from(rows[0].data,'base64'),candidate=read(m.candidatePath);assert.equal(sha(old),m.beforeSha256,'PEER_CHART_BASELINE_HASH_CHANGED');assert.equal(sha(candidate),m.afterSha256,'PEER_CHART_CANDIDATE_HASH_CHANGED');const text=candidate.toString('utf8');assert.equal(text.split(mapLine).length-1,5,'PEER_CHART_FIVE_MAP_ADDITIONS_REQUIRED');assert.equal(text.split(envLine).length-1,1,'PEER_CHART_ONE_CONTROLLER_ADDITION_REQUIRED');assert.equal(text.split(checksumLine).length-1,5,'PEER_CHART_FIVE_POLICY_CHECKSUMS_REQUIRED');peerChartPolicyOwners(text,mapLine,'ConfigMap',PEER_CONFIGMAPS);peerChartPolicyOwners(text,envLine,'Deployment',['runtime-config-controller']);peerChartPolicyOwners(text,checksumLine,'Deployment',PEER_POLICY_DEPLOYMENTS);assert.equal(text.split(mapLine).join('').replace(envLine,'').split(checksumLine).join(''),old.toString('utf8'),'PEER_CHART_UNREVIEWED_DELTA');rows[0].data=candidate.toString('base64');}return next;
 }
 function peerCompareCharts(before,after,a){const expected=peerChart(before,a,name=>Buffer.from(after.templates.find(t=>t.name===a.policyUpdate.chartMembers.find(m=>m.candidatePath===name).path)?.data||'','base64'));compareCharts(expected,after);}
-function peerProtectedObjects(snapshot,a,phase){const copy=clone(snapshot),next=phase!=='fromDigest';for(const d of copy.items)if(d.kind==='ConfigMap'&&PEER_CONFIGMAPS.includes(d.metadata.name)){if(next){assert.equal(d.data?.LIVE_VIEWER_DELIVERY_POLICY,PEER_POLICY,'PEER_RUNTIME_POLICY_CHANGED');delete d.data.LIVE_VIEWER_DELIVERY_POLICY;}else assert(!Object.hasOwn(d.data||{},'LIVE_VIEWER_DELIVERY_POLICY'),'PEER_BASELINE_RUNTIME_POLICY_PRESENT');}return protectedObjects(copy);}
+function peerProtectedObjects(snapshot,a,phase){const copy=clone(snapshot),next=phase!=='fromDigest';let contracts=0;for(const d of copy.items){if(peerNormalizeTenantContract(d,a,next))contracts++;if(d.kind==='ConfigMap'&&PEER_CONFIGMAPS.includes(d.metadata.name)){if(next){assert.equal(d.data?.LIVE_VIEWER_DELIVERY_POLICY,PEER_POLICY,'PEER_RUNTIME_POLICY_CHANGED');delete d.data.LIVE_VIEWER_DELIVERY_POLICY;}else assert(!Object.hasOwn(d.data||{},'LIVE_VIEWER_DELIVERY_POLICY'),'PEER_BASELINE_RUNTIME_POLICY_PRESENT');}}assert.equal(contracts,1,'PEER_TENANT_CONTRACT_INVENTORY_CHANGED');return protectedObjects(copy);}
 function operatorAdmission(a,now=Date.now()) {
  if(peerMode(a))return peerAdmission(a,now);
  same(Object.keys(a).sort(),['kind','baselineRevision','images','slots','controllerUids','baseline','lease','expiresAt','providerEffectsAuthorized','sendAuthorized'].sort(),'OPERATOR_ADMISSION_FIELDS_REFUSED');

@@ -228,8 +228,11 @@ peerInput.policyUpdate={settings:{viewerDeliveryPolicy:{before:null,after:g.PEER
 const peerParts={manifest:[],hooks:[]};for(const slot of peerInput.slots){let d=peerParts[slot.part].find(d=>d.kind===slot.kind&&d.metadata.name===slot.name);if(!d){d={kind:slot.kind,metadata:{name:slot.name,uid:'uid-'+slot.name},spec:{template:{spec:{containers:[]}}}};peerParts[slot.part].push(d);}d.spec.template.spec.containers.push({name:slot.container,image:'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/'+slot.service+'@'+old});}
 const peerController=peerParts.manifest.find(d=>d.metadata.name==='runtime-config-controller').spec.template.spec.containers[0];peerController.env=[{name:'RUNTIME_CONFIG_SD_DEMAND_ENABLED',value:'false'},{name:'RUNTIME_CONFIG_SD_SEED_ON_DEMAND',value:'false'},{name:'PRESERVE',value:'yes'}];
 for(const name of ['api-gateway-alerts-config','api-gateway-core-config','mqtt-bridge-config','signaling-config','web-config'])peerParts.manifest.push({kind:'ConfigMap',metadata:{name,uid:'uid-'+name},data:{PRESERVE:'yes'}});peerParts.manifest.push(copy(cm),copy(cm));
+const tenantContractName='veyviz-staging-veyviz-hub-tenant-contract',tenantBefore='tenant:\n  namespace: veyviz-staging\n  id: fixture\nresourceIsolation:\n  mode: shared\nruntime:\n  preserved: unchanged\n  sdDemandEnabled: "false"\n  sdDemandSeedOnDemand: "false"\n',tenantAfter=tenantBefore.replace('sdDemandEnabled: "false"','sdDemandEnabled: "true"').replace('sdDemandSeedOnDemand: "false"','sdDemandSeedOnDemand: "true"')+'  viewerDeliveryPolicy: \''+g.PEER_POLICY+'\'\n';
+peerParts.manifest.push({apiVersion:'v1',kind:'ConfigMap',metadata:{name:tenantContractName,namespace:'veyviz-staging',uid:'tenant-contract-uid',labels:{retained:'yes'}},data:{'tenant.yaml':tenantBefore,RETAINED:'same'}});
 for(const d of peerParts.manifest.filter(d=>d.kind==='Deployment'&&policyConsumers.includes(d.metadata.name)))d.spec.template.metadata={annotations:{retained:'yes'}};
-const peerNext=copy(peerParts);for(const slot of peerInput.slots)peerNext[slot.part].find(d=>d.kind===slot.kind&&d.metadata.name===slot.name).spec.template.spec.containers.find(c=>c.name===slot.container).image='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/'+slot.service+'@'+next;for(const d of peerNext.manifest.filter(d=>d.kind==='ConfigMap'&&d.metadata.name!=='protected'))d.data.LIVE_VIEWER_DELIVERY_POLICY=g.PEER_POLICY;const nextController=peerNext.manifest.find(d=>d.metadata.name==='runtime-config-controller').spec.template.spec.containers[0];for(const e of nextController.env.filter(e=>e.name.startsWith('RUNTIME_CONFIG_SD_')))e.value='true';nextController.env.push({name:'LIVE_VIEWER_DELIVERY_POLICY',value:g.PEER_POLICY});
+const peerNext=copy(peerParts);for(const slot of peerInput.slots)peerNext[slot.part].find(d=>d.kind===slot.kind&&d.metadata.name===slot.name).spec.template.spec.containers.find(c=>c.name===slot.container).image='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/'+slot.service+'@'+next;for(const d of peerNext.manifest.filter(d=>d.kind==='ConfigMap'&&policyConsumers.map(name=>name+'-config').includes(d.metadata.name)))d.data.LIVE_VIEWER_DELIVERY_POLICY=g.PEER_POLICY;const nextController=peerNext.manifest.find(d=>d.metadata.name==='runtime-config-controller').spec.template.spec.containers[0];for(const e of nextController.env.filter(e=>e.name.startsWith('RUNTIME_CONFIG_SD_')))e.value='true';nextController.env.push({name:'LIVE_VIEWER_DELIVERY_POLICY',value:g.PEER_POLICY});
+peerNext.manifest.find(d=>d.metadata.name===tenantContractName).data['tenant.yaml']=tenantAfter;
 for(const d of peerNext.manifest.filter(d=>d.kind==='Deployment'&&policyConsumers.includes(d.metadata.name)))d.spec.template.metadata.annotations[policyChecksum]=hash(g.PEER_POLICY);
 const peerRuntime={items:copy(peerParts.manifest.filter(d=>d.kind==='Deployment'))};for(let i=0;i<28;i++)peerRuntime.items.push({kind:'Deployment',metadata:{name:'retained-'+i,uid:'retained-uid-'+i},spec:{template:{spec:{containers:[{name:'retained',image:'unchanged'}]}}}});peerInput.controllerUids=Object.fromEntries(peerRuntime.items.map(d=>['Deployment/'+d.metadata.name,d.metadata.uid]));const peerRuntimeNext={items:[...copy(peerNext.manifest.filter(d=>d.kind==='Deployment')),...copy(peerRuntime.items.slice(7))]};
 const peerChartBefore={metadata:{name:'veyviz-hub'},values:{runtime:{sdDemandEnabled:'false',sdDemandSeedOnDemand:'false',preserve:true}},templates:g.PEER_TEMPLATE_PATHS.map(name=>({name,data:Buffer.from(peerOldText).toString('base64')})),files:[]};const peerChartAfter=g.peerChart(peerChartBefore,peerInput,()=>Buffer.from(peerNewText));
@@ -237,6 +240,52 @@ test('peer exact six images eleven aliases and35 controllers',()=>{g.operatorAdm
 test('peer values change only admitted digests and three settings',()=>{const v={images:Object.fromEntries([...g.PEER_SERVICES,'iam-service'].map(s=>[s,{digest:old,repository:s}])),runtime:{sdDemandEnabled:'false',sdDemandSeedOnDemand:'false',preserve:true}},n=g.operatorCandidate(v,peerInput);for(const service of g.PEER_SERVICES)n.images[service].digest=old;delete n.runtime.viewerDeliveryPolicy;n.runtime.sdDemandEnabled=n.runtime.sdDemandSeedOnDemand='false';assert.deepEqual(n,v);});
 test('peer full render including duplicate documents and hooks',()=>{g.operatorCompareParts(peerParts,peerNext,peerInput);g.operatorCompareParts(peerParts,peerParts,peerInput,'fromDigest');});
 test('peer all35 runtime templates and protected maps normalize only approved policy',()=>{assert.deepEqual(g.operatorControllers(peerRuntime,peerInput,'fromDigest'),g.operatorControllers(peerRuntimeNext,peerInput,'toDigest'));assert.deepEqual(g.peerProtectedObjects({items:peerParts.manifest},peerInput,'fromDigest'),g.peerProtectedObjects({items:peerNext.manifest},peerInput,'toDigest'));});
+test('peer tenant contract normalizes exactly the three admitted scalar lines and preserves the baseline bytes',()=>{
+ const normalized=g.peerNormalizeDocuments(peerNext,peerInput,'toDigest').manifest.find(d=>d.metadata.name===tenantContractName);
+ assert.equal(normalized.data['tenant.yaml'],tenantBefore);
+ assert.deepEqual(normalized.metadata,peerParts.manifest.find(d=>d.metadata.name===tenantContractName).metadata);
+ assert.equal(normalized.data.RETAINED,'same');
+ const baseline=g.peerNormalizeDocuments(peerParts,peerInput,'fromDigest').manifest.find(d=>d.metadata.name===tenantContractName);
+ assert.equal(baseline.data['tenant.yaml'],tenantBefore);
+});
+for(const [label,mutate]of [
+ ['invalid YAML',d=>d.data['tenant.yaml']='runtime: ['],
+ ['non-string document',d=>d.data['tenant.yaml']={}],
+ ['runtime missing',d=>d.data['tenant.yaml']=tenantAfter.replace('runtime:\n','other:\n')],
+ ['duplicate key',d=>d.data['tenant.yaml']=tenantAfter+'  sdDemandEnabled: "true"\n'],
+ ['policy changed',d=>d.data['tenant.yaml']=tenantAfter.replace(g.PEER_POLICY,'{}')],
+ ['policy is object',d=>d.data['tenant.yaml']=tenantAfter.replace("'"+g.PEER_POLICY+"'",g.PEER_POLICY)],
+ ['demand missing',d=>d.data['tenant.yaml']=tenantAfter.replace('  sdDemandEnabled: "true"\n','')],
+ ['demand is boolean',d=>d.data['tenant.yaml']=tenantAfter.replace('sdDemandEnabled: "true"','sdDemandEnabled: true')],
+ ['seed not enabled',d=>d.data['tenant.yaml']=tenantAfter.replace('sdDemandSeedOnDemand: "true"','sdDemandSeedOnDemand: "false"')],
+ ['embedded tenant owner',d=>d.data['tenant.yaml']=tenantAfter.replace('namespace: veyviz-staging','namespace: another-tenant')],
+ ['extra runtime field',d=>d.data['tenant.yaml']=tenantAfter+'  unauthorizedSetting: yes\n'],
+ ['other runtime value',d=>d.data['tenant.yaml']=tenantAfter.replace('preserved: unchanged','preserved: changed')],
+ ['other embedded section',d=>d.data['tenant.yaml']=tenantAfter.replace('mode: shared','mode: isolated')],
+ ['other embedded whitespace',d=>d.data['tenant.yaml']=tenantAfter.replace('preserved: unchanged','preserved:  unchanged')],
+ ['extra embedded comment',d=>d.data['tenant.yaml']=tenantAfter.replace('runtime:\n','runtime:\n  # unreviewed\n')],
+ ['other data field',d=>d.data.RETAINED='changed'],
+ ['extra data field',d=>d.data.UNAPPROVED='changed'],
+ ['namespace',d=>d.metadata.namespace='another-namespace'],
+ ['wrong kind',d=>d.kind='Secret'],
+ ['wrong API version',d=>d.apiVersion='other/v1'],
+ ['different UID',d=>d.metadata.uid='another-uid'],
+]){
+ refuses('peer rendered tenant contract '+label,()=>{const p=copy(peerNext);mutate(p.manifest.find(d=>d.metadata.name===tenantContractName));g.operatorCompareParts(peerParts,p,peerInput);});
+ refuses('peer runtime tenant contract '+label,()=>{const p=copy(peerNext.manifest);mutate(p.find(d=>d.metadata.name===tenantContractName));assert.deepEqual(g.peerProtectedObjects({items:peerParts.manifest},peerInput,'fromDigest'),g.peerProtectedObjects({items:p},peerInput,'toDigest'));});
+}
+for(const [label,mutate]of [
+ ['missing',p=>p.manifest=p.manifest.filter(d=>d.metadata.name!==tenantContractName)],
+ ['duplicated',p=>p.manifest.push(copy(p.manifest.find(d=>d.metadata.name===tenantContractName)))],
+ ['different owner name',p=>p.manifest.find(d=>d.metadata.name===tenantContractName).metadata.name='other-tenant-contract'],
+]){
+ refuses('peer rendered tenant inventory '+label,()=>{const p=copy(peerNext);mutate(p);g.operatorCompareParts(peerParts,p,peerInput);});
+ refuses('peer runtime tenant inventory '+label,()=>{const p=copy(peerNext);mutate(p);g.peerProtectedObjects({items:p.manifest},peerInput,'toDigest');});
+}
+refuses('peer tenant contract may not move to hooks',()=>{const p=copy(peerNext),d=p.manifest.find(d=>d.metadata.name===tenantContractName);p.manifest=p.manifest.filter(row=>row!==d);p.hooks.push(d);g.operatorCompareParts(peerParts,p,peerInput);});
+refuses('peer tenant contract metadata drift remains visible to full render comparison',()=>{const p=copy(peerNext);p.manifest.find(d=>d.metadata.name===tenantContractName).metadata.labels.retained='changed';g.operatorCompareParts(peerParts,p,peerInput);});
+refuses('peer baseline tenant policy is not silently removed',()=>{const p=copy(peerParts);p.manifest.find(d=>d.metadata.name===tenantContractName).data['tenant.yaml']=tenantBefore+'  viewerDeliveryPolicy: null\n';g.peerNormalizeDocuments(p,peerInput,'fromDigest');});
+refuses('peer baseline tenant demand must match admitted before values',()=>{const p=copy(peerParts);p.manifest.find(d=>d.metadata.name===tenantContractName).data['tenant.yaml']=tenantBefore.replace('sdDemandEnabled: "false"','sdDemandEnabled: "true"');g.peerNormalizeDocuments(p,peerInput,'fromDigest');});
 test('peer chart source hashes and exact six-policy plus five-checksum delta',()=>{g.peerCompareCharts(peerChartBefore,peerChartAfter,peerInput);assert.equal(peerChartAfter.values.runtime.viewerDeliveryPolicy,g.PEER_POLICY);assert(!Object.hasOwn(peerChartBefore.values.runtime,'viewerDeliveryPolicy'));});
 for(const [label,change]of [
  ['missing',ds=>delete ds.find(d=>d.metadata.name==='web').spec.template.metadata.annotations[policyChecksum]],
