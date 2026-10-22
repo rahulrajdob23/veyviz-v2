@@ -296,6 +296,28 @@ export class TopologyDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
+    const auth = payload.authContext;
+    if (auth?.principalType !== 'user' || auth.permissionId !== 'camera.registry.write' ||
+      !Array.isArray(auth.principalIds) || !auth.principalIds.length ||
+      auth.principalIds.some((id) => typeof id !== 'string' || !id.trim()) ||
+      (auth.sourceIp !== undefined && typeof auth.sourceIp !== 'string'))
+      throw new ForbiddenException('Camera write not permitted');
+    const scope = await this.cameras.resolveWriteScope(payload.body, tenantId);
+    const contexts: Array<{ siteId: string; zoneId?: string; cameraId?: string }> = [];
+    if (scope.current) contexts.push({ siteId: scope.current.siteId, zoneId: scope.current.zoneId, cameraId: scope.id });
+    if (!scope.current || scope.current.siteId !== scope.destination.siteId ||
+      scope.current.agentId !== scope.destination.agentId || scope.current.zoneId !== scope.destination.zoneId)
+      contexts.push({ siteId: scope.destination.siteId, zoneId: scope.destination.zoneId });
+    let allowed: boolean[];
+    try {
+      allowed = await Promise.all(contexts.map((context) => this.iam.hasCameraWritePermission({
+        tenantId, ...context, principalIds: auth.principalIds!, sourceIp: auth.sourceIp,
+        requestId: this.readRequestId(payload),
+      })));
+    } catch {
+      throw new ServiceUnavailableException('Camera write permission unavailable');
+    }
+    if (!allowed.length || !allowed.every(Boolean)) throw new ForbiddenException('Camera write not permitted');
     const actorId = typeof payload.actorId === 'string' ? payload.actorId.trim() : 'system';
     const actorDisplayName =
       typeof payload.actorDisplayName === 'string' ? payload.actorDisplayName.trim() : undefined;
@@ -311,6 +333,7 @@ export class TopologyDomainService {
           typeof payload.writeSource === 'string' ? payload.writeSource.trim() : undefined,
       },
       actorDisplayName,
+      scope,
     );
   }
 
@@ -514,9 +537,24 @@ export class TopologyDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
-    await this.sites.assertActiveAgent(String(payload.body.floorId ?? ''), tenantId);
-    if (typeof payload.body.id === 'string') await this.sites.assertActiveZone(payload.body.id, tenantId, true);
-    return this.zones.upsert(payload.body, tenantId);
+    const auth = payload.authContext;
+    if (auth?.principalType !== 'user' || auth.permissionId !== 'topology.zones.write' ||
+        !Array.isArray(auth.principalIds) || !auth.principalIds.length ||
+        auth.principalIds.some((id) => typeof id !== 'string' || !id.trim()) ||
+        (auth.sourceIp !== undefined && typeof auth.sourceIp !== 'string'))
+      throw new ForbiddenException('Zone write requires authenticated user authorization');
+    const scope = await this.zones.resolveUpsertScope(payload.body, tenantId);
+    const siteIds = [...new Set([scope.siteId, ...(scope.current ? [scope.current.siteId] : [])])];
+    let allowed: boolean;
+    try {
+      const checks = await Promise.all(siteIds.map((siteId) => this.iam.hasZoneWritePermission({
+        tenantId, siteId, principalIds: [...new Set(auth.principalIds.map((id) => id.trim()))],
+        sourceIp: auth.sourceIp, requestId: payload.requestId,
+      })));
+      allowed = checks.every(Boolean);
+    } catch { throw new ServiceUnavailableException('Zone authorization is unavailable'); }
+    if (!allowed) throw new ForbiddenException('Zone write is not permitted for every affected site');
+    return this.zones.upsert(payload.body, tenantId, scope);
   }
 
   async zonesDelete(payload: ZoneCommandMessage) {
@@ -931,7 +969,7 @@ export class TopologyDomainService {
 
   async topologyIamCameraReferencesList(
     payload: InternalMessage & {
-      context?: { siteId?: string; zoneId?: string; cameraId?: string };
+      context?: { siteId?: string; zoneId?: string; cameraId?: string; zoneCreation?: { floorId: string }; cameraRegistration?: { agentId: string }; siteUpsert?: true };
       principalType?: 'user' | 'client' | 'device';
     },
   ) {

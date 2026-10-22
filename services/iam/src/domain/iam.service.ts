@@ -423,6 +423,7 @@ export type PermissionResolveContext = {
   cameraId?: string;
   sourceIp?: string;
   cameraRegistration?: { agentId: string };
+  zoneCreation?: { floorId: string };
   siteUpsert?: true;
 };
 
@@ -2319,7 +2320,7 @@ export class IamService implements OnModuleInit {
     };
 
     try {
-      const evaluationContexts = context && (context.siteId !== undefined || context.zoneId !== undefined || context.cameraId !== undefined)
+      const evaluationContexts = context && (context.siteId !== undefined || context.zoneId !== undefined || context.cameraId !== undefined || context.zoneCreation !== undefined)
         ? await this.topologyReferences?.resolveContext(tenantId, principalType as 'user' | 'client' | 'device', context) ?? []
         : [context];
       if (!evaluationContexts.length) return finish([]);

@@ -1,12 +1,15 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import type { Model } from 'mongoose';
+import type { ClientSession, Model } from 'mongoose';
 import { CameraEntity } from '../models/camera.model';
 import { AiCameraRegistryService } from './ai-camera-registry.service';
 import { PolicyAuditService } from './policy-audit.service';
 import { RuntimeConfigRefreshService } from './runtime-config-refresh.service';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
 import { SitesService } from './sites.service';
+import { AgentEntity } from '../models/agent.model';
+import { ZoneEntity } from '../models/zone.model';
+import { SiteEntity } from '../models/site.model';
 import type { CameraRegistryItem } from '@veyviz/shared';
 
 type CameraCapabilityChange = {
@@ -44,6 +47,12 @@ type CameraAuditMetadata = {
   writeSource?: string;
 };
 
+export type CameraWriteScope = {
+  id: string;
+  destination: { siteId: string; agentId: string; zoneId?: string; parents: string };
+  current?: { siteId: string; agentId: string; cameraId: string; zoneId?: string; documentId?: string; snapshot: string };
+};
+
 const AI_RULE_INTENTS: CameraAiRuleIntent[] = [
   'entry_line',
   'exit_line',
@@ -68,7 +77,40 @@ export class CamerasService {
     private readonly policyAudit: PolicyAuditService,
     private readonly topologySyncOutbox: TopologySyncOutboxService,
     private readonly sites: SitesService = undefined!,
+    @InjectModel(AgentEntity.name) private readonly agentModel: Model<AgentEntity> = undefined!,
+    @InjectModel(ZoneEntity.name) private readonly zoneModel: Model<ZoneEntity> = undefined!,
+    @InjectModel(SiteEntity.name) private readonly siteModel: Model<SiteEntity> = undefined!,
   ) {}
+
+  async resolveWriteScope(input: Record<string, unknown>, tenantId: string, session?: ClientSession | null): Promise<CameraWriteScope> {
+    const id = typeof input.id === 'string' && input.id.trim() ? input.id.trim()
+      : `${String(input.agentId ?? '').trim()}-${String(input.cameraId ?? '').trim()}`.replace(/\s+/g, '');
+    const agentId = String(input.agentId ?? '').trim();
+    const siteId = String(input.siteId ?? '').trim();
+    if (!id || !agentId || !siteId || !String(input.cameraId ?? '').trim())
+      throw new BadRequestException('Camera identity and parents are required');
+    if (input.zoneId !== undefined && input.zoneId !== null && (typeof input.zoneId !== 'string' || !input.zoneId.trim()))
+      throw new BadRequestException('Invalid camera zone');
+    const rows = await this.cameraModel.find({ tenantId, id }).limit(2).session(session ?? null).lean<Array<CameraEntity & { _id?: unknown }>>().exec();
+    if (rows.length > 1) throw new ConflictException('Camera identity is ambiguous');
+    const existing = rows[0];
+    const zoneId = input.zoneId === null ? undefined : typeof input.zoneId === 'string' ? input.zoneId.trim() : existing?.zoneId;
+    const floors = await this.agentModel.find({ tenantId, id: agentId }).limit(2).session(session ?? null).lean<Array<AgentEntity & { _id?: unknown }>>().exec();
+    if (floors.length !== 1 || floors[0].siteId !== siteId) throw new ConflictException('Camera floor and site do not match');
+    const sites = await this.siteModel.find({ tenantId, id: siteId, status: { $ne: 'archived' } }).limit(2).session(session ?? null).lean<Array<SiteEntity & { _id?: unknown }>>().exec();
+    if (sites.length !== 1) throw new ConflictException('Camera site is unavailable or ambiguous');
+    let zone: (ZoneEntity & { _id?: unknown }) | undefined;
+    if (zoneId) {
+      const zones = await this.zoneModel.find({ tenantId, id: zoneId }).limit(2).session(session ?? null).lean<Array<ZoneEntity & { _id?: unknown }>>().exec();
+      if (zones.length !== 1 || zones[0].floorId !== agentId) throw new ConflictException('Camera zone and floor do not match');
+      zone = zones[0];
+    }
+    return { id, destination: { siteId, agentId, ...(zoneId ? { zoneId } : {}),
+      parents: JSON.stringify([String(sites[0]._id ?? ''), String(floors[0]._id ?? ''), zone ? String(zone._id ?? '') : null]) },
+      ...(existing ? { current: { siteId: existing.siteId, agentId: existing.agentId, cameraId: existing.cameraId,
+        ...(existing.zoneId ? { zoneId: existing.zoneId } : {}), ...(existing._id ? { documentId: String(existing._id) } : {}),
+        snapshot: JSON.stringify(existing) } } : {}) };
+  }
 
   async list(query: Record<string, unknown>, tenantId: string) {
     const page = Math.max(1, Number(query.page ?? 1));
@@ -114,6 +156,7 @@ export class CamerasService {
     actorId = 'system',
     audit: CameraAuditMetadata = {},
     actorDisplayName?: string,
+    authorizedScope?: CameraWriteScope,
   ) {
     const id =
       typeof input.id === 'string' && input.id.trim()
@@ -122,10 +165,10 @@ export class CamerasService {
             /\s+/g,
             '',
           );
+    const existing = await this.cameraModel.findOne({ tenantId, id }).lean<CameraEntity>().exec();
     const labels = Array.isArray(input.labels)
       ? input.labels.map((label) => String(label).trim()).filter(Boolean)
-      : [];
-    const existing = await this.cameraModel.findOne({ tenantId, id }).lean<CameraEntity>().exec();
+      : (existing?.labels ?? []);
     const hasLnprEnabled = typeof input.lnprEnabled === 'boolean';
     const hasGateControlEnabled = typeof input.gateControlEnabled === 'boolean';
     const nextLnprEnabled = hasLnprEnabled
@@ -159,10 +202,9 @@ export class CamerasService {
       agentId: String(input.agentId ?? '').trim(),
       cameraId: String(input.cameraId ?? '').trim(),
       siteId: String(input.siteId ?? '').trim(),
-      zoneId: typeof input.zoneId === 'string' ? input.zoneId.trim() : undefined,
       name: String(input.name ?? '').trim(),
       labels,
-      permitted: Boolean(input.permitted),
+      permitted: typeof input.permitted === 'boolean' ? input.permitted : (existing?.permitted ?? true),
       floorLabel: typeof input.floorLabel === 'string' ? input.floorLabel.trim() : undefined,
       zoneLabel: typeof input.zoneLabel === 'string' ? input.zoneLabel.trim() : undefined,
       rtspUrl: String(input.rtspUrl ?? '').trim(),
@@ -171,6 +213,9 @@ export class CamerasService {
       lprFlowRole: nextLprFlowRole,
       enabledAiRuleIntents: nextEnabledAiRuleIntents,
     };
+    if (typeof input.zoneId === 'string') {
+      payload.zoneId = input.zoneId.trim();
+    }
 
     if (hasLnprEnabled) {
       payload.lnprConfig =
@@ -229,12 +274,27 @@ export class CamerasService {
       payload.aiRuleIntentsConfig = existing.aiRuleIntentsConfig;
     }
 
-    const doc = await this.topologySyncOutbox.withTransaction('camera upsert', async (session) => {
+    let doc: CameraEntity | null;
+    try {
+    doc = await this.topologySyncOutbox.withTransaction('camera upsert', async (session) => {
+      if (authorizedScope) {
+        if (!session) throw new ServiceUnavailableException('Camera authorization requires an owner transaction');
+        const currentScope = await this.resolveWriteScope(input, tenantId, session);
+        if (JSON.stringify(currentScope) !== JSON.stringify(authorizedScope))
+          throw new ConflictException('Camera identity or parents changed; reload the camera');
+      }
       if (existing?.siteId) await this.sites.assertActive(existing.siteId, tenantId, session);
       await this.sites.assertActive(String(payload.siteId ?? ''), tenantId, session);
       const updated = await this.cameraModel
-        .findOneAndUpdate({ tenantId, id }, payload, {
-          upsert: true,
+        .findOneAndUpdate({ tenantId, id, ...(authorizedScope?.current ? {
+          ...(authorizedScope.current.documentId ? { _id: authorizedScope.current.documentId } : {}),
+          siteId: authorizedScope.current.siteId, agentId: authorizedScope.current.agentId,
+          cameraId: authorizedScope.current.cameraId, zoneId: authorizedScope.current.zoneId ?? { $exists: false },
+        } : {}) }, {
+          $set: payload,
+          ...(input.zoneId === null ? { $unset: { zoneId: '' } } : {}),
+        }, {
+          upsert: !authorizedScope?.current,
           new: true,
           setDefaultsOnInsert: true,
           session,
@@ -246,6 +306,12 @@ export class CamerasService {
       }
       return updated;
     });
+    } catch (error) {
+      if (authorizedScope && error && typeof error === 'object' && 'code' in error && (error.code === 11000 || error.code === 112))
+        throw new ConflictException('Camera identity or parents changed; reload the camera');
+      throw error;
+    }
+    if (authorizedScope && !doc) throw new ConflictException('Camera identity or parents changed; reload the camera');
 
     if (doc) {
       await this.recordCapabilityAudit(doc, tenantId, actorId, audit, [

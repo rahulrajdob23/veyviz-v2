@@ -22,6 +22,7 @@ import {
 import {
   IamPermissionsUnavailableError,
   PermissionsResolverService,
+  type PermissionResolveContext,
 } from './permissions-resolver.service';
 
 describe('PermissionsResolverService audit ownership', () => {
@@ -134,9 +135,9 @@ describe('PermissionsResolverService topology-sensitive cache bypass', () => {
   });
   afterEach(() => { jest.restoreAllMocks(); process.env = originalEnv; });
 
-  function warm(context?: { siteId?: string; zoneId?: string; cameraId?: string; sourceIp?: string }, command = 'iam.permissions.resolve') {
+  function warm(context?: PermissionResolveContext, command = 'iam.permissions.resolve') {
     const service = new PermissionsResolverService(), internals = service as unknown as { authorizationCache: AuthorizationSnapshotCache; iamCircuitBreaker: IamCircuitBreaker };
-    const scopes = (command === 'iam.allowed_cameras.resolve' ? ['permission:camera.registry.read', ...(context?.sourceIp ? [`source-ip:${context.sourceIp}`] : [])] : Object.entries(context ?? {}).map(([key, value]) => `${key === 'sourceIp' ? 'source-ip' : key.replace('Id', '')}:${value}`)).sort();
+    const scopes = (command === 'iam.allowed_cameras.resolve' ? ['permission:camera.registry.read', ...(context?.sourceIp ? [`source-ip:${context.sourceIp}`] : [])] : Object.entries(context ?? {}).map(([key, value]) => key === 'zoneCreation' ? `zone-creation-floor:${(value as { floorId: string }).floorId}` : `${key === 'sourceIp' ? 'source-ip' : key.replace('Id', '')}:${value}`)).sort();
     const binding = { command, tenantId: 'demo', principalType: 'user' as const, principalId: 'user-1', sessionId: identity.sessionId, sessionKind: identity.sessionKind, sessionVersion: identity.sessionVersion, scopes };
     const unsigned: Omit<SignedAuthorizationSnapshot, 'signature'> = { version: 1, algorithm: 'HS256', tenantHash: opaqueAuthorizationHash('demo'), principalType: 'user', principalHash: opaqueAuthorizationHash('user-1'), sessionKind: 'sid', sessionHash: opaqueAuthorizationHash(identity.sessionId), permissions: command === 'iam.allowed_cameras.resolve' ? ['camera-a'] : ['camera.registry.read'], scopes, authorizationVersion: 1, sessionVersion: 1, issuedAt: Date.now(), expiresAt: Date.now() + 15_000 };
     const response = { data: unsigned.permissions, authorizationSnapshot: { ...unsigned, signature: createHmac('sha256', secret).update(canonicalAuthorizationSnapshot(unsigned)).digest('base64url') } };
@@ -178,12 +179,26 @@ describe('PermissionsResolverService topology-sensitive cache bypass', () => {
     expect(lookup).not.toHaveBeenCalled();
   });
 
-  it.each([{ siteId: 'site-a' }, { zoneId: 'zone-a' }, { cameraId: 'camera-a' }])('never substitutes a stale topology grant when fresh lookup fails: %j', async (context) => {
+  it.each([{ siteId: 'site-a' }, { zoneId: 'zone-a' }, { cameraId: 'camera-a' }, { zoneCreation: { floorId: 'floor-a' } }])('never substitutes a stale topology grant when fresh lookup fails: %j', async (context) => {
     const { service, client, lookup } = warm(context);
     jest.mocked(Date.now).mockReturnValue(1_800_000_015_001);
     client.send.mockReturnValue(throwError(() => new Error('native lookup unavailable')));
     await expect(service.resolvePermissions('demo', 'user', 'user-1', context, 'request-1', identity)).rejects.toMatchObject({ code: 'IAM_UNAVAILABLE', reason: 'transport' });
     expect(client.send).toHaveBeenCalledTimes(2); expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it('binds zone creation to its floor and always requests current owner ancestry', async () => {
+    const context = { zoneCreation: { floorId: 'floor-a' } };
+    const { service, client, lookup, store } = warm(context);
+    const binding = jest.spyOn(service as any, 'authorizationBinding');
+    client.send.mockReturnValue(of({ data: ['topology.zones.write'] }));
+    for (const floorId of ['floor-a', 'floor-b']) {
+      await expect(service.resolvePermissions('demo', 'user', 'user-1', { zoneCreation: { floorId } }, 'request-1', identity))
+        .resolves.toEqual(['topology.zones.write']);
+      expect(binding).toHaveBeenLastCalledWith('iam.permissions.resolve', 'demo', 'user', 'user-1', [`zone-creation-floor:${floorId}`], identity);
+    }
+    expect(client.send).toHaveBeenCalledTimes(2);
+    expect(lookup).not.toHaveBeenCalled(); expect(store).not.toHaveBeenCalled();
   });
 
   it('fails closed for scoped lookup with an open circuit and an otherwise usable stale grant', async () => {

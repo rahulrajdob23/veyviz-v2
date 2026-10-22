@@ -13,7 +13,8 @@ function fixture(scope = 'site', scopeId = 'site-a', constraints?: Record<string
   };
   const matches = (row: Record<string, unknown>, filter: Record<string, unknown>): boolean =>
     Object.entries(filter).every(([key, value]) => key === '$or'
-      ? (value as Record<string, unknown>[]).some((part) => matches(row, part)) : row[key] === value);
+      ? (value as Record<string, unknown>[]).some((part) => matches(row, part))
+      : value && typeof value === 'object' && '$ne' in value ? row[key] !== (value as { $ne: unknown }).$ne : row[key] === value);
   const model = (name: string) => ({ find: jest.fn((filter) => ({ limit: () => ({ lean: () => ({
     exec: async () => rows[name].filter((row) => matches(row, filter)).slice(0, 2),
   }) }) })) });
@@ -41,6 +42,50 @@ describe('IAM authoritative hierarchy evaluation', () => {
   const token = process.env.INTERNAL_SERVICE_TOKEN;
   beforeAll(() => { process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token'; });
   afterAll(() => { process.env.INTERNAL_SERVICE_TOKEN = token; });
+
+  it('authorizes zone creation through the unique current floor site, preserving IP constraints and fresh reassignment', async () => {
+    const f = fixture('site', 'site-a', { network: { sourceCidrs: ['203.0.113.0/24'] } }, 'topology.zones.write');
+    const context = { zoneCreation: { floorId: 'floor-a' }, sourceIp: '203.0.113.10' };
+    await expect(f.resolve(context)).resolves.toEqual({ data: ['topology.zones.write'] });
+    expect(f.send).toHaveBeenCalledWith(expect.any(Object), expect.objectContaining({ context: expect.objectContaining({ zoneCreation: { floorId: 'floor-a' } }) }));
+    await expect(f.resolve({ ...context, sourceIp: '198.51.100.1' })).resolves.toEqual({ data: [] });
+    f.rows.agents[0].siteId = 'site-b';
+    await expect(f.resolve(context)).resolves.toEqual({ data: [] });
+    expect(context.zoneCreation.floorId).toBe('floor-a');
+  });
+
+  it('denies unknown foreign ambiguous archived revoked and wrong-site zone parents including global grants', async () => {
+    for (const change of [
+      (f: ReturnType<typeof fixture>) => { f.rows.agents = []; },
+      (f: ReturnType<typeof fixture>) => { f.rows.agents[0].tenantId = 'foreign'; },
+      (f: ReturnType<typeof fixture>) => { f.rows.agents.push({ ...f.rows.agents[0] }); },
+      (f: ReturnType<typeof fixture>) => { f.rows.sites[0].status = 'archived'; },
+      (f: ReturnType<typeof fixture>) => { f.rows.sites[0].tenantId = 'foreign'; },
+      (f: ReturnType<typeof fixture>) => { f.rows.sites.push({ ...f.rows.sites[0] }); },
+      (f: ReturnType<typeof fixture>) => { f.bindings.length = 0; },
+      (f: ReturnType<typeof fixture>) => { f.bindings[0].tenantId = 'foreign'; },
+    ]) {
+      const f = fixture('global', undefined, undefined, 'topology.zones.write'); change(f);
+      await expect(f.resolve({ zoneCreation: { floorId: 'floor-a' } })).resolves.toEqual({ data: [] });
+    }
+    await expect(fixture('site', 'site-b', undefined, 'topology.zones.write').resolve({ zoneCreation: { floorId: 'floor-a' } })).resolves.toEqual({ data: [] });
+    await expect(fixture('camera', 'camera-a', undefined, 'topology.zones.write').resolve({ zoneCreation: { floorId: 'floor-a' } })).resolves.toEqual({ data: [] });
+    await expect(fixture('global').resolve({ zoneCreation: { floorId: 'floor-a' } })).resolves.toEqual({ data: ['camera.streams.read'] });
+  });
+
+  it('denies mixed or machine zone creation intent before binding evaluation', async () => {
+    const f = fixture('global', undefined, undefined, 'topology.zones.write');
+    for (const context of [
+      { zoneCreation: { floorId: 'floor-a' }, siteId: 'site-a' },
+      { zoneCreation: { floorId: 'floor-a' }, zoneId: 'zone-a' },
+      { zoneCreation: { floorId: 'floor-a' }, cameraId: 'camera-a' },
+      { zoneCreation: { floorId: 'floor-a' }, siteUpsert: true as const },
+      { zoneCreation: { floorId: 'floor-a' }, cameraRegistration: { agentId: 'floor-a' } },
+    ]) await expect(f.resolve(context)).resolves.toEqual({ data: [] });
+    for (const type of ['client', 'device'])
+      await expect(f.resolve({ zoneCreation: { floorId: 'floor-a' } }, type)).resolves.toEqual({ data: [] });
+    expect(f.bindingModel.find).not.toHaveBeenCalled();
+  });
 
   it('authorizes owner-confirmed absent site creation with only the constrained global site write', async () => {
     const f = fixture('global', undefined, { network: { sourceCidrs: ['203.0.113.0/24'] } },

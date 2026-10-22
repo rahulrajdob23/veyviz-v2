@@ -33,6 +33,7 @@ type CameraCommandMessage = InternalMessage & {
   requestId?: string;
   sourceIp?: string;
   userAgent?: string;
+  authContext?: InternalAuthContext;
 };
 
 @Injectable()
@@ -101,7 +102,10 @@ export class CamerasService {
     actorId?: string,
     actorDisplayName?: string,
     audit?: RequestAuditMetadata,
+    user?: RequestUser,
+    sourceIp?: string,
   ) {
+    const principalIds = getPrincipalIds(user);
     const payload: CameraCommandMessage = withInternalToken({
       tenantId,
       body,
@@ -110,6 +114,10 @@ export class CamerasService {
       requestId: audit?.requestId?.trim() || undefined,
       sourceIp: audit?.sourceIp?.trim() || undefined,
       userAgent: audit?.userAgent?.trim() || undefined,
+      authContext: user && principalIds.length ? {
+        principalType: user.principalType ?? 'user', principalIds,
+        permissionId: 'camera.registry.write', sourceIp: sourceIp?.trim() || undefined,
+      } : undefined,
     });
     return firstValueFrom(
       this.alertsClient.send<unknown>({ cmd: 'cameras.upsert' }, payload),

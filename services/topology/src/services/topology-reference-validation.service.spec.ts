@@ -29,6 +29,34 @@ function fixture(cameraRows = [{ id: 'camera-a', siteId: 'site-a', zoneId: 'zone
 }
 
 describe('TopologyReferenceValidationService AI camera scope proof', () => {
+  it('resolves zone creation from exactly one tenant floor and active site', async () => {
+    const f = fixture();
+    f.agents.query.exec.mockResolvedValue([{ id: 'floor-a', siteId: 'site-a' }]);
+    await expect(f.service.resolvePermissionContext('tenant-a', { zoneCreation: { floorId: 'floor-a' } }, 'user'))
+      .resolves.toEqual({ data: { siteId: 'site-a', cameraIds: [] } });
+    expect(f.agents.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: 'floor-a' });
+    expect(f.sites.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: 'site-a', status: { $ne: 'archived' } });
+    expect(f.cameras.find).not.toHaveBeenCalled(); expect(f.zones.find).not.toHaveBeenCalled();
+    for (const rows of [[], [{ id: 'floor-a' }], [{ id: 'floor-a', siteId: 'site-a' }, { id: 'floor-a', siteId: 'site-a' }]]) {
+      f.agents.query.exec.mockResolvedValue(rows);
+      await expect(f.service.resolvePermissionContext('tenant-a', { zoneCreation: { floorId: 'floor-a' } }, 'user')).resolves.toEqual({ data: null });
+    }
+    f.agents.query.exec.mockResolvedValue([{ id: 'floor-a', siteId: 'site-a' }]);
+    for (const rows of [[], [{ id: 'site-a' }, { id: 'site-a' }]]) {
+      f.sites.query.exec.mockResolvedValue(rows);
+      await expect(f.service.resolvePermissionContext('tenant-a', { zoneCreation: { floorId: 'floor-a' } }, 'user')).resolves.toEqual({ data: null });
+    }
+  });
+
+  it('refuses machine mixed and malformed zone creation contexts before native lookup', async () => {
+    const f = fixture();
+    for (const type of ['client', 'device'] as const)
+      await expect(f.service.resolvePermissionContext('tenant-a', { zoneCreation: { floorId: 'floor-a' } }, type)).resolves.toEqual({ data: null });
+    for (const selectors of [{ siteId: 'site-a' }, { zoneId: 'zone-a' }, { cameraId: 'camera-a' }, { siteUpsert: true as const }, { cameraRegistration: { agentId: 'floor-a' } }])
+      await expect(f.service.resolvePermissionContext('tenant-a', { zoneCreation: { floorId: 'floor-a' }, ...selectors }, 'user')).resolves.toEqual({ data: null });
+    await expect(f.service.resolvePermissionContext('tenant-a', { zoneCreation: { floorId: '' } }, 'user')).rejects.toThrow('floorId is required');
+    expect(f.agents.find).not.toHaveBeenCalled(); expect(f.sites.find).not.toHaveBeenCalled();
+  });
   it('distinguishes absent site-only user upserts from ambiguous and ordinary missing references', async () => {
     const f = fixture();
     f.sites.query.exec.mockResolvedValue([]);
@@ -56,10 +84,40 @@ describe('TopologyReferenceValidationService AI camera scope proof', () => {
     await expect(f.service.resolvePermissionContext('tenant-a', { siteId: 'site-a', cameraId: 'new-id', cameraRegistration: { agentId: 'agent-a' } }, 'user')).resolves.toEqual({ data: null });
   });
 
-  it('refuses registration upserts whose current target belongs to another site', async () => {
+  it('refuses registration upserts whose stored target has no canonical parent', async () => {
     const f = fixture([{ id: 'existing-id', siteId: 'site-b', zoneId: 'zone-a' }]);
     f.agents.query.exec.mockResolvedValue([{ id: 'agent-a', siteId: 'site-a' }]);
     await expect(f.service.resolvePermissionContext('tenant-a', { siteId: 'site-a', cameraId: 'existing-id', cameraRegistration: { agentId: 'agent-a' } }, 'user')).resolves.toEqual({ data: null });
+  });
+
+  it('keeps existing camera authority separate from a valid requested destination', async () => {
+    const f = fixture([{ id: 'stable-camera', cameraId: 'cam-1', siteId: 'site-a',
+      agentId: 'floor-a', zoneId: 'zone-a' }] as any);
+    f.agents.query.exec.mockResolvedValueOnce([{ id: 'floor-b', siteId: 'site-b' }])
+      .mockResolvedValueOnce([{ id: 'floor-a', siteId: 'site-a' }]);
+    f.zones.query.exec.mockResolvedValueOnce([{ id: 'zone-b', floorId: 'floor-b' }])
+      .mockResolvedValueOnce([{ id: 'zone-a', floorId: 'floor-a' }]);
+    await expect(f.service.resolvePermissionContext('tenant-a', {
+      siteId: 'site-b', zoneId: 'zone-b', cameraId: 'stable-camera',
+      cameraRegistration: { agentId: 'floor-b' },
+    }, 'user')).resolves.toEqual({ data: {
+      siteId: 'site-a', zoneId: 'zone-a', cameraIds: ['stable-camera', 'cam-1'],
+    } });
+    expect(f.zones.find).toHaveBeenNthCalledWith(1, { tenantId: 'tenant-a', id: 'zone-b' });
+    expect(f.sites.find).toHaveBeenNthCalledWith(1, {
+      tenantId: 'tenant-a', id: 'site-b', status: { $ne: 'archived' },
+    });
+  });
+
+  it('rejects a requested zone outside its floor before checking the existing camera', async () => {
+    const f = fixture([]);
+    f.agents.query.exec.mockResolvedValue([{ id: 'floor-a', siteId: 'site-a' }]);
+    f.zones.query.exec.mockResolvedValue([{ id: 'zone-b', floorId: 'floor-b' }]);
+    await expect(f.service.resolvePermissionContext('tenant-a', {
+      siteId: 'site-a', zoneId: 'zone-b', cameraId: 'stable-camera',
+      cameraRegistration: { agentId: 'floor-a' },
+    }, 'user')).resolves.toEqual({ data: null });
+    expect(f.cameras.find).not.toHaveBeenCalled();
   });
 
   it('keeps ordinary missing-camera reads and machine registration intents denied', async () => {

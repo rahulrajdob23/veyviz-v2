@@ -131,6 +131,7 @@ describe('IamController owner boundary', () => {
     const scopes = (controller as unknown as { permissionContextScopes(context: unknown): string[] }).permissionContextScopes;
     expect(scopes.call(controller, { siteId: 'site-a', cameraId: 'new-camera', cameraRegistration: { agentId: 'agent-a' } })).toEqual(['site:site-a', 'camera:new-camera', 'camera-registration-agent:agent-a']);
     expect(scopes.call(controller, { siteId: 'new-site', siteUpsert: true })).toEqual(['site:new-site', 'site-upsert']);
+    expect(scopes.call(controller, { zoneCreation: { floorId: 'floor-a' } })).toEqual(['zone-creation-floor:floor-a']);
     expect(scopes.call(controller, { siteId: 'site-a', cameraId: 'new-camera' })).toEqual(['site:site-a', 'camera:new-camera']);
   });
 

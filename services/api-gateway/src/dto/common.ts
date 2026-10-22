@@ -125,6 +125,8 @@ export type SiteUpsertInput = z.infer<typeof SiteUpsertSchema>;
 export const CameraRegisterSchema = CameraSchema.extend({
   id: IdSchema.optional(),
   labels: z.array(z.string()).optional(),
+  permitted: z.boolean().optional(),
+  zoneId: IdSchema.nullable().optional(),
   health: CameraHealthSchema,
 }).pick({
   id: true,

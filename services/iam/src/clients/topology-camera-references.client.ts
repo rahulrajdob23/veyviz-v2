@@ -22,6 +22,7 @@ export class TopologyCameraReferencesClient implements OnModuleDestroy {
       { cmd: TOPOLOGY_IAM_REFERENCE_COMMAND },
       { tenantId, principalType, context: { siteId: context.siteId, zoneId: context.zoneId, cameraId: context.cameraId,
           ...(context.cameraRegistration ? { cameraRegistration: context.cameraRegistration } : {}),
+          ...(context.zoneCreation ? { zoneCreation: context.zoneCreation } : {}),
           ...(context.siteUpsert === true ? { siteUpsert: true } : {}) },
         internalToken: requireSharedInternalToken('topology reference calls') },
     )) as { data: { siteId: string; zoneId?: string; cameraIds: string[]; siteUpsert?: true } | null };

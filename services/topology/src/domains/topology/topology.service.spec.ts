@@ -45,6 +45,112 @@ describe('TopologyDomainService retained responsibilities', () => {
     tenantId: 'tenant-a',
   };
 
+  describe('zone upsert current source and destination authority', () => {
+    const authContext = { principalType: 'user' as const, principalIds: ['user-a', 'group-b'], permissionId: 'topology.zones.write', sourceIp: '203.0.113.10' };
+    const body = { id: ' ZONE A ', floorId: 'floor-b', name: 'Zone A', bounds: { x: 0, y: 0, width: 0.1, height: 0.1 } };
+    const scope = { id: 'zone-a', floorId: 'floor-b', siteId: 'site-b', current: { floorId: 'floor-a', siteId: 'site-a', documentId: 'document-a' } };
+
+    it.each([{ grantedSites: ['site-a'] }, { grantedSites: ['site-b'] }, { grantedSites: [] }])('denies existing-ID upserts or moves when only these sites are authorized: %j', async ({ grantedSites }) => {
+      const zones = { resolveUpsertScope: jest.fn().mockResolvedValue(scope), upsert: jest.fn() };
+      const iam = { hasZoneWritePermission: jest.fn(async ({ siteId }) => (grantedSites as string[]).includes(siteId)) };
+      await expect(build({ zones, iam }).zonesUpsert({ ...envelope, body, authContext })).rejects.toThrow('every affected site');
+      expect(zones.upsert).not.toHaveBeenCalled();
+      expect(iam.hasZoneWritePermission).toHaveBeenCalledTimes(2);
+    });
+
+    it('preserves moves with grants on both sites and passes the owner snapshot outside the request body', async () => {
+      const zones = { resolveUpsertScope: jest.fn().mockResolvedValue(scope), upsert: jest.fn().mockResolvedValue({ id: 'zone-a' }) };
+      const iam = { hasZoneWritePermission: jest.fn().mockResolvedValue(true) };
+      await expect(build({ zones, iam }).zonesUpsert({ ...envelope, requestId: 'zone-request', body, authContext })).resolves.toEqual({ id: 'zone-a' });
+      for (const siteId of ['site-a', 'site-b']) expect(iam.hasZoneWritePermission).toHaveBeenCalledWith({
+        tenantId: 'tenant-a', siteId, principalIds: ['user-a', 'group-b'], sourceIp: '203.0.113.10', requestId: 'zone-request',
+      });
+      expect(zones.resolveUpsertScope).toHaveBeenCalledWith(body, 'tenant-a');
+      expect(zones.upsert).toHaveBeenCalledWith(body, 'tenant-a', scope);
+    });
+
+    it.each([false, true])('authorizes new and same-site zone writes exactly once (existing=%s)', async (existing) => {
+      const sameSite = { id: 'zone-a', floorId: 'floor-a', siteId: 'site-a', ...(existing ? { current: { floorId: 'floor-a', siteId: 'site-a' } } : {}) };
+      const zones = { resolveUpsertScope: jest.fn().mockResolvedValue(sameSite), upsert: jest.fn() };
+      const iam = { hasZoneWritePermission: jest.fn().mockResolvedValue(true) };
+      await build({ zones, iam }).zonesUpsert({ ...envelope, body, authContext });
+      expect(iam.hasZoneWritePermission).toHaveBeenCalledTimes(1);
+      expect(zones.upsert).toHaveBeenCalledWith(body, 'tenant-a', sameSite);
+    });
+
+    it.each([undefined, { ...authContext, principalType: 'client' }, { ...authContext, principalType: 'device' },
+      { ...authContext, permissionId: 'topology.sites.write' }, { ...authContext, principalIds: [] },
+      { ...authContext, principalIds: [''] }, { ...authContext, sourceIp: 42 }])('denies invalid human authority before scope or mutation: %j', async (auth) => {
+      const zones = { resolveUpsertScope: jest.fn(), upsert: jest.fn() };
+      await expect(build({ zones }).zonesUpsert({ ...envelope, body, authContext: auth as any })).rejects.toThrow('authenticated user');
+      expect(zones.resolveUpsertScope).not.toHaveBeenCalled(); expect(zones.upsert).not.toHaveBeenCalled();
+    });
+
+    it('fails closed on unavailable IAM without persisting or changing the target', async () => {
+      const zones = { resolveUpsertScope: jest.fn().mockResolvedValue(scope), upsert: jest.fn() };
+      const iam = { hasZoneWritePermission: jest.fn().mockRejectedValue(new Error('unavailable')) };
+      await expect(build({ zones, iam }).zonesUpsert({ ...envelope, body, authContext })).rejects.toThrow('Zone authorization is unavailable');
+      expect(zones.upsert).not.toHaveBeenCalled(); expect(body.id).toBe(' ZONE A ');
+    });
+  });
+
+  describe('camera writes require current source and destination authority', () => {
+    const authContext = { principalType: 'user' as const, principalIds: ['user-a'], permissionId: 'camera.registry.write', sourceIp: '203.0.113.10' };
+    const body = { id: 'stable-a', agentId: 'floor-b', cameraId: 'local-a', siteId: 'site-b', zoneId: 'zone-b' };
+    const scope = { id: 'stable-a', current: { siteId: 'site-a', agentId: 'floor-a', cameraId: 'local-a', zoneId: 'zone-a', snapshot: 'saved' },
+      destination: { siteId: 'site-b', agentId: 'floor-b', zoneId: 'zone-b', parents: 'parents' } };
+
+    it.each(['source-only', 'destination-only', 'revoked'])('rejects %s without touching owner state', async (grant) => {
+      const cameras = { resolveWriteScope: jest.fn().mockResolvedValue(scope), upsert: jest.fn() };
+      const iam = { hasCameraWritePermission: jest.fn(async ({ cameraId }: { cameraId?: string }) => grant === 'source-only' ? !!cameraId : grant === 'destination-only' ? !cameraId : false) };
+      await expect(build({ cameras, iam }).camerasUpsert({ ...envelope, body, authContext })).rejects.toThrow('Camera write not permitted');
+      expect(cameras.upsert).not.toHaveBeenCalled();
+      expect(iam.hasCameraWritePermission).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([undefined, 'zone-b'])('does not let an old-zone-only writer reassign or clear into zone %j', async (zoneId) => {
+      const selected = { ...scope, destination: { ...scope.destination, siteId: 'site-a', agentId: 'floor-a', zoneId } };
+      const cameras = { resolveWriteScope: jest.fn().mockResolvedValue(selected), upsert: jest.fn() };
+      const iam = { hasCameraWritePermission: jest.fn(async (context: { cameraId?: string; zoneId?: string }) => context.cameraId === 'stable-a' && context.zoneId === 'zone-a') };
+      await expect(build({ cameras, iam }).camerasUpsert({ ...envelope, body, authContext })).rejects.toThrow('Camera write not permitted');
+      expect(cameras.upsert).not.toHaveBeenCalled();
+    });
+
+    it.each(['move', 'assign', 'clear', 'same', 'create'])('checks the exact required contexts for %s', async (action) => {
+      const selected = action === 'create' ? { ...scope, current: undefined } : action === 'same'
+        ? { ...scope, destination: { ...scope.destination, siteId: 'site-a', agentId: 'floor-a', zoneId: 'zone-a' } }
+        : action === 'clear' ? { ...scope, destination: { ...scope.destination, siteId: 'site-a', agentId: 'floor-a', zoneId: undefined } }
+        : action === 'assign' ? { ...scope, current: { ...scope.current, zoneId: undefined } } : scope;
+      const cameras = { resolveWriteScope: jest.fn().mockResolvedValue(selected), upsert: jest.fn().mockResolvedValue({ id: 'stable-a' }) };
+      const iam = { hasCameraWritePermission: jest.fn().mockResolvedValue(true) };
+      await build({ cameras, iam }).camerasUpsert({ ...envelope, requestId: 'camera-request', body, authContext });
+      expect(iam.hasCameraWritePermission).toHaveBeenCalledTimes(action === 'same' || action === 'create' ? 1 : 2);
+      if (action !== 'create') expect(iam.hasCameraWritePermission).toHaveBeenCalledWith(expect.objectContaining({
+        siteId: selected.current!.siteId, zoneId: selected.current!.zoneId, cameraId: 'stable-a', principalIds: ['user-a'], requestId: 'camera-request',
+      }));
+      if (action !== 'same') {
+        const destinationCall = iam.hasCameraWritePermission.mock.calls.at(-1)![0] as Record<string, unknown>;
+        expect(destinationCall).toMatchObject({ siteId: selected.destination.siteId, zoneId: selected.destination.zoneId });
+        expect(destinationCall).not.toHaveProperty('cameraId');
+      }
+      expect(cameras.upsert).toHaveBeenCalledWith(body, 'tenant-a', 'system', expect.any(Object), undefined, selected);
+    });
+
+    it.each([undefined, { ...authContext, principalType: 'device' }, { ...authContext, principalType: 'client' },
+      { ...authContext, principalIds: [] }, { ...authContext, permissionId: 'topology.sites.write' }])('rejects absent or machine authority: %j', async (auth) => {
+      const cameras = { resolveWriteScope: jest.fn(), upsert: jest.fn() };
+      await expect(build({ cameras }).camerasUpsert({ ...envelope, body, authContext: auth as any })).rejects.toThrow('Camera write not permitted');
+      expect(cameras.resolveWriteScope).not.toHaveBeenCalled(); expect(cameras.upsert).not.toHaveBeenCalled();
+    });
+
+    it('fails closed on unavailable IAM', async () => {
+      const cameras = { resolveWriteScope: jest.fn().mockResolvedValue(scope), upsert: jest.fn() };
+      await expect(build({ cameras, iam: { hasCameraWritePermission: jest.fn().mockRejectedValue(new Error('offline')) } })
+        .camerasUpsert({ ...envelope, body, authContext })).rejects.toThrow('Camera write permission unavailable');
+      expect(cameras.upsert).not.toHaveBeenCalled();
+    });
+  });
+
   describe('Drawing presentation internal owner read', () => {
     it('forwards the bounded request without credentials or unrelated envelope fields', async () => {
       const result = { tenantId: 'tenant-a', items: [] };
@@ -231,25 +337,26 @@ describe('TopologyDomainService retained responsibilities', () => {
   it('delegates inventory mutations to topology-owned services', async () => {
     const sites = { upsert: jest.fn().mockResolvedValue({ id: 'site-a' }) };
     const zones = { upsert: jest.fn().mockResolvedValue({ id: 'zone-a' }) };
-    const cameras = { upsert: jest.fn().mockResolvedValue({ id: 'camera-a' }) };
-    const service = build({ sites, zones, cameras });
+    const scope = { id: 'camera-a', destination: { siteId: 'site-a', agentId: 'floor-a', parents: 'parents' } };
+    const cameras = { resolveWriteScope: jest.fn().mockResolvedValue(scope), upsert: jest.fn().mockResolvedValue({ id: 'camera-a' }) };
+    const service = build({ sites, zones, cameras, iam: { hasCameraWritePermission: jest.fn().mockResolvedValue(true) } });
 
     await service.sitesUpsert({ ...envelope, body: { id: 'site-a' } });
-    await service.zonesUpsert({ ...envelope, body: { id: 'zone-a' } });
     await service.camerasUpsert({
       ...envelope,
       actorId: 'admin-a',
+      authContext: { principalType: 'user', principalIds: ['admin-a'], permissionId: 'camera.registry.write' },
       body: { id: 'camera-a' },
     });
 
     expect(sites.upsert).toHaveBeenCalledWith({ id: 'site-a' }, 'tenant-a', undefined, undefined);
-    expect(zones.upsert).toHaveBeenCalledWith({ id: 'zone-a' }, 'tenant-a');
     expect(cameras.upsert).toHaveBeenCalledWith(
       { id: 'camera-a' },
       'tenant-a',
       'admin-a',
       expect.any(Object),
       undefined,
+      scope,
     );
   });
 

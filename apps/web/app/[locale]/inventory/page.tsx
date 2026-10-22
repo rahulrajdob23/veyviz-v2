@@ -835,7 +835,7 @@ function AuthorizedInventoryPage({
                     name: '',
                     agentId: defaultAgent.id,
                     cameraId: `cam-${cameras.length + 1}`,
-                    zoneId: `zone-${((cameras.length % 4) + 1).toString().padStart(2, '0')}`,
+                    zoneId: undefined,
                     site: defaultSite.id,
                     streamStatus: 'down',
                     rtspUrl: 'rtsp://',
@@ -1496,7 +1496,7 @@ function AuthorizedInventoryPage({
                 agentId: camera.agentId,
                 cameraId: camera.cameraId,
                 siteId: camera.site,
-                zoneId: camera.zoneId,
+                zoneId: camera.zoneId ?? null,
                 name: camera.name,
                 rtspUrl: camera.rtspUrl,
                 lnprEnabled: camera.lnprEnabled === true,
@@ -2188,21 +2188,6 @@ function CameraDialog({
     return map;
   }, [zones, locale]);
 
-  useEffect(() => {
-    if (!form) return;
-    setForm((prev) => {
-      if (!prev) return prev;
-      const currentZones = zonesByFloor.get(normalizeIdValue(prev.agentId)) ?? [];
-      if (!currentZones.length) {
-        return prev.zoneId ? { ...prev, zoneId: undefined } : prev;
-      }
-      if (prev.zoneId && currentZones.some((zone) => zone.id === prev.zoneId)) {
-        return prev;
-      }
-      return { ...prev, zoneId: currentZones[0]?.id };
-    });
-  }, [form, zonesByFloor]);
-
   if (!form) return null;
 
   const zonesForAgent = zonesByFloor.get(normalizeIdValue(form.agentId)) ?? [];
@@ -2227,7 +2212,7 @@ function CameraDialog({
     const normalized: InventoryCamera = {
       ...form,
       ...parsed.data,
-      id: `${parsed.data.agentId}-${parsed.data.cameraId}`,
+      id: camera?.id || `${parsed.data.agentId}-${parsed.data.cameraId}`,
       streamStatus: parsed.data.streamStatus,
       lnprEnabled: parsed.data.lnprEnabled,
       gateControlEnabled: parsed.data.gateControlEnabled,
@@ -2267,7 +2252,7 @@ function CameraDialog({
                   const candidateZones = zonesByFloor.get(normalizeIdValue(agentId)) ?? [];
                   const nextZoneId = candidateZones.some((zone) => zone.id === prev.zoneId)
                     ? prev.zoneId
-                    : candidateZones[0]?.id;
+                    : undefined;
                   return { ...prev, agentId, zoneId: nextZoneId };
                 })
               }

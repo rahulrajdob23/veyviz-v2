@@ -133,6 +133,7 @@ export class PermissionsGuard implements CanActivate {
       !permissionContext?.siteId &&
       !permissionContext?.zoneId &&
       !permissionContext?.cameraId &&
+      !permissionContext?.zoneCreation &&
       !this.requiresResolvedScopedPermission(path) &&
       this.isScopeAwareRoute(path, requestAudit.method) &&
       principalIds.size > 0
@@ -286,6 +287,7 @@ export class PermissionsGuard implements CanActivate {
 
   private isScopeAwareRoute(path: string, method?: string): boolean {
     const normalizedMethod = (method ?? 'GET').toUpperCase();
+    if (this.isOpaqueOwnerCheckedRoute(path, normalizedMethod)) return true;
     const isMobileOwnerRoute =
       path.startsWith('/api/mobile/v1/') &&
       !path.startsWith('/api/mobile/v1/auth/');
@@ -379,6 +381,24 @@ export class PermissionsGuard implements CanActivate {
     // made `/api/topology/cameras/` miss, which skipped the camera-scope mismatch check below —
     // a body `cameraId` disagreeing with the one in the path stopped being a 403.
     const path = readRequestPath(req) ?? '';
+    if (path.replace(/\/$/, '') === '/api/zones' && req.method === 'POST') {
+      const floorId = this.firstNonEmptyString(req.body?.floorId);
+      if (!floorId) throw new ForbiddenException('zone parent floor is required');
+      const source = this.asObject(req.body?.source);
+      for (const selectors of [req.query, req.body, source, this.asObject(req.body?.context)]) {
+        if (selectors && ['siteId', 'zoneId', 'cameraId'].some((key) => selectors[key] !== undefined))
+          throw new ForbiddenException('zone parent scope mismatch');
+        if (selectors?.floorId !== undefined &&
+            (typeof selectors.floorId !== 'string' || selectors.floorId.trim() !== floorId))
+          throw new ForbiddenException('zone parent scope mismatch');
+      }
+      return { zoneCreation: { floorId }, sourceIp: this.resolveSourceIp(req) };
+    }
+    if (this.isOpaqueOwnerCheckedRoute(path, req.method)) {
+      // Only the owner can resolve these IDs; caller selectors are not authority.
+      const sourceIp = this.resolveSourceIp(req);
+      return sourceIp ? { sourceIp } : undefined;
+    }
     if (
       path.replace(/\/$/, '').toLowerCase() === '/api/cameras/register' &&
       req.method === 'POST'
@@ -551,6 +571,21 @@ export class PermissionsGuard implements CanActivate {
     return (
       normalized === '/api/watchlist' ||
       normalized.startsWith('/api/watchlist/')
+    );
+  }
+
+  private isOpaqueOwnerCheckedRoute(path: string, method?: string): boolean {
+    const normalized = path.replace(/\/$/, '');
+    const verb = method?.toUpperCase();
+    if (verb === 'POST') return (
+      /^\/api\/forensics\/searches\/[^/]+\/(?:cancel|retry)$/.test(normalized) ||
+      /^\/api\/reports\/[^/]+\/artifact\/refresh$/.test(normalized)
+    );
+    if (verb === 'DELETE') return /^\/api\/recordings\/[^/]+$/.test(normalized);
+    return verb === 'GET' && (
+      /^\/api\/media\/lpr\/visits\/[^/]+\/snapshot$/.test(normalized) ||
+      normalized === '/api/reports/history' ||
+      /^\/api\/reports\/[^/]+\/artifact$/.test(normalized)
     );
   }
 

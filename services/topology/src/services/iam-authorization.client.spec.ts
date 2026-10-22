@@ -89,6 +89,20 @@ describe('IamAuthorizationClient exact site-write resolution', () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
+  it('resolves exact zone-write grants using any principal within each canonical site and rechecks revocation', async () => {
+    const client = new IamAuthorizationClient();
+    send.mockImplementation((_command, payload) => of({ data:
+      (payload.body.context.siteId === 'site-a' && payload.body.principalId === 'admin-a') ||
+      (payload.body.context.siteId === 'site-b' && payload.body.principalId === 'group-b')
+        ? ['topology.zones.write'] : ['topology.sites.write'] }));
+    for (const siteId of ['site-a', 'site-b'])
+      await expect(client.hasZoneWritePermission({ ...input, siteId, principalIds: ['admin-a', 'group-b'] })).resolves.toBe(true);
+    expect(send).toHaveBeenCalledTimes(4);
+    for (const [, payload] of send.mock.calls) expect(payload.body.context).toEqual({ siteId: expect.any(String), sourceIp: input.sourceIp });
+    send.mockReturnValue(of({ data: [] }));
+    await expect(client.hasZoneWritePermission(input)).resolves.toBe(false);
+  });
+
   it.each(['user', 'client', 'device'] as const)(
     'resolves empty-site read for the actual %s principal and exact context',
     async (principalType) => {
@@ -174,5 +188,20 @@ describe('IamAuthorizationClient exact site-write resolution', () => {
       'IAM_INTERNAL_SERVICE_TOKEN is required',
     );
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it('uses exact camera source authority and a camera-free destination, and rechecks revocation', async () => {
+    const client = new IamAuthorizationClient();
+    send.mockReturnValue(of({ data: ['camera.registry.write'] }));
+    await expect(client.hasCameraWritePermission({ ...input, cameraId: 'stable-a', zoneId: 'zone-a' })).resolves.toBe(true);
+    expect(send).toHaveBeenLastCalledWith({ cmd: 'iam.permissions.resolve' }, expect.objectContaining({
+      body: { principalType: 'user', principalId: 'admin-a', context: {
+        siteId: 'site-b', zoneId: 'zone-a', cameraId: 'stable-a', sourceIp: input.sourceIp,
+      } },
+    }));
+    await expect(client.hasCameraWritePermission({ ...input, zoneId: 'zone-b' })).resolves.toBe(true);
+    expect(send.mock.calls.at(-1)![1].body.context).toEqual({ siteId: 'site-b', zoneId: 'zone-b', sourceIp: input.sourceIp });
+    send.mockReturnValue(of({ data: ['topology.sites.write'] }));
+    await expect(client.hasCameraWritePermission(input)).resolves.toBe(false);
   });
 });

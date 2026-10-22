@@ -63,6 +63,7 @@ export type PermissionResolveContext = {
   cameraId?: string;
   sourceIp?: string;
   cameraRegistration?: { agentId: string };
+  zoneCreation?: { floorId: string };
   siteUpsert?: true;
 };
 
@@ -154,6 +155,7 @@ function permissionContextScopes(context?: PermissionResolveContext) {
     ...(context.zoneId ? [`zone:${context.zoneId}`] : []),
     ...(context.cameraId ? [`camera:${context.cameraId}`] : []),
     ...(context.cameraRegistration ? [`camera-registration-agent:${context.cameraRegistration.agentId}`] : []),
+    ...(context.zoneCreation ? [`zone-creation-floor:${context.zoneCreation.floorId}`] : []),
     ...(context.siteUpsert === true ? ['site-upsert'] : []),
     ...(context.sourceIp ? [`source-ip:${context.sourceIp}`] : []),
   ];
@@ -528,7 +530,7 @@ export class PermissionsResolverService {
       this.authorizationCache.isEnabled() &&
       // Topology reassignment is not part of the IAM revocation stream.
       command !== 'iam.allowed_cameras.resolve' &&
-      !binding.scopes.some((scope) => /^(site|zone|camera):/.test(scope)) &&
+      !binding.scopes.some((scope) => /^(site|zone|camera|zone-creation-floor):/.test(scope)) &&
       Boolean(binding.sessionId) &&
       Boolean(binding.sessionKind) &&
       Number.isSafeInteger(binding.sessionVersion);

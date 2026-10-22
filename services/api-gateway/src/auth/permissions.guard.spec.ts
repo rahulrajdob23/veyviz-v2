@@ -93,6 +93,78 @@ describe('PermissionsGuard', () => {
     };
   }
 
+  it.each([true, false])('requires authoritative floor-derived zone permission without scoped fallback (grant=%s)', async (grant) => {
+    const { guard, resolver } = createGuard(['topology.zones.write']);
+    jest.mocked(resolver.resolvePermissions).mockImplementation(async (_tenant, _type, _id, context) =>
+      grant && context?.zoneCreation?.floorId === 'floor-a' ? ['topology.zones.write'] : []);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    const request = { user: baseUser({ roles: ['admin'] }), method: 'POST', url: '/api/zones',
+      body: { floorId: ' floor-a ', name: 'Zone', bounds: {}, zoneCreation: { floorId: 'forged-floor' } }, ip: '127.0.0.1' };
+    if (grant) await expect(guard.canActivate(createHttpContext(request))).resolves.toBe(true);
+    else await expect(guard.canActivate(createHttpContext(request))).rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.resolvePermissions).toHaveBeenCalledWith('demo', 'user', 'user-sub',
+      { zoneCreation: { floorId: 'floor-a' }, sourceIp: '127.0.0.1' }, expect.any(String));
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { body: {} },
+    { body: { floorId: 'floor-a', siteId: 'site-a' } },
+    { body: { floorId: 'floor-a', source: { cameraId: 'camera-a' } } },
+    { body: { floorId: 'floor-a', context: { zoneId: 'zone-a' } } },
+    { body: { floorId: 'floor-a' }, query: { floorId: 'floor-b' } },
+    { body: { floorId: 'floor-a' }, query: { siteId: 'site-a' } },
+  ])('rejects missing or competing zone parent selectors before IAM: %j', async (selectors) => {
+    const { guard, resolver } = createGuard(['topology.zones.write'], ['topology.zones.write']);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method: 'POST', url: '/api/zones', ...selectors })))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.resolvePermissions).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['POST', '/api/forensics/searches/search-a/cancel', 'forensics.searches.execute'],
+    ['POST', '/api/forensics/searches/search-a/retry', 'forensics.searches.execute'],
+    ['DELETE', '/api/recordings/recording-a', 'recording.files.delete'],
+    ['GET', '/api/media/lpr/visits/visit-a/snapshot', 'analytics.lnpr.read'],
+    ['GET', '/api/reports/history', 'report.summary.read'],
+    ['GET', '/api/reports/report-a/artifact', 'report.summary.read'],
+    ['POST', '/api/reports/report-a/artifact/refresh', 'report.summary.read'],
+  ])('admits only current relevant scoped grants for opaque owner route %s %s and ignores forged selectors', async (method, route, permission) => {
+    const { guard, resolver } = createGuard([permission]);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    for (const suffix of ['', '/']) {
+      const request = { user: baseUser(), method, url: route + suffix, ip: '127.0.0.1',
+        params: { id: 'opaque-id', siteId: 'forged' }, query: { site: 'site-a', siteId: 'forged', zoneId: 'forged', cameraId: 'forged' },
+        body: { siteId: 'forged', zoneId: 'forged', cameraId: 'forged', source: { siteId: 'forged', cameraId: 'forged' } } };
+      await expect(guard.canActivate(createHttpContext(request))).resolves.toBe(true);
+      expect(resolver.resolvePermissions).toHaveBeenLastCalledWith('demo', 'user', 'user-sub', { sourceIp: '127.0.0.1' }, expect.any(String));
+      expect(resolver.hasAnyScopedPermission).toHaveBeenLastCalledWith('demo', 'user', 'user-sub', [permission], '127.0.0.1', expect.any(String));
+    }
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(false);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method, url: route }))).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it.each([
+    ['POST', '/api/forensics/searches/search-a/cancel/extra'],
+    ['POST', '/api/forensics/searches/search-a/retry/extra'],
+    ['DELETE', '/api/recordings/recording-a/extra'],
+    ['DELETE', '/api/recordings'],
+    ['POST', '/api/recordings/recording-a'],
+    ['GET', '/api/media/lpr/visits/visit-a/snapshot/extra'],
+    ['POST', '/api/media/lpr/visits/visit-a/snapshot'],
+    ['GET', '/api/reports/history/extra'],
+    ['GET', '/api/reports/report-a/artifact/extra'],
+    ['POST', '/api/reports/report-a/artifact'],
+    ['POST', '/api/reports/report-a/artifact/refresh/extra'],
+    ['POST', '/api/reports/report-a/deliveries/retry'],
+    ['GET', '/api/reports/recipients'],
+  ])('keeps malformed and tenant-wide routes outside new scoped admission: %s %s', async (method, url) => {
+    const { guard, resolver } = createGuard(['report.summary.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method, url }))).rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
   it.each([true, false])('resolves the owner target and parent graph for camera registration (grant=%s)', async (parentGrant) => {
     process.env.IAM_ADMIN_PERMISSION_BYPASS = 'false';
     const { guard, resolver } = createGuard(['camera.registry.write']);

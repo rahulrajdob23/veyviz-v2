@@ -35,6 +35,10 @@ export class IamAuthorizationClient implements OnModuleDestroy {
     return this.hasSitePermission({ ...input, principalType: 'user' }, 'topology.sites.delete');
   }
 
+  async hasZoneWritePermission(input: { tenantId: string; siteId: string; principalIds: string[]; sourceIp?: string; requestId?: string }): Promise<boolean> {
+    return this.hasSitePermission({ ...input, principalType: 'user' }, 'topology.zones.write');
+  }
+
   private async hasSitePermission(
     input: {
       tenantId: string;
@@ -45,7 +49,7 @@ export class IamAuthorizationClient implements OnModuleDestroy {
       sourceIp?: string;
       requestId?: string;
     },
-    permissionId: 'topology.sites.read' | 'topology.sites.write' | 'topology.sites.delete',
+    permissionId: 'topology.sites.read' | 'topology.sites.write' | 'topology.sites.delete' | 'topology.zones.write',
   ): Promise<boolean> {
     const responses = await Promise.all(
       [...new Set(input.principalIds)].map(async (principalId) => {
@@ -79,6 +83,28 @@ export class IamAuthorizationClient implements OnModuleDestroy {
         return data.includes(permissionId);
       }),
     );
+    return responses.some(Boolean);
+  }
+
+  async hasCameraWritePermission(input: {
+    tenantId: string; siteId: string; zoneId?: string; cameraId?: string;
+    principalIds: string[]; sourceIp?: string; requestId?: string;
+  }): Promise<boolean> {
+    const responses = await Promise.all([...new Set(input.principalIds)].map(async (principalId) => {
+      const response: unknown = await firstValueFrom(this.getClient().send(
+        { cmd: 'iam.permissions.resolve' }, {
+          tenantId: input.tenantId, requestId: input.requestId, internalToken: requireInternalToken(),
+          body: { principalType: 'user', principalId, context: {
+            siteId: input.siteId, ...(input.zoneId ? { zoneId: input.zoneId } : {}),
+            ...(input.cameraId ? { cameraId: input.cameraId } : {}), sourceIp: input.sourceIp,
+          } },
+        },
+      ).pipe(timeout(2000)));
+      const data = (response as { data?: unknown } | null)?.data;
+      if (!Array.isArray(data) || data.some((permission) => typeof permission !== 'string'))
+        throw new Error('Invalid IAM permission response');
+      return data.includes('camera.registry.write');
+    }));
     return responses.some(Boolean);
   }
 

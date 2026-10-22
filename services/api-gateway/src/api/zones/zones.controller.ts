@@ -17,6 +17,7 @@ import { Tenant } from '../../auth/tenant.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { RequirePermission } from '../../auth/permissions.decorator';
 import type { RequestUser } from '../../auth/types';
+import { resolveRequestSourceIp } from '../../common/request-audit';
 
 @ApiTags('zones')
 @Controller('api/zones')
@@ -41,8 +42,9 @@ export class ZonesController {
     @Body(new ZodValidationPipe(ZoneUpsertSchema))
     body: ZoneUpsertInput,
     @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
   ) {
-    return this.zonesService.upsert(body, tenantId);
+    return this.zonesService.upsert(body, tenantId, req.user, resolveRequestSourceIp(req, 'auth'));
   }
 
   @Put(':id')
@@ -53,8 +55,9 @@ export class ZonesController {
     @Body(new ZodValidationPipe(ZoneUpsertSchema.partial({ id: true })))
     body: ZoneUpsertInput,
     @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
   ) {
-    return this.zonesService.upsert({ ...body, id }, tenantId);
+    return this.zonesService.upsert({ ...body, id }, tenantId, req.user, resolveRequestSourceIp(req, 'auth'));
   }
 
   @Delete(':id')

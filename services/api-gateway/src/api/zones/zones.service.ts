@@ -12,6 +12,7 @@ type ZonesCommandMessage = InternalMessage & {
   tenantId: string;
   id?: string;
   body?: Record<string, unknown>;
+  authContext?: InternalAuthContext;
 };
 
 type ZonesQueryMessage = InternalMessage & {
@@ -49,10 +50,17 @@ export class ZonesService {
     );
   }
 
-  async upsert(body: Record<string, unknown>, tenantId: string) {
+  async upsert(body: Record<string, unknown>, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const principalIds = getPrincipalIds(user);
     const payload: ZonesCommandMessage = withInternalToken({
       tenantId,
       body,
+      authContext: principalIds.length ? {
+        principalType: user?.principalType ?? 'user',
+        principalIds,
+        permissionId: 'topology.zones.write',
+        sourceIp: sourceIp?.trim() || undefined,
+      } : undefined,
     });
     return firstValueFrom(
       this.alertsClient.send<unknown>({ cmd: 'zones.upsert' }, payload),
