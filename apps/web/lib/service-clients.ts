@@ -876,13 +876,14 @@ export function formatOnboardingState(
     revoked: 'Revoked',
     expired: 'Expired',
   };
+  const label = Object.prototype.hasOwnProperty.call(labels, value) ? labels[value] : undefined;
   const key =
-    ['not_onboarded', 'bootstrap_issued'].includes(value) || value.startsWith('certificate_')
+    ['not_onboarded', 'bootstrap_issued', 'certificate_active', 'certificate_revoked', 'certificate_expired'].includes(value)
       ? `lifecycle.onboarding.${value}`
       : ['active', 'revoked', 'expired'].includes(value)
         ? `lifecycle.certificate.${value}`
         : undefined;
-  return (key && translate?.(key)) || labels[value] ||
+  return (key && translate?.(key)) || label ||
     translate?.('common.onboardingStateUnavailable') || 'Enrollment status unavailable';
 }
 
@@ -898,11 +899,12 @@ export function formatAdminStatus(
     suspended: 'Bootstrap blocked',
     blocked: 'Bootstrap blocked',
   };
+  const label = Object.prototype.hasOwnProperty.call(labels, value) ? labels[value] : undefined;
   const key =
-    value in labels
+    label
       ? 'lifecycle.admin.' + (value === 'active' ? 'active' : 'bootstrap_blocked')
       : undefined;
-  return (key && translate?.(key)) || labels[value] ||
+  return (key && translate?.(key)) || label ||
     translate?.('common.adminStatusUnavailable') || 'Client status unavailable';
 }
 

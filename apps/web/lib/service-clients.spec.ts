@@ -108,8 +108,12 @@ describe('service-client helpers', () => {
     const en = catalogTranslator(enMessages.settings.serviceClients);
     for (const translate of [undefined, en]) {
       expect(formatPermissionModelLabel('vendor_bundle_v9', translate)).toBe('Permission model unavailable');
-      expect(formatOnboardingState('vendor_enrollment_retry', translate)).toBe('Enrollment status unavailable');
-      expect(formatAdminStatus('vendor_runtime_blocked', translate)).toBe('Client status unavailable');
+      for (const state of ['vendor_enrollment_retry', 'certificate_custom_pending', 'constructor', '__proto__']) {
+        expect(formatOnboardingState(state, translate)).toBe('Enrollment status unavailable');
+      }
+      for (const status of ['vendor_runtime_blocked', 'constructor', '__proto__']) {
+        expect(formatAdminStatus(status, translate)).toBe('Client status unavailable');
+      }
       expect(formatPurposeLabel('vendor_custom_ingest', translate)).toBe('Capability description unavailable');
     }
     expect(formatPurposeCapability('vendor_custom_ingest')).toBe('vendor_custom_ingest');
