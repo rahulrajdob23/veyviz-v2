@@ -2,7 +2,6 @@ serviceAccount: projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-
 timeout: 3600s
 options:
   logging: CLOUD_LOGGING_ONLY
-  machineType: E2_HIGHCPU_8
 steps:
   - id: renderer-tool
     name: gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae
