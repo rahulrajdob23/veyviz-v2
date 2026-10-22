@@ -275,9 +275,10 @@ def main(config, output):
                 assert sha(original) == member['beforeSha256'] and sha(candidate) == member['afterSha256']
                 map_line = '  LIVE_VIEWER_DELIVERY_POLICY: {{ .Values.runtime.viewerDeliveryPolicy | default "" | quote }}\n'
                 env_line = '            - name: LIVE_VIEWER_DELIVERY_POLICY\n              value: {{ .Values.runtime.viewerDeliveryPolicy | default "" | quote }}\n'
+                checksum_line = '        checksum.veyviz.com/viewer-delivery-policy: \'{{ .Values.runtime.viewerDeliveryPolicy | default "" | sha256sum }}\'\n'
                 text = candidate.decode()
-                assert text.count(map_line) == 5 and text.count(env_line) == 1
-                assert text.replace(map_line, '').replace(env_line, '') == original.decode()
+                assert text.count(map_line) == 5 and text.count(env_line) == 1 and text.count(checksum_line) == 5
+                assert text.replace(map_line, '').replace(env_line, '').replace(checksum_line, '') == original.decode()
                 files[member['candidatePath']] = candidate
     # The complete legacy gate tests consume this existing, hash-bound private fixture closure.
     policy_names = [name for name in prior_members if name == 'prospective-gate-policy.actual.json' or name.startswith(('prospective-policy-evidence/', 'prospective-source/'))]
