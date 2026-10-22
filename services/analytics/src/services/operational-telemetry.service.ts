@@ -728,15 +728,6 @@ export class OperationalTelemetryService {
             bootId: this.boundedOptionalString(peer.bootId, 128),
             configVersion: this.boundedOptionalString(peer.configVersion, 128),
             ...(peer.signalingScope === 'camera' ? { signalingScope: 'camera' as const } : {}),
-            ...(peer.version === 2 ? {
-              version: 2,
-              variants: Array.isArray(peer.variants) ? [...new Set(peer.variants.filter(v => v === 'sd' || v === 'hd_source'))].slice(0, 2) : [],
-              routes: Array.isArray(peer.routes) ? [...new Set(peer.routes.filter(v => v === 'p2p' || v === 'turn'))].slice(0, 2) : [],
-              variantReady: {
-                sd: (peer.variantReady as Record<string, unknown> | undefined)?.sd === true,
-                hd_source: (peer.variantReady as Record<string, unknown> | undefined)?.hd_source === true,
-              },
-            } : {}),
             // Receipt time is server-owned; a connector cannot extend freshness.
             reportedAt: Date.now(),
           }

@@ -41,7 +41,6 @@ import { DeviceService } from './device.service';
 import { Throttle } from '@nestjs/throttler';
 import { RtspAuthService } from '../../services/rtsp-auth.service';
 import { mintTurnCredentials, buildIceServers } from '../../common/turn-credentials';
-import { readViewerDeliveryPolicy } from '@veyviz/shared/dist/domain/viewer-delivery-policy';
 
 const DEVICE_MUTATION_THROTTLE = {
   default: { limit: 20, ttl: 60_000 },
@@ -57,8 +56,7 @@ export class DeviceController {
   @UseGuards(DeviceMtlsGuard)
   async viewerConfig(@Req() req: Request & { user?: RequestUser }) {
     const turn = mintTurnCredentials(`device-${req.user?.sub ?? ''}`, 3600, true);
-    return { data: { viewerPeerEnabled: true,
-      deliveryPolicy: readViewerDeliveryPolicy(process.env.LIVE_VIEWER_DELIVERY_POLICY), iceServers: buildIceServers(turn),
+    return { data: { viewerPeerEnabled: true, iceServers: buildIceServers(turn),
       expiresAt: turn.expiresAt, streamTicketJwks: await this.rtspAuth.getJwks() } };
   }
 

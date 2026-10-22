@@ -22,7 +22,6 @@ import { readFileSync } from 'node:fs';
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
-import { readViewerDeliveryPolicy } from '@veyviz/shared/dist/domain/viewer-delivery-policy';
 import { closeSocketWhenTicketExpires } from '@veyviz/shared/dist/ws/socket-expiry';
 import { isAllowedOrigin, parseAllowedOrigins, validateWsOriginHeader } from './ws-origin-policy';
 import {
@@ -65,8 +64,6 @@ const readSecretText = (filePath: string) => readFileSync(filePath, 'utf8');
 const port = Number(process.env.SIGNALING_PORT || 5000);
 const host = process.env.SIGNALING_HOST?.trim() || '0.0.0.0';
 const app = express();
-// Invalid deployment policy refuses startup rather than crashing an individual request.
-const viewerDeliveryPolicy = readViewerDeliveryPolicy(process.env.LIVE_VIEWER_DELIVERY_POLICY);
 const corsAllowedOrigins = parseAllowedOrigins(process.env.CORS_ALLOWED_ORIGINS);
 const corsOptions = {
   origin: (origin: string | undefined, callback: (error: Error | null, allow: boolean) => void) => {
@@ -1372,9 +1369,6 @@ app.post('/signaling/offer', async (req, res) => {
     agentId: reqAgentId,
     resourceId,
     ticket,
-    variant,
-    route,
-    policyRevision,
     tenantId: reqTenantId,
   } = req.body || {};
   if (!cameraId || !sdp) {
@@ -1394,13 +1388,7 @@ app.post('/signaling/offer', async (req, res) => {
     return res.status(403).json({ error: 'camera_access_denied' });
   }
 
-  const policy = viewerDeliveryPolicy;
-  if (!['sd', 'hd_source'].includes(variant) || !['p2p', 'turn'].includes(route))
-    return res.status(400).json({ error: 'invalid_viewer_route' });
-  if (policyRevision !== policy.revision) return res.status(409).json({ error: 'viewer_policy_changed' });
-  if (!policy.variants[variant as 'sd' | 'hd_source'].includes(route))
-    return res.status(403).json({ error: 'viewer_route_not_allowed' });
-  const signalingScope = await principalPermissionResolver.resolveConnectorScope(bearer, { ...target, variant, route });
+  const signalingScope = await principalPermissionResolver.resolveConnectorScope(bearer, target);
   if (!signalingScope) return res.status(503).json({ error: 'connector_not_ready' });
 
   if (MOCK_ANSWER) {
@@ -1482,7 +1470,6 @@ app.post('/signaling/offer', async (req, res) => {
         ticket,
         target.resourceId,
         signalingScope,
-        { variant, route, policyRevision },
       );
     });
 
@@ -1505,7 +1492,7 @@ app.post('/signaling/peer-session', async (req, res) => {
   } catch (error) {
     return refuseSignalingBearer(res, error);
   }
-  const { agentId, cameraId, resourceId, sessionId, ticket, action, variant, route, policyRevision } = req.body ?? {};
+  const { agentId, cameraId, resourceId, sessionId, ticket, action } = req.body ?? {};
   if (
     !['renew', 'close'].includes(action) ||
     typeof sessionId !== 'string' ||
@@ -1520,19 +1507,13 @@ app.post('/signaling/peer-session', async (req, res) => {
     resourceId,
   });
   if (!target) return res.status(403).json({ error: 'camera_access_denied' });
-  const policy = viewerDeliveryPolicy;
-  if (!['sd', 'hd_source'].includes(variant) || !['p2p', 'turn'].includes(route))
-    return res.status(400).json({ error: 'invalid_viewer_route' });
-  if (policyRevision !== policy.revision) return res.status(409).json({ error: 'viewer_policy_changed' });
-  if (!policy.variants[variant as 'sd' | 'hd_source'].includes(route))
-    return res.status(403).json({ error: 'viewer_route_not_allowed' });
   if (!mq.connected) return res.status(503).json({ error: 'connector_control_unavailable' });
   const tenantId = normalizeTenantId(user.tenantId);
-  const signalingScope = await principalPermissionResolver.resolveConnectorScope(bearer, { ...target, variant, route });
+  const signalingScope = await principalPermissionResolver.resolveConnectorScope(bearer, target);
   if (!signalingScope) return res.status(503).json({ error: 'connector_not_ready' });
   mq.publish(
     connectorOfferTopic(tenantId, { ...target, scope: signalingScope }),
-    JSON.stringify({ tenantId, ...target, sessionId, ticket, action, variant, route, policyRevision }),
+    JSON.stringify({ tenantId, ...target, sessionId, ticket, action }),
     { qos: 1, retain: false },
   );
   return res.status(202).json({ accepted: true });
@@ -1786,10 +1767,6 @@ wss.on('connection', (ws) => {
           authorizedResourceId: (ws as TenantAwareWebSocket).cameraResourceId,
         });
         if (connectorJoin.connector) {
-          if (!['p2p', 'turn'].every((route) => viewerDeliveryPolicy.variants.sd.includes(route as 'p2p' | 'turn'))) {
-            send(ws, { type: 'error', payload: { reason: 'viewer_route_not_allowed' } });
-            return;
-          }
           // Human bearer tickets cannot impersonate the enrolled connector.
           // Connector media responses arrive over the certificate-bound MQTT channel.
           if (role !== 'viewer') {
@@ -1909,11 +1886,6 @@ wss.on('connection', (ws) => {
       case EVENTS.SIGNAL: {
         const participant = sockets.get(ws);
         if (!participant) return;
-        if (participant.room.startsWith('connector:') &&
-          !['p2p', 'turn'].every((route) => viewerDeliveryPolicy.variants.sd.includes(route as 'p2p' | 'turn'))) {
-          send(ws, { type: 'error', payload: { reason: 'viewer_route_not_allowed' } });
-          return;
-        }
         participant.lastHeartbeat = Date.now();
         const room = typeof payload?.room === 'string' ? payload.room : participant.room;
         const targetId =
@@ -2536,7 +2508,6 @@ function publishOffer(
   ticket?: string,
   resourceId?: string,
   scope: ConnectorSignalingScope = 'agent',
-  admission?: { variant: 'sd' | 'hd_source'; route: 'p2p' | 'turn'; policyRevision: number },
 ) {
   const topic = connectorOfferTopic(tenantId, { agentId, cameraId, scope });
   const payload = JSON.stringify({
@@ -2547,7 +2518,6 @@ function publishOffer(
     ticket,
     sdp,
     ice: ice || [],
-    ...admission,
   });
   mq.publish(topic, payload, { qos: 1, retain: false });
 }

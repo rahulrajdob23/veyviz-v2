@@ -5,10 +5,8 @@ describe('WsTicketService scoped tickets', () => {
   const originalInternalToken = process.env.INTERNAL_SERVICE_TOKEN;
   const originalMqttBridgeInternalBase = process.env.MQTT_BRIDGE_INTERNAL_BASE;
   const originalFetch = global.fetch;
-  const originalViewerPolicy = process.env.LIVE_VIEWER_DELIVERY_POLICY;
 
   beforeEach(() => {
-    delete process.env.LIVE_VIEWER_DELIVERY_POLICY;
     process.env.WS_TICKET_SECRET = 'test-ws-ticket-secret';
     process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
     jest.resetModules();
@@ -16,8 +14,6 @@ describe('WsTicketService scoped tickets', () => {
   });
 
   afterEach(() => {
-    if (originalViewerPolicy === undefined) delete process.env.LIVE_VIEWER_DELIVERY_POLICY;
-    else process.env.LIVE_VIEWER_DELIVERY_POLICY = originalViewerPolicy;
     if (originalWsTicketSecret === undefined) {
       delete process.env.WS_TICKET_SECRET;
     } else {
@@ -308,36 +304,6 @@ describe('WsTicketService scoped tickets', () => {
       agentId: 'agent-1',
       cameraId: 'camera-1',
     });
-  });
-
-  it('denies human JPEG tickets excluded by product policy after camera authorization', async () => {
-    process.env.LIVE_VIEWER_DELIVERY_POLICY = JSON.stringify({
-      revision: 2, peerAttemptMs: 3000, fallbackDelayMs: 0, startupDeadlineMs: 15000,
-      variants: { sd: ['p2p', 'turn', 'cloud'], hd_source: ['p2p', 'cloud'] },
-    });
-    const liveService = { authorizeStreamAccess: jest.fn().mockResolvedValue({}) };
-    const { service } = await createService(true, liveService);
-    global.fetch = jest.fn();
-    await expect(service.issue(makeUser() as never, 'sd', 10_000, '10.0.0.8', {
-      agentId: 'agent-1', cameraId: 'camera-1',
-    })).rejects.toMatchObject({ status: 403, message: 'JPEG delivery is disabled by product policy' });
-    expect(liveService.authorizeStreamAccess).toHaveBeenCalled();
-    expect(global.fetch).not.toHaveBeenCalled();
-  });
-
-  it('fails closed on invalid human viewer policy without changing machine ticket authorization', async () => {
-    process.env.LIVE_VIEWER_DELIVERY_POLICY = 'invalid-policy';
-    const liveService = { authorizeStreamAccess: jest.fn().mockResolvedValue({}) };
-    const { service } = await createService(true, liveService);
-    global.fetch = jest.fn().mockResolvedValue(new Response(JSON.stringify({ ticket: 'machine-ticket', expiresInMs: 10_000 }), { status: 200 }));
-    const target = { agentId: 'agent-1', cameraId: 'camera-1' };
-    await expect(service.issue(makeUser() as never, 'sd', 10_000, undefined, target))
-      .rejects.toMatchObject({ status: 503, message: 'viewer delivery policy unavailable' });
-    expect(global.fetch).not.toHaveBeenCalled();
-    await expect(service.issue({ ...makeUser(), principalType: 'client', authnMethod: 'service-client-mtls' } as never, 'sd', 10_000, undefined, target))
-      .resolves.toEqual({ ticket: 'machine-ticket', expiresInMs: 10_000 });
-    expect(liveService.authorizeStreamAccess).toHaveBeenCalledTimes(2);
-    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
   it('allows the mqtt bridge TLS sidecar base for sd tickets', async () => {

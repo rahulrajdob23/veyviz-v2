@@ -26,8 +26,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ operat
     typeof body !== 'object' ||
     ['agentId', 'cameraId', 'resourceId', 'sessionId', 'ticket'].some(
       (key) => typeof body[key] !== 'string' || !body[key],
-    ) || typeof body.variant !== 'string' || !['sd', 'hd_source'].includes(body.variant) ||
-    typeof body.route !== 'string' || !['p2p', 'turn'].includes(body.route) || !Number.isSafeInteger(body.policyRevision) || Number(body.policyRevision) < 1
+    )
   ) {
     return NextResponse.json({ error: 'Invalid target' }, { status: 400 });
   }
@@ -59,9 +58,6 @@ export async function POST(req: NextRequest, context: { params: Promise<{ operat
           resourceId: body.resourceId,
           sessionId: body.sessionId,
           ticket: body.ticket,
-          variant: body.variant,
-          route: body.route,
-          policyRevision: body.policyRevision,
           ...(operation === 'offer' ? { sdp: body.sdp, meta: body.meta } : { action: body.action }),
         }),
         cache: 'no-store',

@@ -33,7 +33,6 @@ jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ 
 jest.mock('@/lib/access-control', () => ({ LIVE_PTZ_ACCESS: [], hasAccess: () => false, isForbiddenErrorMessage: () => false }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({ data: null }) }));
 jest.mock('next/navigation', () => ({ useSearchParams: () => null }));
-jest.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push: jest.fn() }), Link: 'a' }));
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key === 'unassigned' ? mockLocale === 'ar' ? mockArabicLabel : 'Unassigned' : key }));
 jest.mock('@/components/atoms/camera-card', () => ({ CameraCard: ({ camera }: { camera: { id: string } }) => React.createElement('div', { 'data-testid': camera.id }) }));
 jest.mock('@/components/webrtc/WebRTCPlayer', () => ({ __esModule: true, default: () => null, prepareLiveNetwork: jest.fn(), invalidateLiveNetwork: jest.fn() }));

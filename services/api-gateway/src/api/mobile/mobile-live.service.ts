@@ -21,7 +21,6 @@ import { LiveService } from '../live/live.service';
 import { RtspAuthService } from '../../services/rtsp-auth.service';
 import { LiveSdTranscodeLeaseService } from '../live/live-sd-transcode-lease.service';
 import type { LiveCameraRow } from '../live/live-camera-row';
-import { readViewerDeliveryPolicy } from '@veyviz/shared/dist/domain/viewer-delivery-policy';
 
 type MobileVideoCodec = 'h265' | 'h264' | 'vp9' | 'vp8' | 'av1';
 type MobilePlaybackCapabilities = {
@@ -71,7 +70,6 @@ export type MobileConnectorUnavailableReason =
   | 'connector_not_reporting'
   | 'connector_listener_not_running'
   | 'connector_room_id_unsupported'
-  | 'connector_policy_requires_explicit_route'
   | 'signaling_not_configured';
 
 export type MobileConnectorPeer =
@@ -797,17 +795,6 @@ export class MobileLiveService implements OnModuleDestroy {
       streamRuntime?: LiveCameraRow['streamRuntime'];
     },
   ): MobileConnectorPeer {
-    let policy;
-    try {
-      policy = readViewerDeliveryPolicy(process.env.LIVE_VIEWER_DELIVERY_POLICY);
-    } catch {
-      throw new ServiceUnavailableException('viewer delivery policy unavailable');
-    }
-    // This legacy client selects ICE locally. It cannot honor a policy that
-    // excludes either direct or relay; the signed explicit-route API can.
-    if (!policy.variants.sd.includes('p2p') || !policy.variants.sd.includes('turn')) {
-      return { available: false, reason: 'connector_policy_requires_explicit_route' };
-    }
     // AI direct-feed readiness must never advertise human viewer capability.
     const reported = (
       target.streamRuntime as

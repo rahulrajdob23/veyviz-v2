@@ -40,7 +40,6 @@ describe('RtspAuthService', () => {
   it('issues a short camera/session-bound viewer assertion with a separate audience', async () => {
     const service = await createService();
     const issued = await service.issueViewerPeerTicket({
-      variant: 'sd', route: 'p2p', policyRevision: 1,
       tenantId: 'demo', subject: 'viewer', agentId: 'agent', cameraId: 'cam',
       resourceId: 'canonical', sessionId: 'session',
     });
@@ -48,7 +47,7 @@ describe('RtspAuthService', () => {
     expect(claims).toMatchObject({
       aud: 'veyviz-viewer-peer:demo:agent', sub: 'viewer', tenant: 'demo',
       agentId: 'agent', cameraId: 'cam', resourceId: 'canonical', sessionId: 'session',
-      principalType: 'user', variant: 'sd', route: 'p2p', policyRevision: 1, ticketKind: 'viewer_peer',
+      principalType: 'user', variant: 'sd', ticketKind: 'viewer_peer',
     });
     expect(claims.exp! - claims.iat!).toBe(30);
     expect(claims.jti).toBeTruthy();

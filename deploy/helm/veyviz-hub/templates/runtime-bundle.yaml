@@ -837,7 +837,6 @@ data:
   API_PORT: '3001'
   CONFIG_PROFILE: alerts
   CORS_ALLOWED_ORIGINS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "browser-origin-list") | quote }}
-  LIVE_VIEWER_DELIVERY_POLICY: {{ .Values.runtime.viewerDeliveryPolicy | default "" | quote }}
 {{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "dashboardStatsStream")) "true" }}
   DASHBOARD_STATS_STREAM_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-stream-enabled") | quote }}
 {{- end }}
@@ -934,7 +933,6 @@ data:
   CONNECTOR_BOOTSTRAP_BASE: {{ printf "https://%s/connector-bootstrap" .Values.tenant.domains.ingest | default "" | quote }}
   CONNECTOR_MQTT_PUBLIC_URL: {{ include "veyviz-hub.machineIngressMqttPublicUrl" . | quote }}
   CORS_ALLOWED_ORIGINS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "browser-origin-list") | quote }}
-  LIVE_VIEWER_DELIVERY_POLICY: {{ .Values.runtime.viewerDeliveryPolicy | default "" | quote }}
 {{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "dashboardStatsStream")) "true" }}
   DASHBOARD_STATS_STREAM_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-stream-enabled") | quote }}
 {{- end }}
@@ -1595,7 +1593,6 @@ data:
   FRAME_LRU_CAP: '512'
   KEYCLOAK_BASE_URL: http://keycloak:8080/keycloak
   KEYCLOAK_REALM: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-realm-overlay") | quote }}
-  LIVE_VIEWER_DELIVERY_POLICY: {{ .Values.runtime.viewerDeliveryPolicy | default "" | quote }}
   MQTT_BRIDGE_FRAME_CHANNEL_PREFIX: mqtt-bridge:frames
   MQTT_BRIDGE_HOST: 0.0.0.0
   MQTT_BRIDGE_PORT: '4000'
@@ -1846,7 +1843,6 @@ data:
   KEYCLOAK_ISSUER: https://{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay") }}/keycloak/realms/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-realm-overlay") }}
   KEYCLOAK_JWKS_URL: http://keycloak:8080/keycloak/realms/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-realm-overlay") }}/protocol/openid-connect/certs
   KEYCLOAK_REALM: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-realm-overlay") | quote }}
-  LIVE_VIEWER_DELIVERY_POLICY: {{ .Values.runtime.viewerDeliveryPolicy | default "" | quote }}
   MEDIA_MTX_CONTROL_API_BASE: http://mediamtx:9997
   MQTT_MTLS_REQUIRED: 'true'
   MQTT_TLS_CA_CERT_FILE: /run/secrets/veyviz/live-video/DEVICE_CA_CERT
@@ -2229,7 +2225,6 @@ data:
   KEYCLOAK_PUBLIC_BASE_URL: https://{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay") }}/keycloak
   KEYCLOAK_REALM: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-realm-overlay") | quote }}
   KEYCLOAK_SCOPE: openid profile email
-  LIVE_VIEWER_DELIVERY_POLICY: {{ .Values.runtime.viewerDeliveryPolicy | default "" | quote }}
   NEXT_BUILD_STANDALONE: 'true'
   NEXT_PUBLIC_ALERTS_WS: /ws/alerts
   NEXT_PUBLIC_API_BASE: /api
@@ -9935,8 +9930,6 @@ spec:
               value: {{ (not .Values.cloudProcessor.enabled) | quote }}
             - name: RUNTIME_CONFIG_INTERNAL_TOKEN_FILE
               value: /run/secrets/veyviz/RUNTIME_CONFIG_INTERNAL_SERVICE_TOKEN
-            - name: LIVE_VIEWER_DELIVERY_POLICY
-              value: {{ .Values.runtime.viewerDeliveryPolicy | default "" | quote }}
             - name: RUNTIME_CONFIG_SD_DEMAND_ENABLED
               value: {{ .Values.runtime.sdDemandEnabled | default "" | quote }}
             - name: RUNTIME_CONFIG_SD_SEED_ON_DEMAND

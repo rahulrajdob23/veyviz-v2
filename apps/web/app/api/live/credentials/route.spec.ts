@@ -19,9 +19,7 @@ import { isTenantSuspended } from '@/lib/auth/tenant-suspension';
  * every other door shut — found by review, not by a test.
  */
 describe('TURN credentials for a suspended customer', () => {
-  const originalPolicy = process.env.LIVE_VIEWER_DELIVERY_POLICY;
   beforeEach(() => {
-    delete process.env.LIVE_VIEWER_DELIVERY_POLICY;
     process.env.TURN_EXTERNAL_IP = '203.0.113.10';
     process.env.TURN_STATIC_AUTH_SECRET = 'turn-secret';
     (requireRequestAuth as jest.Mock).mockResolvedValue({
@@ -33,8 +31,6 @@ describe('TURN credentials for a suspended customer', () => {
   });
 
   afterEach(() => {
-    if (originalPolicy === undefined) delete process.env.LIVE_VIEWER_DELIVERY_POLICY;
-    else process.env.LIVE_VIEWER_DELIVERY_POLICY = originalPolicy;
     delete process.env.TURN_EXTERNAL_IP;
     delete process.env.TURN_STATIC_AUTH_SECRET;
     jest.clearAllMocks();
@@ -66,40 +62,6 @@ describe('TURN credentials for a suspended customer', () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(Array.isArray(body.iceServers)).toBe(true);
-    expect(body.deliveryPolicy).toMatchObject({
-      revision: 1,
-      startupDeadlineMs: 15000,
-      variants: { sd: ['p2p', 'turn', 'cloud', 'jpeg'], hd_source: ['p2p', 'turn', 'cloud'] },
-    });
-    expect(response.headers.get('cache-control')).toBe('no-store');
-  });
-
-  it('returns the configured product route order and exclusions without adding browser fallbacks', async () => {
-    const configured = {
-      revision: 7, peerAttemptMs: 2500, fallbackDelayMs: 200, startupDeadlineMs: 12000,
-      variants: { sd: ['p2p', 'jpeg'], hd_source: ['p2p', 'cloud'] },
-    };
-    process.env.LIVE_VIEWER_DELIVERY_POLICY = JSON.stringify(configured);
-    const response = await GET(request());
-    expect(response.status).toBe(200);
-    expect((await response.json()).deliveryPolicy).toEqual(configured);
-  });
-
-  it.each([
-    'not-json',
-    JSON.stringify({ revision: 0 }),
-    JSON.stringify({ revision: 1, peerAttemptMs: 3000, fallbackDelayMs: 0, startupDeadlineMs: 15000,
-      variants: { sd: ['p2p', 'unsupported'], hd_source: ['p2p'] } }),
-    JSON.stringify({ revision: 1, peerAttemptMs: 3000, fallbackDelayMs: 0, startupDeadlineMs: 15000,
-      variants: { sd: ['p2p'], hd_source: ['p2p', 'jpeg'] } }),
-  ])('fails closed without ICE credentials when the configured policy is invalid: %s', async (raw) => {
-    process.env.LIVE_VIEWER_DELIVERY_POLICY = raw;
-    const response = await GET(request());
-    expect(response.status).toBe(503);
-    const body = await response.json();
-    expect(body).toEqual({ error: 'Viewer delivery policy unavailable' });
-    expect(body).not.toHaveProperty('iceServers');
-    expect(body).not.toHaveProperty('deliveryPolicy');
   });
 
   it('serves when the suspension check cannot be answered', async () => {

@@ -10,7 +10,6 @@ metadata:
     connectivity.veyviz.com/raw-mqtt-public: 'false'
     connectivity.veyviz.com/raw-rtsp-public: 'false'
 data:
-  LIVE_VIEWER_DELIVERY_POLICY: <live-viewer-delivery-policy>
   CONFIG_PROFILE: live-video
   SIGNALING_HOST: '0.0.0.0'
   SIGNALING_PORT: '5000'

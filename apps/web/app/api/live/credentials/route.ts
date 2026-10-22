@@ -4,7 +4,6 @@ import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { isTenantSuspended } from '@/lib/auth/tenant-suspension';
 import { buildIceServers } from '@/lib/live/ice-servers';
 import { createTurnCredentials, readSecretValue } from '@/lib/live/turn-credentials';
-import { readViewerDeliveryPolicy } from '@veyviz/shared/dist/domain/viewer-delivery-policy';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -33,9 +32,6 @@ export async function GET(req: NextRequest) {
   }
 
   const turnExternalIp = process.env.TURN_EXTERNAL_IP ?? process.env.APP_HOST;
-  let deliveryPolicy;
-  try { deliveryPolicy = readViewerDeliveryPolicy(process.env.LIVE_VIEWER_DELIVERY_POLICY); }
-  catch { return NextResponse.json({ error: 'Viewer delivery policy unavailable' }, { status: 503 }); }
   const turnStaticAuthSecret = readSecretValue(
     'TURN_STATIC_AUTH_SECRET_FILE',
     'TURN_STATIC_AUTH_SECRET',
@@ -59,7 +55,6 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(
     {
       iceServers,
-      deliveryPolicy,
       turnCredentialExpiresAt: turnCredentials.expiresAt,
     },
     {

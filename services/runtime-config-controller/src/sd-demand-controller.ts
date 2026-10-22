@@ -46,7 +46,6 @@ export interface SdDemandSource {
 
 export interface SdDemandControllerOptions {
   holdDownMs?: number;
-  cloudFallbackAllowed?: boolean;
   now?: () => number;
   /**
    * Empty or omitted means every tenant. A non-empty list restricts demand
@@ -72,7 +71,6 @@ export class SdDemandController {
   // (guardrail workload-inventory row 23, runtime-config-controller).
   private readonly idleSince = new Map<string, number>();
   private readonly holdDownMs: number;
-  private readonly cloudFallbackAllowed: boolean;
   private readonly now: () => number;
   private readonly tenantIds: ReadonlySet<string> | null;
   private readonly cameraIds: ReadonlySet<string> | null;
@@ -89,7 +87,6 @@ export class SdDemandController {
     options: SdDemandControllerOptions = {},
   ) {
     this.holdDownMs = options.holdDownMs ?? DEFAULT_HOLD_DOWN_MS;
-    this.cloudFallbackAllowed = options.cloudFallbackAllowed ?? true;
     this.now = options.now ?? Date.now;
     this.tenantIds = options.tenantIds?.length ? new Set(options.tenantIds) : null;
     this.cameraIds = options.cameraIds?.length ? new Set(options.cameraIds) : null;
@@ -189,7 +186,7 @@ export class SdDemandController {
   ): Promise<void> {
     if (demand > 0) {
       this.idleSince.delete(key);
-      const cloudEnabled = this.cloudFallbackAllowed && (cloudDemand ?? demand) > 0;
+      const cloudEnabled = (cloudDemand ?? demand) > 0;
       if (
         record.sdEnabled === false ||
         (record.sdCloudEnabled ?? record.sdEnabled) !== cloudEnabled
@@ -197,7 +194,7 @@ export class SdDemandController {
         await this.publish(
           record,
           true,
-          cloudDemand === undefined && this.cloudFallbackAllowed ? {} : { sdCloudEnabled: cloudEnabled },
+          cloudDemand === undefined ? {} : { sdCloudEnabled: cloudEnabled },
         );
       return;
     }
@@ -227,12 +224,11 @@ export class SdDemandController {
     error: unknown,
     records: readonly CameraStreamPolicyRecord[],
   ): Promise<void> {
-    const off = records.filter((record) => record.sdEnabled === false ||
-      (record.sdCloudEnabled ?? record.sdEnabled) !== this.cloudFallbackAllowed);
+    const off = records.filter((record) => record.sdEnabled === false);
     if (!off.length) return;
     let enabled = 0;
     for (const record of off) {
-      if (await this.publish(record, true, { quiet: true, sdCloudEnabled: this.cloudFallbackAllowed })) enabled += 1;
+      if (await this.publish(record, true, { quiet: true })) enabled += 1;
     }
     logWarning('sd_demand_wake_all', error, {
       reason,

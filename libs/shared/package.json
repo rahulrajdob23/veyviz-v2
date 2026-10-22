@@ -28,7 +28,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "test": "tsc -p tsconfig.build.json && node --test src/exports-map.test.mjs src/ws/socket-expiry.test.mjs src/measurement-v2.contract.test.mjs src/domain/operator-presentation.test.mjs src/domain/drawing-presentation.test.mjs src/domain/viewer-delivery-policy.test.mjs",
+    "test": "tsc -p tsconfig.build.json && node --test src/exports-map.test.mjs src/ws/socket-expiry.test.mjs src/measurement-v2.contract.test.mjs src/domain/operator-presentation.test.mjs src/domain/drawing-presentation.test.mjs",
     "lint": "eslint \"src/**/*.{ts,tsx}\" --ignore-pattern \"**/*.d.ts\"",
     "format": "prettier --check \"src/**/*.{ts,tsx}\"",
     "format:fix": "prettier --write \"src/**/*.{ts,tsx}\""

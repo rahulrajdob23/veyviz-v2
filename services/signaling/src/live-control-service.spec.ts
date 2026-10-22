@@ -431,9 +431,6 @@ describe('general SD viewer leases', () => {
     assert.equal(lease.renewAfterMs, 10_000);
     assert.equal(await store.getLease('sd_h264', identity.tenantId, lease.leaseId), null);
     assert.ok(await store.getLease('sd_viewer', identity.tenantId, lease.leaseId));
-    assert.equal((await store.getLease('sd_viewer', identity.tenantId, lease.leaseId)).cloudActive, false);
-    await service.renewSd(lease.leaseId, { cloudActive: true }, identity, 'sd_viewer');
-    assert.equal((await store.getLease('sd_viewer', identity.tenantId, lease.leaseId)).cloudActive, true);
     assert.deepEqual(
       await service.demandSourcePaths('sd_h264', [
         {

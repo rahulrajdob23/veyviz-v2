@@ -4,7 +4,6 @@ import {
   ForbiddenException,
   Injectable,
   Optional,
-  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import type { RequestUser } from '../../auth/types';
@@ -15,7 +14,6 @@ import { fetchWithTimeoutAndRetry } from '../../common/internal-fetch';
 import { MQTT_BRIDGE_INTERNAL_ALLOWED_BASE_URLS } from '../../common/mqtt-bridge-target-policy';
 import { resolveAllowlistedBaseUrl } from '../../common/outbound-target-policy';
 import { LiveService } from '../live/live.service';
-import { readViewerDeliveryPolicy } from '@veyviz/shared/dist/domain/viewer-delivery-policy';
 
 type SdTicketTarget = {
   agentId?: string;
@@ -184,17 +182,6 @@ export class WsTicketService {
       sourceIp,
       { agentId, cameraId },
     );
-    if ((user.principalType ?? 'user') === 'user') {
-      let policy;
-      try {
-        policy = readViewerDeliveryPolicy(process.env.LIVE_VIEWER_DELIVERY_POLICY);
-      } catch {
-        throw new ServiceUnavailableException('viewer delivery policy unavailable');
-      }
-      if (!policy.variants.sd.includes('jpeg')) {
-        throw new ForbiddenException('JPEG delivery is disabled by product policy');
-      }
-    }
 
     const bridgeBase = resolveAllowlistedBaseUrl(
       'mqtt bridge websocket ticket',

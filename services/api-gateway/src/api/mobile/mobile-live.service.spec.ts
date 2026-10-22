@@ -87,7 +87,6 @@ function createService() {
 }
 
 const MANAGED_ENV_KEYS = [
-  'LIVE_VIEWER_DELIVERY_POLICY',
   'MEDIA_MTX_WHEP_BASE',
   'MEDIA_MTX_CONTROL_API_BASE',
   'MOBILE_LIVE_SIGNALING_PUBLIC_URL',
@@ -1097,38 +1096,6 @@ describe('MobileLiveService', () => {
   });
 
   describe('connector peer discovery', () => {
-    it.each([{ sd: ['p2p'] }, { sd: ['turn'] }, { sd: ['cloud'] }, { sd: ['p2p', 'cloud'] }])(
-      'does not advertise legacy mixed-ICE peer when SD policy excludes a required route: %j', async ({ sd }) => {
-        process.env.LIVE_VIEWER_DELIVERY_POLICY = JSON.stringify({
-          revision: 2, peerAttemptMs: 3000, fallbackDelayMs: 0, startupDeadlineMs: 15000,
-          variants: { sd, hd_source: ['p2p', 'cloud'] },
-        });
-        const { service, live } = createService();
-        live.listCameras.mockResolvedValue([cameraRow({ running: true })]);
-        const result = await service.resolveLivePeer('kgf', user, undefined, 'camera-1');
-        expect(result.connector).toEqual({ available: false, reason: 'connector_policy_requires_explicit_route' });
-        expect(live.listCameras).toHaveBeenCalledWith('kgf', user, undefined);
-      },
-    );
-
-    it('keeps legacy peer discovery available when product policy permits both ICE routes', async () => {
-      process.env.LIVE_VIEWER_DELIVERY_POLICY = JSON.stringify({
-        revision: 3, peerAttemptMs: 3000, fallbackDelayMs: 0, startupDeadlineMs: 15000,
-        variants: { sd: ['p2p', 'turn'], hd_source: ['p2p'] },
-      });
-      const { service, live } = createService();
-      live.listCameras.mockResolvedValue([cameraRow({ running: true })]);
-      await expect(service.resolveLivePeer('kgf', user, undefined, 'camera-1'))
-        .resolves.toMatchObject({ connector: { available: true } });
-    });
-
-    it('fails closed when the product viewer policy is invalid', async () => {
-      process.env.LIVE_VIEWER_DELIVERY_POLICY = 'invalid-policy';
-      const { service, live } = createService();
-      live.listCameras.mockResolvedValue([cameraRow({ running: true })]);
-      await expect(service.resolveLivePeer('kgf', user, undefined, 'camera-1'))
-        .rejects.toMatchObject({ status: 503, message: 'viewer delivery policy unavailable' });
-    });
     it('does not advertise viewer P2P from AI listener readiness', async () => {
       const { service, live } = createService();
       live.listCameras.mockResolvedValue([
