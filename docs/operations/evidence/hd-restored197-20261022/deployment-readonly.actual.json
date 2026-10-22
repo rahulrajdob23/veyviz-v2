@@ -1,0 +1,60 @@
+{
+  "kind": "readonly-web200-supplement-v1",
+  "complete": true,
+  "originalBuild": "84e4db5c-0456-4154-8789-ce47c5e9e6a2",
+  "originalOutcomePreserved": true,
+  "runtimeMutations": 0,
+  "helmCommands": 0,
+  "providerRequests": 0,
+  "sendRequests": 0,
+  "productAcceptance": false,
+  "revision": 200,
+  "controllerCount": 35,
+  "readyWorkloads": [
+    "alerts-service",
+    "analytics-service",
+    "api-gateway-alerts",
+    "api-gateway-core",
+    "clamav",
+    "device-identity-service",
+    "forensics-dependency-facade",
+    "forensics-service",
+    "iam-service",
+    "integration-dispatcher",
+    "keycloak",
+    "legal-service",
+    "live-transcoder",
+    "lpr-service",
+    "machine-ingress-tcp-gateway",
+    "mediamtx",
+    "mobile-experience-service",
+    "mqtt-bridge",
+    "operations-ledger-service",
+    "policy-audit-service",
+    "recordings-service",
+    "redis-publisher-bridge",
+    "redis-publisher-lifecycle-service",
+    "reports-service",
+    "runtime-config-controller",
+    "signaling",
+    "tenancy-service",
+    "topology-service",
+    "turn",
+    "watchlist-service",
+    "web"
+  ],
+  "webDigest": "sha256:3dd3877309449f37924dbf940039bfda6d8a50d3e876ba510d7080565c24319b",
+  "ownerStatePreserved": true,
+  "providerMode": "no-send",
+  "protectedObjectException": "Only request generation/requestedAt, status observed/applied generation, four contract ISO clocks; all remaining protected fields exact",
+  "edgeChecks": [
+    {
+      "path": "/api/healthz",
+      "status": 200
+    },
+    {
+      "path": "/en/login",
+      "status": 200
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "passed": true,
+  "sampleA": {
+    "timestamp": "2026-10-22T18:16:44.533Z",
+    "cameras": [
+      {
+        "name": "Gate Camera",
+        "videos": [
+          {
+            "currentTime": 15.821726,
+            "height": 576,
+            "paused": false,
+            "readyState": 4,
+            "status": "connected",
+            "suffix": "sd",
+            "width": 960
+          }
+        ]
+      },
+      {
+        "name": "Floor Entrance",
+        "videos": [
+          {
+            "currentTime": 124.647607,
+            "height": 576,
+            "paused": false,
+            "readyState": 4,
+            "status": "connected",
+            "suffix": "sd",
+            "width": 960
+          }
+        ]
+      },
+      {
+        "name": "Reception",
+        "videos": [
+          {
+            "currentTime": 139.247783,
+            "height": 576,
+            "paused": false,
+            "readyState": 4,
+            "status": "connected",
+            "suffix": "sd",
+            "width": 960
+          }
+        ]
+      },
+      {
+        "name": "Dubbing Studio",
+        "videos": [
+          {
+            "currentTime": 124.670879,
+            "height": 576,
+            "paused": false,
+            "readyState": 4,
+            "status": "connected",
+            "suffix": "sd",
+            "width": 960
+          }
+        ]
+      },
+      {
+        "name": "Refresh Area",
+        "videos": [
+          {
+            "currentTime": 130.532472,
+            "height": 576,
+            "paused": false,
+            "readyState": 4,
+            "status": "connected",
+            "suffix": "sd",
+            "width": 960
+          }
+        ]
+      }
+    ]
+  },
+  "sampleB": {
+    "timestamp": "2026-10-22T18:18:37.537Z",
+    "cameras": [
+      {
+        "name": "Gate Camera",
+        "videos": [
+          {
+            "currentTime": 128.735571,
+            "height": 576,
+            "paused": false,
+            "readyState": 4,
+            "status": "connected",
+            "suffix": "sd",
+            "width": 960
+          }
+        ]
+      },
+      {
+        "name": "Floor Entrance",
+        "videos": [
+          {
+            "currentTime": 237.561276,
+            "height": 576,
+            "paused": false,
+            "readyState": 4,
+            "status": "connected",
+            "suffix": "sd",
+            "width": 960
+          }
+        ]
+      },
+      {
+        "name": "Reception",
+        "videos": [
+          {
+            "currentTime": 252.161436,
+            "height": 576,
+            "paused": false,
+            "readyState": 4,
+            "status": "connected",
+            "suffix": "sd",
+            "width": 960
+          }
+        ]
+      },
+      {
+        "name": "Dubbing Studio",
+        "videos": [
+          {
+            "currentTime": 237.584528,
+            "height": 576,
+            "paused": false,
+            "readyState": 4,
+            "status": "connected",
+            "suffix": "sd",
+            "width": 960
+          }
+        ]
+      },
+      {
+        "name": "Refresh Area",
+        "videos": [
+          {
+            "currentTime": 243.446117,
+            "height": 576,
+            "paused": false,
+            "readyState": 4,
+            "status": "connected",
+            "suffix": "sd",
+            "width": 960
+          }
+        ]
+      }
+    ]
+  },
+  "cleanup": "HD changed to SD through normal control; fullscreen closed"
+}

@@ -1,0 +1,73 @@
+{
+  "passed": true,
+  "requestedAt": "2026-10-22T18:13:47.447Z",
+  "sampleA": {
+    "timestamp": "2026-10-22T18:16:08.652Z",
+    "videos": [
+      {
+        "currentTime": 49.248589,
+        "height": 1664,
+        "paused": false,
+        "readyState": 4,
+        "status": "connected",
+        "suffix": "hd_hevc",
+        "width": 2960
+      },
+      {
+        "currentTime": 52.042782,
+        "height": 576,
+        "paused": false,
+        "readyState": 4,
+        "status": "connected",
+        "suffix": "sd",
+        "width": 960
+      }
+    ]
+  },
+  "sampleB": {
+    "timestamp": "2026-10-22T18:16:17.268Z",
+    "videos": [
+      {
+        "currentTime": 57.851021,
+        "height": 1664,
+        "paused": false,
+        "readyState": 4,
+        "status": "connected",
+        "suffix": "hd_hevc",
+        "width": 2960
+      },
+      {
+        "currentTime": 60.645211,
+        "height": 576,
+        "paused": false,
+        "readyState": 4,
+        "status": "connected",
+        "suffix": "sd",
+        "width": 960
+      }
+    ]
+  },
+  "earlierTransient": {
+    "timestamp": "2026-10-22T18:14:50.855Z",
+    "videos": [
+      {
+        "currentTime": 44.903578,
+        "height": 1664,
+        "paused": false,
+        "readyState": 4,
+        "status": "fallback",
+        "suffix": "hd_hevc",
+        "width": 2960
+      },
+      {
+        "currentTime": 56.206103,
+        "height": 576,
+        "paused": false,
+        "readyState": 4,
+        "status": "connected",
+        "suffix": "sd",
+        "width": 960
+      }
+    ]
+  }
+}

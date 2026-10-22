@@ -20,3 +20,7 @@ The human explicitly withdrew the peer-policy release and ordered restoration of
 - Evidence: artifacts/peer-policy-restore-197/{rollback.request.json,expected197.safe.json,submission-rejected.native.json,global-create-operation.native.json,runtime/}. Immutable Cloud retention prefix gs://veyviz-staging-release-evidence/peer-policy-restore-197/e80d1341-5811-4aed-80f3-85e0a05a7f07/.
 - Actual staging gated-community Admin browser: Aluva / pi-box-floor, all five real cameras played moving SD simultaneously. Two independent DOM media samples show increasing playback time, decoded960x576, readyState4 and unpaused playback for Gate Camera, Floor Entrance, Reception, Dubbing Studio and Refresh Area. Saved samples and screenshot: artifacts/peer-policy-restore-197/browser/.
 - Gate HD was attempted but HD success was not established; observed playback stayed960x576 and the UI returned to SD. No HD pass is claimed. The final page was left in working SD with all five videos ready. No connector bundle, package, source or installation was inspected or changed.
+
+## Subsequent HD completion
+
+The previously unconfirmed HD result above is superseded by [the revision200 HD completion record](hd-restored197-20261022.md). The narrow Web startup correction preserves restored197 routes/configuration, adds no peer-policy code and leaves the connector bundle untouched. Actual Gate HD and five-camera SD recovery passed; an automatic reconnect remains documented.
