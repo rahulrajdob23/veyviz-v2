@@ -148,8 +148,8 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
       setMode('HD');
     };
 
-    const handleFallback = () => {
-      if (mode !== 'HD') {
+    const handleFallback = (info?: Record<string, unknown>) => {
+      if (mode !== 'HD' || info?.reason === 'timeout') {
         return;
       }
       setMode('SD');

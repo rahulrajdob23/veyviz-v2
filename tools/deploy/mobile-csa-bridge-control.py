@@ -135,9 +135,11 @@ WEB_CHECK_STEPS = ['focused-web-checks', 'retain-focused-proof', 'require-focuse
 WEB_CHECK_ARGS = ['-cu', '''mkdir -p /workspace/results
 ( set -e
 corepack enable pnpm
-pnpm install --frozen-lockfile --filter veyviz-hub --filter @veyviz/web...
+pnpm install --frozen-lockfile --filter veyviz-hub --filter @veyviz/web... --filter @veyviz/internal-rpc... --filter @veyviz/data-authority...
 pnpm --filter @veyviz/contracts build
+pnpm --filter @veyviz/internal-rpc build
 pnpm --filter @veyviz/shared build
+pnpm --filter @veyviz/data-authority build
 pnpm --filter @veyviz/web exec tsc --noEmit
 pnpm --filter @veyviz/web exec jest --runInBand --runTestsByPath components/sd-preview-ticket-access.spec.ts components/live/sd-playback-surface.spec.ts components/webrtc/WebRTCPlayer.spec.ts --json --outputFile=/workspace/results/web.json
 node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("/workspace/results/web.json"));if(r.numTotalTestSuites!==3||r.numFailedTestSuites||r.numFailedTests||r.numPendingTests||r.numTodoTests||!r.success||r.numPassedTests<20)process.exit(1)'

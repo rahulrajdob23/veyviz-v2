@@ -2023,6 +2023,16 @@ class WebImageBridgeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 control.validate_web_checks(changed)
 
+    def test_web_focused_checks_require_dependency_builds(self):
+        for package in ['@veyviz/internal-rpc', '@veyviz/data-authority']:
+            changed = copy.deepcopy(self.proof)
+            changed['steps'][0]['args'] = [
+                arg.replace('pnpm --filter ' + package + ' build\n', '')
+                for arg in control.WEB_CHECK_ARGS
+            ]
+            with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
+                control.validate_web_checks(changed)
+
 
 class AlertsImageBridgeTests(unittest.TestCase):
     seal_proof = BridgeControlTests.seal_proof
