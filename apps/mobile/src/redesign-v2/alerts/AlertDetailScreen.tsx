@@ -135,6 +135,7 @@ function toEvidence(model: AlertDetailModel): EvidenceViewerAlert {
   const location = [model.site, model.zone].filter(Boolean).join(' · ');
   return {
     alertId: model.id,
+    title: model.title,
     testReplay: model.testReplay,
     cameraName: model.camera,
     location: location || null,

@@ -65,7 +65,8 @@ import { useNativePushListeners } from './push/nativePushListeners';
 import { resolveAccess } from './state/accessResolution';
 import { CapabilityProvider } from './state/CapabilityContext';
 import { ReduceMotionProvider, useModalAnimationType } from './state/ReduceMotionContext';
-import { ServicesProvider, useServices, type ServiceNameMaps, type Services } from './state/ServicesContext';
+import { ServicesProvider, useServices, type Services } from './state/ServicesContext';
+import { buildNameMaps } from './state/records';
 import { primeStoredScope, ScopeProvider, useScope } from './state/ScopeContext';
 
 const GestureRootView = GestureHandlerRootView as React.ComponentType<
@@ -154,22 +155,6 @@ function mayRestoreNavigation(state: NavigationState, granted: readonly string[]
 // may have more sites than arrived. Matches the slice in the mobile-experience
 // service's sites handler.
 const SERVER_SITE_LIMIT = 100;
-
-function nameMap(rows: NamedRow[]): ReadonlyMap<string, string> {
-  return new Map(
-    rows
-      .map((row) => [row.id.trim(), row.name?.trim()] as const)
-      .filter((row): row is readonly [string, string] => Boolean(row[0] && row[1])),
-  );
-}
-
-function buildServiceNames(rows: ServiceRows): ServiceNameMaps {
-  return {
-    camera: nameMap(rows.cameras),
-    site: nameMap(rows.sites),
-    zone: nameMap(rows.zones),
-  };
-}
 
 function statusOf(error: unknown): number | undefined {
   if (!error || typeof error !== 'object') return undefined;
@@ -810,7 +795,7 @@ function AuthenticatedApp({
     acknowledgement: runtimes.acknowledgement,
     biometric: controller.biometric,
     access: loaded.access,
-    names: buildServiceNames(loaded.rows),
+    names: buildNameMaps({ ...loaded.rows, cameraInventoryAvailable: loaded.cameraInventory.status !== 'unavailable' }),
     sites,
     cameraInventory: loaded.cameraInventory,
     workspaces: controller.workspaces,

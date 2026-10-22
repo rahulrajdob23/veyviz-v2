@@ -128,9 +128,12 @@ export function humanizeAlertTitle(title: string | null, t?: TFunction): string 
 // row's own `cameraName` is only a fallback, and never when it is the identifier
 // repeated back or a machine token in its own right.
 export function resolveDisplayCameraName(row: unknown, names: NameMaps): string | null {
+  if (names.cameraInventoryAvailable === false) return null;
   const cameraId = readString(row, 'cameraId');
   const resolved = resolveCameraName(names, cameraId);
   if (resolved) return resolved;
+  // A scoped registry answer (or its failure) cannot authorize an old event name.
+  if (names.cameraInventoryAvailable !== undefined) return null;
 
   const rowName = readString(row, 'cameraName')?.trim() ?? null;
   if (!rowName || rowName === cameraId || MACHINE_TOKEN.test(rowName)) return null;

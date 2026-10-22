@@ -9,6 +9,7 @@ import { ACCOUNT_CONTEXT_KEY } from '../../../src/redesign-v2/auth/authAccount';
 import type { VeyvizApiPorts } from '../../../src/services/veyvizPorts';
 import type { NativeSessionRefreshResult } from '../../../src/services/mobileSessionRuntime';
 import { ACCESS, HOME_HEADER_NAME, SESSION, createEnvironment } from './authControllerHarness';
+import * as serviceContext from '../../../src/redesign-v2/state/ServicesContext';
 
 // The account circle in the Home header opens the sheet, but only once the app knows there
 // is more than one business to switch between - which arrives from discovery a moment after
@@ -50,6 +51,34 @@ async function openAccountSheet({ fingerprintEnrolled = false, bottomInset = 0 }
 }
 
 describe('RedesignV2App', () => {
+  it.each([true, false])('English shell preserves scoped camera naming and registry availability %s', async (available) => {
+    const environment = await createEnvironment({ storedSession: true });
+    environment.api.getCameras.mockResolvedValue(available ? { ok: true, data: [
+      { id: 'registry-a', cameraId: 'registry-b', name: 'Other camera' },
+      { id: 'registry-b', cameraId: 'local-code', name: '  camera_code-01  ' },
+      { id: 'denied', name: 'Private camera', permitted: false },
+    ], meta: { completeness: 'complete' } } as never : {
+      ok: false, error: { status: 503, message: 'Unavailable', retryable: true }, meta: {},
+    } as never);
+    let names: serviceContext.ServiceNameMaps | undefined;
+    const Provider = serviceContext.ServicesProvider;
+    const capture = jest.spyOn(serviceContext, 'ServicesProvider').mockImplementation((props) => {
+      names = props.value.names;
+      return <Provider {...props} />;
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme="dark" />);
+    try {
+      await view.findByRole('header', { name: HOME_HEADER_NAME });
+      expect(names?.cameraInventoryAvailable).toBe(available);
+      expect(names?.camera.get('registry-b')).toBe(available ? '  camera_code-01  ' : undefined);
+      expect(names?.camera.get('local-code')).toBe(available ? '  camera_code-01  ' : undefined);
+      expect(names?.camera.get('denied')).toBeUndefined();
+    } finally {
+      view.unmount();
+      capture.mockRestore();
+    }
+  });
+
   it('restores the selected tab and Settings detail after renewal of the same session', async () => {
     const environment = await createEnvironment({ storedSession: true });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);

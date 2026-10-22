@@ -97,6 +97,17 @@ function wrap(node: React.ReactElement, api = buildApi()) {
 }
 
 describe('CameraDetailScreen', () => {
+  it('English camera detail preserves exact configured code-like camera and alert names', async () => {
+    await changeAppLanguage('en', 'en-US');
+    const api = buildApi({
+      getCameraDetail: jest.fn(() => apiResult({ id: 'camera-1', name: '  camera-1  ', status: 'online' })),
+      getAlerts: jest.fn(() => apiResult([{ id: 'configured-alert', title: 'Old producer title', typeLabel: '  operator_code_01  ', testReplay: true, severity: 'high', status: 'new' }])),
+    });
+    const view = wrap(<CameraDetailScreen cameraId="camera-1" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} />, api);
+    expect((await view.findByRole('header', { name: /camera-1/ })).props.children).toBe('  camera-1  ');
+    expect((await view.findByText(/operator_code_01/)).props.children).toBe('TEST REPLAY —   operator_code_01  ');
+  });
+
   it.each(['en', 'ar'] as const)('shows the matched aged receipt offline in %s', async (language) => {
     const locale = language === 'ar' ? 'ar-SA' : 'en-US';
     const receipt = '2026-10-01T07:00:00.123Z';

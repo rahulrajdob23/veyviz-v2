@@ -83,7 +83,7 @@ describe('AlertDetailScreen', () => {
     expect(view.getByLabelText('TEST REPLAY')).toBeTruthy();
     expect(view.queryByText('Old title')).toBeNull();
     fireEvent.press(view.getByRole('button', { name: 'View evidence' }));
-    expect(onOpenEvidence).toHaveBeenCalledWith(expect.objectContaining({ alertId: 'replay-detail', testReplay: true, cameraName: 'Main Gate' }));
+    expect(onOpenEvidence).toHaveBeenCalledWith(expect.objectContaining({ alertId: 'replay-detail', title: 'TEST REPLAY —   operator_code_01  ', testReplay: true, cameraName: 'Main Gate' }));
   });
 
   it.each([

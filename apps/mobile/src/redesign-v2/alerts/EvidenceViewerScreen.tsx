@@ -45,6 +45,7 @@ function loadNativeAlertEvidenceVideoSurface(): typeof NativeAlertEvidenceVideoS
 
 export type EvidenceViewerAlert = {
   alertId: string;
+  title?: string;
   testReplay?: boolean;
   /** The camera's own name. Never a resource id - falls back to "Camera unavailable". */
   cameraName?: string | null;
@@ -163,7 +164,7 @@ export function EvidenceViewerScreen({
               fontFamily: theme.fontFamily.bold,
             }}
           >
-          {t('evidenceTitle')}
+          {evidence.title ?? t('evidenceTitle')}
           </Text>
           <Text
             style={{

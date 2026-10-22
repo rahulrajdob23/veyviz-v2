@@ -115,12 +115,30 @@ test('a row with no id cannot be opened and is dropped, not shown unopenable', (
   ]);
 });
 
-test('the camera registry names the camera; the row is only the fallback', () => {
+test('the camera registry names the camera; missing current identity does not revive an event name', () => {
   const { cameraName, ...withoutCameraName } = ALERT_ROW;
   const [fromRegistry] = m.projectAlerts([withoutCameraName], maps);
   assert.equal(fromRegistry.cameraName, 'Main Gate');
   const [fromRow] = m.projectAlerts([ALERT_ROW], noNames);
-  assert.equal(fromRow.cameraName, 'Main Gate');
+  assert.equal(fromRow.cameraName, null);
+});
+
+test('English current camera naming blocks event fallbacks for denied, unnamed, ambiguous and unavailable inventory', () => {
+  const cameras = [
+    { id: 'denied', name: 'Private camera', permitted: false },
+    { id: 'unnamed' },
+    { id: 'a', cameraId: 'shared', name: 'North gate' },
+    { id: 'b', cameraId: 'shared', name: 'South gate' },
+    { id: 'code', name: '  camera_code-01  ' },
+  ];
+  const names = buildNameMaps({ cameras, sites: [], zones: [] });
+  for (const cameraId of ['denied', 'unnamed', 'shared', 'deleted']) {
+    assert.equal(m.resolveDisplayCameraName({ cameraId, cameraName: 'Old gate' }, names), null);
+  }
+  assert.equal(m.resolveDisplayCameraName({ cameraId: 'code', cameraName: 'Old gate' }, names), '  camera_code-01  ');
+  const unavailable = buildNameMaps({ cameras: [], sites: [], zones: [], cameraInventoryAvailable: false });
+  assert.equal(unavailable.cameraInventoryAvailable, false);
+  assert.equal(m.resolveDisplayCameraName({ cameraId: 'denied', cameraName: 'Old gate' }, unavailable), null);
 });
 
 test('a camera identifier in the name field never reaches the user', () => {
@@ -136,9 +154,9 @@ test('a camera identifier in the name field never reaches the user', () => {
   assert.equal(m.projectAlert({ ...ALERT_ROW, cameraName: 'cam-01' }, noNames).cameraName, null);
 });
 
-test('a real camera name with a space or a capital is never mistaken for an identifier', () => {
+test('a scoped registry without the camera never presents an old event name as current', () => {
   for (const name of ['Loading Dock', 'Gate-2', 'Cold Storage', 'Bay 1']) {
-    assert.equal(m.projectAlert({ ...ALERT_ROW, cameraName: name }, noNames).cameraName, name);
+    assert.equal(m.projectAlert({ ...ALERT_ROW, cameraName: name }, noNames).cameraName, null);
   }
 });
 

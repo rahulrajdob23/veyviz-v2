@@ -25,6 +25,7 @@ import { alertRowTitle, alertTitleKey, humanizeKey, resolveDisplayCameraName } f
 
 export type AlertDetailNames = {
   camera: ReadonlyMap<string, string>;
+  cameraInventoryAvailable?: boolean;
   site: ReadonlyMap<string, string>;
   zone: ReadonlyMap<string, string>;
 };

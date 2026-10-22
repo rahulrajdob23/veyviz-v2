@@ -1,0 +1,47 @@
+{
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "timeout": "1800s",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY"
+  },
+  "tags": [
+    "operator-label-native32-label-checks"
+  ],
+  "steps": [
+    {
+      "id": "focused-mobile-checks",
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "entrypoint": "bash",
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096",
+        "NODE_ENV=test"
+      ],
+      "allowFailure": true,
+      "args": [
+        "-cu",
+        "node -e 'const fs=require(\"fs\"),c=require(\"crypto\"),m=require(\"./source-manifest.json\");for(const f of m.files)if(c.createHash(\"sha256\").update(fs.readFileSync(f.path)).digest(\"hex\")!==f.sha256)throw Error(f.path)'\nmkdir -p /workspace/results\ncp source-manifest.json /workspace/results/\n( set -e\ncorepack enable pnpm\npnpm install --frozen-lockfile --filter veyviz-hub --filter @veyviz/mobile... --filter @veyviz/contracts... --filter @veyviz/shared...\npnpm --filter @veyviz/contracts build\npnpm --filter @veyviz/shared build\npnpm --filter @veyviz/mobile run typecheck\npnpm --filter @veyviz/mobile exec node --test --test-name-pattern='^English ' src/redesign-v2/state/records.contract.test.mjs src/redesign-v2/alerts/alertProjection.contract.test.mjs src/redesign-v2/alerts/alertDetailProjection.contract.test.mjs src/redesign-v2/live/cameraDetailProjection.contract.test.mjs > /workspace/results/contracts.tap 2>&1\nnode -e 'const s=require(\"fs\").readFileSync(\"/workspace/results/contracts.tap\",\"utf8\");if(!/^# pass 5$/m.test(s)||!/^# fail 0$/m.test(s))process.exit(1)'\npnpm --filter @veyviz/mobile exec jest --config jest.config.cjs --runInBand --runTestsByPath tests/render/v2/alert-detail.render.test.tsx tests/render/v2/evidence-viewer.render.test.tsx tests/render/v2/vehicle-visit-evidence.render.test.tsx tests/render/v2/redesign-v2-app.render.test.tsx tests/render/v2/camera-detail.render.test.tsx --testNamePattern='^AlertDetailScreen |^EvidenceViewerScreen |^vehicle visit evidence ownership |English shell|English camera detail' --json --outputFile=/workspace/results/mobile.json\nnode -e 'const fs=require('\"'\"'fs'\"'\"'),r=require('\"'\"'/workspace/results/mobile.json'\"'\"'),required=[\"keeps English configured labels and an independent replay warning through detail and evidence navigation\", \"retains the exact English configured alert title independently of replay while media is unavailable\", \"retains the English replay warning while evidence loads or fails and never infers it from a camera name\", \"preserves the exact configured camera name in the evidence caption\", \"preserves the English configured alert title and independent replay warning for linked alert evidence\", \"English shell preserves scoped camera naming and registry availability true\", \"English shell preserves scoped camera naming and registry availability false\", \"English camera detail preserves exact configured code-like camera and alert names\"];const a=r.testResults.flatMap(s=>s.assertionResults);if(r.numTotalTestSuites!==5||r.numPassedTestSuites!==5||r.numFailedTestSuites||r.numFailedTests||!r.success||!required.every(n=>a.some(t=>t.title===n&&t.status==='\"'\"'passed'\"'\"'))||a.some(t=>t.status==='\"'\"'passed'\"'\"'&&/arabic/i.test(t.fullName)))process.exit(1)'\n)\nrc=$$?\nprintf '%s' \"$$rc\" > /workspace/results/check-status\nexit \"$$rc\""
+      ]
+    },
+    {
+      "id": "retain-focused-proof",
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli:stable",
+      "entrypoint": "bash",
+      "args": [
+        "-ceu",
+        "gcloud storage cp --recursive /workspace/results gs://veyviz-staging-release-evidence/operator-label-fixes-20261020/native32/checks/$BUILD_ID/ --project=veyviz-staging --quiet"
+      ]
+    },
+    {
+      "id": "require-focused-proof",
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "entrypoint": "bash",
+      "args": [
+        "-ceu",
+        "test \"$$(cat /workspace/results/check-status)\" = 0"
+      ]
+    }
+  ]
+}

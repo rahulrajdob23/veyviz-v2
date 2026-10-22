@@ -1,0 +1,31 @@
+{
+  "status": "PREPARED_NOT_EXECUTED",
+  "sourceBinding": "Root must inject frozen source.storageSource and source-manifest.json",
+  "contracts": [
+    "src/redesign-v2/state/records.contract.test.mjs",
+    "src/redesign-v2/alerts/alertProjection.contract.test.mjs",
+    "src/redesign-v2/alerts/alertDetailProjection.contract.test.mjs",
+    "src/redesign-v2/live/cameraDetailProjection.contract.test.mjs"
+  ],
+  "contractPattern": "^English ",
+  "expectedSelectedContractTests": 5,
+  "renders": [
+    "tests/render/v2/alert-detail.render.test.tsx",
+    "tests/render/v2/evidence-viewer.render.test.tsx",
+    "tests/render/v2/vehicle-visit-evidence.render.test.tsx",
+    "tests/render/v2/redesign-v2-app.render.test.tsx",
+    "tests/render/v2/camera-detail.render.test.tsx"
+  ],
+  "renderPattern": "^AlertDetailScreen |^EvidenceViewerScreen |^vehicle visit evidence ownership |English shell|English camera detail",
+  "mandatoryRenderTitles": [
+    "keeps English configured labels and an independent replay warning through detail and evidence navigation",
+    "retains the exact English configured alert title independently of replay while media is unavailable",
+    "retains the English replay warning while evidence loads or fails and never infers it from a camera name",
+    "preserves the exact configured camera name in the evidence caption",
+    "preserves the English configured alert title and independent replay warning for linked alert evidence",
+    "English shell preserves scoped camera naming and registry availability true",
+    "English shell preserves scoped camera naming and registry availability false",
+    "English camera detail preserves exact configured code-like camera and alert names"
+  ],
+  "language": "English only; nonmatching legacy tests intentionally excluded, never acceptance passes"
+}

@@ -71,6 +71,20 @@ function wrap(node: React.ReactElement, services: unknown) {
 }
 
 describe('EvidenceViewerScreen', () => {
+  it('retains the exact English configured alert title independently of replay while media is unavailable', async () => {
+    const { services, previewDeferred } = harness();
+    const title = 'TEST REPLAY —   operator_code_01  ';
+    const view = wrap(<EvidenceViewerScreen evidence={evidence({ title, testReplay: true })} onClose={jest.fn()} />, services);
+    expect(view.getByRole('header').props.children).toBe(title);
+    expect(view.getByLabelText('TEST REPLAY')).toBeTruthy();
+    await act(async () => {
+      previewDeferred.resolve({ ok: false, error: { status: 403, message: 'Denied', retryable: false } });
+      await Promise.resolve();
+    });
+    expect(view.getByRole('header').props.children).toBe(title);
+    expect(view.getByLabelText('TEST REPLAY')).toBeTruthy();
+  });
+
   it('preserves the exact configured camera name in the evidence caption', async () => {
     const { services, previewDeferred } = harness();
     const view = wrap(<EvidenceViewerScreen evidence={evidence({ cameraName: '  camera_code-01  ' })} onClose={jest.fn()} />, services);

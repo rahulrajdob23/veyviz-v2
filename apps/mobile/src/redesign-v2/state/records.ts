@@ -15,6 +15,7 @@
 
 export type NameMaps = {
   camera: ReadonlyMap<string, string>;
+  cameraInventoryAvailable?: boolean;
   site: ReadonlyMap<string, string>;
   zone: ReadonlyMap<string, string>;
 };
@@ -96,6 +97,7 @@ export function buildNameMaps(input: {
   cameras: readonly unknown[];
   sites: readonly unknown[];
   zones: readonly unknown[];
+  cameraInventoryAvailable?: boolean;
 }): NameMaps {
   const camera = new Map<string, string>();
   const cameraIds = new Set<string>();
@@ -126,7 +128,7 @@ export function buildNameMaps(input: {
     if (id && name) zone.set(id, name);
   }
 
-  return { camera, site, zone };
+  return { camera, site, zone, cameraInventoryAvailable: input.cameraInventoryAvailable !== false };
 }
 
 export function resolveCameraName(names: NameMaps, cameraId: string | null): string | null {

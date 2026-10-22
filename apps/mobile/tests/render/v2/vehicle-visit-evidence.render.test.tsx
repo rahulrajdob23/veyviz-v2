@@ -67,6 +67,19 @@ function wrap(
 }
 
 describe('vehicle visit evidence ownership', () => {
+  it('preserves the English configured alert title and independent replay warning for linked alert evidence', async () => {
+    const evidenceRuntime = {
+      loadPreview: jest.fn().mockResolvedValue({ ok: true, data: { uri: 'file:///private/alert.jpg' } }),
+      handleNavigationAway: jest.fn().mockResolvedValue(undefined),
+    };
+    const { view } = wrap(alertVisit, evidenceRuntime, {
+      id: 'alert-1', typeLabel: '  operator_code_01  ', testReplay: true, hasPreview: true, hasClip: false,
+    });
+    const header = await view.findByRole('header', { name: /operator_code_01/ });
+    expect(header.props.children).toBe('TEST REPLAY —   operator_code_01  ');
+    expect(view.getByLabelText('TEST REPLAY')).toBeTruthy();
+  });
+
   it.each([
     { visit: plateVisit, marker: 'View evidence' },
     { visit: { id: 'visit-1', entrySnapshot: { tag: 'entry', media: { state: 'missing' } } }, marker: 'No evidence is available for this visit.' },

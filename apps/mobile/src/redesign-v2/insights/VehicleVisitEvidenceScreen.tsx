@@ -75,6 +75,7 @@ export function VehicleVisitEvidenceScreen({ visitId, onBack }: { visitId: strin
             owner: 'alert',
             evidence: {
               alertId: alert.id,
+              title: alert.title,
               testReplay: alert.testReplay,
               cameraName: alert.camera,
               location: [alert.site, alert.zone].filter(Boolean).join(' · ') || null,
