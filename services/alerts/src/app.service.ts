@@ -413,6 +413,11 @@ const truncatePayload = (
     return '';
   }
 
+  const labelContext = localeInput && typeof localeInput === 'object'
+    ? localeInput as { typeLabel?: string; presentation?: { typeLabel?: string } }
+    : undefined;
+  const configuredLabel = labelContext?.presentation?.typeLabel ?? labelContext?.typeLabel;
+
   const aiRule = objectField(payload.aiRule) ?? objectField(payload.rule);
   const explicitSummary = [
     payload.summary,
@@ -442,7 +447,7 @@ const truncatePayload = (
         : typeof payload.type === 'string'
           ? payload.type
           : 'Alert';
-    return readableAlertSummary(payload, alertType);
+    return readableAlertSummary(payload, alertType, configuredLabel, localeInput);
   }
 
   const summaryParts: string[] = [];
@@ -477,7 +482,7 @@ const truncatePayload = (
       : typeof payload.type === 'string'
         ? payload.type
         : 'Alert';
-  return readableAlertSummary(payload, alertType);
+  return readableAlertSummary(payload, alertType, configuredLabel, localeInput);
 };
 
 const stringField = (value: unknown) =>
@@ -1559,6 +1564,8 @@ export class AppService {
       severity: alert.severity as AlertEvent['severity'],
       level: severityToLevel(alert.severity),
       message: truncatePayload(payload, {
+        type: alert.type,
+        typeLabel: alert.typeLabel,
         locale,
         preferredLanguage,
         language,
@@ -1693,7 +1700,7 @@ export class AppService {
       identity.ruleId = options.canonical.ruleId;
       identity.activeMatchKey = `rule-episode:${ruleEpisodeHash([alert.tenantId, identity.ruleId, options.canonical.episodeId])}`;
     }
-    const summary = readableAlertSummary(payload, alert.type);
+    const summary = readableAlertSummary(payload, alert.type, alert.typeLabel);
     const severityRank = incidentSeverityRank(alert.severity);
     const hasImage = Boolean(
       alert.snapshotUrl ||
@@ -3001,7 +3008,7 @@ export class AppService {
           detectionCount: incident.detectionCount,
           summary:
             incident.summary ??
-            readableAlertSummary(latestAlert?.payload, incident.type),
+            readableAlertSummary(latestAlert?.payload, incident.type, incident.presentation.typeLabel),
           ...(!summaryProjection
             ? { sourceEventIds: incident.sourceEventIds ?? [] }
             : {}),
@@ -3027,6 +3034,7 @@ export class AppService {
               ? incidentListPayload(
                   toPlainPayload(latestAlert?.payload),
                   incident.type,
+                  incident.presentation.typeLabel,
                 )
               : toPlainPayload(latestAlert?.payload),
             latestAlertId ?? incident.id,

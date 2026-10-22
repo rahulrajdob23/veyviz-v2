@@ -2042,6 +2042,10 @@
       "common": {
         "none": "None",
         "notProvided": "Not provided",
+        "permissionModelUnavailable": "Permission model unavailable",
+        "onboardingStateUnavailable": "Enrollment status unavailable",
+        "adminStatusUnavailable": "Client status unavailable",
+        "purposeUnavailable": "Capability description unavailable",
         "unavailable": "Not recorded"
       },
       "delivery": {

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { resolveAlertDisplayLabel } from '@veyviz/shared/dist/domain/operator-presentation';
 
 export type IncidentIdentityInput = {
   tenantId: string;
@@ -143,6 +144,8 @@ export function incidentSeverityRank(severity: string) {
 export function readableAlertSummary(
   payload: Record<string, unknown> | undefined,
   type: string,
+  configuredLabel?: string,
+  locale?: unknown,
 ) {
   const data = payload ?? {};
   const embedded = [data.message, data.description, data.text, data.title]
@@ -183,17 +186,7 @@ export function readableAlertSummary(
   );
   if (explicit) return explicit.trim().slice(0, 300);
 
-  const typeLabels: Record<string, string> = {
-    ai_rule_queue_threshold: 'Queue threshold exceeded',
-    ai_rule_dwell_threshold: 'Dwell threshold exceeded',
-    ai_rule_restricted_presence: 'Restricted zone presence',
-    crowd_threshold_exceeded: 'Crowd threshold exceeded',
-  };
-  const label =
-    typeLabels[type.toLowerCase()] ??
-    type
-      .replace(/[_-]+/g, ' ')
-      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  const label = resolveAlertDisplayLabel({ key: type, configuredLabel, locale });
   const ruleName = stringValue(rule?.ruleName, rule?.name, data.ruleName);
   return ruleName && ruleName.toLowerCase() !== label.toLowerCase()
     ? `${label} — ${ruleName}`

@@ -247,6 +247,14 @@ it('English source presentation uses the frozen configured site and explicit sou
           capturedAt: '1970-01-01T01:00:00.000Z', basis: 'current_tenant_policy_inventory',
           reason: 'current_tenant_policy_inventory', metrics: { policyInventory: 1 },
           timeBasis: 'Current tenant-wide policy inventory at capture time; no selected-site attribution.' },
+        lprActors: { status: 'partial' as const, source: 'lpr.report_summary',
+          metrics: { distinctActors: 2, unknownActorEvents: 1 } },
+        recordings: { status: 'available' as const, source: 'recordings.report_summary',
+          metrics: { indexedCoverageMs: 1250, indexedGapsMs: 0 } },
+        notifications: { status: 'partial' as const, source: 'notification-deliveries.summary',
+          metrics: { submitted: 3, email_submitted: 2, whatsapp_failed: 1 } },
+        forensics: { status: 'available' as const, source: 'forensics.report_summary',
+          metrics: { searches_total: 8, person_tasks_completed_without_results: 3, result_count: 0 } },
       },
     },
   });
@@ -263,6 +271,14 @@ it('English source presentation uses the frozen configured site and explicit sou
   expect(html).toContain('E-001');
   expect(html).toContain('C-001');
   expect(html).toContain('TEST REPLAY');
+  for (const description of ['Verified operators by decision time', 'Distinct verified operators',
+    'Decision events with unknown operator identity', 'Indexed recording coverage (camera-seconds)',
+    'Indexed recording gaps (camera-seconds)', 'Email — Provider-accepted deliveries; receipt not confirmed',
+    'WhatsApp — Failed deliveries', 'Total retained searches', 'Completed person search tasks without results',
+    'Results from completed search tasks']) expect(html).toContain(description);
+  expect(html).toContain('1.25');
+  expect(html).toContain('Partial');
+  expect(html).not.toMatch(/distinctActors|unknownActorEvents|indexedCoverageMs|email_submitted|whatsapp_failed|searches_total|person_tasks_completed_without_results|result_count/);
   expect(html).not.toMatch(/workflow-owner-20261002-fde507d6-site|current_tenant_profile_inventory|current_tenant_policy_inventory|Llm Summary/);
   expect(html).not.toContain('<East>');
   expect(JSON.stringify(data)).toBe(frozen);
@@ -276,15 +292,27 @@ it('English source presentation makes an unknown source basis unavailable while 
       capturedAt: '1970-01-01T01:00:00.000Z', sources: {
         watchlistProfiles: { status: 'partial' as const, source: 'watchlist.report_summary', capturedAt: '1970-01-01T01:00:00.000Z',
           basis: 'future_internal_basis_code', reason: 'future_internal_basis_code', timeBasis: 'Authored <scope> note: retain_code-like_names.' },
+        'future_source_code<script>': { status: 'future_status_code<script>', source: 'future.owner',
+          metrics: { 'future_metric_code<script>': 7 }, reason: 'Authored reason <keep> & retain_code-like_names.' },
       },
     },
+    sourceAvailability: { 'future_coverage_source<script>': 'future_coverage_status<script>', analytics: 'partial' },
   });
   data.meta.siteName = '';
+  const frozen = JSON.stringify(data);
   const html = renderEnterpriseReportHtml({ data });
   expect(html).toContain('Site Site name unavailable; camera inventory:');
   expect(html).toContain('Source basis details unavailable');
   expect(html).toContain('Authored &lt;scope&gt; note: retain_code-like_names.');
-  expect(html).not.toMatch(/private-site-reference|future_internal_basis_code/);
+  expect(html).toContain('Authored reason &lt;keep&gt; &amp; retain_code-like_names.');
+  expect(html).toContain('Source name unavailable');
+  expect(html).toContain('Metric description unavailable');
+  expect(html).toContain('Status unavailable');
+  expect(html).toContain('Analytics');
+  expect(html).toContain('Partial');
+  expect(html).not.toMatch(/private-site-reference|future_internal_basis_code|future_source|future_status|future_metric|future_coverage|Future Source|Future Status|Future Metric|Future Coverage|<script>|<keep>/);
+  expect(JSON.stringify(data)).toBe(frozen);
+  expect(renderEnterpriseReportHtml({ data })).toBe(html);
 });
 
 function createReportFixture(): ReportPdfData {

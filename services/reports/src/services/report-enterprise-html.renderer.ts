@@ -21,6 +21,16 @@ type Report = ReturnType<typeof stabilizeReportPdfData>;
 type ReportWithOperatorFacts = Report & { operatorFacts?: ReportOperatorFacts };
 type ReportCoverage = { sourceAvailability?: Record<string, string> };
 
+function sourceNameLabel(name: string, i18n: I18n): string {
+  const label = i18n.strings.enterprise.sources[name as keyof typeof i18n.strings.enterprise.sources];
+  return typeof label === 'string' ? label : (i18n.locale === 'ar' ? 'اسم المصدر غير متاح' : 'Source name unavailable');
+}
+
+function sourceStatusLabel(value: string, i18n: I18n): string {
+  const label = i18n.strings.enterprise.status[value as keyof typeof i18n.strings.enterprise.status];
+  return typeof label === 'string' ? label : (i18n.locale === 'ar' ? 'الحالة غير متاحة' : 'Status unavailable');
+}
+
 function siteFactsSection(report: Report, i18n: I18n) {
   const facts = (report as Report & { siteFacts?: SiteReportFacts }).siteFacts;
   if (!facts) return '';
@@ -117,20 +127,112 @@ function siteFactsSection(report: Report, i18n: I18n) {
     false_read: 'قراءة خاطئة',
     escalated: 'تصعيد',
     resolved: 'حل',
+    sourceAlerts: 'التنبيهات المصدرية',
+    unlinkedSourceAlerts: 'تنبيهات دون ارتباط بسجل تسليم',
+    deliveryJobs: 'مهام تسليم الإشعارات',
+    searches_total: 'إجمالي عمليات البحث المحتفظ بها',
+    searches_queued: 'عمليات البحث في الانتظار',
+    searches_running: 'عمليات البحث الجارية',
+    searches_completed: 'عمليات البحث المكتملة',
+    searches_failed: 'عمليات البحث الفاشلة',
+    person_tasks_total: 'إجمالي مهام البحث عن الأشخاص',
+    person_tasks_pending: 'مهام البحث عن الأشخاص المعلقة',
+    person_tasks_completed: 'مهام البحث عن الأشخاص المكتملة',
+    person_tasks_failed: 'مهام البحث عن الأشخاص الفاشلة',
+    person_tasks_completed_with_results: 'مهام البحث المكتملة مع نتائج',
+    person_tasks_completed_without_results: 'مهام البحث المكتملة دون نتائج',
+    result_count: 'نتائج مهام البحث المكتملة',
   };
-  const label = (name: string) =>
-    ar
-      ? (labels[name] ?? human(name))
-      : name.endsWith('Ms')
-        ? `${human(name.slice(0, -2))} (camera-seconds)`
-        : (i18n.strings.enterprise.sources[name as keyof typeof i18n.strings.enterprise.sources] ??
-          human(name));
-  const statuses: Record<string, string> = {
-    available: 'متاح',
-    partial: 'جزئي',
-    unavailable: 'غير متاح',
+  const englishLabels: Record<string, string> = {
+    lpr: 'Vehicle visits by entry time',
+    lprPolicies: 'Tenant-wide vehicle policy inventory',
+    lprDecisions: 'Operator decisions by decision time',
+    lprActors: 'Verified operators by decision time',
+    lprPolicyHits: 'Vehicle policy observations at first processing',
+    watchlist: 'Retained Watchlist matches',
+    watchlistProfiles: 'Tenant-wide Watchlist profile inventory',
+    watchlistProfileChanges: 'Retained tenant-wide profile synchronization events',
+    recordings: 'Indexed recording coverage',
+    recordingMedia: 'Confirmed recording media availability',
+    recordingPlayback: 'Recording playback evidence',
+    notifications: 'Notification deliveries',
+    forensics: 'Retained Forensics search facts',
+    systemHealth: 'Camera status snapshot',
+    totalVisits: 'Vehicle visits',
+    policyInventory: 'Current vehicle policies',
+    decisionEvents: 'Operator decision events',
+    distinctDecidedVisits: 'Distinct visits with operator decisions',
+    distinctActors: 'Distinct verified operators',
+    unknownActorEvents: 'Decision events with unknown operator identity',
+    recognitionEvents: 'Retained vehicle recognition records',
+    evaluatedRecognitionEvents: 'Recognition records with a policy observation',
+    policyHitEvents: 'Policy match observations',
+    noPolicyMatchEvents: 'Observations without a policy match',
+    unknownPolicyEvaluationEvents: 'Records with unknown policy evaluation',
+    profileInventory: 'Current Watchlist profiles',
+    recordingSegments: 'Indexed recording segments',
+    indexedCoverageMs: 'Indexed recording coverage (camera-seconds)',
+    indexedGapsMs: 'Indexed recording gaps (camera-seconds)',
+    profileChangeEvents: 'Retained profile synchronization events',
+    profileUpserts: 'Profile additions and updates combined',
+    profileDeletions: 'Profile deletions',
+    mediaCoverageMs: 'Confirmed media coverage (camera-seconds)',
+    mediaGapsMs: 'Confirmed media gaps (camera-seconds)',
+    confirmedSegments: 'Segments with confirmed media availability',
+    missingSegments: 'Segments with missing media',
+    unknownSegments: 'Segments with unknown media availability',
+    configuredCameras: 'Configured cameras',
+    onlineCameras: 'Online cameras',
+    degradedCameras: 'Degraded cameras',
+    confirmedOfflineCameras: 'Confirmed offline cameras',
+    unreportedCameras: 'Cameras without a status report',
+    confirmedMatchAlerts: 'Confirmed Watchlist matches',
+    belowThresholdMatchAlerts: 'Watchlist matches below the threshold',
+    indeterminateMatchAlerts: 'Indeterminate Watchlist matches',
+    unknownDecisionMatchAlerts: 'Watchlist matches with unknown decisions',
+    log_only: 'Log only', monitor: 'Monitor', restrict: 'Restrict', auto_allow: 'Allow automatically',
+    unknown: 'Unknown', denied_entry: 'Entry denied', authorized_once: 'One-time authorization',
+    authorized_by_manager: 'Manager authorization', false_read: 'Incorrect vehicle reading',
+    escalated: 'Escalated', resolved: 'Resolved',
+    sourceAlerts: 'Source alerts',
+    unlinkedSourceAlerts: 'Alerts without a linked delivery record',
+    deliveryJobs: 'Notification delivery jobs',
+    searches_total: 'Total retained searches',
+    searches_queued: 'Queued searches',
+    searches_running: 'Running searches',
+    searches_completed: 'Completed searches',
+    searches_failed: 'Failed searches',
+    person_tasks_total: 'Total person search tasks',
+    person_tasks_pending: 'Pending person search tasks',
+    person_tasks_completed: 'Completed person search tasks',
+    person_tasks_failed: 'Failed person search tasks',
+    person_tasks_completed_with_results: 'Completed person search tasks with results',
+    person_tasks_completed_without_results: 'Completed person search tasks without results',
+    result_count: 'Results from completed search tasks',
   };
-  const status = (value: string) => (ar ? (statuses[value] ?? value) : human(value));
+  const deliveryLabels: Record<string, readonly [string, string]> = {
+    test_only: ['Test only; no customer delivery', 'اختبار فقط دون تسليم للعميل'],
+    queued: ['Queued deliveries', 'عمليات التسليم في الانتظار'],
+    sending: ['Deliveries being sent', 'عمليات التسليم قيد الإرسال'],
+    submitted: ['Provider-accepted deliveries; receipt not confirmed', 'عمليات قبلها المزود دون تأكيد الاستلام'],
+    delivered: ['Confirmed deliveries', 'عمليات التسليم المؤكدة'],
+    read: ['Deliveries confirmed as read', 'عمليات التسليم المؤكدة كمقروءة'],
+    retrying: ['Deliveries awaiting another attempt', 'عمليات تسليم تنتظر محاولة أخرى'],
+    failed: ['Failed deliveries', 'عمليات التسليم الفاشلة'],
+    unknown: ['Deliveries with unknown status', 'عمليات تسليم بحالة مجهولة'],
+  };
+  const label = (name: string, metric = false, source?: string) => {
+    const delivery = metric && source === 'notifications' ? /^(?:(email|whatsapp)_)?(.+)$/.exec(name) : null;
+    const deliveryLabel = delivery && deliveryLabels[delivery[2]]?.[ar ? 1 : 0];
+    if (deliveryLabel) {
+      const channel = delivery?.[1];
+      return channel ? `${channel === 'email' ? (ar ? 'البريد الإلكتروني' : 'Email') : 'WhatsApp'} — ${deliveryLabel}` : deliveryLabel;
+    }
+    const description = (ar ? labels[name] : englishLabels[name]);
+    return typeof description === 'string' ? description
+      : metric ? (ar ? 'وصف المقياس غير متاح' : 'Metric description unavailable') : sourceNameLabel(name, i18n);
+  };
+  const status = (value: string) => sourceStatusLabel(value, i18n);
   const notes = new Map<string, string[]>();
   for (const [name, item] of Object.entries(facts.sources)) {
     for (const raw of [item.reason, item.timeBasis].filter(Boolean)) {
@@ -181,7 +283,7 @@ function siteFactsSection(report: Report, i18n: I18n) {
               ? renderTable(
                   ar ? ['المقياس', 'القيمة'] : ['Metric', 'Value'],
                   Object.entries(source.metrics).map(([key, value]) => [
-                    label(key),
+                    label(key, true, name),
                     key.endsWith('Ms')
                       ? new Intl.NumberFormat(ar ? 'ar-EG' : 'en-US', {
                           maximumFractionDigits: 3,
@@ -423,16 +525,6 @@ function pct(i18n: I18n, value: number | undefined | null) {
   return value === undefined || value === null || Number.isNaN(value)
     ? '-'
     : `${i18n.formatPercent(value)}%`;
-}
-
-function human(value: string | undefined) {
-  const normalized = normalize(value);
-  return normalized
-    ? normalized
-        .replace(/([a-z])([A-Z])/g, '$1 $2')
-        .replace(/[_-]+/g, ' ')
-        .replace(/\b\w/g, (c) => c.toUpperCase())
-    : 'Unknown';
 }
 
 function formatDateTime(i18n: I18n, value: string | undefined | null, timezone: string) {
@@ -842,8 +934,8 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
           [copy.source, copy.evidenceStatus],
           Object.entries((report as Report & ReportCoverage).sourceAvailability!).map(
             ([name, status]) => [
-              copy.sources[name as keyof typeof copy.sources] ?? human(name),
-              copy.status[status as keyof typeof copy.status] ?? status,
+              sourceNameLabel(name, i18n),
+              sourceStatusLabel(status, i18n),
             ],
           ),
         )}</div>`

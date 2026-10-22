@@ -2108,6 +2108,10 @@
       "common": {
         "none": "لا يوجد",
         "notProvided": "غير مذكور",
+        "permissionModelUnavailable": "نموذج الصلاحيات غير متاح",
+        "onboardingStateUnavailable": "حالة التسجيل غير متاحة",
+        "adminStatusUnavailable": "حالة عميل الخدمة غير متاحة",
+        "purposeUnavailable": "وصف الإمكانية غير متاح",
         "unavailable": "غير مسجل"
       },
       "delivery": {

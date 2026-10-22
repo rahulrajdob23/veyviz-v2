@@ -76,4 +76,13 @@ describe('incident grouping identity', () => {
       incidentSeverityRank('critical'),
     );
   });
+
+  it('uses the shared catalog without inventing a summary from an unknown type key', () => {
+    expect(readableAlertSummary({}, 'lpr_visit_escalated')).toBe('Vehicle visit escalated');
+    expect(readableAlertSummary({}, 'vendor_opaque_event_v9')).toBe('Alert type unavailable');
+    expect(readableAlertSummary({}, base.type, '  Rear-gate presence  ')).toBe('  Rear-gate presence  ');
+    expect(readableAlertSummary({}, 'vendor_opaque_event_v9', 'vendor_opaque_event_v9')).toBe('vendor_opaque_event_v9');
+    expect(readableAlertSummary({ title: 'TEST REPLAY — configured incident title' }, 'vendor_opaque_event_v9'))
+      .toBe('TEST REPLAY — configured incident title');
+  });
 });

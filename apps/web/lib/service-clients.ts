@@ -397,7 +397,7 @@ function readPermissionModelValue(obj: RecordLike): string {
 }
 
 export function formatPurposeCapability(value: string): string {
-  return getPurposeOption(value)?.capability ?? titleCase(value);
+  return getPurposeOption(value)?.capability ?? value;
 }
 
 export function resolveServiceClientRequestedCapabilities(requestedPurposes: string[]): string[] {
@@ -444,15 +444,7 @@ export function formatPermissionModelLabel(
     return translate?.(option.labelKey) ?? option.label;
   }
 
-  return titleCase(normalized);
-}
-
-function titleCase(value: string): string {
-  return value
-    .replace(/[_-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/\b\w/g, (part) => part.toUpperCase());
+  return translate?.('common.permissionModelUnavailable') ?? 'Permission model unavailable';
 }
 
 function inferCertificateStatus(obj: RecordLike): string | undefined {
@@ -890,7 +882,8 @@ export function formatOnboardingState(
       : ['active', 'revoked', 'expired'].includes(value)
         ? `lifecycle.certificate.${value}`
         : undefined;
-  return (key && translate?.(key)) || labels[value] || titleCase(value);
+  return (key && translate?.(key)) || labels[value] ||
+    translate?.('common.onboardingStateUnavailable') || 'Enrollment status unavailable';
 }
 
 export function formatAdminStatus(
@@ -909,12 +902,14 @@ export function formatAdminStatus(
     value in labels
       ? 'lifecycle.admin.' + (value === 'active' ? 'active' : 'bootstrap_blocked')
       : undefined;
-  return (key && translate?.(key)) || labels[value] || titleCase(value);
+  return (key && translate?.(key)) || labels[value] ||
+    translate?.('common.adminStatusUnavailable') || 'Client status unavailable';
 }
 
 export function formatPurposeLabel(value: string, translate?: ServiceClientTranslator): string {
   const option = SERVICE_CLIENT_PURPOSE_OPTIONS.find((entry) => entry.value === value);
-  return option ? (translate?.(option.labelKey) ?? option.label) : titleCase(value);
+  return option ? (translate?.(option.labelKey) ?? option.label) :
+    translate?.('common.purposeUnavailable') ?? 'Capability description unavailable';
 }
 
 export function buildBootstrapBundleFilename(clientId: string, issuedAt = new Date()): string {

@@ -2,6 +2,7 @@ import {
   buildBootstrapBundleFilename,
   formatAdminStatus,
   formatPermissionModelLabel,
+  formatPurposeCapability,
   formatOnboardingState,
   formatPurposeLabel,
   normalizeBootstrapBundle,
@@ -101,6 +102,18 @@ describe('service-client helpers', () => {
       'Legacy full runtime bundle v1',
     );
     expect(formatPurposeLabel('self_cert_rotation')).toBe('Self cert rotation');
+  });
+
+  it('keeps unknown client codes internal while preserving capability identifiers', () => {
+    const en = catalogTranslator(enMessages.settings.serviceClients);
+    for (const translate of [undefined, en]) {
+      expect(formatPermissionModelLabel('vendor_bundle_v9', translate)).toBe('Permission model unavailable');
+      expect(formatOnboardingState('vendor_enrollment_retry', translate)).toBe('Enrollment status unavailable');
+      expect(formatAdminStatus('vendor_runtime_blocked', translate)).toBe('Client status unavailable');
+      expect(formatPurposeLabel('vendor_custom_ingest', translate)).toBe('Capability description unavailable');
+    }
+    expect(formatPurposeCapability('vendor_custom_ingest')).toBe('vendor_custom_ingest');
+    expect(resolveServiceClientRequestedCapabilities(['vendor_custom_ingest'])).toEqual(['vendor_custom_ingest']);
   });
 
   it('localizes capability labels, descriptions, and lifecycle states without changing IDs', () => {

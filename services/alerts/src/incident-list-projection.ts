@@ -40,6 +40,7 @@ function record(value: unknown): Record<string, unknown> | undefined {
 export function incidentListPayload(
   payload: Record<string, unknown>,
   type: string,
+  configuredLabel?: string,
 ) {
   const result = pick(payload, [
     'incidentSummary',
@@ -49,7 +50,7 @@ export function incidentListPayload(
     'lifecycleStage',
     'title',
   ]);
-  result.summary = readableAlertSummary(payload, type);
+  result.summary = readableAlertSummary(payload, type, configuredLabel);
   if (isTestReplay(payload)) result.testReplay = true;
   const aiRule = record(payload.aiRule);
   if (aiRule) {
@@ -106,7 +107,7 @@ export function incidentListEvent(
     tenantId: alert.tenantId,
     ts: alert.ts,
     mongoId: mongoId.toLowerCase(),
-    payload: incidentListPayload(payload, alert.type),
+    payload: incidentListPayload(payload, alert.type, alert.typeLabel),
     ...pick(media, mediaKeys),
     ...pick(source, ['watchlistPersonId']),
     ...(alert.alertTags ? { alertTags: alert.alertTags } : {}),
