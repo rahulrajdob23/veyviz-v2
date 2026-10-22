@@ -52,9 +52,12 @@ def stamp(value):
 def main(config, output):
     gateway = config.get('gatewayOnly', False)
     web = config.get('webOnly', False)
-    assert type(gateway) is bool and type(web) is bool and not (gateway and web)
-    services = ['api-gateway'] if gateway else ['web'] if web else SERVICES
-    steps = ['verify-release-provenance', 'buildx', 'api-gateway'] if gateway else ['verify-release-provenance', 'buildx', 'web'] if web else STEPS
+    alerts = config.get('alertsOnly', False)
+    assert all(type(mode) is bool for mode in [gateway, web, alerts]) and sum([gateway, web, alerts]) <= 1
+    if alerts:
+        assert all(config.get(key, False) is False for key in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized'])
+    services = ['api-gateway'] if gateway else ['web'] if web else ['alerts-service'] if alerts else SERVICES
+    steps = ['verify-release-provenance', 'buildx', 'api-gateway'] if gateway else ['verify-release-provenance', 'buildx', 'web'] if web else ['verify-release-provenance', 'buildx', 'alerts-service'] if alerts else STEPS
     repo = Path(config['repo']).resolve()
     assert config['rootReviewed'] is True and config['runtimeEffectsAuthorized'] is True
     head = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip()
@@ -86,7 +89,7 @@ def main(config, output):
     slots_path = Path(config.get('slotInventoryPath', str(baseline_directory / 'image-slots.actual.json')))
     snapshot_path = Path(config.get('runtimeSnapshotPath', str(baseline_directory / 'runtime.before.private.json')))
     slots_raw, snapshot_raw = slots_path.read_bytes(), snapshot_path.read_bytes()
-    slots = [s for s in json.loads(slots_raw) if s['service'] == services[0]] if gateway or web else json.loads(slots_raw)
+    slots = [s for s in json.loads(slots_raw) if s['service'] == services[0]] if gateway or web or alerts else json.loads(slots_raw)
     uid_rows = [(o['kind'] + '/' + o['metadata']['name'], o['metadata']['uid']) for o in json.loads(snapshot_raw)['items'] if o['kind'] in ['Deployment', 'StatefulSet', 'DaemonSet']]
     if config.get('runtimeInputPath'):
         runtime = read(config['runtimeInputPath'])
@@ -98,8 +101,8 @@ def main(config, output):
             assert len(matches) == 1
             runtime_images[service] = {'fromDigest': values['images'][service]['digest'], 'toDigest': matches[0]['digest'], 'imageSourceRevision': provider['source']['connectedRepository']['revision'], 'qualifiedBuildId': provider['id'], 'qualifiedBuildSha256': sha(provider_raw), 'qualifiedStepIds': steps.copy(), 'qualifiedImageServices': services.copy()}
         baseline_hashes = {k + 'Sha256': baseline_file_hashes[name] for k, name in [('values', 'values.before.json'), ('manifest', 'manifest.before.yaml'), ('hooks', 'hooks.before.yaml')]} | {'chartSha256': baseline['chartSha256']}
-        runtime = {'kind': 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'operator-label-image-update-v1', 'baselineRevision': config['baselineRevision'], 'images': runtime_images, 'slots': slots, 'controllerUids': dict(uid_rows), 'baseline': baseline_hashes, 'lease': {'owner': 'Root', 'leaseId': config.get('leaseId', 'operator-label-root-' + provider['id']), 'exclusive': True, 'issuedAt': config['issuedAt'], 'expiresAt': config['completeNotAfter']}, 'expiresAt': config['completeNotAfter'], 'providerEffectsAuthorized': False, 'sendAuthorized': False}
-    assert runtime['kind'] == ('gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'operator-label-image-update-v1') and set(runtime['images']) == set(services)
+        runtime = {'kind': 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'operator-label-image-update-v1', 'baselineRevision': config['baselineRevision'], 'images': runtime_images, 'slots': slots, 'controllerUids': dict(uid_rows), 'baseline': baseline_hashes, 'lease': {'owner': 'Root', 'leaseId': config.get('leaseId', 'operator-label-root-' + provider['id']), 'exclusive': True, 'issuedAt': config['issuedAt'], 'expiresAt': config['completeNotAfter']}, 'expiresAt': config['completeNotAfter'], 'providerEffectsAuthorized': False, 'sendAuthorized': False}
+    assert runtime['kind'] == ('gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'operator-label-image-update-v1') and set(runtime['images']) == set(services)
     revision = runtime['baselineRevision']
     assert type(revision) is int and revision == config['baselineRevision'] and revision > 0
     source_revision = runtime['images'][services[0]]['imageSourceRevision']
@@ -108,7 +111,7 @@ def main(config, output):
     control = importlib.util.module_from_spec(control_spec)
     control_spec.loader.exec_module(control)
 
-    def native(native, step_ids, product_checks=False, focused_web=False):
+    def native(native, step_ids, product_checks=False, focused_web=False, focused_alerts=False):
         assert re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', native['id'])
         assert native['projectId'] == 'veyviz-staging' and native['status'] == 'SUCCESS'
         assert native['source']['connectedRepository']['repository'] == REPOSITORY and native['source']['connectedRepository']['revision'] == source_revision
@@ -116,12 +119,14 @@ def main(config, output):
         assert substitutions.get('_SOURCE_REVISION') == source_revision or (focused_web and '_SOURCE_REVISION' not in substitutions)
         assert not any(k in native for k in ['synthetic', 'syntheticMerged', 'merged', 'mergedFrom', 'mergedFromBuilds', 'reconstructed', 'reconstructedReceipt'])
         assert [s['id'] for s in native['steps']] == step_ids
-        assert all(s.get('status') == 'SUCCESS' and (s.get('allowFailure', False) is False or ((product_checks and s.get('id') in control.OPERATOR_PRODUCT_CHECKS or focused_web and s.get('id') == 'focused-web-checks') and s.get('allowFailure') is True)) and not s.get('allowExitCodes') and ('exitCode' not in s or s['exitCode'] == 0) for s in native['steps'])
+        assert all(s.get('status') == 'SUCCESS' and (s.get('allowFailure', False) is False or ((product_checks and s.get('id') in control.OPERATOR_PRODUCT_CHECKS or focused_web and s.get('id') == 'focused-web-checks' or focused_alerts and s.get('id') == 'focused-alerts-checks') and s.get('allowFailure') is True)) and not s.get('allowExitCodes') and ('exitCode' not in s or s['exitCode'] == 0) for s in native['steps'])
 
     native(provider, steps)
-    assert config['checksStepIds'] == (['dependencies', 'gateway'] if gateway else control.WEB_CHECK_STEPS if web else control.OPERATOR_CHECK_STEPS)
-    native(checks, config['checksStepIds'], product_checks=not (gateway or web), focused_web=web)
-    if web:
+    assert config['checksStepIds'] == (['dependencies', 'gateway'] if gateway else control.WEB_CHECK_STEPS if web else control.ALERTS_CHECK_STEPS if alerts else control.OPERATOR_CHECK_STEPS)
+    native(checks, config['checksStepIds'], product_checks=not (gateway or web or alerts), focused_web=web, focused_alerts=alerts)
+    if alerts:
+        control.validate_alerts_checks(checks)
+    elif web:
         control.validate_web_checks(checks)
     elif not gateway:
         control.validate_operator_checks(checks)
@@ -138,7 +143,7 @@ def main(config, output):
         if '@' in match[0]['name']:
             assert match[0]['name'].endswith('@' + image['toDigest'])
     issued, start, complete = [stamp(config[k]) for k in ['issuedAt', 'startNotAfter', 'completeNotAfter']]
-    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and complete - issued <= datetime.timedelta(minutes=90 if gateway or web else 180) and complete - issued >= datetime.timedelta(minutes=65 if gateway or web else 160)
+    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and complete - issued <= datetime.timedelta(minutes=90 if gateway or web or alerts else 180) and complete - issued >= datetime.timedelta(minutes=65 if gateway or web or alerts else 160)
     assert runtime['lease']['owner'] == 'Root' and runtime['lease']['exclusive'] is True and stamp(runtime['lease']['issuedAt']) == issued and stamp(runtime['lease']['expiresAt']) == stamp(runtime['expiresAt']) == complete
     assert runtime['providerEffectsAuthorized'] is False and runtime['sendAuthorized'] is False
     assert baseline['kind'] == 'actual-private-helm-baseline-read-v1' and baseline['revision'] == revision
@@ -158,6 +163,8 @@ def main(config, output):
         assert len(slots) == 6 and sum(s['part'] == 'manifest' and s['kind'] == 'Deployment' for s in slots) == 2 and sum(s['part'] == 'hooks' and s['kind'] == 'Job' for s in slots) == 4
     if web:
         assert slots == [{'part': 'manifest', 'kind': 'Deployment', 'name': 'web', 'container': 'web', 'service': 'web'}]
+    if alerts:
+        assert slots == [{'part': 'manifest', 'kind': 'Deployment', 'name': 'alerts-service', 'container': 'alerts-service', 'service': 'alerts-service'}]
     assert len(dict(uid_rows)) == len(uid_rows) and runtime['controllerUids'] == dict(uid_rows) and uid_rows
     baseline_files.update({'baseline' + str(revision) + '/baseline-read.actual.json': (baseline_directory / 'baseline-read.actual.json').read_bytes(), 'baseline' + str(revision) + '/image-slots.actual.json': slots_raw, 'baseline' + str(revision) + '/runtime.before.private.json': snapshot_raw})
     guard = reuse('guard-reports-image-only.py').decode()
@@ -171,6 +178,8 @@ def main(config, output):
         guard = guard.replace("os.environ['OPERATOR_LABEL_IMAGE_ONLY']='1'", "os.environ['GATEWAY_IMAGE_ONLY']='1'").replace('operator-label-image-control-private', 'gateway-image-control-private').replace('qualified-operator-label-image-control-outcome-v1', 'qualified-gateway-image-control-outcome-v1')
     if web:
         guard = guard.replace("os.environ['OPERATOR_LABEL_IMAGE_ONLY']='1'", "os.environ['WEB_IMAGE_ONLY']='1'").replace('operator-label-image-control-private', 'web-image-control-private').replace('qualified-operator-label-image-control-outcome-v1', 'qualified-web-image-control-outcome-v1')
+    if alerts:
+        guard = guard.replace("os.environ['OPERATOR_LABEL_IMAGE_ONLY']='1'", "os.environ['ALERTS_IMAGE_ONLY']='1'").replace('operator-label-image-control-private', 'alerts-image-control-private').replace('qualified-operator-label-image-control-outcome-v1', 'qualified-alerts-image-control-outcome-v1').replace('FINITE_OPERATOR_LABEL_IMAGE_EFFECT', 'FINITE_ALERTS_IMAGE_EFFECT').replace('/private/operator-label-image-control/', '/private/alerts-image-control/')
     guard = guard.encode()
     files = {**helpers, **baseline_files, 'operator-label-image-update.REQUIRED.json': encoded(runtime), 'operator-checks.original.json': checks_raw, 'guard-operator-label-image-only.py': guard, 'verify-source.py': reuse('verify-source.py'), 'source/tools/deploy/cloud-runtime/install-toolchain.sh': reuse('source/tools/deploy/cloud-runtime/install-toolchain.sh')}
     # The complete legacy gate tests consume this existing, hash-bound private fixture closure.
@@ -203,9 +212,9 @@ def main(config, output):
     source_generation, request_generation = config.get('sourceGeneration', 'ROOT_REQUIRED'), config.get('requestGeneration', 'ROOT_REQUIRED')
     for generation in [source_generation, request_generation]:
         assert generation == 'ROOT_REQUIRED' or re.fullmatch('[0-9]+', generation)
-    source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/' + ('gateway-image-only-' if gateway else 'web-image-only-' if web else 'operator-label-image-only-') + archive_sha + '.tar.gz', 'generation': source_generation}}
+    source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/' + ('gateway-image-only-' if gateway else 'web-image-only-' if web else 'alerts-image-only-' if alerts else 'operator-label-image-only-') + archive_sha + '.tar.gz', 'generation': source_generation}}
     request = json.loads(prior_request_raw)
-    request.update(source=source, timeout='4800s' if gateway or web else '9000s', tags=['gateway-image-only' if gateway else 'web-image-only' if web else 'operator-label-image-only'])
+    request.update(source=source, timeout='4800s' if gateway or web or alerts else '9000s', tags=['gateway-image-only' if gateway else 'web-image-only' if web else 'alerts-image-only' if alerts else 'operator-label-image-only'])
     request['steps'][0]['id'] = 'verify-operator-label-image-source'
     request['steps'][0]['args'] = ['/workspace/verify-source.py', sha(capsule_raw), archive_sha]
     setup = request['steps'][2]
@@ -218,7 +227,7 @@ def main(config, output):
     suffix = '.ROOT_REQUIRED.json' if source_generation == 'ROOT_REQUIRED' else '.actual.json'
     immutable(output / ('cloud-request' + suffix), request_raw)
     update = {'baselineRevision': revision, 'images': runtime['images']}
-    source_manifest = {'kind': 'qualified-gateway-image-only-live-source-v1' if gateway else 'qualified-web-image-only-live-source-v1' if web else 'qualified-operator-label-image-only-live-source-v1', 'liveSource': source, 'liveSourceArchiveSha256': archive_sha, 'imageUpdate': copy.deepcopy(update), 'runtimeGuard': {'path': 'guard-operator-label-image-only.py', 'sha256': sha(guard)}, 'controlFiles': members + [{'path': 'capsule-manifest.json', 'sha256': sha(capsule_raw), 'bytes': len(capsule_raw)}], 'requestStepSha256': [sha(json.dumps(s, sort_keys=True, separators=(',', ':')).encode()) for s in request['steps']], 'mandatoryImageOnlyFullRenderGuard': True, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
+    source_manifest = {'kind': 'qualified-gateway-image-only-live-source-v1' if gateway else 'qualified-web-image-only-live-source-v1' if web else 'qualified-alerts-image-only-live-source-v1' if alerts else 'qualified-operator-label-image-only-live-source-v1', 'liveSource': source, 'liveSourceArchiveSha256': archive_sha, 'imageUpdate': copy.deepcopy(update), 'runtimeGuard': {'path': 'guard-operator-label-image-only.py', 'sha256': sha(guard)}, 'controlFiles': members + [{'path': 'capsule-manifest.json', 'sha256': sha(capsule_raw), 'bytes': len(capsule_raw)}], 'requestStepSha256': [sha(json.dumps(s, sort_keys=True, separators=(',', ':')).encode()) for s in request['steps']], 'mandatoryImageOnlyFullRenderGuard': True, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
     manifest_raw = encoded(source_manifest)
     manifest_path = output / ('source-manifest' + suffix)
     immutable(manifest_path, manifest_raw)
@@ -234,14 +243,16 @@ def main(config, output):
         admission.update(kind=control.GATEWAY_IMAGE_KIND, effectType=control.GATEWAY_IMAGE_EFFECT)
     if web:
         admission.update(kind=control.WEB_IMAGE_KIND, effectType=control.WEB_IMAGE_EFFECT)
+    if alerts:
+        admission.update(kind=control.ALERTS_IMAGE_KIND, effectType=control.ALERTS_IMAGE_EFFECT)
     ready = source_generation != 'ROOT_REQUIRED' and request_generation != 'ROOT_REQUIRED'
     phase = '.actual.json' if ready else ('.source-generation-ROOT_REQUIRED.json' if source_generation == 'ROOT_REQUIRED' else '.request-generation-ROOT_REQUIRED.json')
     immutable(output / ('admission' + phase), encoded(admission))
     receipt = {'kind': 'operator-label-image-only-preparation-v1', 'executorRevision': head, 'sourceArchiveSha256': archive_sha, 'sourceManifestSha256': sha(manifest_raw), 'cloudRequestSha256': request_sha, 'source': source, 'requestUri': request_uri, 'rootReviewedMetadataBindingComplete': ready, 'cloudCalls': 0, 'runtimeEffects': 0, 'testsRunLocally': False, 'imageBuilds': 0, 'cloudBudgetSeconds': 9000, 'effectReserveMinutes': 130, 'ownerEffectReserveMinutes': 100, 'consumerEffectReserveMinutes': 65, 'topologyRevision': revision + 1, 'ownerRevision': revision + 2, 'consumerRevision': revision + 3, 'phaseHelmTimeoutMinutes': {'topology': 30, 'owners': 30, 'consumers': 30}}
-    if gateway or web:
+    if gateway or web or alerts:
         for key in ['topologyRevision', 'ownerEffectReserveMinutes', 'consumerEffectReserveMinutes', 'ownerRevision', 'consumerRevision']:
             receipt.pop(key)
-        receipt.update(kind='gateway-image-only-preparation-v1' if gateway else 'web-image-only-preparation-v1', cloudBudgetSeconds=4800, effectReserveMinutes=65, targetRevision=revision + 1, phaseHelmTimeoutMinutes={'gateway' if gateway else 'web': 30})
+        receipt.update(kind='gateway-image-only-preparation-v1' if gateway else 'alerts-image-only-preparation-v1' if alerts else 'web-image-only-preparation-v1', cloudBudgetSeconds=4800, effectReserveMinutes=65, targetRevision=revision + 1, phaseHelmTimeoutMinutes={'gateway' if gateway else 'alerts' if alerts else 'web': 30})
     immutable(output / ('preparation' + phase), encoded(receipt))
     print(json.dumps(receipt))
 

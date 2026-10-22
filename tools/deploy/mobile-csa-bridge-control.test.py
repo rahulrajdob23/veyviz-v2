@@ -2024,5 +2024,157 @@ class WebImageBridgeTests(unittest.TestCase):
                 control.validate_web_checks(changed)
 
 
+class AlertsImageBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+
+    def setUp(self):
+        OperatorImageBridgeTests.setUp(self)
+        self.admission.update(kind=control.ALERTS_IMAGE_KIND, effectType=control.ALERTS_IMAGE_EFFECT)
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=80)).isoformat().replace('+00:00', 'Z')
+        self.runtime['expiresAt'] = self.runtime['lease']['expiresAt'] = self.admission['completeNotAfter']
+        request = json.loads(self.request)
+        request['timeout'] = '4800s'
+        self.request = json.dumps(request, separators=(',', ':')).encode()
+        self.inputs['sha256'] = self.admission['cloudRequest']['sha256'] = control.digest(self.request)
+        self.manifest['requestStepSha256'] = [control.digest(json.dumps(step, sort_keys=True, separators=(',', ':')).encode()) for step in request['steps']]
+        self.native['steps'] = [{'id': name, 'status': 'SUCCESS'} for name in ['verify-release-provenance', 'buildx', 'alerts-service']]
+        self.native['results']['images'] = [image for image in self.native['results']['images'] if '/alerts-service:' in image['name']]
+        provider = self.reseal_member('qualified-build.original.json', self.native)
+        retention = 'gcloud storage cp --recursive /workspace/results gs://veyviz-staging-release-evidence/operator-label-fixes-20261020/resume-20261022/final980/alerts-checks/' + self.proof['id'] + '/ --project=veyviz-staging --quiet'
+        node = 'node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8'
+        sdk = 'gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae'
+        args = [control.ALERTS_CHECK_ARGS[0], control.ALERTS_CHECK_ARGS[1].replace('__SOURCE_REVISION__', 'b' * 40)]
+        self.proof['steps'] = [
+            {'id': 'focused-alerts-checks', 'name': node, 'status': 'SUCCESS', 'allowFailure': True, 'entrypoint': 'bash', 'args': args},
+            {'id': 'retain-focused-proof', 'name': sdk, 'status': 'SUCCESS', 'entrypoint': 'bash', 'args': ['-ceu', retention]},
+            {'id': 'require-focused-proof', 'name': node, 'status': 'SUCCESS', 'entrypoint': 'bash', 'args': control.ALERTS_CHECK_GATE_ARGS.copy()},
+        ]
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        image = self.admission['imageUpdate']['images']['alerts-service']
+        image.update(qualifiedStepIds=['verify-release-provenance', 'buildx', 'alerts-service'], qualifiedImageServices=['alerts-service'], qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+        self.runtime.update(kind='alerts-image-update-v1', images={'alerts-service': {key: value for key, value in image.items() if key != 'providerNative'}}, slots=[{'part': 'manifest', 'kind': 'Deployment', 'name': 'alerts-service', 'container': 'alerts-service', 'service': 'alerts-service'}])
+        runtime_binding = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest.update(kind='qualified-alerts-image-only-live-source-v1', imageUpdate={'baselineRevision': 183, 'images': self.runtime['images']})
+        manifest_binding = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.admission['imageUpdate'].update(images={'alerts-service': image}, checksStepIds=control.ALERTS_CHECK_STEPS.copy(), runtimeInput=runtime_binding, sourceManifest=manifest_binding)
+        self.seal()
+
+    def test_alerts_exact_preview_submission_and_no_retry(self):
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-alerts-image-only-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_alerts_exact_focused_checks_never_accept_actual_failure_or_weaker_gate(self):
+        control.validate_alerts_checks(self.proof)
+        changes = [
+            lambda proof: proof['steps'][0].update(status='FAILURE'),
+            lambda proof: proof['steps'][1].update(status='FAILURE'),
+            lambda proof: proof['steps'][2].update(status='FAILURE'),
+            lambda proof: proof['steps'][0].update(exitCode=1),
+            lambda proof: proof['steps'][0].update(allowExitCodes=[0]),
+            lambda proof: proof['steps'][0].update(allowFailure='true'),
+            lambda proof: proof['steps'][1].update(allowFailure=True),
+            lambda proof: proof['steps'][2].update(allowFailure=True),
+            lambda proof: proof['steps'][2].update(args=['-ceu', 'true']),
+            lambda proof: proof['steps'][0].update(args=['-cu', 'true']),
+            lambda proof: proof['steps'][1].update(args=['-ceu', 'true']),
+            lambda proof: proof['steps'][2].update(waitFor=['-']),
+            lambda proof: proof['steps'][0].update(name='node:latest'),
+            lambda proof: proof['steps'].pop(),
+        ]
+        for change in changes:
+            proof = copy.deepcopy(self.proof)
+            change(proof)
+            with self.subTest(change=change):
+                with self.assertRaises(ValueError):
+                    control.validate_alerts_checks(proof)
+
+    def test_alerts_never_accept_image_build_failure_allowances(self):
+        self.native['steps'][2]['allowFailure'] = True
+        binding = self.reseal_member('qualified-build.original.json', self.native)
+        image = self.admission['imageUpdate']['images']['alerts-service']
+        image.update(qualifiedBuildSha256=binding['sha256'], providerNative=binding)
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'NATIVE_STEPS_CHANGED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_alerts_reject_extra_images_or_extra_purpose(self):
+        original = copy.deepcopy(self.admission)
+        for mutate in [lambda value: value['imageUpdate']['images'].update(web=copy.deepcopy(value['imageUpdate']['images']['alerts-service'])), lambda value: value.update(purpose='other')]:
+            self.admission = copy.deepcopy(original)
+            mutate(self.admission)
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_alerts_bind_the_actual_source_and_immutable_request_generation(self):
+        self.proof['substitutions']['_SOURCE_REVISION'] = 'c' * 40
+        self.seal_proof()
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'ACTUAL_NATIVE_SOURCE'):
+            self.submit()
+        self.inputs['generation'] = self.admission['cloudRequest']['generation'] = 'latest'
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'IMMUTABLE_REQUEST'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_alerts_reject_wrong_or_extra_runtime_slot(self):
+        original = copy.deepcopy(self.runtime)
+        for mutate in [lambda value: value['slots'][0].update(container='alerts'), lambda value: value['slots'].append(copy.deepcopy(value['slots'][0]))]:
+            self.runtime = copy.deepcopy(original)
+            mutate(self.runtime)
+            binding = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+            self.admission['imageUpdate']['runtimeInput'] = binding
+            self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'ALERTS_EXACT_SINGLE_SLOT'):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_alerts_require_65_minutes_and_no_sends(self):
+        control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(minutes=15), self.run_command)
+        with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(minutes=15, seconds=1), self.run_command)
+        self.admission['sendAuthorized'] = True
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'EFFECT_SCOPE'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_alerts_do_not_narrow_the_original_six_mode(self):
+        self.assertEqual(control.OPERATOR_IMAGE_SERVICES, ['web', 'api-gateway', 'alerts-service', 'mobile-experience-service', 'reports-service', 'topology-service'])
+        self.assertEqual(control.OPERATOR_IMAGE_BUILD_STEPS, ['verify-release-provenance', 'buildx'] + control.OPERATOR_IMAGE_SERVICES)
+        with self.assertRaisesRegex(ValueError, 'OPERATOR_CHECKS_EXACT'):
+            control.validate_operator_checks(self.proof)
+
+    def test_preparer_refuses_mixed_or_nonboolean_alerts_mode_before_effects(self):
+        path = Path(__file__).parent / 'operator-label-image-update/prepare.py'
+        spec = importlib.util.spec_from_file_location('alerts_prepare', path)
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        self.assertEqual(prepare.SERVICES, control.OPERATOR_IMAGE_SERVICES)
+        self.assertEqual(prepare.STEPS, control.OPERATOR_IMAGE_BUILD_STEPS)
+        for config in [{'alertsOnly': True, 'webOnly': True}, {'alertsOnly': True, 'gatewayOnly': True}, {'alertsOnly': 'true'}, {'alertsOnly': True, 'sendAuthorized': True}, {'alertsOnly': True, 'providerEffectsAuthorized': True}, {'alertsOnly': True, 'phoneEffectsAuthorized': True}]:
+            with self.assertRaises(AssertionError), patch.object(prepare.subprocess, 'check_output', side_effect=AssertionError('No commands permitted for invalid mode')) as command:
+                prepare.main(config, self.repo / 'not-created')
+            command.assert_not_called()
+
+
 if __name__ == '__main__':
     unittest.main()
